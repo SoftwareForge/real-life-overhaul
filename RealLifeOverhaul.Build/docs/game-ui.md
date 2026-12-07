@@ -1394,11 +1394,13 @@ prices and opens the game's list window with the chosen plan's strategy, as `Tri
   and the page holds the plan it shows in `_currentPlan` (`PriceUiPlan`, the one line this page added; all four optional).
 - **The button** is a copy of Apply suggested prices made once (its text the localised child, keyed
   `reallife_ui_bizops_strategy`, its click rewired, set interactable), looked at once a second from the company director
-  (`Keep(PricePlansOn && !BizManKit.Showing)`). It shows while `_currentPlan` is a plan of the player's (`PlanMine`) and
-  Apply is on screen. With a layout group on Apply's parent it is one more of its buttons, before Apply; otherwise it is put
-  as large as Apply on its left, else its right, else under it, inside the parent and clear of its other active children
-  (one holding Apply whole is a backdrop), worked out again only when Apply's edges move (`PricingPageRules.Spot`, checked
-  offline). No clear place: no button, one line in Player.log.
+  (`Keep(PricePlansOn && !BizManKit.Showing)`). It shows while the full menu is open, the plan page and Apply's parent are
+  active and `_currentPlan` is a live plan of the player's (`PlanMine`), whether or not the game shows Apply (the kit asks
+  whether Apply is active before offering it, so the game hides it in some states). With a layout group on Apply's parent it
+  is one more of its buttons, before Apply; otherwise it is put as large as Apply on its left, else its right, else under it,
+  and in Apply's own slot first while Apply is hidden, inside the parent and clear of its other active children (one holding
+  Apply whole is a backdrop), worked out again only when Apply's edges move or it is shown or hidden (`PricingPageRules.Spot`,
+  checked offline). No clear place: no button, one line in Player.log. The copy's `TooltipTarget`s are taken off.
 - **The list** is a `DeskList` of its own (`RealLife Pricing Strategy`), standing on the full menu's canvas through `MenuStand`:
   the plan's neighbourhood as its title, the plan's facts as notes (`PricePlanFacts`, the kit's plan page reads the same),
   the six strategy rows (a switch on a click, or a page of choices with a Back row; the rows the reprice applies greyed

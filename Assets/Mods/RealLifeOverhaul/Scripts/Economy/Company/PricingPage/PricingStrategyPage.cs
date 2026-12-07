@@ -16,11 +16,12 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// A pricing plan's strategy on the game's own Pricing Managers page, for the player on the game's interface: a Strategy button
     /// beside Apply suggested prices (a copy of it) that opens the game's list window with the plan's facts, its strategy's rows and
-    /// Reset to yesterday. It stands only while the company keeps the plans' strategies, the kit does not draw BizMan, and the plan
-    /// chosen is the player's own. The kit's plan page (Ui/BizMan/Ops/BizManScreen.Managers.cs) has the same rows; both read and
-    /// write the director's own (CompanyDirector.PlanStrategy, SetPlanStrategy, ResetPlan) and show the facts of
-    /// <see cref="PricePlanFacts"/>. Made once BizMan's page is there and looked at once a second from the director; nothing runs a
-    /// frame. Put in place again only when Apply's edges move, and only while the page is on screen. A page the game does not
+    /// Reset to yesterday. It stands only while the company keeps the plans' strategies, the kit does not draw BizMan, the page is on
+    /// screen and the plan chosen is the player's own, whether or not the game shows Apply (hidden, its slot takes the button). The
+    /// kit's plan page (Ui/BizMan/Ops/BizManScreen.Managers.cs) has the same rows; both read and write the director's own
+    /// (CompanyDirector.PlanStrategy, SetPlanStrategy, ResetPlan) and show the facts of <see cref="PricePlanFacts"/>. Made once BizMan's
+    /// page is there and looked at once a second from the director; nothing runs a frame. Put in place again only when Apply's edges
+    /// move or it is shown or hidden, and only while the page is on screen. A page the game does not
     /// build as expected is left as it is, with one line in Player.log.
     /// </summary>
     internal static partial class PricingStrategyPage
@@ -34,6 +35,7 @@ namespace RealLifeOverhaul.Economy
         private static readonly Vector3[] Corners = new Vector3[4];
         private static readonly List<PageBox> Others = new List<PageBox>(8);
         private static Vector4 _placed;   // Apply's edges (left, right, bottom, top) the button was last placed against
+        private static bool _placedShown; // ...and whether Apply was shown then
         private static bool _spot;        // the button found a clear place there
         private static bool _toldNoRoom;
         private static bool _failed;
@@ -100,15 +102,28 @@ namespace RealLifeOverhaul.Economy
             {
                 _failed = true;
                 CompanyDirector.Logger?.Error(e);
+                CloseQuietly();   // Keep runs no more: a list left open would stay on the menu's canvas for the session
                 Remove();
             }
         }
 
-        // The plan the game's page shows now, when it is the player's own.
+        private static void CloseQuietly()
+        {
+            try
+            {
+                Window.Close();
+            }
+            catch (Exception e)
+            {
+                CompanyDirector.Logger?.Error(e);
+            }
+        }
+
+        // The plan the game's page shows now, when it is the player's own and still one of the game's (a deleted plan may stay in the page's field).
         private static PricingManagerPlan Chosen()
         {
             var plan = _ui != null && GameContract.PriceUiPlan.Field != null ? GameContract.PriceUiPlan.Field.GetValue(_ui) as PricingManagerPlan : null;
-            return plan != null && !string.IsNullOrEmpty(plan.id) && CompanyDirector.PlanMine(plan) ? plan : null;
+            return plan != null && !string.IsNullOrEmpty(plan.id) && PricingManagerHelper.GetPlanFromId(plan.id) != null && CompanyDirector.PlanMine(plan) ? plan : null;
         }
 
         private static void Make()
@@ -134,6 +149,10 @@ namespace RealLifeOverhaul.Economy
             copy.name = ButtonName;
             UiClone.Key(Label(copy.transform), "reallife_ui_bizops_strategy");
             Button button = UiClone.Rewire(copy.transform, Clicked);
+            foreach (TooltipTarget tip in copy.GetComponentsInChildren<TooltipTarget>(true))
+            {
+                UnityEngine.Object.Destroy(tip);   // Apply's tooltip would describe Apply
+            }
             if (button != null)
             {
                 button.interactable = true;   // a copy of a greyed Apply would be greyed for good
@@ -157,27 +176,34 @@ namespace RealLifeOverhaul.Economy
             return text != null ? text : button.GetComponentInChildren<TMP_Text>(true);
         }
 
-        // True while the button stands clear beside Apply, put there as the page lays it now: false while the page is not on screen,
-        // where its buttons have not been laid out. Worked out again only when an edge of Apply moved.
+        // True while the page is on screen and the button stands clear in it. Apply shown: beside it; Apply hidden (the game hides it in
+        // some states of a plan): in its slot, as last laid out. The page, not Apply, decides whether the button shows. Worked out again
+        // only when an edge of Apply moved or Apply was shown or hidden.
         private static bool Placed()
         {
-            if (_apply == null || !_apply.gameObject.activeInHierarchy)
+            if (_apply == null || _ui == null || !_ui.gameObject.activeInHierarchy)
             {
                 return false;
             }
             var copy = (RectTransform)_button.transform;
+            if (!copy.parent.gameObject.activeInHierarchy)
+            {
+                return false;   // the part of the page Apply stands in is hidden: so would the button be
+            }
             if (copy.parent.GetComponent<LayoutGroup>() != null)
             {
-                return true;   // one more of the game's buttons in its own layout
+                return true;   // one more of the game's buttons in its own layout, which takes Apply's place while it is hidden
             }
+            bool shown = _apply.gameObject.activeInHierarchy;
             _apply.GetWorldCorners(Corners);
             var edges = new Vector4(Corners[0].x, Corners[2].x, Corners[0].y, Corners[2].y);
-            if (!float.IsNaN(_placed.x) && (edges - _placed).sqrMagnitude < 0.0001f)
+            if (!float.IsNaN(_placed.x) && shown == _placedShown && (edges - _placed).sqrMagnitude < 0.0001f)
             {
                 return _spot;
             }
             _placed = edges;
-            _spot = Place(copy, _apply);
+            _placedShown = shown;
+            _spot = Place(copy, _apply, shown);
             if (!_spot && !_toldNoRoom)
             {
                 _toldNoRoom = true;
@@ -186,8 +212,8 @@ namespace RealLifeOverhaul.Economy
             return _spot;
         }
 
-        // Beside Apply on its left, else on its right, else under it, inside their parent and clear of its other parts.
-        private static bool Place(RectTransform copy, RectTransform apply)
+        // Apply shown: on its left, else its right, else under it; hidden: in its slot first. Inside their parent and clear of its other parts.
+        private static bool Place(RectTransform copy, RectTransform apply, bool shown)
         {
             PageBox at = Box(apply);
             var parent = (RectTransform)apply.parent;
@@ -200,7 +226,7 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             float scale = Mathf.Max(0.0001f, apply.lossyScale.x);
-            if (PricingPageRules.Spot(at, Box(parent), Others, Gap * scale, out PageBox spot) == PricingPageRules.None)
+            if (PricingPageRules.Spot(at, shown, Box(parent), Others, Gap * scale, out PageBox spot) == PricingPageRules.None)
             {
                 return false;
             }

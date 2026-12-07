@@ -32,19 +32,26 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// Where the Strategy button stands on the game's Pricing Managers page (<see cref="PricingStrategyPage"/>): a copy of Apply
     /// suggested prices, as large, beside it on its left, else on its right, else under it, inside the box both share and clear of
-    /// every other part of it (a part holding Apply whole is its backdrop). Game-free; checked offline (EconomyCheck).
+    /// every other part of it (a part holding Apply whole is its backdrop). While the game hides Apply, Apply's own slot comes first.
+    /// Game-free; checked offline (EconomyCheck).
     /// </summary>
     public static class PricingPageRules
     {
-        public const int None = 0, Left = 1, Right = 2, Below = 3;
+        public const int None = 0, Left = 1, Right = 2, Below = 3, Slot = 4;
         private const float Hair = 0.5f;
 
         /// <summary>
-        /// The first place of left, right and below that lies in <paramref name="room"/> (unless it has no size: then anywhere) and
-        /// overlaps none of <paramref name="others"/>; <see cref="None"/> if none does. <paramref name="gap"/> is in the boxes' space.
+        /// The first place of Apply's own slot (only while Apply is hidden), left, right and below that lies in <paramref name="room"/>
+        /// (unless it has no size: then anywhere) and overlaps none of <paramref name="others"/>; <see cref="None"/> if none does.
+        /// <paramref name="gap"/> is in the boxes' space.
         /// </summary>
-        public static int Spot(PageBox apply, PageBox room, IList<PageBox> others, float gap, out PageBox at)
+        public static int Spot(PageBox apply, bool applyShown, PageBox room, IList<PageBox> others, float gap, out PageBox at)
         {
+            if (!applyShown && Clear(apply, apply, room, others))
+            {
+                at = apply;
+                return Slot;
+            }
             for (int spot = Left; spot <= Below; spot++)
             {
                 at = spot == Left ? apply.Moved(-(apply.Width + gap), 0f) : spot == Right ? apply.Moved(apply.Width + gap, 0f) : apply.Moved(0f, -(apply.Height + gap));

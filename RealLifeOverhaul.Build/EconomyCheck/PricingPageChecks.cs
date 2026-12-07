@@ -43,6 +43,13 @@ internal static partial class Program
               && !kit.Contains("private bool PlanBooks(") && !kit.Contains("_planShops") && facts.Contains("\"reallife_ui_bizops_rivals_over\"")
               && facts.Contains("\"reallife_ui_bizops_reprice_held\"") && facts.Contains("private static bool Books("),
             "pricing page: the plan's facts are worked out once (PricePlanFacts), for the kit's plan page and the game's page's list alike");
+        // Shown with the page, not with Apply: the game hides Apply in some states of a plan, and the button then takes Apply's slot.
+        Check(ShowsWithPage(button), "pricing page: the button shows while the page and a plan of the player's are on screen, whether or not the game shows Apply");
+        Check(!ShowsWithPage(button.Replace("if (_apply == null || _ui == null", "if (_apply == null || !_apply.gameObject.activeInHierarchy || _ui == null")),
+            "pricing page: a button that hides whenever the game hides Apply is found");
+        Check(!ShowsWithPage(button.Replace("_spot = Place(copy, _apply, shown);", "_spot = Place(copy, _apply, true);")),
+            "pricing page: a button placed beside a hidden Apply instead of in its slot is found");
+        Check(!ShowsWithPage(button.Replace("!_ui.gameObject.activeInHierarchy", "false")), "pricing page: a button shown while the page is off screen is found");
         PricingSpot();
     }
 
@@ -61,6 +68,14 @@ internal static partial class Program
         return keep.Contains("wanted && global::UI.Smartphone.FullMenu.IsOpen && Placed() ? Chosen() : null;") && keep.Contains("(!show || chosen.id != _plan)") && keep.Contains("Window.Close();")
             && chosen.Contains("CompanyDirector.PlanMine(plan)") && director.Contains("PricingStrategyPage.Keep(PricePlansOn && !Ui.BizManKit.Showing)")
             && director.Contains("PricingStrategyPage.Keep(false)") && director.Contains("PricingStrategyPage.Begin();") && director.Contains("PricingStrategyPage.End();");
+    }
+
+    private static bool ShowsWithPage(string button)
+    {
+        string placed = MemberText(button, "private static bool Placed()"), place = MemberText(button, "private static bool Place(");
+        return placed.Contains("!_ui.gameObject.activeInHierarchy") && !placed.Contains("!_apply.gameObject.activeInHierarchy")
+            && placed.Contains("bool shown = _apply.gameObject.activeInHierarchy;") && placed.Contains("shown == _placedShown")
+            && placed.Contains("_spot = Place(copy, _apply, shown);") && place.Contains("PricingPageRules.Spot(at, shown, ");
     }
 
     private static bool StrategySet(string list)
@@ -85,21 +100,29 @@ internal static partial class Program
     {
         var apply = new PageBox(1000f, 0f, 1300f, 60f);
         var bar = new PageBox(0f, 0f, 1400f, 80f);
-        Check(PricingPageRules.Spot(apply, bar, new List<PageBox>(), 16f, out PageBox at) == PricingPageRules.Left && Near(at.Left, 684f) && Near(at.Right, 984f) && Near(at.Bottom, 0f),
+        Check(PricingPageRules.Spot(apply, true, bar, new List<PageBox>(), 16f, out PageBox at) == PricingPageRules.Left && Near(at.Left, 684f) && Near(at.Right, 984f) && Near(at.Bottom, 0f),
             "pricing button: in a free bar it stands on Apply's left, as large, 16 apart");
         var search = new List<PageBox> { new PageBox(600f, 0f, 900f, 60f) };
-        Check(PricingPageRules.Spot(apply, bar, search, 16f, out _) == PricingPageRules.None,
+        Check(PricingPageRules.Spot(apply, true, bar, search, 16f, out _) == PricingPageRules.None,
             "pricing button: with a part on Apply's left, the bar's end on its right and no room under it, it is not put anywhere");
         var tall = new PageBox(0f, -200f, 1400f, 80f);
-        Check(PricingPageRules.Spot(apply, tall, search, 16f, out PageBox under) == PricingPageRules.Below && Near(under.Left, 1000f) && Near(under.Top, -16f),
+        Check(PricingPageRules.Spot(apply, true, tall, search, 16f, out PageBox under) == PricingPageRules.Below && Near(under.Left, 1000f) && Near(under.Top, -16f),
             "pricing button: with room under Apply it stands there, 16 under it");
         var wide = new PageBox(0f, 0f, 2000f, 80f);
-        Check(PricingPageRules.Spot(apply, wide, search, 16f, out PageBox right) == PricingPageRules.Right && Near(right.Left, 1316f),
+        Check(PricingPageRules.Spot(apply, true, wide, search, 16f, out PageBox right) == PricingPageRules.Right && Near(right.Left, 1316f),
             "pricing button: with a part on Apply's left and room on its right it stands on the right");
         var backdrop = new List<PageBox> { new PageBox(-10f, -10f, 1410f, 90f) };
-        Check(PricingPageRules.Spot(apply, bar, backdrop, 16f, out _) == PricingPageRules.Left, "pricing button: the bar's own picture behind Apply is no part it would lie across");
-        Check(PricingPageRules.Spot(apply, new PageBox(0f, 0f, 0f, 0f), search, 16f, out _) == PricingPageRules.Right,
+        Check(PricingPageRules.Spot(apply, true, bar, backdrop, 16f, out _) == PricingPageRules.Left, "pricing button: the bar's own picture behind Apply is no part it would lie across");
+        Check(PricingPageRules.Spot(apply, true, new PageBox(0f, 0f, 0f, 0f), search, 16f, out _) == PricingPageRules.Right,
             "pricing button: a box with no size of its own does not hold it in");
+        // Apply hidden: its own slot first, unless a part lies across it.
+        Check(PricingPageRules.Spot(apply, false, bar, search, 16f, out PageBox slot) == PricingPageRules.Slot && Near(slot.Left, 1000f) && Near(slot.Right, 1300f),
+            "pricing button: while the game hides Apply it stands in Apply's slot, though a part on Apply's left leaves no room beside it");
+        var across = new List<PageBox> { new PageBox(1100f, 10f, 1200f, 50f) };
+        Check(PricingPageRules.Spot(apply, false, bar, across, 16f, out PageBox moved) == PricingPageRules.Left && Near(moved.Left, 684f),
+            "pricing button: a part lying in a hidden Apply's slot sends it beside the slot");
+        Check(PricingPageRules.Spot(apply, true, bar, new List<PageBox>(), 16f, out _) == PricingPageRules.Left,
+            "pricing button: Apply's slot is never taken while Apply shows");
         // Wherever it is put, it overlaps none of the parts and lies in the box.
         var random = new Random(7);
         bool clear = true;
@@ -112,17 +135,19 @@ internal static partial class Program
                 parts.Add(new PageBox(x, y, x + random.Next(20, 500), y + random.Next(20, 120)));
             }
             var room = new PageBox(random.Next(-100, 600), random.Next(-300, 0), random.Next(1300, 2200), random.Next(60, 200));
-            if (PricingPageRules.Spot(apply, room, parts, 16f, out PageBox put) == PricingPageRules.None)
+            bool applyShown = random.Next(2) == 0;
+            int where = PricingPageRules.Spot(apply, applyShown, room, parts, 16f, out PageBox put);
+            if (where == PricingPageRules.None)
             {
                 continue;
             }
-            clear &= put.Inside(room, 0.5f) && !put.Overlaps(apply, 0.5f);
+            clear &= put.Inside(room, 0.5f) && (applyShown ? where != PricingPageRules.Slot && !put.Overlaps(apply, 0.5f) : true);
             foreach (PageBox p in parts)
             {
                 clear &= apply.Inside(p, 0.5f) || !put.Overlaps(p, 0.5f);
             }
         }
-        Check(clear, "pricing button: wherever it is put it lies in its box, clear of Apply and of every other part");
+        Check(clear, "pricing button: wherever it is put it lies in its box, clear of every other part, and of Apply while Apply shows");
     }
 
 }

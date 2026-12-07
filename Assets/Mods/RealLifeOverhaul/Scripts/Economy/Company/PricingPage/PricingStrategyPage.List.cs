@@ -196,7 +196,8 @@ namespace RealLifeOverhaul.Economy
                     return;
                 }
                 CompanyDirector.Instance.ResetPlan(now);
-                PricingManagerPlan shown = _button != null && _button.activeSelf ? Chosen() : null;
+                bool onScreen = _button != null && global::UI.Smartphone.FullMenu.IsOpen && _ui != null && _ui.gameObject.activeInHierarchy;
+                PricingManagerPlan shown = onScreen ? Chosen() : null;   // asked now: the button's state is up to a second old
                 if (shown != null && shown.id == id)
                 {
                     _plan = id;
