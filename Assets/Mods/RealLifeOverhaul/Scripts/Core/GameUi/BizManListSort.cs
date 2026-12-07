@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using BAModAPI;
 using RealLifeOverhaul.BizPace;
 using UI;
@@ -15,14 +16,17 @@ namespace RealLifeOverhaul.GameUi
     /// <summary>
     /// BizMan's business list sorted again by the head the game still shows (a base-game bug): an open, a filter and the
     /// search refill the rows without their sort (BaseFilteredScrollerController.SetData), while BaTable keeps the head's
-    /// arrow. Each refill is heard on the game's own onDataChanged; once it settled (the open's at the next frame, a filter's
-    /// or the search's 0.3 s after the last one), the head with an arrow is pressed as a click presses it, at most twice a
-    /// refill (BizManListSortRules), when the rows do not follow it. A press sorts in place (ChangeSortOrder, no SetData) and
-    /// is never counted as a refill. It leaves the search field's focus and caret alone (onClick.Invoke selects nothing; the
-    /// sort only reloads the rows), so it runs while the player types too. Works with the RLO interface on or off: the kit
-    /// only mirrors the game's rows and arrows, and draws again after a press (<see cref="Presses"/>).
-    /// COST: no Update; a one-second real-time timer (a reference comparison); a time read a refill; a time comparison a
-    /// frame only while a refill settles; once a settled refill, one key a row.
+    /// arrow. Each refill is heard on the game's own onDataChanged, and when the rows do not follow the arrow they are sorted
+    /// there and then by the game's own sort with no flip (BaTable.ChangeSortOrder(head, false): the state a player's press
+    /// leaves, minus the flip), so no frame shows them unsorted. A game without that call gets the head pressed as a click
+    /// presses it instead, at most twice a refill, once the refill settled (the open's at the next frame, a filter's or the
+    /// search's 0.3 s after the last). Either sorts in place (no SetData, no onDataChanged), and a refill heard during it is
+    /// never counted (BizManListSortRules). Neither touches the search field's focus or caret (nothing is selected; only the
+    /// rows reload), so it runs while the player types too. Works with the RLO interface on or off: the kit only mirrors the
+    /// game's rows and arrows, and draws again after a sort (<see cref="Presses"/>).
+    /// COST: no Update; a real-time timer (a tenth of a second until the city's list is heard, then a second; a reference
+    /// comparison); a refill, one key a row and the game's sort when they are out of order; a time comparison a frame only
+    /// while a refill settles for a press.
     /// </summary>
     public sealed class BizManListSort : MonoBehaviour
     {
@@ -30,18 +34,21 @@ namespace RealLifeOverhaul.GameUi
 
         public static IModLogger Logger;
 
-        /// <summary>The heads pressed so far: the kit's portfolio folds it into what makes it draw again.</summary>
+        /// <summary>The sorts and presses so far: the kit's portfolio folds it into what makes it draw again.</summary>
         public static int Presses;
 
         private static readonly List<object> Keys = new List<object>(64);
         private static bool _off;         // a piece of the game's missing: off until the next city
-        private static bool _pressing;    // the keeper's own press under way
+        private static bool _canResort = true;   // the game's own sort is there (false for good once found missing)
+        private static bool _sorting;     // the keeper's own sort or press under way
         private static bool _opening;     // the list was switched on: its next refill is the open's
         private static float _last;       // when the last refill was heard (real time)
         private static BizManList _list;
         private static BusinessScrollerController _shops;
         private static BizManListSortMark _mark;
         private static Action _heard;     // Refilled, guarded, as handed to the game
+
+        private static bool Unhooked => ReferenceEquals(_shops, null) && !_off && !Kept.Off;
 
         private void Awake()
         {
@@ -54,13 +61,14 @@ namespace RealLifeOverhaul.GameUi
             _list = null;
         }
 
-        // Once a second of real time: a new city's business list heard.
+        // A tenth of a second of real time until the city's list is heard (a quick first open is caught), then a second.
         private IEnumerator Tick()
         {
+            var soon = new WaitForSecondsRealtime(0.1f);
             var wait = new WaitForSecondsRealtime(1f);
             while (true)
             {
-                yield return wait;
+                yield return Unhooked ? soon : wait;
                 try
                 {
                     Step();
@@ -108,6 +116,10 @@ namespace RealLifeOverhaul.GameUi
             _heard ??= Guard.Wrap(Refilled);
             shops.onDataChanged += _heard;
             _mark = list.GetComponent<BizManListSortMark>() ?? list.gameObject.AddComponent<BizManListSortMark>();
+            if (list.isActiveAndEnabled && shops.data.Count > 0)
+            {
+                Refilled();   // heard while the list was already open: its rows as they are now
+            }
         }
 
         private static void Unhook()
@@ -120,23 +132,33 @@ namespace RealLifeOverhaul.GameUi
             _mark = null;
         }
 
-        /// <summary>The list switched on: its next refill is the open's, checked at the next frame.</summary>
+        /// <summary>The list switched on: its next refill is the open's.</summary>
         internal static void Opened()
         {
             _opening = true;
         }
 
-        // The game refilled the rows (an open, a filter, the search, a row taken out), or a mod reported it: the check put off.
+        // The game refilled the rows (an open, a filter, the search, a row taken out), or a mod reported it: sorted again at
+        // once by the game's sort, or the press put off until the refills settle.
         private static void Refilled()
         {
-            if (_off || !BizManListSortRules.Counts(_pressing))
+            if (_off || !BizManListSortRules.Counts(_sorting))
             {
                 return;
             }
             _last = Time.unscaledTime;
-            if (_mark != null)
+            if (BizManListSortRules.Waits(_canResort))
             {
-                _mark.Wait();
+                if (_mark != null)
+                {
+                    _mark.Wait();
+                }
+                return;
+            }
+            _opening = false;
+            if (_list != null && _list.isActiveAndEnabled && !Kept.Off)
+            {
+                Keep();
             }
         }
 
@@ -173,36 +195,69 @@ namespace RealLifeOverhaul.GameUi
                 return;   // no arrow, or a head whose key is not known: left as the game has it
             }
             Button head = heads.Find(wanted).GetComponent<Button>();
-            int presses = 0;
+            int tries = 0;
             while (true)
             {
                 string shown = Arrow(heads, out bool shownDown);
                 bool inOrder = Read(_shops.data, wanted) && BizManListSortRules.InOrder(Keys, wantedDown);
-                if (!BizManListSortRules.Press(wanted, wantedDown, shown, shownDown, inOrder, presses)
-                    || head == null || !head.gameObject.activeInHierarchy || !head.interactable)
+                BizManListSortRules.SortStep step = BizManListSortRules.Next(wanted, wantedDown, shown, shownDown, inOrder, _canResort, tries);
+                if (step == BizManListSortRules.SortStep.None
+                    || (step == BizManListSortRules.SortStep.Press && (head == null || !head.gameObject.activeInHierarchy || !head.interactable)))
                 {
                     break;
                 }
-                _pressing = true;
+                _sorting = true;
                 try
                 {
-                    using (HotSpots.Game())
+                    if (step == BizManListSortRules.SortStep.Resort)
                     {
-                        head.onClick.Invoke();   // the game's own head: BaTable.ChangeSortOrder, other mods' listeners too
+                        if (!Resort(wanted))
+                        {
+                            _canResort = false;   // a game without it: pressed from now on, this refill too
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        using (HotSpots.Game())
+                        {
+                            head.onClick.Invoke();   // the game's own head: BaTable.ChangeSortOrder, other mods' listeners too
+                        }
                     }
                 }
                 finally
                 {
-                    _pressing = false;
+                    _sorting = false;
                 }
-                presses++;
+                tries++;
                 Presses++;
             }
             Keys.Clear();
-            if (presses > 0 && Meta.Dev.Verbose)
+            if (tries > 0 && Meta.Dev.Verbose)
             {
-                Logger?.Info("BizMan list: sorted again by " + wanted + (wantedDown ? " down" : " up") + " in " + presses + " press(es).");
+                Logger?.Info("BizMan list: sorted again by " + wanted + (wantedDown ? " down" : " up") + (_canResort ? " by the game's sort." : " in " + tries + " press(es)."));
             }
+        }
+
+        // The game's own sort by the head, no flip: what a player's press does but for the flip. False in a game without it.
+        private static bool Resort(string wanted)
+        {
+            try
+            {
+                SortAgain(_shops, wanted);
+                return true;
+            }
+            catch (Exception e) when (Guard.Missing(e))
+            {
+                Guard.DoesWithout(e, "the game's own sort of BizMan's business list", "its head is pressed instead");
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SortAgain(BusinessScrollerController shops, string wanted)
+        {
+            shops.ChangeSortOrder(wanted, false);
         }
 
         // The head showing an arrow, and whether it points down; null for none.
@@ -272,7 +327,7 @@ namespace RealLifeOverhaul.GameUi
         private static bool Is(string head, string field) => string.Equals(head, field, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>On the game's BizManList: its being switched on is an open, and a refill's wait runs here. No cost a frame but while one settles.</summary>
+    /// <summary>On the game's BizManList: its being switched on is an open, and a refill's wait for a press runs here. No cost a frame but while one settles.</summary>
     public sealed class BizManListSortMark : MonoBehaviour
     {
         private bool _waiting;

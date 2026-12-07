@@ -187,14 +187,15 @@ public sealed class PlannerCellView : BaTableCellView<PlannerRow> { SetData(row)
   `scroller.ReloadData()` before the table's `Start` (`PlannerTable.Show` keeps the rows until then).
 - A head's sort lives in `BaTable` (private `_order`, public `orderByAsc`, the head's `ArrowUp`/`ArrowDown`), but a
   `BaseFilteredScrollerController` refills `data` unsorted on every `SetData` (an open's `LoadList`, a filter, the
-  search), and the arrow stays. `SetData` ends with the public `onDataChanged`; a head's press (`ChangeSortOrder`)
-  sorts `data` in place and does not raise it. BizMan's business list loses its sort that way (a base-game bug):
-  `GameUi.BizManListSort` hears `onDataChanged`, and once a refill settled (the open's at the next frame, a filter's or
-  the search's 0.3 s after the last) presses the head with the arrow again when the rows (the model field named like the
-  head) do not follow it, at most twice, since a press of the same head flips the order; a refill heard during its own
-  press is not counted (`BizManListSortRules`; EconomyCheck `--biz-sort`). The press runs while the search field is
-  focused: `onClick.Invoke` selects nothing and the sort only reloads the rows, so focus and caret stay. (The search
-  field focuses itself, empty, a frame after each open: `KeyboardInputHandler`, autoFocus.)
+  search), and the arrow stays. `SetData` ends with the public `onDataChanged`; `ChangeSortOrder` sorts `data` in place
+  and does not raise it. `ChangeSortOrder(head, false)` (public) is a press without the flip: same `_order`, same
+  `orderByAsc`, the arrows set again, `scroller.ReloadData()`. BizMan's business list loses its sort on every refill (a
+  base-game bug): `GameUi.BizManListSort` hears `onDataChanged` and, when the rows (the model field named like the head)
+  do not follow the arrow, calls `ChangeSortOrder(head, false)` right in that event, so no frame shows them unsorted.
+  A game without that call gets the head pressed instead, at most twice (a press of the same head flips the order),
+  once the refill settled (0.3 s after the last key). A refill heard during its own sort is not counted
+  (`BizManListSortRules`; EconomyCheck `--biz-sort`). Neither selects anything, so the search field keeps its focus and
+  caret. (The search field focuses itself, empty, a frame after each open: `KeyboardInputHandler`, autoFocus.)
 
 The row itself is MyEmployees' (`EmployeeScrollerController.prefab`, an asset: `EmployeeCellView`, 1320x360 as
 authored): a HorizontalLayoutGroup with `Background` (sprite white-round, 0.349/0.412/0.459/0.635), `RaycastTarget`,
