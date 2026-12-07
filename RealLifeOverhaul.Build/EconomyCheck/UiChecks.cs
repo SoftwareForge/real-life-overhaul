@@ -77,7 +77,7 @@ internal static partial class Program
         Check(!white && textL <= 94f && avatarInk <= 94f, "ui tokens: no pure white anywhere: the words at L* " + textL.ToString("0") + ", an avatar's initials at " + avatarInk.ToString("0")
             + " (at most 94)");
         bool cool = true;
-        foreach (UiRole r in new[] { UiRole.Panel, UiRole.Header, UiRole.Band, UiRole.StatusBar, UiRole.Pill, UiRole.Field, UiRole.Bubble, UiRole.Notice, UiRole.Tile })
+        foreach (UiRole r in new[] { UiRole.Panel, UiRole.Header, UiRole.Band, UiRole.StatusBar, UiRole.Pill, UiRole.Field, UiRole.Bubble, UiRole.Notice, UiRole.Tile, UiRole.Surface })
         {
             uint c = UiTokens.Colour(r);
             uint red = (c >> 24) & 0xFF, green = (c >> 16) & 0xFF, blue = (c >> 8) & 0xFF;
@@ -91,6 +91,17 @@ internal static partial class Program
             "ui tokens: panels, buttons and pills at 4 px corners, a hairline under a title strip (DIRECTION_CS2, section 3)");
         Check(UiFrame.MastheadHeight == 0f && UiFrame.BandHeight == UiFrame.Toolbar + UiFrame.StatusRow && UiFrame.BandHeight % UiTokens.Grid == 0f && UiFrame.Strip % UiTokens.Grid == 0f,
             "ui tokens: no masthead: the status bar along the foot holds the apps and the pills, a title strip heads each panel, all on the grid");
+        // A card stands on the window's darker surface; its edge is a dim line between the two.
+        Check(UiTokens.Colour(UiRole.Surface) >> 8 == 0x1C2733 && (UiTokens.Colour(UiRole.Surface) & 0xFF) == 0xFF, "ui tokens: the window's surface under cards is a solid slate darker than a card");
+        Check(UiLightness(UiTokens.Colour(UiRole.Surface)) < UiLightness(UiTokens.Colour(UiRole.Panel)) - 4f, "ui tokens: a card stands a visible step lighter than the surface");
+        UiColour surfaceOverWorld = UiColour.Of(UiRole.Surface, true).Over(UiCheckRules.World);
+        float edge = UiColour.Contrast(UiColour.Of(UiRole.CardEdge, true).Over(ground), surfaceOverWorld);
+        Check(edge > 1.1f && edge < 2.5f, "ui tokens: a card's edge is a dim line between card and surface (" + edge.ToString("0.00") + ":1 on the surface)");
+        foreach (UiRole ink in new[] { UiRole.Text, UiRole.Text2, UiRole.AccentText, UiRole.Muted })
+        {
+            float c = UiContrast(ink, UiRole.Surface, true);
+            Check(c >= UiCheckRules.NormalContrast, "ui tokens: " + ink + " on the surface stands " + c.ToString("0.00") + ":1, WCAG AA wants 4.5");
+        }
         UiRole[] surfaces = { UiRole.Panel, UiRole.Header, UiRole.Band, UiRole.Field, UiRole.Bubble, UiRole.Hover, UiRole.StatusBar, UiRole.Pill };
         foreach (UiRole ink in new[] { UiRole.Text, UiRole.Text2, UiRole.AccentText })
         {
@@ -200,7 +211,7 @@ internal static partial class Program
         UiColour bar = UiColour.Of(UiRole.StatusBar, dark).Over(world);
         UiColour panel = UiColour.Of(UiRole.Panel, dark).Over(world);
         UiColour under = surface == UiRole.Panel ? panel : surface == UiRole.StatusBar ? bar : surface == UiRole.Pill ? UiColour.Of(UiRole.Pill, dark).Over(bar)
-            : UiColour.Of(surface, dark).Over(panel);
+            : surface == UiRole.Surface ? UiColour.Of(UiRole.Surface, dark).Over(world) : UiColour.Of(surface, dark).Over(panel);
         return UiColour.Contrast(UiColour.Of(ink, dark).Over(under), under);
     }
 
