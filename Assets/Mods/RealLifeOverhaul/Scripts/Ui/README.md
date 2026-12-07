@@ -145,6 +145,8 @@ Use these, and never draw a part of your own. All are in `UiDraw.Chrome.cs` unle
   `HeadRight`). It returns where the body goes (`UiCardBox`: `CardPad` inside the edges). `CardChrome` is the height it
   adds round a body. A stretched card fills its room like the window's body (chrome). On a carded window nothing stands
   bare on the surface: `UiCardRules.BareOnSurface` finds text and icons outside a card.
+  BizMan's operations pages (schedule, managers, factory, drivers, stock) are the first in cards, the firm's head in a card
+  with no title; the other BizMan pages keep the window's panel until they are moved over (`BizManPages.Carded`).
 - **The big table** (`UiDataTable`): a staff list or a market of thousands of rows. Columns from a spec (`UiDataColumn`:
   words, a figure, money, a date, a status chip, a graded meter or a person with face and role), a sortable head with
   the order's arrow, a tool row of filter choices and a search (or, while picking, how many are picked, Done and the mass

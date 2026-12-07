@@ -68,6 +68,7 @@ namespace RealLifeOverhaul.Ui
             Table + UiDataTable.Act, OpsFormTab, Crew + UiDataTable.Row
         };
 
+        [ThreadStatic] private static bool _cards;    // the page stands in cards on the window's darker surface this layout
         [ThreadStatic] private static float _split;   // where a page's own layout splits its two columns this layout (a photo's page), or NaN for the middle
 
         /// <summary>Lays BizMan out: the window and its sidebar, then the portfolio or the place's page, then the keys' bar.</summary>
@@ -75,6 +76,7 @@ namespace RealLifeOverhaul.Ui
         {
             s.Begin("bizman", frame.Width, frame.Height, dark);
             _split = float.NaN;
+            _cards = Carded(m);
             for (int k = 0; k < BizManModel.Scrolls; k++)
             {
                 m.ListClip[k] = m.ListList[k] = -1;   // a list that scrolls says so as it is laid
@@ -83,7 +85,7 @@ namespace RealLifeOverhaul.Ui
             _headChain = false;
             // One section needs no sidebar: its page takes the window's width, and Back goes to the portfolio (or closes it).
             UiNavEntry[] nav = m.Nav.Length > 1 ? m.Nav : new UiNavEntry[0];
-            UiAt at = UiAppWindow.Shell(s, frame, m.Title, UiIcon.Building, nav, m.NavSelected, false, keys, out float x, out float y, out float w, out float bottom);
+            UiAt at = UiAppWindow.Shell(s, frame, m.Title, UiIcon.Building, nav, m.NavSelected, false, keys, out float x, out float y, out float w, out float bottom, _cards);
             int page = s.NodeCount;
             if (!string.IsNullOrEmpty(m.Refused))
             {
@@ -113,6 +115,11 @@ namespace RealLifeOverhaul.Ui
             }
             UiDraw.PromptBar(s, frame, keys);
         }
+
+        // The operations pages are the ones laid in cards so far; the other pages keep the window's panel until they are moved over.
+        private static bool Carded(BizManModel m) =>
+            m.Page == BizManPage.Business && (m.Part == BizManPart.Schedule || m.Part == BizManPart.Managers || m.Part == BizManPart.Factory
+                                              || m.Part == BizManPart.Drivers || m.Part == BizManPart.Stock);
 
         /// <summary>The page dimmed under a list or a card opened over it, so what it covers reads as behind it.</summary>
         private static void Behind(UiScene s, float x, float y, float w, float bottom)
@@ -195,7 +202,7 @@ namespace RealLifeOverhaul.Ui
         // The firm's head, then the shown section in its own shape; the head's lists open last, over the page.
         private static void Business(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float under = m.Head != null ? UiDraw.Snap(y + UiFirmHead.Height + UiTokens.S6) : y;
+            float under = m.Head != null ? UiDraw.Snap(y + HeadBlock()) : y;
             switch (m.Part)
             {
                 case BizManPart.Start: StartPage(s, at, m, x, under, w, bottom, keys); break;
@@ -230,8 +237,24 @@ namespace RealLifeOverhaul.Ui
                 {
                     Behind(s, x, y, w, bottom);
                 }
-                UiFirmHead.Lay(s, at, m.Head, x, y, w, keys);
+                LayHead(s, at, m.Head, x, y, w, keys);
             }
+        }
+
+        // What the firm's head takes of the page: its height and the gap under it, in a card or on the panel.
+        private static float HeadBlock() =>
+            _cards ? UiDraw.CardChrome(false) + UiFirmHead.Height + UiTokens.CardGap : UiFirmHead.Height + UiTokens.S6;
+
+        // The firm's head, on a card of its own (no title) where the page is in cards.
+        private static void LayHead(UiScene s, UiAt at, UiFirmHeadModel head, float x, float y, float w, IUiKeys keys)
+        {
+            if (!_cards)
+            {
+                UiFirmHead.Lay(s, at, head, x, y, w, keys);
+                return;
+            }
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, UiDraw.CardChrome(false) + UiFirmHead.Height, null, 0f, false);
+            UiFirmHead.Lay(s, at.In(c.Item), head, c.X, c.Y, c.W, keys);
         }
 
         // ------------------------------------------------------------------------------------------------- shared blocks

@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Ui
             {
                 // The least target, inset so its focus ring stays inside the panel's corner.
                 float b = UiTokens.MinTarget;
-                IconButton(s, at, x + w - UiTokens.S2 - b, y + (h - b) / 2f, b, UiIcon.Close, UiRole.Text, CloseCommand, 0, false, UiAction.Count, false, true);
+                IconButton(s, on, x + w - UiTokens.S2 - b, y + (h - b) / 2f, b, UiIcon.Close, UiRole.Text, CloseCommand, 0, false, UiAction.Count, false, true);   // on the strip, so it is part of the window's chrome
             }
             Box(s, at, x, y + h - UiTokens.Hairline, w, UiTokens.Hairline, UiRole.Rule, UiRole.None, 0f, UiFlags.Decor | UiFlags.Chrome);
             return y + h;

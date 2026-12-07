@@ -468,11 +468,25 @@ namespace RealLifeOverhaul.Ui
             string.IsNullOrEmpty(m.LegendOpen) && string.IsNullOrEmpty(m.LegendClosed) && string.IsNullOrEmpty(m.LegendAdd) ? 0f : UiTokens.S2 + UiTokens.PairRow;
 
         // What each shade on the lanes means, in one quiet line: open hours, closed hours (darker), the + that places a shift, the cleaning
-        // stations that keep every hour, and the lane that cannot take the person chosen (dimmed).
+        // stations that keep every hour, and the lane that cannot take the person chosen (dimmed). It starts at the ruler; where its words
+        // run past the ruler's end (a long language, a narrow board) it starts further left, at the lanes' column at the furthest.
         private static void Legend(UiScene s, UiAt at, UiBoardModel m, float x, float y)
         {
             y += UiTokens.S2;
-            float sw = UiTokens.S4, cx = m.RulerX, h = UiTokens.PairRow;
+            UiMark mark = UiMark.Of(s);
+            float end = LegendRun(s, at, m, y, m.RulerX) - UiTokens.S6;
+            float over = end - (m.RulerX + m.RulerW);
+            if (over > 0f)
+            {
+                mark.Back(s);
+                LegendRun(s, at, m, y, Math.Max(x, UiDraw.SnapDown(m.RulerX - over)));
+            }
+        }
+
+        // The legend's entries from a left edge. Returns where the next would start.
+        private static float LegendRun(UiScene s, UiAt at, UiBoardModel m, float y, float cx)
+        {
+            float sw = UiTokens.S4, h = UiTokens.PairRow;
             float sy = y + (h - sw) / 2f;
             if (!string.IsNullOrEmpty(m.LegendOpen))
             {
@@ -498,8 +512,9 @@ namespace RealLifeOverhaul.Ui
             {
                 int dim = UiDraw.Box(s, at, cx, sy, sw, sw, UiRole.Scrim, UiRole.Line, UiTokens.RadiusSmall, UiFlags.Decor);
                 s.Items[dim].Alpha = 0.5f;
-                LegendWords(s, at, cx + sw + UiTokens.S2, y, h, m.LegendBlocked);
+                cx = LegendWords(s, at, cx + sw + UiTokens.S2, y, h, m.LegendBlocked);
             }
+            return cx;
         }
 
         // One legend entry's words; returns where the next entry starts.

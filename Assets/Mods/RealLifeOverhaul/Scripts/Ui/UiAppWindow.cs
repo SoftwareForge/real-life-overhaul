@@ -232,7 +232,7 @@ namespace RealLifeOverhaul.Ui
         private static void Nav(UiScene s, UiAt at, UiNavEntry[] nav, int selected, float x, float y, float h, out int shownNode)
         {
             shownNode = -1;
-            UiDraw.Band(s, at, x, y, Sidebar, h);
+            at = at.In(UiDraw.Band(s, at, x, y, Sidebar, h));   // the entries stand on the band, so a carded window's surface is not under them
             float ny = y + UiTokens.S3;
             float ex = x + UiTokens.S2, ew = Sidebar - UiTokens.S4;
             for (int i = 0; i < nav.Length; i++)

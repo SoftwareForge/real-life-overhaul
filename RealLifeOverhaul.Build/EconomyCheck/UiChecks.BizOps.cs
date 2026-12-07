@@ -259,10 +259,62 @@ internal static partial class Program
         return false;
     }
 
+    // The operations pages stand in cards on the window's darker surface: no word or glyph lies bare on it in any state, a
+    // manager page has its plans, its form and its table as three cards under the firm's head, and the sidebar's and the
+    // strip's words keep their contrast over the surface.
+    private static void BizOpsCardChecks()
+    {
+        UiWords t = UiWords("en");
+        UiFrame frame = UiFrame.FullMenu(16f / 9f, "BizMan");
+        foreach (string state in UiSamples.BizOpsStates)
+        {
+            var s = new UiScene();
+            BizManPages.Lay(s, UiSamples.BizOps(t, state), frame, true, UiDefaultKeys.Keyboard);
+            var said = new List<string>();
+            int bare = UiCardRules.BareOnSurface(s, said.Add);
+            Check(bare == 0, "bizops (" + state + "): every block stands in a card" + (bare > 0 ? " (" + bare + " bare, first " + said[0] + ")" : ""));
+        }
+        var p = new UiScene();
+        BizManPages.Lay(p, UiSamples.BizOps(t, "purchasing"), frame, true, UiDefaultKeys.Keyboard);
+        // The head is laid after the page, so it is the card highest up rather than the first one.
+        int head = -1, cards = 0;
+        for (int i = 0; i < p.ItemCount; i++)
+        {
+            if (p.Items[i].Kind == UiKind.Box && p.Items[i].Edge == UiRole.CardEdge)
+            {
+                cards++;
+                head = head < 0 || p.Items[i].Y < p.Items[head].Y ? i : head;
+            }
+        }
+        float headFoot = head < 0 ? -1f : p.Items[head].Y + p.Items[head].H;
+        int under = 0;
+        for (int i = 0; i < p.ItemCount; i++)
+        {
+            under += p.Items[i].Kind == UiKind.Box && p.Items[i].Edge == UiRole.CardEdge && p.Items[i].Y >= headFoot - 0.01f ? 1 : 0;
+        }
+        Check(headFoot > 0f && under == 3 && cards == 4, "bizops (purchasing): the plans, the form and the table are three cards under the firm's head (" + under + " found of " + cards + " cards)");
+        int onBand = 0, onStrip = 0;
+        for (int i = 0; i < p.ItemCount; i++)
+        {
+            if (p.Items[i].Kind != UiKind.Text)
+            {
+                continue;
+            }
+            for (int up = p.Items[i].Parent, hops = 0; up >= 0 && hops < 8; up = p.Items[up].Parent, hops++)
+            {
+                onBand += p.Items[up].Kind == UiKind.Box && p.Items[up].Fill == UiRole.Band ? 1 : 0;
+                onStrip += p.Items[up].Kind == UiKind.Box && p.Items[up].Fill == UiRole.Header ? 1 : 0;
+            }
+        }
+        Check(onBand > 0 && onStrip > 0 && UiCheckRules.LowContrast(p, null) == 0,
+            "bizops (purchasing): the sidebar's words on its band and the title on its strip (" + onBand + " and " + onStrip + " in all) keep their contrast over the carded window's surface");
+    }
+
     private static void BizOpsLayoutChecks()
     {
         BizOpsShadeChecks();
         BizOpsRouteChecks();
+        BizOpsCardChecks();
         UiWords t = UiWords("en");
         UiFrame frame = UiFrame.FullMenu(16f / 9f, "BizMan");
         var s = new UiScene();

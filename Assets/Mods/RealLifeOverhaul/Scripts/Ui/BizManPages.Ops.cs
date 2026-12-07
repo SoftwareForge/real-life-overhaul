@@ -45,25 +45,25 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- the schedule
 
-        // The day's line across the page, the board under it at the page's width, then a sheet over them where one is open:
-        // the opening hours under their button, or the game's picker at the right.
+        // The day's line and facts in a card across the page, the board under it in a card at the page's width (the people's card
+        // beside it where they fit), then a sheet over them where one is open: the opening hours under their button, or the
+        // game's picker at the right.
         private static void SchedulePage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
             BizOpsModel o = m.Ops;
             _headChain = true;
-            DayLine(s, at, m, x, y, w, keys);
-            float top = Facts(s, at, o, x, y + UiTokens.Control + UiTokens.S5, w, keys);
+            float top = DayCard(s, at, m, x, y, w, keys);
             bool crew = o.Crew != null && o.Board != null && o.Board.Lanes.Length > 0
-                        && (w - CrewW - UiTokens.S8 - UiBoard.LaneHead) / Math.Max(1, o.Board.LastHour - o.Board.FirstHour) >= CrewLeastHour;
+                        && (w - CrewW - UiTokens.CardGap - UiTokens.CardPad * 2f - UiBoard.LaneHead) / Math.Max(1, o.Board.LastHour - o.Board.FirstHour) >= CrewLeastHour;
             if (crew)
             {
                 // The board beside the people, as many of them in view as the page's targets leave room for (the firm's head,
                 // laid after the page, counted too); with fewer than a few, the board takes the width and the picker lists them.
                 UiMark mark = UiMark.Of(s);
-                float bw = w - CrewW - UiTokens.S8;
-                Board(s, at, o, x, top, bw, bottom, keys);
+                float bw = w - CrewW - UiTokens.CardGap;
+                BoardCard(s, at, o, x, top, bw, bottom, keys);
                 int room = UiCheckRules.MostTargets - PageTargets(s) - HeadTargets(s, at, m, x, y, w, keys);
-                crew = room >= CrewLeastRows && CrewColumn(s, at, o, x + bw + UiTokens.S8, top, CrewW, bottom, keys, room);
+                crew = room >= CrewLeastRows && CrewColumn(s, at, o, x + bw + UiTokens.CardGap, top, CrewW, bottom, keys, room);
                 if (!crew)
                 {
                     mark.Back(s);
@@ -71,9 +71,9 @@ namespace RealLifeOverhaul.Ui
             }
             if (!crew)
             {
-                Board(s, at, o, x, top, w, bottom, keys);
+                BoardCard(s, at, o, x, top, w, bottom, keys);
             }
-            float above = m.Head != null ? y - UiFirmHead.Height - UiTokens.S6 : y;   // a sheet dims the firm's head too: it waits under the sheet
+            float above = m.Head != null ? y - HeadBlock() : y;   // a sheet dims the firm's head too: it waits under the sheet
             if (o.HoursOpen && o.HoursPress)
             {
                 Behind(s, x, above, w, bottom);
@@ -87,14 +87,47 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // The place's people beside the board, as a rota's picker column: their title and what a press does, then each
+        // The day's line and its facts in a card with no title, as tall as they are. Returns the y under it.
+        private static float DayCard(UiScene s, UiAt at, BizManModel m, float x, float y, float w, IUiKeys keys)
+        {
+            float inner = w - UiTokens.CardPad * 2f;
+            UiMark mark = UiMark.Of(s);
+            float end = DayBody(s, at, m, x + UiTokens.CardPad, y + UiTokens.CardPad, inner, keys);
+            mark.Back(s);
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, end - y + UiTokens.CardPad, null, 0f, false);
+            DayBody(s, at.In(c.Item), m, c.X, c.Y, c.W, keys);
+            return end + UiTokens.CardPad + UiTokens.CardGap;
+        }
+
+        // The day's line, the facts under it. Returns the y under the last of them.
+        private static float DayBody(UiScene s, UiAt at, BizManModel m, float x, float y, float w, IUiKeys keys)
+        {
+            DayLine(s, at, m, x, y, w, keys);
+            float line = y + UiTokens.Control, under = Facts(s, at, m.Ops, x, line + UiTokens.S4, w, keys);
+            return under > line + UiTokens.S4 ? under - UiTokens.S3 : line;
+        }
+
+        // The board in a card that fills the room to the foot.
+        private static void BoardCard(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w, float bottom, IUiKeys keys)
+        {
+            if (o.Board == null)
+            {
+                return;
+            }
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, bottom - y, null);
+            Board(s, at.In(c.Item), o, c.X, c.Y, c.W, c.Bottom, keys);
+        }
+
+        // The place's people beside the board, as a rota's picker column in a card: their title in its head, what a press does, then each
         // person's face, name, role and wage, and their hours this week as a chip; the one chosen to place in the cyan fifth.
         // A press chooses them; a press on an hour of a lane then gives them that shift through the game's own schedule.
         // Returns false when not even the least of them fit in view (the column is then taken back).
-        private static bool CrewColumn(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w, float bottom, IUiKeys keys, int most)
+        private static bool CrewColumn(UiScene s, UiAt at, BizOpsModel o, float cx, float top, float cw, float bottom, IUiKeys keys, int most)
         {
-            float cy = Title(s, at, x, y, w, o.CrewTitle);
-            cy = Lead(s, at, o.CrewLine, x, cy, w);
+            UiCardBox c = UiDraw.Card(s, at, cx, top, cw, bottom - top, o.CrewTitle);
+            at = at.In(c.Item);
+            float x = c.X, w = c.W, cy = Lead(s, at, o.CrewLine, c.X, c.Y, c.W);
+            bottom = c.Bottom;
             UiMark mark = UiMark.Of(s);
             int before = PageTargets(s);
             UiDataTable.Lay(s, at, o.Crew, x, cy, w, bottom - cy, keys, Crew);
@@ -147,7 +180,7 @@ namespace RealLifeOverhaul.Ui
             }
             UiMark mark = UiMark.Of(s);
             int before = PageTargets(s);
-            UiFirmHead.Lay(s, at, m.Head, x, y - UiFirmHead.Height - UiTokens.S6, w, keys);
+            LayHead(s, at, m.Head, x, y - HeadBlock(), w, keys);
             int n = PageTargets(s) - before;
             mark.Back(s);
             return n;
@@ -488,41 +521,51 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- a manager kind
 
-        // The kind's tabs across the top where it has them, its plans down the left with their actions at the foot, and the
-        // chosen plan at the right: its title (its actions beside it where they fit) and what it covers, its form in two
-        // columns, its actions under it where they did not fit, then its goods or its route's stops in the room left. No
-        // plans yet: what a plan does across the page, with the way to add the first.
+        // The kind's tabs in a card across the top where it has them, its plans down the left in a card with their actions at the foot,
+        // and the chosen plan at the right: its form in a card (its title and its actions in the head where they fit, what it covers,
+        // its rows in two columns, its actions under them where they did not fit) over its goods or its route's stops in a card of
+        // their own in the room left. No plans yet: a card that says what a plan does, with the way to add the first.
         private static void ManagersPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
             BizOpsModel o = m.Ops;
             o.FormClip = o.FormList = o.FormListRight = -1;   // a form that scrolls says so as it is laid
             if (o.Plans.Length == 0)
             {
-                float ty = Title(s, at, x, y, w, o.PlansTitle);
+                UiCardBox none = UiDraw.Card(s, at, x, y, w, bottom - y, o.PlansTitle);
                 string add = o.PlanActions.Length > 0 && !o.PlanActions[o.PlanActions.Length - 1].Disabled ? o.PlanActions[o.PlanActions.Length - 1].Label : null;
-                UiDraw.EmptyState(s, at, x, ty, w, bottom - ty, UiIcon.Receipt, o.PlansEmpty, o.PlansEmptyBody, add, OpsFirstPlan, keys);
+                UiDraw.EmptyState(s, at.In(none.Item), none.X, none.Y, none.W, none.Bottom - none.Y, UiIcon.Receipt, o.PlansEmpty, o.PlansEmptyBody, add, OpsFirstPlan, keys);
                 return;
             }
             if (o.Tabs.Length > 1)
             {
-                UiDraw.Tabs(s, at, x, y, Math.Min(w, TabsWidth(o.Tabs)), o.Tabs, o.Tab, null, OpsTab);
-                y += UiTokens.Control + UiTokens.S5;
+                y = TabsCard(s, at, o.Tabs, o.Tab, OpsTab, x, y, w);
             }
-            float rx = x + PlansW + UiTokens.S8, rw = x + w - rx;
-            _split = rx - UiTokens.S4;
+            float rx = x + PlansW + UiTokens.CardGap, rw = x + w - rx;
+            _split = rx - UiTokens.CardGap / 2f;
             bool form = o.Rows.Length > 0 || o.Table != null || o.Stops.Length > 0;
-            bool onTitle = form && ActionsOnTitle(o, rw, keys);   // both columns' titles then stand level on a control's row
-            PlanList(s, at, m, o, x, y, PlansW, bottom, onTitle, keys);
+            bool onTitle = form && ActionsOnTitle(o, rw - UiTokens.CardPad * 2f, keys);   // the form's actions then stand in its head
+            UiCardBox plans = UiDraw.Card(s, at, x, y, PlansW, bottom - y, o.PlansTitle);
+            PlanList(s, at.In(plans.Item), m, o, plans.X, plans.Y, plans.W, plans.Bottom, keys);
             if (!form)
             {
-                if (o.Plans.Length > 0 && !string.IsNullOrEmpty(o.FormEmpty))
+                if (!string.IsNullOrEmpty(o.FormEmpty))
                 {
-                    UiDraw.EmptyState(s, at, rx, y, rw, bottom - y, UiIcon.Receipt, o.FormEmpty, o.FormEmptyBody, null, -1, keys);
+                    UiCardBox none = UiDraw.Card(s, at, rx, y, rw, bottom - y, null);
+                    UiDraw.EmptyState(s, at.In(none.Item), none.X, none.Y, none.W, none.Bottom - none.Y, UiIcon.Receipt, o.FormEmpty, o.FormEmptyBody, null, -1, keys);
                 }
                 return;
             }
             Form(s, at, o, rx, y, rw, bottom, onTitle, keys);
             OpenList(s, at, m, x, y, w, bottom);
+        }
+
+        // A row of tabs in a card with no title, as tall as they are. Returns the y under it.
+        private static float TabsCard(UiScene s, UiAt at, string[] tabs, int chosen, int command, float x, float y, float w)
+        {
+            float h = UiDraw.CardChrome(false) + UiTokens.Control;
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, h, null, 0f, false);
+            UiDraw.Tabs(s, at.In(c.Item), c.X, c.Y, Math.Min(c.W, TabsWidth(tabs)), tabs, chosen, null, command);
+            return y + h + UiTokens.CardGap;
         }
 
         private static float TabsWidth(string[] tabs)
@@ -535,13 +578,13 @@ namespace RealLifeOverhaul.Ui
             return sum;
         }
 
-        // The plans as rows under their title, the chosen one in the cyan fifth, a plan without a manager marked; the actions
-        // (add one, move the chosen one up or down) at the foot. No plans: what one is and the way to add one.
-        private static void PlanList(UiScene s, UiAt at, BizManModel m, BizOpsModel o, float x, float y, float w, float bottom, bool onRow, IUiKeys keys)
+        // The plans as rows in their card's body (its head the title), the chosen one in the cyan fifth, a plan without a manager marked;
+        // the actions (add one, move the chosen one up or down) at the foot.
+        private static void PlanList(UiScene s, UiAt at, BizManModel m, BizOpsModel o, float x, float y, float w, float bottom, IUiKeys keys)
         {
             float actionsH = o.PlanActions.Length > 0 ? UiTokens.Control + UiTokens.S4 : 0f;
             float noteH = string.IsNullOrEmpty(o.PlansNote) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(o.PlansNote, UiStyle.Body, w, 6)) + UiTokens.S4;
-            Items(s, at, m, ScrollPlans, o.PlansTitle, o.Plans, x, y, w, bottom - actionsH - noteH, OpsPlan, -1, onRow, keys);
+            Items(s, at, m, ScrollPlans, null, o.Plans, x, y, w, bottom - actionsH - noteH, OpsPlan, -1, false, keys);
             if (noteH > 0f)
             {
                 UiDraw.Text(s, at, x, bottom - actionsH - noteH + UiTokens.S4, w, UiStyle.Body, UiRole.Text2, o.PlansNote, UiFlags.Label | UiFlags.Wrap, 6);
@@ -584,50 +627,71 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // The chosen plan or machine: its title with its actions at the right where they fit, its lead, its rows in two
-        // columns, its actions under them where they did not, then its stops or its table.
+        // The chosen plan or machine in a card: its title in the head with its actions at the right where they fit, its lead, its
+        // rows in two columns, its actions under them where they did not, then its stops; its table in a card of its own under it.
+        // The card is as tall as its body and the table takes the room left; where the body is too tall for the page, the table keeps
+        // its rows and the rows and stops above it scroll, so no row of either is lost.
         private static void Form(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w, float bottom, bool onTitle, IUiKeys keys)
         {
-            float fy;
-            if (onTitle)
-            {
-                float acts = ActionsWidth(o.Actions, keys);
-                Buttons(s, at, o.Actions, x + w, y, keys, OpsAction);
-                fy = RowTitle(s, at, x, y, w - acts - UiTokens.S6, o.FormTitle);
-            }
-            else
-            {
-                fy = Title(s, at, x, y, w, o.FormTitle);
-            }
-            fy = Lead(s, at, o.FormLead, x, fy, w);
-            o.FormClip = o.FormList = o.FormListRight = -1;
+            bool head = !string.IsNullOrEmpty(o.FormTitle);
+            float pad = UiTokens.CardPad, inner = w - pad * 2f, bodyTop = y + (head ? UiTokens.CardHead : 0f) + pad;
+            float acts = onTitle ? ActionsWidth(o.Actions, keys) : 0f;
+            // The body laid once to see how tall it is, then taken back.
             UiMark whole = UiMark.Of(s);
-            float end = FormBody(s, at, o, x, fy, w, onTitle, keys);
-            float need = o.Table != null ? TableNeed(s, at, o, x, w, TableRowsLeast) : 0f;
-            if (end - fy + need <= bottom - fy)
+            float fy = Lead(s, at, o.FormLead, x + pad, bodyTop, inner);
+            float end = FormBody(s, at, o, x + pad, fy, inner, onTitle, keys);
+            whole.Back(s);
+            bool body = end > bodyTop + 0.5f;
+            if (o.Table == null)
             {
-                if (o.Table != null)
-                {
-                    TableBlock(s, at, o, x, end, w, bottom, keys);
-                }
+                FormCard(s, at, o, x, y, w, bottom - y, onTitle, acts, keys);
                 return;
             }
-            // Too tall for the page: the table keeps its rows and the rows and stops above it scroll in the room left, so no row of either is lost.
+            if (!head && !body)
+            {
+                TableCard(s, at, o, x, y, w, bottom, keys);
+                return;
+            }
+            float room = bottom - y, gap = UiTokens.CardGap, tableLeast = TableCardNeed(s, at, o, w, TableRowsLeast);
+            float own = body ? end - y + pad : UiTokens.CardHead + pad;   // the card as tall as its body, or as its head alone
+            if (own + gap + tableLeast <= room)
+            {
+                FormCard(s, at, o, x, y, w, own, onTitle, acts, keys);
+                TableCard(s, at, o, x, y + own + gap, w, bottom, keys);
+                return;
+            }
+            // Too tall for the page: the table keeps its rows and the form's rows and stops scroll in what it leaves them.
+            float all = room - (fy - y) - pad, least = TableCardNeed(s, at, o, w, TableRowsTwo);
+            float view = Math.Min(all, Math.Min(end - fy, Math.Max(all - tableLeast - gap, Math.Min(FormUpperLeast, Math.Max(0f, all - least - gap)))));
+            float shown = UiDraw.SnapDown(view) + (fy - y) + pad;
+            FormCard(s, at, o, x, y, w, shown, onTitle, acts, keys);
+            TableCard(s, at, o, x, y + shown + gap, w, bottom, keys);
+        }
+
+        // The form's card of a height: its head with the actions in it, then the body laid whole where it fits the card, or in a scroll
+        // region of its own where it does not. A form with no table fills the page's room, so its card is a stretched one.
+        private static void FormCard(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w, float h, bool onTitle, float acts, IUiKeys keys)
+        {
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, h, o.FormTitle, acts, o.Table == null);
+            UiAt on = at.In(c.Item);
+            if (onTitle)
+            {
+                Buttons(s, on, o.Actions, c.HeadRight, c.HeadY, keys, OpsAction);
+            }
+            o.FormClip = o.FormList = o.FormListRight = -1;
+            float fy = Lead(s, on, o.FormLead, c.X, c.Y, c.W);
+            UiMark whole = UiMark.Of(s);
+            float end = FormBody(s, on, o, c.X, fy, c.W, onTitle, keys);
+            if (end <= c.Bottom + 0.5f)
+            {
+                return;
+            }
             whole.Back(s);
-            float gap = o.Table != null ? UiTokens.S4 : 0f;
-            float all = bottom - fy;
-            float least = o.Table != null ? TableNeed(s, at, o, x, w, TableRowsTwo) : 0f;
-            short clip = s.AddClip(x - UiTokens.S3, fy, w + UiTokens.S6, 0f, 0f);
+            short clip = s.AddClip(c.X - UiTokens.S3, fy, c.W + UiTokens.S6, 0f, 0f);
             var inClip = new UiAt { Parent = -1, Clip = clip, Layer = at.Layer, Order = -1, Region = at.Region };
             int first = s.NodeCount;
-            float content = FormBody(s, inClip, o, UiTokens.S3, 0f, w, onTitle, keys);
-            float view = Math.Min(all, Math.Min(content, Math.Max(all - need - gap, Math.Min(FormUpperLeast, Math.Max(0f, all - least - gap)))));
-            view = UiDraw.SnapDown(view);
-            FinishClip(s, at, o, clip, first, content, view, x, fy, w);
-            if (o.Table != null)
-            {
-                TableBlock(s, at, o, x, fy + view + gap, w, bottom, keys);
-            }
+            float content = FormBody(s, inClip, o, UiTokens.S3, 0f, c.W, onTitle, keys);
+            FinishClip(s, on, o, clip, first, content, UiDraw.SnapDown(c.Bottom - fy), c.X, fy, c.W);
         }
 
         // A scrolling part's last step, its body laid in its clip: the targets into two lists, the offset kept and brought to the row the pad asked for, the
@@ -740,31 +804,33 @@ namespace RealLifeOverhaul.Ui
             return fy;
         }
 
-        // The table's title, what it says of its goods and its filter. Returns the y under them.
+        // What a table's card says over the table: what it says of its goods and its filter. Returns the y under them.
         private static float TableHead(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w)
         {
-            y = Title(s, at, x, y, w, o.TableTitle);
             // The chosen stop's card says whose goods the table holds; the words say it where the route is a list.
             y = Lead(s, at, o.Status ?? (StopsAsCards(o, w) ? null : o.TableLead), x, y, w);
             return Filter(s, at, o, x, y, w);
         }
 
-        // The room the table needs to show a number of its rows: its head, its tools and its rows. Laid and taken back, so the scene is as it was.
-        private static float TableNeed(UiScene s, UiAt at, BizOpsModel o, float x, float w, int rows)
+        // The height of a table's card showing a number of its rows: its head, its tools and its rows inside the card's own padding.
+        // Laid and taken back, so the scene is as it was.
+        private static float TableCardNeed(UiScene s, UiAt at, BizOpsModel o, float w, int rows)
         {
             UiMark mark = UiMark.Of(s);
-            float head = TableHead(s, at, o, x, 0f, w);
+            float head = TableHead(s, at, o, 0f, 0f, w - UiTokens.CardPad * 2f);
             mark.Back(s);
             UiDataTableModel t = o.Table;
-            return head + UiDataTable.Chrome(t) + Math.Min(Math.Max(t.RowCount, 2), rows) * UiDataTable.RowHeight(t);
+            return UiDraw.CardChrome(!string.IsNullOrEmpty(o.TableTitle)) + head + UiDataTable.Chrome(t) + Math.Min(Math.Max(t.RowCount, 2), rows) * UiDataTable.RowHeight(t);
         }
 
-        // The table under the form, in all the room from a y to the page's foot.
-        private static void TableBlock(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w, float bottom, IUiKeys keys)
+        // The table in a card of its own, in all the room from a y to the page's foot.
+        private static void TableCard(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float fy = TableHead(s, at, o, x, y, w);
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, bottom - y, o.TableTitle);
+            UiAt on = at.In(c.Item);
+            float fy = TableHead(s, on, o, c.X, c.Y, c.W);
             int first = s.NodeCount;
-            UiDataTable.Lay(s, at, o.Table, x, fy, w, bottom - fy, keys, Table);
+            UiDataTable.Lay(s, on, o.Table, c.X, fy, c.W, c.Bottom - fy, keys, Table);
             KeepStepper(s, first, Table);
         }
 
@@ -1258,8 +1324,8 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- a factory
 
-        // The machine groups as tabs, the group's machines as the big table across most of the page (each machine's state a
-        // chip, its picture on its tile), and in a column at the right the chosen machine's recipe as a form, its blocks one
+        // The machine groups as tabs in a card, the group's machines as the big table in a card across most of the page (each machine's
+        // state a chip, its picture on its tile), and in a card at the right the chosen machine's recipe as a form, its blocks one
         // under another, or the group's production when no machine is chosen.
         private static void FactoryPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
@@ -1267,24 +1333,26 @@ namespace RealLifeOverhaul.Ui
             o.FormClip = o.FormList = o.FormListRight = -1;
             if (o.Tabs.Length > 0)
             {
-                UiDraw.Tabs(s, at, x, y, Math.Min(w, TabsWidth(o.Tabs)), o.Tabs, o.Tab, null, OpsTab);
-                y += UiTokens.Control + UiTokens.S5;
+                y = TabsCard(s, at, o.Tabs, o.Tab, OpsTab, x, y, w);
             }
             if (o.Table == null || (o.Table.RowCount == 0 && o.Tabs.Length == 0))
             {
-                UiDraw.EmptyState(s, at, x, y, w, bottom - y, UiIcon.Factory, o.PlansEmpty, o.PlansEmptyBody, null, -1, keys);
+                UiCardBox none = UiDraw.Card(s, at, x, y, w, bottom - y, null);
+                UiDraw.EmptyState(s, at.In(none.Item), none.X, none.Y, none.W, none.Bottom - none.Y, UiIcon.Factory, o.PlansEmpty, o.PlansEmptyBody, null, -1, keys);
                 return;
             }
-            float side = UiDraw.SnapDown(Math.Max(MachineFormLeast, (w - UiTokens.S8) * MachineFormShare));
-            float tw = w - side - UiTokens.S8, rx = x + tw + UiTokens.S8;
-            _split = rx - UiTokens.S4;
-            float ty = Title(s, at, x, y, tw, o.TableTitle);
-            ty = Lead(s, at, o.TableLead, x, ty, tw);
-            ty = Filter(s, at, o, x, ty, tw);
-            UiDataTable.Lay(s, at, o.Table, x, ty, tw, bottom - ty, keys, Table);
-            float fy = Title(s, at, rx, y, side, o.FormTitle);
-            fy = Lead(s, at, o.FormLead, rx, fy, side);
-            Part(BodyMachine, s, at, o, rx, fy, side, bottom, keys);
+            float side = UiDraw.SnapDown(Math.Max(MachineFormLeast + UiTokens.CardPad * 2f, (w - UiTokens.CardGap) * MachineFormShare));
+            float tw = w - side - UiTokens.CardGap, rx = x + tw + UiTokens.CardGap;
+            _split = rx - UiTokens.CardGap / 2f;
+            UiCardBox machines = UiDraw.Card(s, at, x, y, tw, bottom - y, o.TableTitle);
+            UiAt inMachines = at.In(machines.Item);
+            float ty = Lead(s, inMachines, o.TableLead, machines.X, machines.Y, machines.W);
+            ty = Filter(s, inMachines, o, machines.X, ty, machines.W);
+            UiDataTable.Lay(s, inMachines, o.Table, machines.X, ty, machines.W, machines.Bottom - ty, keys, Table);
+            UiCardBox recipe = UiDraw.Card(s, at, rx, y, side, bottom - y, o.FormTitle);
+            UiAt inRecipe = at.In(recipe.Item);
+            float fy = Lead(s, inRecipe, o.FormLead, recipe.X, recipe.Y, recipe.W);
+            Part(BodyMachine, s, inRecipe, o, recipe.X, fy, recipe.W, recipe.Bottom, keys);
             OpenList(s, at, m, x, y, w, bottom);
         }
 
@@ -1295,14 +1363,15 @@ namespace RealLifeOverhaul.Ui
         {
             BizOpsModel o = m.Ops;
             o.FormClip = o.FormList = o.FormListRight = -1;
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, bottom - y, o.Rows.Length == 0 && o.Slots.Length == 0 ? null : o.FormTitle);
+            UiAt on = at.In(c.Item);
             if (o.Rows.Length == 0 && o.Slots.Length == 0)
             {
-                UiDraw.EmptyState(s, at, x, y, w, bottom - y, UiIcon.Truck, o.PlansEmpty, o.PlansEmptyBody, null, -1, keys);
+                UiDraw.EmptyState(s, on, c.X, c.Y, c.W, c.Bottom - c.Y, UiIcon.Truck, o.PlansEmpty, o.PlansEmptyBody, null, -1, keys);
                 return;
             }
-            float fy = Title(s, at, x, y, w, o.FormTitle);
-            fy = Lead(s, at, o.FormLead, x, fy, w);
-            Part(o.Slots.Length > 0 ? BodySlots : BodyRows, s, at, o, x, fy, w, bottom, keys);
+            float fy = Lead(s, on, o.FormLead, c.X, c.Y, c.W);
+            Part(o.Slots.Length > 0 ? BodySlots : BodyRows, s, on, o, c.X, fy, c.W, c.Bottom, keys);
             OpenList(s, at, m, x, y, w, bottom);
         }
 
@@ -1346,11 +1415,17 @@ namespace RealLifeOverhaul.Ui
             return y + ((slots.Length + across - 1) / across) * (ch + UiTokens.S4) - UiTokens.S4;
         }
 
-        // The stock as the big table under how full the warehouse is, Sell all at the right of that line.
+        // The stock as the big table under how full the warehouse is, Sell all at the right of that line, all in one card.
         private static void StockPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
             BizOpsModel o = m.Ops;
             o.FormClip = o.FormList = o.FormListRight = -1;
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, bottom - y, null);
+            at = at.In(c.Item);
+            x = c.X;
+            y = c.Y;
+            w = c.W;
+            bottom = c.Bottom;
             float left = Buttons(s, at, o.Actions, x + w, y, keys, OpsAction);
             if (!string.IsNullOrEmpty(o.FormLead))
             {
