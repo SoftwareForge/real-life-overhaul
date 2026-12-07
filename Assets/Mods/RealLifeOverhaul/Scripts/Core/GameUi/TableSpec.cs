@@ -69,6 +69,7 @@ namespace RealLifeOverhaul.GameUi
         public bool Ascending = true;
         public bool Touched;                // a header has been clicked: the first order no longer applies
         public bool Reported;               // the self-check's line for this table has been written
+        public bool WidthsReported;         // and its line of column widths (TableMeasure.Report)
         public int Slot = -1;               // HotSpots slot of its sorts and filters (TableView); -1 until the first
 
         public TableSpec(string app, string tab)

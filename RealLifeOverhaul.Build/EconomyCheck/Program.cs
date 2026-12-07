@@ -356,6 +356,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--table-widths")
+        {
+            TableWidthChecks();   // how a table's columns share its row (TableWidthChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--nav-history")
         {
             NavHistoryChecks();   // the full menu's page history (NavHistoryChecks.cs)
@@ -2020,6 +2026,7 @@ internal static partial class Program
         Services();
         Brands();
         Tables();
+        TableWidthChecks();   // how a table's columns share its row: room enough, short, one long cell, none (TableWidthChecks.cs)
         Roommates();
         Banks();
         Calendar();

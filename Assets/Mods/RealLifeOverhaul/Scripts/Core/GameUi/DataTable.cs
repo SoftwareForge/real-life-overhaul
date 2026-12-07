@@ -13,7 +13,8 @@ namespace RealLifeOverhaul.GameUi
     /// <summary>
     /// An app's table: the game's BaTable over its scroller, which makes only the rows in view, in the model's order
     /// (TableView, TableModel), with a totals line and a sentence where a filter leaves nothing. A source's rows are written
-    /// only as they come into view. Costs nothing a frame of its own.
+    /// only as they come into view. Its columns share the row by their words (TableMeasure), the header and the rows alike.
+    /// Costs nothing a frame of its own.
     /// </summary>
     public sealed class DataTable : BaTable<DataCellView, TableRow>
     {
@@ -33,6 +34,8 @@ namespace RealLifeOverhaul.GameUi
         private readonly List<TableRow> _rowsOf = new List<TableRow>(64);     // those of the source shown now, in its order
         private List<TableRow> _source;
         private ITableSource _from;   // the source the rows are written from, or null for rows the app wrote
+        private readonly TableMeasure _widths = new TableMeasure();
+        private AppShell _shell;
         private TableView _view;
         private bool _started, _jump;
         private int _layout;
@@ -40,6 +43,12 @@ namespace RealLifeOverhaul.GameUi
         public TableSpec Spec => _view != null ? _view.Model.Spec : null;
         /// <summary>Changes when another table is shown: a row lays its cells out again when it differs.</summary>
         public int Layout => _layout;
+
+        /// <summary>A column's least width, for the table shown (TableMeasure).</summary>
+        public float LeastOf(TableSpec spec, int column) => _widths.Least(spec, column);
+
+        /// <summary>A column's wanted width and its weight in the room left over.</summary>
+        public float NeedOf(TableSpec spec, int column) => _widths.Need(spec, column);
 
         /// <summary>The game's colour of the selected row, read from its row by the frame.</summary>
         public Color RowSelected { get; private set; }
@@ -56,6 +65,7 @@ namespace RealLifeOverhaul.GameUi
             table.prefab = shell.RowPrefab.AddComponent<DataCellView>();
             table.allowRowSelection = true;
             table.RowSelected = shell.RowSelected;
+            table._shell = shell;
             table._view = new TableView(shell) { RowCells = TableSpec.MaxColumns };
             table._view.Changed = filter => UiClone.Safe(() => table.Reshow(filter));
             table.data = table._shown;
@@ -132,10 +142,26 @@ namespace RealLifeOverhaul.GameUi
         {
             _view.Apply();
             Fill();
+            Widths();
             SelectRow(null, selectedId);   // remembers who is selected; the row colours itself when the scroller makes it
             int jump = _jump ? Place(selectedId) : -1;
             _jump = false;
             Reload(jump, same);
+        }
+
+        // The columns' widths for the rows shown, on the header cells; the rows lay out again when they changed.
+        private void Widths()
+        {
+            TableSpec spec = _view.Model.Spec;
+            bool total = _shown.Count > 0 && ReferenceEquals(_shown[_shown.Count - 1], _total);
+            Transform cell = prefab != null ? prefab.transform.Find("Cell0") : null;
+            bool changed = _from != null ? _widths.ByWidth(spec) : _widths.Measure(spec, _source, total ? _total : null, transform, cell);
+            if (changed)
+            {
+                _layout++;
+            }
+            _shell.SetWidths(spec, _widths.Mins, _widths.Needs);
+            _widths.Report(spec, _shell.HeaderWidth);
         }
 
         // A row from a source is written first (only a search for a selected row asks this of rows not shown).

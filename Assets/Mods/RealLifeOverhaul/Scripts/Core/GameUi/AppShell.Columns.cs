@@ -127,8 +127,8 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>The layout a row and the header row share, so that a cell stands under its header.</summary>
         public static void RowLayout(HorizontalLayoutGroup layout)
         {
-            layout.padding = new RectOffset(40, 30, layout.padding.top, layout.padding.bottom);
-            layout.spacing = 20f;
+            layout.padding = new RectOffset((int)TableWidths.PadLeft, (int)TableWidths.PadRight, layout.padding.top, layout.padding.bottom);
+            layout.spacing = TableWidths.Gap;
             layout.childControlWidth = true;
             layout.childForceExpandWidth = false;
         }
@@ -136,12 +136,30 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>A cell's width in a row laid out by RowLayout.</summary>
         public static void Width(Transform cell, float width, bool flexible)
         {
+            Width(cell, flexible ? 120f : width, width, flexible ? 1f : 0f);
+        }
+
+        /// <summary>A cell's least and wanted width and its weight in the room left over (TableWidths).</summary>
+        public static void Width(Transform cell, float least, float wanted, float weight)
+        {
             LayoutElement element = cell.GetComponent<LayoutElement>() ?? cell.gameObject.AddComponent<LayoutElement>();
             element.ignoreLayout = false;
-            element.minWidth = flexible ? 120f : width;
-            element.preferredWidth = width;
-            element.flexibleWidth = flexible ? 1f : 0f;
+            element.minWidth = least;
+            element.preferredWidth = wanted;
+            element.flexibleWidth = weight;
         }
+
+        /// <summary>The header cells' widths from a table's measure (DataTable), which its rows read too; unchanged values touch nothing.</summary>
+        public void SetWidths(TableSpec spec, float[] mins, float[] needs)
+        {
+            for (int i = 0; i < spec.Count && i < _headCount; i++)
+            {
+                Width(_headCells[i], mins[i], needs[i], needs[i]);
+            }
+        }
+
+        /// <summary>The header row's width now, the row every cell shares; 0 before it is laid out.</summary>
+        public float HeaderWidth => Headers is RectTransform rect ? rect.rect.width : 0f;
 
         /// <summary>One line, cut with dots where it does not fit.</summary>
         public static void OneLine(TMP_Text text)

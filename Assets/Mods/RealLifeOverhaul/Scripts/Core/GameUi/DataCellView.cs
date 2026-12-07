@@ -96,7 +96,7 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        // The cells this table uses, each as wide as its header; a line of words has the whole row.
+        // The cells this table uses, each as wide as its header (the table's widths); a line of words has the whole row.
         private void LayOut(TableSpec spec, int shown, bool info)
         {
             for (int i = 0; i < _count; i++)
@@ -116,13 +116,28 @@ namespace RealLifeOverhaul.GameUi
                     continue;
                 }
                 TableColumn column = info || spec == null ? null : spec.Columns[i];
-                bool flexible = column == null || column.Flexible;
-                float width = column != null ? column.Width : 400f;
-                _widths[i].minWidth = flexible ? 120f : width;
-                _widths[i].preferredWidth = width;
-                _widths[i].flexibleWidth = flexible ? 1f : 0f;
+                if (column == null)
+                {
+                    Size(_widths[i], 120f, 400f, 1f);
+                }
+                else if (_table != null)
+                {
+                    float need = _table.NeedOf(spec, i);
+                    Size(_widths[i], _table.LeastOf(spec, i), need, need);
+                }
+                else
+                {
+                    Size(_widths[i], TableWidths.Least(column.Width, column.Flexible), column.Width, column.Width);
+                }
                 _cells[i].alignment = column != null && column.Right ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
             }
+        }
+
+        private static void Size(LayoutElement element, float least, float wanted, float weight)
+        {
+            element.minWidth = least;
+            element.preferredWidth = wanted;
+            element.flexibleWidth = weight;
         }
 
         public override void ResetVisuals()

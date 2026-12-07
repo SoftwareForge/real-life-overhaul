@@ -994,7 +994,7 @@ menu cannot be copied it returns false and the page uses `InfoBox.Switch` (the m
 
 Proven: all of it, from the game's code. Not seen in a running game.
 
-## 30. Tables that sort, filter and add up (`GameUi.TableSpec`, `TableModel`, `TableView`, `DataTable`)
+## 30. Tables that sort, filter and add up (`GameUi.TableSpec`, `TableModel`, `TableView`, `DataTable`, `TableWidths`)
 
 Every table of Finance, Ventures, Company and the Planner is declared as data and gets its sorting, its filter, its
 totals line and its "nothing here" sentence from the kit. A new table is a specification and the rows.
@@ -1041,7 +1041,9 @@ static readonly TableSpec Accounts = new TableSpec("Finance", "Accounts")       
   compare comes last in both directions; equal rows stay in the order they were written.
 - Up to nine columns (the header row has nine cells) and two filters. `.Filter(allKey)` without kinds is a filter
   whose kinds the app names each time it writes the table (`spec.Filters[n].Names`: districts, businesses).
-- Widths: the table is about 2,345 units wide at 16:9, less 20 for each gap; one column is `flexible`.
+- Widths: the table is about 2,345 units wide at 16:9, less 20 for each gap; one column is `flexible`. A width is
+  the least the column gives way to (the flexible one to 120, as before) and the start of what it asks for; the
+  column's words decide the rest (below).
 - The specification object also keeps what the player last chose there (column, direction, kinds) until the game is
   closed. One static object per table; a tab and its pages each have their own.
 
@@ -1071,7 +1073,31 @@ _table.Show(spec, _rows, selectedId);
   (`onRowSelected`), and `SelectionLost` is called when none is left. `Filtered` is for an app whose box says
   something about the rows shown.
 - An app with a row class of its own uses `TableView` directly, as the Planner does (`PlannerApp.ShowRows`): `Begin`,
-  `Model.Set` / `Kind` / `Pin` for each row, `Apply`, then its rows in the order of `Model.RowAt`.
+  `Model.Set` / `Kind` / `Pin` for each row, `Apply`, then its rows in the order of `Model.RowAt`. Its columns keep
+  their declared widths (`AppShell.Width`, the flexible one taking the rest): the widths below are `DataTable`'s.
+
+**Column widths** (`TableWidths`, `TableMeasure`): at 21:9 the row is far wider than at 16:9, and a fixed width with
+one flexible column cut words with dots while half the row stood empty.
+
+- On `Show` with rows, each column's **need** is measured: the widest of its title (plus 50 for the arrow where it
+  sorts) and its four longest words (tags not counted; lines of words left out, the totals line in) with the cells'
+  own font (`TMP_Text.GetPreferredValues` on a copy of the row's cell, `WidthRuler`, out of the layout and never
+  drawn), plus 24. It is at least the declared width and at most 4 times it or 900, whichever is more, so that one
+  long cell does not take the row. Its **least** is the declared width (the flexible column's 120).
+- The header cells (`AppShell.SetWidths`) and every row's cells (`DataCellView.LayOut`) get the same three
+  figures from the table: least, need as the preferred width and need as the weight. The row's layout then shares
+  the room as `TableWidths.Fit` says: with room each column gets its need and the rest in proportion to it; short
+  of room each gives up the same part of what lies between its need and its least; below the leasts the words are
+  cut with dots as before. A new window width needs no new measuring: the layout shares the new room the same way.
+- A table written as it scrolls (`ITableSource`) is not measured: its declared widths are its needs, so the room
+  is shared in proportion to them.
+- Measured again only when the longest words or a title changed (a `Show` that writes the same rows again measures
+  nothing); some forty measurements at most. The rows are laid out again only when a width changed.
+- The pages laid out by hand (the Company app's rota week, day and plans) are `DataTable` pages and get the same.
+- With "Developer diagnostics" on, once per table and session:
+  `Table widths (Company, Rota): measured, row 3290, asked 812/640/300/324, given 1236/974/457/493.` (an example)
+- A copy of the cell that cannot be measured with is one `Game UI: ...` warning, and that table keeps its declared
+  widths as weights. Shown while asleep, a table keeps them until it is next shown awake.
 
 **If the game changes.** No header buttons or arrows: `AppShell.CanSort` is false, the titles stay and nothing
 sorts. No drop-down, or an exception from it: no filter, everything is shown. Each is one `Game UI: ...` warning.
@@ -1083,11 +1109,13 @@ sorts. No drop-down, or an exception from it: no filter, everything is shown. Ea
 - `Table (Finance, Accounts): sorted by column 3 (Money), descending, 6 row(s) shown; 0.21 ms.` and
   `Table (Finance, Accounts): filter 1 set to kind 4, 2 of 6 row(s) shown; 0.18 ms.` for each click.
 
-The model has no Unity type in it and is checked offline (`EconomyCheck/TableChecks.cs`).
+The model has no Unity type in it and is checked offline (`EconomyCheck/TableChecks.cs`); so is the share of the
+row (`EconomyCheck/TableWidthChecks.cs`, `--table-widths`), against Unity's layout group written out.
 
 Proven: every member and object named, from the game's code and its scene data. Inferred: that the copy of the
 drop-down works away from MyEmployees as it does there, where the filter stands on screen, and how seven or eight
-columns of text fit their widths.
+columns of text fit their widths. Not yet seen in the game: the measured widths at 21:9 (the offline preview draws
+the kit, not these tables) and the room of 50 for a header's arrow.
 
 ## 31. A bar (`GameUi.GameBar`)
 
