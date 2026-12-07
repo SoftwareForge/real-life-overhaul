@@ -224,6 +224,10 @@ The old interface has the button too, on the game's own top bar (`Ui/HudScreens/
 
 Checks: EconomyCheck `--age-driver` (`AgeDriverChecks.cs`).
 
+## A fund's return on the game's own Investments page
+
+The kit's EconoView shows each fund's return; the game's own Investments page showed none. For a player on the game's interface (or with the kit's EconoView switched off) `Ui/EconoView/FundReturnPage.cs` puts it there: beside the shown fund's current value, before the game's (i), the money and percent gained or lost in the game's money words, the game's green for a gain, its red for a loss and grey for neither ("+$12,865 (+7.1%)"; the percent alone, or nothing, where the row has no room), and each fund's percent on its button, beside the name while the row of buttons fits, else under it with the buttons made a line taller. The return is the kit's own (`FundReturn`: interest over the initial deposit and the additions, to one place). It follows the fund shown, a withdrawal and a new day, stands down while the kit draws EconoView, and a game member missing leaves the page as it was with one line in Player.log. How it stands on the page: [game-ui.md](../../RealLifeOverhaul.Build/docs/game-ui.md) section 42. Checks: EconomyCheck `--fund-return`.
+
 ## Save and Going Public
 
 Nothing is saved in the save, and nothing is shared: the kit only draws. The player's bar and favourites are kept with the

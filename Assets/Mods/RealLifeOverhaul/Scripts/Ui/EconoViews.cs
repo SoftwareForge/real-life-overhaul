@@ -615,19 +615,10 @@ namespace RealLifeOverhaul.Ui
         }
 
         /// <summary>A fund's return on what was put in, written with its sign to one place ("+4.2%").</summary>
-        public static string Return(EconoFundView f)
-        {
-            float r = f.Invested > 0f ? f.Interest / f.Invested * 100f : 0f;
-            string figure = Math.Abs(r).ToString("0.0", Inv) + "%";
-            return r > 0.05f ? "+" + figure : r < -0.05f ? "-" + figure : figure;
-        }
+        public static string Return(EconoFundView f) => FundReturn.Words(f.Invested, f.Interest);
 
         /// <summary>A fund's return as a grade, 0 to 100: nothing gained the middle's yellow, two in a hundred gained the top's green, four lost the bottom's red.</summary>
-        public static int Grade(EconoFundView f)
-        {
-            float r = f.Invested > 0f ? f.Interest / f.Invested * 100f : 0f;
-            return Math.Max(0, Math.Min(100, (int)Math.Round(60f + r * 10f)));
-        }
+        public static int Grade(EconoFundView f) => FundReturn.Grade(f.Invested, f.Interest);
 
         private static string Risk(UiWords t, int risk)
         {

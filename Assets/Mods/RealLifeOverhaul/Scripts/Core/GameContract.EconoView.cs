@@ -56,6 +56,10 @@ namespace RealLifeOverhaul
         public static readonly GameMember EconoAutoField = Field(UiEconoView, Game, "EconoViewInvestments", "autoInvestField", "InputField");
         public static readonly GameMember EconoAutoToggle = Field(UiEconoView, Game, "EconoViewInvestments", "autoInvestToggle", "Toggle");
 
+        // The game's own page (FundReturnPage): its current value's words and each fund button's name, beside which the return stands.
+        public static readonly GameMember EconoValueLabel = Optional(Field(UiEconoView, Game, "EconoViewInvestments", "currentValueLabel", "TMP_Text"));
+        public static readonly GameMember EconoFundLabel = Optional(Field(UiEconoView, Game, "UI.Smartphone.Apps.EconoView.Investments.InvestmentFundButton", "text", "TMP_Text"));
+
         // The taxes as the game's Init (and Going Public's postfix on it) wrote them.
         public static readonly GameMember EconoTaxRate = Field(UiEconoView, Game, "EconoViewTaxes", "taxRateAmountLabel", "TMP_Text");
         public static readonly GameMember EconoBackArea = Field(UiEconoView, Game, "EconoViewTaxes", "backTaxesArea", "GameObject");

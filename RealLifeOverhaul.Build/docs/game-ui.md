@@ -1512,3 +1512,27 @@ action. A fault reading a game member switches the history off for the session, 
 
 Proven: every member named here (reflection and IL of `BigAmbitions.dll`). Inferred: the frame My Employees loads its
 list after `ChangeTab`, and that the settings page is BizMan's current container on its Settings tab.
+
+## 42. A figure beside one of the game's own (`Ui/EconoView/FundReturnPage`)
+
+EconoView's Investments page (`EconoViewBanking.investmentsContainer`, an `EconoViewInvestments`) has no layout group where
+the value stands. `Details/CurrentValueArea` is a fixed box of 644 x 64: `CurrentValueLabel` (TMP 22, left, from x 20),
+`CurrentValue` (TMP 22, right-aligned in 245 ending at x 582; the private `currentValueLabel`, written by
+`OnClickInvestmentFund` as `CurrentValue.ToShortCurrencyFormat()`, `colors.red` for a loss, else `colors.darkGreen`) and
+`TooltipIcon` (the (i), 595 to 635). The funds' buttons (`InvestmentFunds/Funds`, a HorizontalLayoutGroup of spacing 15 with
+a ContentSizeFitter, at most six funds) are copies of `FundEntry` (50 high; its own HorizontalLayoutGroup, padding 20, around
+the private `text`, TMP 26), made again by `Init` each time the page is set up.
+
+- **Beside the value.** A copy of `CurrentValue` (only TMP on it) ends at the value's right edge, as wide as its words, and the
+  game's value is moved left by its width and a gap of 12 (put back when it goes or the kit draws EconoView). Which line fits is
+  `FundReturn.RowForm` between the end of the label's words and that edge: the money and the percent, the percent, or nothing.
+- **On a button.** A copy of the name's TMP after it: beside it as large while the whole row fits its parent
+  (`FundReturn.TabsInline`), else under it at 70% with the button made taller by that line and its bottom padding raised by as
+  much, so the name stays where it was.
+- **When.** Made once from the interface director's slow tick; the copy carries a guarded `LateUpdate` that runs only while
+  the page is on and reads the shown fund, the buttons and the fund's figures (two private fields), writing again on a change
+  or once a second. `EconoViewKit.Showing` stands it down. The two private fields are optional lines of the contract
+  (`EconoValueLabel`, `EconoFundLabel`); one missing is one line in Player.log and off for the session.
+
+Proven: every member named here (reflection and IL of `BigAmbitions.dll`) and the page's layout (`level4`, read with UnityPy).
+Inferred: that a text's leading space counts in its preferred width, and how the percent under a name reads.
