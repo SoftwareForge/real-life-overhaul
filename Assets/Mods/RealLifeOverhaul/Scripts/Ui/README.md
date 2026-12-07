@@ -140,6 +140,11 @@ Use these, and never draw a part of your own. All are in `UiDraw.Chrome.cs` unle
   instead of a focus move only while it says the control is held, so the d-pad still crosses a page of controls.
 - **Empty state with a way out** (`UiDraw.EmptyState`): a part's room that holds nothing shows the glyph of what would be
   there on its tile, a true sentence and, when there is one, the button that fills it (Clear search).
+- **Card** (`UiDraw.Card`, `UiDraw.Card.cs`): a framed block (panel fill, `CardEdge` edge) on the window's darker
+  `Surface`, with an optional head (`CardHead`: the label in capitals, a hairline under it, tools at its right up to
+  `HeadRight`). It returns where the body goes (`UiCardBox`: `CardPad` inside the edges). `CardChrome` is the height it
+  adds round a body. A stretched card fills its room like the window's body (chrome). On a carded window nothing stands
+  bare on the surface: `UiCardRules.BareOnSurface` finds text and icons outside a card.
 - **The big table** (`UiDataTable`): a staff list or a market of thousands of rows. Columns from a spec (`UiDataColumn`:
   words, a figure, money, a date, a status chip, a graded meter or a person with face and role), a sortable head with
   the order's arrow, a tool row of filter choices and a search (or, while picking, how many are picked, Done and the mass

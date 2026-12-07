@@ -25,6 +25,7 @@ internal static partial class Program
         var watch = Stopwatch.StartNew();
         UiChrome.Status = () => UiSamples.Status;   // the masthead's money, day and time, as the game's bar writes them
         UiTokenChecks();
+        UiCardChecks();   // the card and the bare-words rule (UiChecks.Card.cs)
         UiFontChecks();
         UiTextChecks();
         UiMotionChecks();

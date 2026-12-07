@@ -62,6 +62,9 @@ namespace RealLifeOverhaul.Ui
         public UiCatalogueModel Catalogue = new UiCatalogueModel();
         public UiStatementModel Statement = new UiStatementModel();
         public UiTrackModel[] Tracks = new UiTrackModel[0];
+        public string CardTitle, CardToolWord, CardNote;   // the cards page: the titled card, its switch's word, the headless card's words
+        public bool CardToolOn;
+        public string[] CardLabels = new string[0], CardValues = new string[0];
         public UiPrompt[] Prompts = new UiPrompt[0];
         public int PromptCount;
         // Written back by the layout, so the screen finds what a list's row stands for.
@@ -86,7 +89,7 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static class UiPartsGallery
     {
-        public const int PageControls = 0, PageTable = 1, PageCharts = 2, PageCatalogue = 3, PageStatement = 4, PageTrack = 5, PageCount = 6;
+        public const int PageControls = 0, PageTable = 1, PageCharts = 2, PageCatalogue = 3, PageStatement = 4, PageTrack = 5, PageCards = 6, PageCount = 7;
         public const int Choice = 100, Option = 101, Slider = 102, Less = 103, Amount = 104, More = 105, Switch = 106, Field = 107, Key = 108;
         public const int BarsBase = 124, CandlesBase = 126;   // the second and third charts' points, apart from the line's
         private const float Detail = 376f;        // px: the table's detail column
@@ -125,6 +128,7 @@ namespace RealLifeOverhaul.Ui
                 case PageStatement:
                     m.StatementList = UiStatement.Lay(s, at, m.Statement, x, y, w, h, keys);
                     break;
+                case PageCards: Cards(s, at, m, x, y, w, h); break;
                 default: Tracks(s, at, m, x, y, w); break;
             }
             Fence(s, page);
@@ -264,6 +268,27 @@ namespace RealLifeOverhaul.Ui
             float half = UiDraw.SnapDown((w - UiTokens.S4) / 2f), y2 = y + top + UiTokens.S4, h2 = h - top - UiTokens.S4;
             UiChart.Lay(s, at, m.Bars, x, y2, half, h2, BarsBase);
             UiChart.Lay(s, at, m.Candles, x + half + UiTokens.S4, y2, w - half - UiTokens.S4, h2, CandlesBase);
+        }
+
+        // The surface with two cards side by side: one with a head, a switch at its right and rows, one without a head.
+        private static void Cards(UiScene s, UiAt at, UiPartsGalleryModel m, float x, float y, float w, float h)
+        {
+            int surface = UiDraw.Box(s, at, x, y, w, h, UiRole.Surface, UiRole.None, UiTokens.RadiusPanel);
+            UiAt on = at.In(surface);
+            float gap = UiTokens.CardGap, cw = UiDraw.SnapDown((w - gap * 3f) / 2f);
+            float rows = Math.Min(m.CardLabels.Length, m.CardValues.Length) * UiTokens.PairRow;
+            float tools = UiTokens.S16 + UiTokens.S2 + UiDraw.Snap(UiTextRules.Width(m.CardToolWord, UiStyle.Body) + UiTokens.S1);   // a switch's track, its word and the gaps
+            UiCardBox a = UiDraw.Card(s, on, x + gap, y + gap, cw, UiDraw.CardChrome(true) + rows, m.CardTitle, tools);
+            UiAt inA = on.In(a.Item);
+            UiDraw.Switch(s, inA, a.HeadRight - tools, a.HeadY + (UiTokens.CardHead - UiTokens.Control) / 2f, tools, m.CardToolOn, m.CardToolWord, Switch, Arg(true, 0, 0), false);
+            float ry = a.Y;
+            for (int i = 0; i < m.CardLabels.Length && i < m.CardValues.Length; i++)
+            {
+                ry += UiDraw.InfoRow(s, inA, a.X, ry, a.W, m.CardLabels[i], m.CardValues[i]);
+            }
+            float note = UiDraw.Snap(UiTextRules.WrappedHeight(m.CardNote, UiStyle.Body, cw - UiTokens.CardPad * 2f, 4));
+            UiCardBox b = UiDraw.Card(s, on, x + gap * 2f + cw, y + gap, cw, UiDraw.CardChrome(false) + note, null, 0f, false);
+            UiDraw.Text(s, on.In(b.Item), b.X, b.Y, b.W, UiStyle.Body, UiRole.Text2, m.CardNote, UiFlags.Wrap | UiFlags.Label, 4);
         }
 
         // The d-pad keeps to the page and to its rows and columns. Sideways a move goes to the nearest target standing level

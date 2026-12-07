@@ -32,6 +32,10 @@ Why: one change of the tokens changes every screen, and nothing drifts. Checked 
 
 *Replaced 1 November 2026: this was "The City Ledger".*
 
+*Amended 7 December 2026: on a carded window a section is a card on the darker surface, its label in the card's head; there are
+no bands inside a card. Cards give a dense page its groups without a band over every label, and nothing may stand bare on
+the surface (`UiCardRules.BareOnSurface`).*
+
 **MUST.** Draw in Cities: Skylines II's slate:
 
 - Overpass alone, in Regular, SemiBold and Bold, with tabular figures. Never a serif.
@@ -131,6 +135,9 @@ Why: a key that means two things is a trap. Checked by: EconomyCheck (`one key d
 
 *Amended 1 November 2026: the window's and the phone's own body are chrome now, not frames.*
 
+*Amended 7 December 2026: a card stretched to the foot of the page is chrome like the window's body; the lists and frames inside
+it are checked. A card that fills its room cannot be a frame with a hole, and what it holds still must.*
+
 **MUST.** Make a frame fit what it holds. No frame may hold more than 48 px that nothing covers, above, between or
 under its lines. A list or a thread is a frame of its own, and an empty state fills the room it is given. An app
 window's and the phone's own body are chrome, fixed in size, and not frames: the panels, lists and cards they hold are
@@ -218,6 +225,9 @@ app window (`UiAppWindow`), the decision card (`UiDecision`) and the phone (`UiP
 screen may stay on one of the three older shapes, drawn in the window (`UiListDetail`, `UiSessionSteps`,
 `UiForm`). When a conversion needs something the kit lacks, add it to the kit as a reusable piece with its sample and
 its checks, never as a one-off screen.
+
+*Amended 7 December 2026: the card (`UiDraw.Card`) is a kit piece: a framed block on the window's surface with an optional head
+for its label and tools. Windows group their sections in it rather than draw a frame of their own.*
 
 Why: the owner: "Every single UI that is being built, must be the same". A piece built and checked once looks the same
 on every screen that uses it. Checked by: EconomyCheck (`ui sources`), review.
