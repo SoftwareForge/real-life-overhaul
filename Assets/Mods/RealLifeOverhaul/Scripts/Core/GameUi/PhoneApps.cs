@@ -898,54 +898,11 @@ namespace RealLifeOverhaul.GameUi
         }
 
         // Leaving BizMan's settings with changes not saved asks first, and is refused while the business has no name, as
-        // FullMenu.ShowApp does. True when that has taken the click: the question is up, or the game's word on the name.
+        // FullMenu.ShowApp does (BizManUnsaved). True when that has taken the click: the question is up, or the game's word on the name.
         private bool HeldByBizMan()
         {
-            bool unsaved, nameless;
-            try
-            {
-                BizManChanges(out unsaved, out nameless);
-            }
-            catch (Exception e) when (Guard.Missing(e))
-            {
-                Guard.DoesWithout(e, "BizMan's settings not saved when an app of the mod's is opened");
-                return false;   // a game without them has none to keep
-            }
-            if (!unsaved)
-            {
-                return false;
-            }
-            if (nameless)
-            {
-                try
-                {
-                    NameFirst();
-                }
-                catch (Exception e) when (Guard.Missing(e))
-                {
-                    Guard.DoesWithout(e, "the game's word that a business needs a name before BizMan's settings are left");
-                }
-                return true;
-            }
-            if (!GameConfirm.TryShow(null, "change_character_clothes_unsaved_changes_warning", SelectAnswered, null, null, null, true, true))
-            {
-                Unopened("BizMan's settings have changes not saved, and this game's question whether to leave them could not be shown");
-            }
-            return true;
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private void BizManChanges(out bool unsaved, out bool nameless)
-        {
-            BizManBusiness business = _menu.bizMan != null ? _menu.bizMan.business : null;
-            unsaved = business != null && business.bizManSettings != null && business.bizManSettings.HasUnsavedChanges;
-            nameless = unsaved && business.buildingRegistration != null && string.IsNullOrEmpty(business.buildingRegistration.BusinessName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void NameFirst()
-        {
-            global::UI.Notification.Notifications.ShowError("bizman_settings_notification_name_empty");
+            return BizManUnsaved.Held(_menu, "when an app of the mod's is opened", SelectAnswered,
+                () => Unopened("BizMan's settings have changes not saved, and this game's question whether to leave them could not be shown"));
         }
 
         // The app opened on the answer to BizMan's question.
