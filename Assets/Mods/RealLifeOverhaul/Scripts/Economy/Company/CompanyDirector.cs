@@ -88,6 +88,7 @@ namespace RealLifeOverhaul.Economy
         private void Awake()
         {
             Instance = this;
+            PricingStrategyPage.Begin();
             GameSprites.Want(AppGlyphs);   // asked for before the one look behind the loading screen (GameSprites.Prewarm)
             _second = EachSecond;
             _onSave = OnSave;
@@ -110,6 +111,7 @@ namespace RealLifeOverhaul.Economy
                 return;   // another city's director has started since: the state and the figures are its own
             }
             PickedRaiseGame.Keep(false);   // the game's lists outlive the city: the action goes with the director that answers it
+            PricingStrategyPage.End();
             // The city is unloading: nothing is written to the save here, only when the game saves.
             try
             {
@@ -252,6 +254,7 @@ namespace RealLifeOverhaul.Economy
                     StandDown(!Settings.EconomyCompany ? "the option is off" : "the credit side is not running", true, true, false);
                 }
                 PickedRaiseGame.Keep(false);
+                PricingStrategyPage.Keep(false);
                 return;
             }
             if (!_running)
@@ -260,6 +263,7 @@ namespace RealLifeOverhaul.Economy
             }
             SaveHook.Keep(_onSave);
             PickedRaiseGame.Keep(On(CompanyPart.Staff));   // "Give a raise" among My Employees' actions while raises can be given
+            PricingStrategyPage.Keep(PricePlansOn && !Ui.BizManKit.Showing);   // the plan's strategy on the game's own Pricing Managers page
             if (_app == null && !_gaveUp)
             {
                 Install();

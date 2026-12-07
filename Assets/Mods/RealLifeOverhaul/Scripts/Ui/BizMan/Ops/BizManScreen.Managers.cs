@@ -19,6 +19,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Company = RealLifeOverhaul.Economy.CompanyDirector;
 using InputField = UI.Components.InputField;
+using PricePlanFacts = RealLifeOverhaul.Economy.PricePlanFacts;
 using PriceStance = RealLifeOverhaul.Economy.PriceStance;
 using PriceStrategy = RealLifeOverhaul.Economy.PriceStrategy;
 using PriceStrategyRules = RealLifeOverhaul.Economy.PriceStrategyRules;
@@ -53,7 +54,6 @@ namespace RealLifeOverhaul.Ui
         private int _good = -1;                     // the good chosen: a purchasing agent's detail, a managed price or a stop's target being stepped
         private string _goodOf;                     // the kind of manager it was chosen on
         private readonly List<int> _priceRows = new List<int>(32);      // the goods' table as filtered: each row's place in the game's own list
-        private readonly List<BuildingRegistration> _planShops = new List<BuildingRegistration>(8);
         private readonly List<LogisticsManagerPlanDestination> _sending = new List<LogisticsManagerPlanDestination>(8);
         private int _priceFilter;                   // all the plan's goods, those set by hand, or those over the rivals' lowest
         private int _priceView;                     // the chosen pricing plan's half: its prices (0), or its plan and strategy (1)
@@ -433,123 +433,22 @@ namespace RealLifeOverhaul.Ui
         private static string Signed(int tenths) =>
             UiText.Fill("reallife_ui_bizops_percent", "count", (tenths > 0 ? "+" : tenths < 0 ? "-" : string.Empty) + BizOpsRules.Tenths(Math.Abs(tenths)));
 
-        // The plan's shops (the player's in its neighbourhood that the game's pricing manager prices, as its own plan finds
-        // them) and its next reprice; then how its prices stand today against their cost and the rivals, and what its shops
-        // took and made yesterday against the day before, by the game's own daily statements.
+        // The plan's facts (Economy/Company/PricingPage/PricePlanFacts, the game's own page's strategy window shows the same): its
+        // shops and its next reprice; then how its prices stand today against their cost and the rivals, and what its shops took and
+        // made yesterday against the day before, by the game's own daily statements.
         private void PlanFacts(PricingManagerPlan plan, PricingManagerProductsScrollerController goods)
         {
-            GameInstance game = SaveGameManager.Current;
-            if (plan == null || game == null)
+            if (!PricePlanFacts.Read(plan, goods != null ? goods.data : null, out PricePlanFacts f))
             {
                 return;
             }
-            _planShops.Clear();
-            List<BuildingRegistration> all = game.BuildingRegistrations;
-            string names = string.Empty;
-            for (int i = 0; all != null && i < all.Count; i++)
-            {
-                BuildingRegistration r = all[i];
-                if (r != null && GameRegistrations.District(r) == plan.supervisedNeighborhood && PricingManagerHelper.IsManageableBusiness(r))
-                {
-                    names += (_planShops.Count > 0 ? ", " : string.Empty) + r.BusinessName;
-                    _planShops.Add(r);
-                }
-            }
-            InfoLine(UiText.T("reallife_ui_bizops_shops"), _planShops.Count == 0 ? UiText.T("reallife_ui_bizops_shops_none")
-                : UiText.Fill(_planShops.Count == 1 ? "reallife_ui_bizops_shops_one" : "reallife_ui_bizops_shops_line", "count", UiText.Whole(_planShops.Count), "names", names));
-            Company director = Company.Instance;
-            bool held = director != null && director.PricePlansOn && director.PlanStrategy(plan.id).Hold;
-            InfoLine(UiText.T("reallife_ui_bizops_next_reprice"), held ? UiText.T("reallife_ui_bizops_reprice_held")
-                : string.IsNullOrEmpty(plan.assignedEmployeeId) ? UiText.T("reallife_ui_bizops_reprice_none") : When(plan.nextUpdateDay, plan.nextUpdateHour));
+            InfoLine(UiText.T("reallife_ui_bizops_shops"), f.ShopsWords);
+            InfoLine(UiText.T("reallife_ui_bizops_next_reprice"), f.RepriceWords);
             Heading(UiText.T("reallife_ui_bizops_plan_today"));
-            long margins = 0, against = 0;
-            int marginCount = 0, againstCount = 0;
-            for (int i = 0; goods != null && goods.data != null && i < goods.data.Count; i++)
-            {
-                PricingManagerProductModel p = goods.data[i];
-                int price = p.CurrentPrice > 0f ? Mathf.RoundToInt(p.CurrentPrice * 100f) : 0;
-                int m = PriceStrategyRules.MarginOf(price, Company.WholesaleCents(p.Suggestion.itemName));
-                int a = PriceStrategyRules.AgainstRivals(price, p.RivalsPrice > 0f ? Mathf.RoundToInt(p.RivalsPrice * 100f) : 0);
-                margins += m != int.MinValue ? m : 0;
-                marginCount += m != int.MinValue ? 1 : 0;
-                against += a != int.MinValue ? a : 0;
-                againstCount += a != int.MinValue ? 1 : 0;
-            }
-            InfoLine(UiText.T("reallife_ui_bizops_average_margin"), marginCount > 0 ? Percent((int)Math.Round((double)margins / marginCount)) : "-");
-            int mean = againstCount > 0 ? (int)Math.Round((double)against / againstCount) : 0;
-            InfoLine(UiText.T("reallife_ui_bizops_against_rivals"), againstCount == 0 ? "-" : mean == 0 ? UiText.T("reallife_ui_bizops_rivals_level")
-                : UiText.Fill(mean > 0 ? "reallife_ui_bizops_rivals_over" : "reallife_ui_bizops_rivals_under", "share",
-                    UiText.Fill("reallife_ui_bizops_percent", "count", BizOpsRules.Tenths(Math.Abs(mean)))), mean > 0 ? UiRole.WarnText : UiRole.None);
-            int today = TimeHelper.CurrentDay;
-            bool hasY = PlanBooks(game, today - 1, out float takingsY, out float profitY), hasB = PlanBooks(game, today - 2, out float takingsB, out float profitB);
-            InfoLine(UiText.T("reallife_ui_bizops_takings_yesterday"), hasY ? AgainstDay(takingsY, takingsB, hasB) : UiText.T("reallife_ui_bizops_books_none"));
-            InfoLine(UiText.T("reallife_ui_bizops_profit_yesterday"), hasY ? AgainstDay(profitY, profitB, hasB) : UiText.T("reallife_ui_bizops_books_none"),
-                hasY && profitY < 0f ? UiRole.DangerText : UiRole.None);
-        }
-
-        // The plan's shops' takings and profit on a day, by the game's daily statement of each; false where it has none of them.
-        private bool PlanBooks(GameInstance game, int day, out float takings, out float profit)
-        {
-            takings = profit = 0f;
-            bool found = false;
-            List<FinancialSummary> summaries = game.financialSummaries;
-            for (int i = summaries != null ? summaries.Count - 1 : -1; i >= 0; i--)
-            {
-                FinancialSummary s = summaries[i];
-                if (s == null || s.dayNumber != day || s.businessIncomeStatements == null)
-                {
-                    if (s != null && s.dayNumber < day)
-                    {
-                        break;   // the game keeps them oldest first
-                    }
-                    continue;
-                }
-                for (int b = 0; b < s.businessIncomeStatements.Count; b++)
-                {
-                    FinancialSummary.BusinessIncomeStatement st = s.businessIncomeStatements[b];
-                    for (int k = 0; st != null && k < _planShops.Count; k++)
-                    {
-                        if (st.Address == _planShops[k].Address)
-                        {
-                            takings += Mathf.Max(0f, st.TotalSales);
-                            profit += st.TotalProfit;
-                            found = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            return found;
-        }
-
-        // A day's figure and how it stands against the day before: "$2,140, up 4% on the day before".
-        private static string AgainstDay(float now, float before, bool hasBefore)
-        {
-            string amount = now.ToCurrencyFormat();
-            if (!hasBefore || Math.Abs(before) < 0.5f)
-            {
-                return amount;
-            }
-            int tenths = (int)Math.Round((now - before) * 1000.0 / Math.Abs(before));
-            if (tenths == 0)
-            {
-                return UiText.Fill("reallife_ui_bizops_day_same", "amount", amount);
-            }
-            return UiText.Fill(tenths > 0 ? "reallife_ui_bizops_day_up" : "reallife_ui_bizops_day_down", "amount", amount, "share",
-                UiText.Fill("reallife_ui_bizops_percent", "count", BizOpsRules.Tenths(Math.Abs(tenths))));
-        }
-
-        // A day of the game and an hour as words: "Today 06:00", "Tomorrow 06:00", "Day 214, 06:00".
-        private static string When(int day, int hour)
-        {
-            int today = TimeHelper.CurrentDay;
-            string at = hour.GetFormattedTime(0f);
-            if (day < today || (day == today && hour <= TimeHelper.CurrentHour))
-            {
-                return UiText.T("reallife_ui_bizops_reprice_due");
-            }
-            return day == today ? UiText.Fill("reallife_ui_bizops_today_at", "hour", at) : day == today + 1 ? UiText.Fill("reallife_ui_bizops_tomorrow_at", "hour", at)
-                : UiText.Fill("reallife_ui_bizops_day_at", "day", UiText.Whole(day), "hour", at);
+            InfoLine(UiText.T("reallife_ui_bizops_average_margin"), f.MarginWords);
+            InfoLine(UiText.T("reallife_ui_bizops_against_rivals"), f.RivalsWords, f.OverRivals ? UiRole.WarnText : UiRole.None);
+            InfoLine(UiText.T("reallife_ui_bizops_takings_yesterday"), f.TakingsWords);
+            InfoLine(UiText.T("reallife_ui_bizops_profit_yesterday"), f.ProfitWords, f.Loss ? UiRole.DangerText : UiRole.None);
         }
 
         // The plan's strategy, in the form's right column: whether the daily reprice runs, how the prices stand against the

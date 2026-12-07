@@ -894,7 +894,8 @@ Proven: all of it, from the game's code. Not seen in a running game.
   has one up.
   A list that should stay beside a page of the menu instead (BizMan's Departures, `Economy/Logistics/TripsPage`) is moved
   with `TravelList.MoveTo(uis.fullMenu.canvasGroup.transform)` just before `Open` (same scaler, order 3 over the HUD's 2,
-  last sibling so over the page) and back with `MoveTo(null)` in its closing callback. It hides with the menu, so its owner
+  last sibling so over the page) and back with `MoveTo(null)` in its closing callback (`GameUi/MenuStand`: `Stand` before `Open`,
+  `PutBack` from the closing; one for each owner, used by the Departures and the pricing strategy, section 40). It hides with the menu, so its owner
   closes it once the page is off screen. Inferred: that the cancel key's reset keeps the menu's own Esc from also closing the menu.
 - **One button of a kind to a row.** `InfoBox.Button(row, kind, ...)` shows the row's own button of that kind: two
   calls with the same kind on one row are one button with the second's word and click. A second action of a kind
@@ -1382,3 +1383,27 @@ Proven: every object, size, sprite and member named here (the scene data, `uitre
 how the copies look at the foot of the map, the tooltip beside the pointer over the map, and the layout's sizes in a
 language with longer words.
 
+## 40. A button and a list on BizMan's Pricing Managers page (`Economy/Company/PricingPage`)
+
+For the player on the game's own interface, `PricingStrategyPage` puts a Strategy button beside the game's Apply suggested
+prices and opens the game's list window with the chosen plan's strategy, as `TripsPage` does on the Logistics Managers page.
+
+- **The page.** `BizManBusiness.pricingManagersPlanList` (public) holds the plan page in its private `pricingManagerPlanUI`
+  (`GameContract.PriceList`); that page holds the goods' scroller in `productsScroller` (`PriceGoods`, whose `data` is the
+  list of `PricingManagerProductModel` the page shows), the scroller holds `applySuggestedPricesButton` (`PriceSuggest`),
+  and the page holds the plan it shows in `_currentPlan` (`PriceUiPlan`, the one line this page added; all four optional).
+- **The button** is a copy of Apply suggested prices made once (its text the localised child, keyed
+  `reallife_ui_bizops_strategy`, its click rewired, set interactable), looked at once a second from the company director
+  (`Keep(PricePlansOn && !BizManKit.Showing)`). It shows while `_currentPlan` is a plan of the player's (`PlanMine`) and
+  Apply is on screen. With a layout group on Apply's parent it is one more of its buttons, before Apply; otherwise it is put
+  as large as Apply on its left, else its right, else under it, inside the parent and clear of its other active children
+  (one holding Apply whole is a backdrop), worked out again only when Apply's edges move (`PricingPageRules.Spot`, checked
+  offline). No clear place: no button, one line in Player.log.
+- **The list** is a `DeskList` of its own (`RealLife Pricing Strategy`), standing on the full menu's canvas through `MenuStand`:
+  the plan's neighbourhood as its title, the plan's facts as notes (`PricePlanFacts`, the kit's plan page reads the same),
+  the six strategy rows (a switch on a click, or a page of choices with a Back row; the rows the reprice applies greyed
+  while it is held) and Reset to yesterday (greyed with no yesterday; the game's question box, then `ResetPlan`, then the
+  list again). Every change is `SetPlanStrategy`. It closes when the page goes, another plan is chosen or the city unloads.
+
+Proven: every member named, from the game's assembly (`BigAmbitions.dll` metadata). Inferred: where Apply stands on its
+parent and so which place the button takes, and that the list over the menu takes the pointer before the page under it.

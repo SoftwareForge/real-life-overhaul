@@ -66,6 +66,8 @@ namespace RealLifeOverhaul.Ui
             Row("Ventures", "Accept, refuse, counter", "a yes or no box", AuditWindow.Question, Question, "Economy/Ventures/"),
             Row("BizMan logistics", "The route's Departures and Send now on the game's own page", "the list window", AuditWindow.Picker, Picker, "Economy/Logistics/"),
             Row("BizMan logistics", "Send now", "a yes or no box", AuditWindow.Question, Question, "Economy/Logistics/"),
+            Row("BizMan pricing", "A pricing plan's Strategy on the game's own page", "the list window", AuditWindow.Picker, Picker, "Economy/Company/PricingPage/"),
+            Row("BizMan pricing", "Reset to yesterday", "a yes or no box", AuditWindow.Question, Question, "Economy/Company/PricingPage/"),
             Face("Brands", "Brands, Deals and Shops tabs", "brands", "Economy/Brands/"),
             Row("Brands", "End a brand, a deal or a shop", "a yes or no box", AuditWindow.Question, Question, "Economy/Brands/"),
             Row("Brands", "Brands, Deals and Shops: end, sell, rename", "the mod's question", AuditWindow.ModBox, ModBox, "Economy/Brands/"),

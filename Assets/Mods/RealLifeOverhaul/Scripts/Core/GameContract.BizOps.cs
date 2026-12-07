@@ -55,6 +55,8 @@ namespace RealLifeOverhaul
         public static readonly GameMember PriceOrder = Optional(Field(BizOpsPart, Game, Biz + "PricingManagers.PricingManagersPlanList", "reorderableList", "ReorderableList"));
         public static readonly GameMember PriceDistrict = Optional(Field(BizOpsPart, Game, Biz + "PricingManagers.PricingManagerPlanUI", "neighborhoodDropdown", "Dropdown"));
         public static readonly GameMember PriceGoods = Optional(Field(BizOpsPart, Game, Biz + "PricingManagers.PricingManagerPlanUI", "productsScroller", "PricingManagerProductsScrollerController"));
+        // The plan the game's page shows: the game's own Pricing Managers page's Strategy button (Economy/Company/PricingPage)
+        public static readonly GameMember PriceUiPlan = Optional(Field(BizOpsPart, Game, Biz + "PricingManagers.PricingManagerPlanUI", "_currentPlan", "PricingManagerPlan"));
         public static readonly GameMember PriceSuggest = Optional(Field(BizOpsPart, Game, Biz + "PricingManagers.PricingManagerProductsScrollerController", "applySuggestedPricesButton", "Button"));
         public static readonly GameMember PriceInput = Optional(Field(BizOpsPart, Game, Biz + "PricingManagers.PricingManagerProductCellView", "priceInput", "InputField"));
         public static readonly GameMember PricePlus = Optional(Field(BizOpsPart, Game, Biz + "PricingManagers.PricingManagerProductCellView", "plusButton", "Button"));

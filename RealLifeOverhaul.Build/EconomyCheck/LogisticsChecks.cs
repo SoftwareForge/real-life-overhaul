@@ -25,6 +25,7 @@ internal static partial class Program
         StockSent();
         LogisticsTexts();
         LogisticsPage();
+        PricingPage();   // the pricing strategy on the game's own Pricing Managers page (PricingPageChecks.cs)
     }
 
     // BizMan's Send now, once a game day for each route: a second send on the day is refused, the next day is allowed, a route

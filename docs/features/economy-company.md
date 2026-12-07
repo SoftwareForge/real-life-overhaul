@@ -105,6 +105,8 @@ An average day's takings is over the statements of the last seven days that the 
 **A campaign's report** counts what the campaign cost once, as its cost: its price, booked the day before its first day, and what a discount day or a giveaway gave away on its days are put back into the profit of the days the game's statement took them from.
 The days before are scaled to as many as the campaign's days with figures, so that the two halves compare day for day.
 
+**A pricing plan's strategy** (`CompanyDirector.PricePlans`: the stance against the rivals, the least margin, .90 endings, never under cost, the biggest change a day, the daily reprice held, and Reset to yesterday) is set on BizMan's Pricing Managers page in both interfaces: in the RLO interface on the plan's Plan half, in the game's own through a **Strategy** button beside Apply suggested prices (`Company/PricingPage/PricingStrategyPage`, a copy of that button) that opens the game's list window with the plan's facts, the six rows and Reset to yesterday. Both show the same facts (`PricePlanFacts`) and change the strategy only through `SetPlanStrategy` and `ResetPlan`; the button stands only for the player's own plan, while the kit does not draw BizMan.
+
 **Cash off the books** does not touch the game's count of sales.
 The tax the hidden share would bear at `gameVariables.taxPercentage` is paid back each morning, and only while the last year's income passes the game's own threshold (`TaxHelper.MeetsIncomeTaxThreshold`), since under it the game takes nothing.
 
