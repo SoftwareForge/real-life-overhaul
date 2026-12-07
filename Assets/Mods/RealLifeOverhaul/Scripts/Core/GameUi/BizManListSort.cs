@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using BAModAPI;
 using RealLifeOverhaul.BizPace;
@@ -311,9 +312,17 @@ namespace RealLifeOverhaul.GameUi
                 {
                     key = m.Status;
                 }
+                else if (Is(head, "BusinessType"))
+                {
+                    key = m.BusinessType;
+                }
                 else if (Is(head, "Name"))
                 {
                     key = m.Name;
+                }
+                else if (Field(head) is { } field)
+                {
+                    key = field.GetValue(m);   // a head added by a later game: its field of the same name, as the game's sort reads it
                 }
                 else
                 {
@@ -325,6 +334,20 @@ namespace RealLifeOverhaul.GameUi
         }
 
         private static bool Is(string head, string field) => string.Equals(head, field, StringComparison.OrdinalIgnoreCase);
+
+        private static string _fieldHead;
+        private static FieldInfo _field;
+
+        // The model's public field named like the head (looked up once a head); null for none.
+        private static FieldInfo Field(string head)
+        {
+            if (!string.Equals(head, _fieldHead, StringComparison.Ordinal))
+            {
+                _fieldHead = head;
+                _field = typeof(BusinessCellView.BusinessModel).GetField(head, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            }
+            return _field;
+        }
     }
 
     /// <summary>On the game's BizManList: its being switched on is an open, and a refill's wait for a press runs here. No cost a frame but while one settles.</summary>

@@ -190,6 +190,8 @@ internal static partial class Program
             "biz sort: the keeper asks the rules: counted, waits, settled, in order, the next step");
         Check(keeper.Contains(".ChangeSortOrder(wanted, false)") && keeper.Contains("NoInlining") && keeper.Contains("Guard.DoesWithout("),
             "biz sort: the game's own sort with no flip, and the press kept for a game that lacks it (one line said)");
+        Check(keeper.Contains("Is(head, \"BusinessType\")") && keeper.Contains("typeof(BusinessCellView.BusinessModel).GetField(head,"),
+            "biz sort: every column's key is read, Business Type too, and a head unknown to the keeper by its field as the game's sort reads it");
         Check(!keeper.Contains("TypingNow"), "biz sort: neither way touches the search field's focus or caret, so typing does not hold it back");
         Check(keeper.Contains("onClick.Invoke()") && keeper.Contains("HotSpots.Game()") && keeper.Contains("interactable") && keeper.Contains("finally"),
             "biz sort: the fallback presses the game's own head as a click does, the keeper's own sort marked until it is done");
