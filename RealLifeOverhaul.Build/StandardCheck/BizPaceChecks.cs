@@ -59,7 +59,10 @@ internal static partial class Program
         ("BizPace/BizPaceWatch.cs", "Mark", false, true),
         ("BizPace/BizPaceWatch.cs", "Frame", false, true),
         ("Core/GameUi/BizManListSort.cs", "OnEnable", false, true),
-        ("Core/GameUi/BizManListSort.cs", "AfterOpen", false, true),
+        ("Core/GameUi/BizManListSort.cs", "OnDisable", false, true),
+        ("Core/GameUi/BizManListSort.cs", "Refilled", false, true),
+        ("Core/GameUi/BizManListSort.cs", "Wait", false, true),
+        ("Core/GameUi/BizManListSort.cs", "Settle", false, true),
         ("Core/GameUi/BizManListSort.cs", "Keep", true, false)
     };
 

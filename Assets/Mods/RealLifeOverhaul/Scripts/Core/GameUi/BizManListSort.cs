@@ -3,24 +3,26 @@ using System.Collections;
 using System.Collections.Generic;
 using BAModAPI;
 using RealLifeOverhaul.BizPace;
-using TMPro;
 using UI;
 using UI.Load;
 using UI.Smartphone;
 using UI.Smartphone.Apps.BizMan;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
-    /// BizMan's business list sorted again by the head the game still shows (a base-game bug): each open the game fills the
-    /// list afresh without its sort (BaseFilteredScrollerController.SetData), while BaTable keeps the head's arrow. A mark on the
-    /// game's BizManList hears each open; a few frames later, once the game filled the rows, the head with an arrow is pressed
-    /// as a click presses it, at most twice (BizManListSortRules), when the rows do not follow it. Works with the RLO interface
-    /// on or off: the kit only mirrors the game's rows and arrows, and draws again after a press (<see cref="Presses"/>).
-    /// COST: no Update; a one-second real-time timer (a reference comparison); once an open, one key a row.
+    /// BizMan's business list sorted again by the head the game still shows (a base-game bug): an open, a filter and the
+    /// search refill the rows without their sort (BaseFilteredScrollerController.SetData), while BaTable keeps the head's
+    /// arrow. Each refill is heard on the game's own onDataChanged; once it settled (the open's at the next frame, a filter's
+    /// or the search's 0.3 s after the last one), the head with an arrow is pressed as a click presses it, at most twice a
+    /// refill (BizManListSortRules), when the rows do not follow it. A press sorts in place (ChangeSortOrder, no SetData) and
+    /// is never counted as a refill. It leaves the search field's focus and caret alone (onClick.Invoke selects nothing; the
+    /// sort only reloads the rows), so it runs while the player types too. Works with the RLO interface on or off: the kit
+    /// only mirrors the game's rows and arrows, and draws again after a press (<see cref="Presses"/>).
+    /// COST: no Update; a one-second real-time timer (a reference comparison); a time read a refill; a time comparison a
+    /// frame only while a refill settles; once a settled refill, one key a row.
     /// </summary>
     public sealed class BizManListSort : MonoBehaviour
     {
@@ -31,17 +33,28 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>The heads pressed so far: the kit's portfolio folds it into what makes it draw again.</summary>
         public static int Presses;
 
-        private const int Frames = 3;   // the game fills the rows one frame after the open
         private static readonly List<object> Keys = new List<object>(64);
-        private static bool _off;       // a piece of the game's missing: off until the next city
-        private BizManList _list;
+        private static bool _off;         // a piece of the game's missing: off until the next city
+        private static bool _pressing;    // the keeper's own press under way
+        private static bool _opening;     // the list was switched on: its next refill is the open's
+        private static float _last;       // when the last refill was heard (real time)
+        private static BizManList _list;
+        private static BusinessScrollerController _shops;
+        private static BizManListSortMark _mark;
+        private static Action _heard;     // Refilled, guarded, as handed to the game
 
         private void Awake()
         {
             StartCoroutine(Guard.Routine(Tick()));
         }
 
-        // Once a second of real time: the mark put on a new city's business list.
+        private void OnDestroy()
+        {
+            Unhook();
+            _list = null;
+        }
+
+        // Once a second of real time: a new city's business list heard.
         private IEnumerator Tick()
         {
             var wait = new WaitForSecondsRealtime(1f);
@@ -61,7 +74,12 @@ namespace RealLifeOverhaul.GameUi
 
         private void Step()
         {
-            if (Kept.Off || SaveGameManager.Current == null || LoadScene.isLoading)
+            if (Kept.Off)
+            {
+                Unhook();
+                return;
+            }
+            if (SaveGameManager.Current == null || LoadScene.isLoading)
             {
                 return;
             }
@@ -71,42 +89,85 @@ namespace RealLifeOverhaul.GameUi
             {
                 return;
             }
+            Unhook();
             _list = list;
             _off = false;
-            if (list.GetComponent<BizManListSortMark>() == null)
+            Hook(list);
+        }
+
+        private static void Hook(BizManList list)
+        {
+            var shops = GameContract.BizShops.Field?.GetValue(list) as BusinessScrollerController;
+            if (shops == null || shops.transform.Find("Headers") == null)
             {
-                list.gameObject.AddComponent<BizManListSortMark>();
+                _off = true;
+                UiClone.Fallback("BizMan's business list is not built as expected, so its sort is not kept when its rows are filled again");
+                return;
+            }
+            _shops = shops;
+            _heard ??= Guard.Wrap(Refilled);
+            shops.onDataChanged += _heard;
+            _mark = list.GetComponent<BizManListSortMark>() ?? list.gameObject.AddComponent<BizManListSortMark>();
+        }
+
+        private static void Unhook()
+        {
+            if (!ReferenceEquals(_shops, null) && _heard != null)
+            {
+                _shops.onDataChanged -= _heard;
+            }
+            _shops = null;
+            _mark = null;
+        }
+
+        /// <summary>The list switched on: its next refill is the open's, checked at the next frame.</summary>
+        internal static void Opened()
+        {
+            _opening = true;
+        }
+
+        // The game refilled the rows (an open, a filter, the search, a row taken out), or a mod reported it: the check put off.
+        private static void Refilled()
+        {
+            if (_off || !BizManListSortRules.Counts(_pressing))
+            {
+                return;
+            }
+            _last = Time.unscaledTime;
+            if (_mark != null)
+            {
+                _mark.Wait();
             }
         }
 
-        /// <summary>A few frames after the list's open: its head pressed again if the rows do not follow its arrow.</summary>
-        internal static IEnumerator AfterOpen(BizManList list)
+        /// <summary>On the list's own object: once the last refill settled, its head pressed again if the rows do not follow it.</summary>
+        internal static IEnumerator Settle(BizManListSortMark mark)
         {
-            for (int i = 0; i < Frames; i++)
+            yield return null;   // the refill's own frame done
+            while (!BizManListSortRules.Settled(Time.unscaledTime, _last, _opening))
             {
                 yield return null;
             }
-            if (!_off && !Kept.Off && list != null && list.isActiveAndEnabled)
+            mark.Done();
+            _opening = false;
+            if (!_off && !Kept.Off && _list != null && _list.isActiveAndEnabled && _shops != null)
             {
-                Keep(list);
+                Keep();
             }
         }
 
         private static readonly int BizKeep = HotSpots.Slot("Core: BizManListSort.Keep");
 
-        private static void Keep(BizManList list)
+        private static void Keep()
         {
-            using var timed = BizPaceWatch.Time(BizKeep);   // a step of BizMan's list opening (BizPace)
-            var shops = GameContract.BizShops.Field?.GetValue(list) as BusinessScrollerController;
-            Transform heads = shops != null ? shops.transform.Find("Headers") : null;
+            using var timed = BizPaceWatch.Time(BizKeep);   // a step of BizMan's list being filled (BizPace)
+            Transform heads = _shops.transform.Find("Headers");
             if (heads == null)
             {
-                _off = true;
-                UiClone.Fallback("BizMan's business list is not built as expected, so its sort is not kept when it opens again");
                 return;
             }
             string wanted = Arrow(heads, out bool wantedDown);
-            if (wanted == null || !Read(shops.data, wanted))
+            if (wanted == null || !Read(_shops.data, wanted))
             {
                 Keys.Clear();
                 return;   // no arrow, or a head whose key is not known: left as the game has it
@@ -116,15 +177,23 @@ namespace RealLifeOverhaul.GameUi
             while (true)
             {
                 string shown = Arrow(heads, out bool shownDown);
-                bool inOrder = Read(shops.data, wanted) && BizManListSortRules.InOrder(Keys, wantedDown);
-                if (!BizManListSortRules.Press(wanted, wantedDown, shown, shownDown, inOrder, presses, Typing())
+                bool inOrder = Read(_shops.data, wanted) && BizManListSortRules.InOrder(Keys, wantedDown);
+                if (!BizManListSortRules.Press(wanted, wantedDown, shown, shownDown, inOrder, presses)
                     || head == null || !head.gameObject.activeInHierarchy || !head.interactable)
                 {
                     break;
                 }
-                using (HotSpots.Game())
+                _pressing = true;
+                try
                 {
-                    head.onClick.Invoke();   // the game's own head: BaTable.ChangeSortOrder, other mods' listeners too
+                    using (HotSpots.Game())
+                    {
+                        head.onClick.Invoke();   // the game's own head: BaTable.ChangeSortOrder, other mods' listeners too
+                    }
+                }
+                finally
+                {
+                    _pressing = false;
                 }
                 presses++;
                 Presses++;
@@ -134,18 +203,6 @@ namespace RealLifeOverhaul.GameUi
             {
                 Logger?.Info("BizMan list: sorted again by " + wanted + (wantedDown ? " down" : " up") + " in " + presses + " press(es).");
             }
-        }
-
-        // A field taking the keyboard with words in it: the list's search, focused empty on each open, is not typing.
-        private static bool Typing()
-        {
-            if (!TypingNow.Now)
-            {
-                return false;
-            }
-            GameObject on = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            TMP_InputField field = on != null ? on.GetComponent<TMP_InputField>() : null;
-            return BizManListSortRules.Typing(true, field != null ? field.text : null);
         }
 
         // The head showing an arrow, and whether it points down; null for none.
@@ -215,22 +272,35 @@ namespace RealLifeOverhaul.GameUi
         private static bool Is(string head, string field) => string.Equals(head, field, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>On the game's BizManList: its being switched on is an open. No cost a frame.</summary>
+    /// <summary>On the game's BizManList: its being switched on is an open, and a refill's wait runs here. No cost a frame but while one settles.</summary>
     public sealed class BizManListSortMark : MonoBehaviour
     {
+        private bool _waiting;
+
         private void OnEnable()
         {
-            try
+            BizManListSort.Opened();
+        }
+
+        private void OnDisable()
+        {
+            _waiting = false;   // the list's coroutines stop with it
+        }
+
+        /// <summary>A refill heard: the wait started unless one is under way (it reads the time of the last).</summary>
+        internal void Wait()
+        {
+            if (_waiting || !isActiveAndEnabled)
             {
-                if (!BizManListSort.Kept.Off)
-                {
-                    StartCoroutine(Guard.Routine(BizManListSort.AfterOpen(GetComponent<BizManList>())));
-                }
+                return;
             }
-            catch (Exception e)
-            {
-                Guard.Fail(BizManListSort.Kept, e, this);
-            }
+            _waiting = true;
+            StartCoroutine(Guard.Routine(BizManListSort.Settle(this)));
+        }
+
+        internal void Done()
+        {
+            _waiting = false;
         }
     }
 }

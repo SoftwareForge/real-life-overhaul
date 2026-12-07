@@ -109,9 +109,9 @@ The game's buttons often lead to another page of the full menu with no way back:
 
 ## BizMan's business list keeps its sort
 
-The game forgets how BizMan's business list was sorted each time it opens again, while its head still shows the arrow (a base-game bug). The mod puts it right in the game's own list, and so in the RLO interface's copy of it.
+The game forgets how BizMan's business list was sorted each time it opens again, and each time a filter or the search changes it, while its head still shows the arrow (a base-game bug). The mod puts it right in the game's own list, and so in the RLO interface's copy of it.
 
-- **What it does**: a few frames after the list opens, if a head shows an arrow and the businesses do not follow it, that head is pressed again as a click would press it, at most twice (one press flips the order, the second flips it back). Nothing is pressed when the order already matches, when no arrow shows, or while the player types.
-- **Where the code is**: `Scripts/Core/GameUi/BizManListSort.cs` (the mark on the game's `BizManList` and the press) and `BizManListSortRules.cs` (game-free: in order or not, press or not).
-- **Cost**: a one-second timer with a reference comparison; once an open, one key a row.
+- **What it does**: whenever the game fills the list again (it opens, a filter is set, the search changes), and once that has settled (at once for an open, 0.3 s after the last key or filter), if a head shows an arrow and the businesses do not follow it, that head is pressed again as a click would press it, at most twice (one press flips the order, the second flips it back). Nothing is pressed when the order already matches or when no arrow shows. Typing in the search is not disturbed: the press leaves the field's focus and caret alone.
+- **Where the code is**: `Scripts/Core/GameUi/BizManListSort.cs` (listening to the game's list, the wait and the press) and `BizManListSortRules.cs` (game-free: in order or not, settled or not, press or not).
+- **Cost**: a one-second timer with a reference comparison; a time read each time the list is filled; a time comparison a frame only while that settles; then one key a row.
 - **Checks**: EconomyCheck `--biz-sort` (also in the full run).

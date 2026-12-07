@@ -187,12 +187,14 @@ public sealed class PlannerCellView : BaTableCellView<PlannerRow> { SetData(row)
   `scroller.ReloadData()` before the table's `Start` (`PlannerTable.Show` keeps the rows until then).
 - A head's sort lives in `BaTable` (private `_order`, public `orderByAsc`, the head's `ArrowUp`/`ArrowDown`), but a
   `BaseFilteredScrollerController` refills `data` unsorted on every `SetData` (an open's `LoadList`, a filter, the
-  search), and the arrow stays. BizMan's business list forgets its sort on each open that way (a base-game bug):
-  `GameUi.BizManListSort` puts a mark on `BizManList`, and a few frames after its `OnEnable` presses the head with the
-  arrow again when the rows (the model field named like the head) do not follow it, at most twice, since a press of the
-  same head flips the order (`BizManListSortRules`; EconomyCheck `--biz-sort`). The list's search field focuses itself,
-  empty, a frame after each open (`KeyboardInputHandler`, autoFocus), so `TypingNow.Now` alone is true there: typing
-  is a focused field with words in it.
+  search), and the arrow stays. `SetData` ends with the public `onDataChanged`; a head's press (`ChangeSortOrder`)
+  sorts `data` in place and does not raise it. BizMan's business list loses its sort that way (a base-game bug):
+  `GameUi.BizManListSort` hears `onDataChanged`, and once a refill settled (the open's at the next frame, a filter's or
+  the search's 0.3 s after the last) presses the head with the arrow again when the rows (the model field named like the
+  head) do not follow it, at most twice, since a press of the same head flips the order; a refill heard during its own
+  press is not counted (`BizManListSortRules`; EconomyCheck `--biz-sort`). The press runs while the search field is
+  focused: `onClick.Invoke` selects nothing and the sort only reloads the rows, so focus and caret stay. (The search
+  field focuses itself, empty, a frame after each open: `KeyboardInputHandler`, autoFocus.)
 
 The row itself is MyEmployees' (`EmployeeScrollerController.prefab`, an asset: `EmployeeCellView`, 1320x360 as
 authored): a HorizontalLayoutGroup with `Background` (sprite white-round, 0.349/0.412/0.459/0.635), `RaycastTarget`,
