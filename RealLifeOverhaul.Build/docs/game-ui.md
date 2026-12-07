@@ -1527,12 +1527,18 @@ the private `text`, TMP 26), made again by `Init` each time the page is set up.
   game's value is moved left by its width and a gap of 12 (put back when it goes or the kit draws EconoView). Which line fits is
   `FundReturn.RowForm` between the end of the label's words and that edge: the money and the percent, the percent, or nothing.
 - **On a button.** A copy of the name's TMP after it: beside it as large while the whole row fits its parent
-  (`FundReturn.TabsInline`), else under it at 70% with the button made taller by that line and its bottom padding raised by as
-  much, so the name stays where it was.
+  (`FundReturn.TabsInline`, the buttons' own spacing counted), else under it at 70% with the button made taller by that line and
+  its bottom padding raised by as much (the name keeps its place in the button; the button grows about its middle in the row).
+  It grows only where the row does not set its buttons' height (`childControlHeight`), no vertical fitter grows the row, no
+  `LayoutElement` fixes a button's height and the row has the room (`Growable`); else the percent stands beside the name at
+  70%, else not at all. Tabs of buttons the game made anew are dropped in the same frame. With Developer diagnostics, once a
+  session: "UI: fund return check (buttons): row height ..., mode ..., heights before ..., after ..." (a few frames later).
 - **When.** Made once from the interface director's slow tick; the copy carries a guarded `LateUpdate` that runs only while
   the page is on and reads the shown fund, the buttons and the fund's figures (two private fields), writing again on a change
   or once a second. `EconoViewKit.Showing` stands it down. The two private fields are optional lines of the contract
-  (`EconoValueLabel`, `EconoFundLabel`); one missing is one line in Player.log and off for the session.
+  (`EconoValueLabel`, `EconoFundLabel`); one missing, or any fault, is one line in Player.log and off for the session, and
+  the guard switching the watch off puts the page back as the game built it. With `CurrentValueLabel` not found the row has the
+  percent alone.
 
 Proven: every member named here (reflection and IL of `BigAmbitions.dll`) and the page's layout (`level4`, read with UnityPy).
 Inferred: that a text's leading space counts in its preferred width, and how the percent under a name reads.

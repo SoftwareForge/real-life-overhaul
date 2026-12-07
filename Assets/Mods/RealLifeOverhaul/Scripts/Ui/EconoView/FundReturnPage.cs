@@ -140,6 +140,10 @@ namespace RealLifeOverhaul.Ui
                     Hide();
                     return;
                 }
+                if (_sayAt > 0 && Time.frameCount >= _sayAt)
+                {
+                    Say();
+                }
                 var fund = GameContract.EconoFund.Field.GetValue(_page) as InvestmentFund;
                 var buttons = GameContract.EconoFundButtons.Field.GetValue(_page) as List<InvestmentFundButton>;
                 long sig = Sig(fund, buttons);
@@ -186,7 +190,8 @@ namespace RealLifeOverhaul.Ui
                 float invested = fund.initialDeposit + fund.additionalInvestment, interest = fund.RoundedInterestPayment;
                 string full = FundReturn.Line(invested, interest, Money), alone = FundReturn.Words(invested, interest);
                 float labelEnd = _labelLeft + (_label != null ? Mathf.Min(_label.preferredWidth, _label.rectTransform.rect.width) : 0f);
-                int form = FundReturn.RowForm(labelEnd, _valueRight, _value.preferredWidth, Width(_return, full), Width(_return, alone), Gap);
+                float fullWidth = _label != null ? Width(_return, full) : float.MaxValue;   // no label to keep clear of: the percent alone
+                int form = FundReturn.RowForm(labelEnd, _valueRight, _value.preferredWidth, fullWidth, Width(_return, alone), Gap);
                 text = form == FundReturn.Full ? full : form == FundReturn.Short ? alone : string.Empty;
                 tone = FundReturn.Tone(invested, interest);
             }
@@ -214,7 +219,7 @@ namespace RealLifeOverhaul.Ui
             r.anchoredPosition = new Vector2(_home.x + right * _homeWidth - right * w, _home.y);
         }
 
-        private static string Money(float amount) => amount.ToShortCurrencyFormat();
+        private static readonly Func<float, string> Money = amount => amount.ToShortCurrencyFormat();
 
         private static float Width(TMP_Text words, string text) => words.GetPreferredValues(text).x;
 
@@ -278,6 +283,7 @@ namespace RealLifeOverhaul.Ui
             _valueRect = null;
             _holder = null;
             _hidden = false;
+            _sayAt = 0;
         }
 
         private static void Off(string why)
@@ -287,10 +293,13 @@ namespace RealLifeOverhaul.Ui
             Remove();
         }
 
-        private static void Fail(Exception e)
+        private static void Fail(Exception e) => Off("the fund return on EconoView's Investments page failed (" + FaultWords.Of(e) + ")");
+
+        /// <summary>The watch's guard switched it off: the page as the game built it, and off for the session.</summary>
+        internal static void Stop()
         {
-            UiDirector.Logger?.Error(e);
-            Off("the fund return on EconoView's Investments page failed");
+            _failed = true;
+            Remove();
         }
     }
 
@@ -308,6 +317,7 @@ namespace RealLifeOverhaul.Ui
             if (FrameGuard.Off)
             {
                 enabled = false;
+                FundReturnPage.Stop();
                 return;
             }
             try
@@ -317,6 +327,7 @@ namespace RealLifeOverhaul.Ui
             catch (Exception e)
             {
                 Guard.Fail(FrameGuard, e, this);
+                FundReturnPage.Stop();
             }
         }
     }

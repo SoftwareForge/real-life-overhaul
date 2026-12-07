@@ -94,8 +94,50 @@ internal static partial class Program
         Check(!FrameCheap(page.Replace("if (EconoViewKit.Showing)", "if (false)")), "fund return: a page kept while the kit draws EconoView is found");
         Check(!FrameCheap(page.Replace("Guard.Fail(FrameGuard, e, this);", "")), "fund return: a watch outside the guard is found");
         Check(TabsKeepRow(page), "fund return: a button's percent beside its name while the row fits, else under it with the button taller, and the button put back as it was");
-        Check(!TabsKeepRow(page.Replace("inline = FundReturn.TabsInline(", "inline = true || FundReturn.TabsInline(")), "fund return: percents put beside the names whatever the room are found");
+        Check(!TabsKeepRow(page.Replace("mode = FundReturn.TabsInline(space, width, full) ? Beside", "mode = true ? Beside")),
+            "fund return: percents put beside the names whatever the room are found");
         Check(!TabsKeepRow(page.Replace("t.Rect.sizeDelta = new Vector2(t.Rect.sizeDelta.x, t.Height);", "")), "fund return: a button left taller is found");
+        Check(!TabsKeepRow(page.Replace("r.anchorMin = t.AnchorMin;", "")), "fund return: a copy left in its under-the-name rect when it goes back beside the name is found");
+        Check(!TabsKeepRow(page.Replace("+ spacing;\r\n                    small", ";\r\n                    small").Replace("+ spacing;\n                    small", ";\n                    small")),
+            "fund return: a row's room reckoned without the button's own spacing is found");
+        // Fix round 1: the review's findings.
+        Check(GrowsOnlyWhereFree(page), "fund return: a button grows only where neither the row nor a layout element sets its height, and the row has room; else smaller beside, else none");
+        Check(!GrowsOnlyWhereFree(page.Replace("if (group != null && group.childControlHeight)", "if (false)")), "fund return: a button grown in a row that sets its height is found");
+        Check(!GrowsOnlyWhereFree(page.Replace("(fixedBy.preferredHeight >= 0f || fixedBy.minHeight >= 0f)", "false")), "fund return: a button grown against a fixed height is found");
+        Check(!GrowsOnlyWhereFree(page.Replace("? BesideSmall : Hidden", "? Hidden : Hidden")), "fund return: no smaller percent beside the name before none is found");
+        string sync = MemberText(page, "private static void Sync(");
+        Check(sync.Contains("buttons != null && buttons.Contains(t.Button)") && sync.Contains("Tabs.RemoveAt(i);"), "fund return: tabs of buttons the game made anew are dropped at once");
+        string show = MemberText(page, "private static void Show(");
+        Check(show.Contains("if (t.Text != text)") && show.Contains("if (t.Words.fontSize != size)") && !show.Contains("r.sizeDelta"),
+            "fund return: a button's text, size and rect are written only when they change");
+        string watch = page.Substring(Math.Max(0, page.IndexOf("class FundReturnWatch", StringComparison.Ordinal)));
+        Check(watch.Contains("enabled = false;\r\n                FundReturnPage.Stop();") || watch.Contains("enabled = false;\n                FundReturnPage.Stop();"),
+            "fund return: the guard switching the watch off puts the page back as the game built it");
+        Check(MemberText(page, "internal static void Stop()").Contains("Remove();") && MemberText(page, "internal static void Stop()").Contains("_failed = true;"),
+            "fund return: and keeps it off for the session");
+        Check(MemberText(page, "private static void Value(").Contains("float fullWidth = _label != null ? Width(_return, full) : float.MaxValue;"),
+            "fund return: with the label not found the row has the percent alone");
+        string fail = MemberText(page, "private static void Fail(");
+        Check(fail.Contains("FaultWords.Of(e)") && !fail.Contains("Logger"), "fund return: a fault is one line in Player.log");
+        Check(SaidOnce(page), "fund return: with Developer diagnostics, once a session, the row's height, the buttons' heights before and after and the mode");
+        Check(!SaidOnce(page.Replace("if (!_said && _sayAt == 0 && Meta.Dev.Verbose)", "if (!_said && _sayAt == 0)")), "fund return: the line written without Developer diagnostics is found");
+        Check(!SaidOnce(page.Replace("_said = true;", "")), "fund return: the line written again and again is found");
+    }
+
+    private static bool GrowsOnlyWhereFree(string page)
+    {
+        string grow = MemberText(page, "private static bool Growable("), buttons = MemberText(page, "private static void Buttons(");
+        return grow.Contains("if (group != null && group.childControlHeight)") && grow.Contains("fitter.verticalFit != ContentSizeFitter.FitMode.Unconstrained")
+            && grow.Contains("(fixedBy.preferredHeight >= 0f || fixedBy.minHeight >= 0f)") && grow.Contains("+ Line(t) > rowHeight")
+            && buttons.Contains(": Growable(row, out why) ? Under") && buttons.Contains("? BesideSmall : Hidden");
+    }
+
+    private static bool SaidOnce(string page)
+    {
+        string say = MemberText(page, "private static void Say()"), before = MemberText(page, "private static void Before(");
+        return page.Contains("if (!_said && _sayAt == 0 && Meta.Dev.Verbose)") && say.Contains("_said = true;") && say.Contains("\", after \"")
+            && before.Contains("row height ") && before.Contains("heights before ") && before.Contains("ModeNames[mode]")
+            && page.Contains("if (_sayAt > 0 && Time.frameCount >= _sayAt)") && !MemberText(page, "public static void Remove()").Contains("_said = false");
     }
 
     private static bool KitUsesHelper(string views, string read)
@@ -112,7 +154,7 @@ internal static partial class Program
             && value.Contains("FundReturn.Line(invested, interest, Money)") && value.Contains("FundReturn.Tone(invested, interest)")
             && value.Contains("colors.darkGreen : tone < 0 ? colors.red")
             && percent.Contains("FundReturn.Words(f.initialDeposit + f.additionalInvestment, f.RoundedInterestPayment)")
-            && page.Contains("private static string Money(float amount) => amount.ToShortCurrencyFormat();")
+            && page.Contains("private static readonly Func<float, string> Money = amount => amount.ToShortCurrencyFormat();")
             && read.Contains("Interest = f.RoundedInterestPayment");
     }
 
@@ -138,8 +180,11 @@ internal static partial class Program
     private static bool TabsKeepRow(string page)
     {
         string buttons = MemberText(page, "private static void Buttons("), show = MemberText(page, "private static void Show("), unstack = MemberText(page, "private static void Unstack(");
-        return buttons.Contains("inline = FundReturn.TabsInline(") && show.Contains("t.Layout.ignoreLayout = true;") && show.Contains("t.Group.padding.bottom = t.Pad + (int)line;")
+        string stack = MemberText(page, "private static void Stack(");
+        return buttons.Contains("mode = FundReturn.TabsInline(space, width, full) ? Beside") && buttons.Contains("full += AtSize(t, \" \" + t.Percent, t.Name.fontSize) + spacing;")
+            && show.Contains("Stack(t);") && stack.Contains("t.Layout.ignoreLayout = true;") && stack.Contains("t.Group.padding.bottom = t.Pad + (int)line;")
             && unstack.Contains("t.Rect.sizeDelta = new Vector2(t.Rect.sizeDelta.x, t.Height);") && unstack.Contains("t.Group.padding.bottom = t.Pad;")
+            && unstack.Contains("r.anchorMin = t.AnchorMin;") && unstack.Contains("r.sizeDelta = t.Size;") && unstack.Contains("t.Words.horizontalAlignment = t.Across;")
             && MemberText(page, "private static void Hide()").Contains("Unstack(t);") && MemberText(page, "public static void Remove()").Contains("Unstack(t);");
     }
 }
