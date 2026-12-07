@@ -131,8 +131,7 @@ internal static partial class Program
         Check(mark.Contains("_mark.anchorMin = new Vector2(_markShown, 0f);") && mark.Contains("_mark.anchorMax = new Vector2(_markShown, 1f);") && !bar.Contains("_width") && !bar.Contains(".rect.width"),
             "game UI fix: the timing bar's marker is anchored at its share of the bar, right at any screen size or interface scale");
 
-        string table = ModSource(@"Core\GameUi\DataTable.cs");
-        string cell = table.Substring(Math.Max(0, table.IndexOf("class DataCellView", StringComparison.Ordinal)));
+        string cell = ModSource(@"Core\GameUi\DataCellView.cs");
         int entries = 0, guarded = 0;
         foreach (Match m in Regex.Matches(cell, @"public override \w+ (\w+)\([^)]*\)"))
         {

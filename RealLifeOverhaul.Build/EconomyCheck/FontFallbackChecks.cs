@@ -792,7 +792,8 @@ internal static partial class Program
     {
         ("Calendar/CalendarGrid.cs", 1, 1, null),
         ("Character/GridLooks.cs", 1, 0, "sizes itself"),
-        ("Core/GameUi/AppShell.cs", 2, 2, null),
+        ("Core/GameUi/AppShell.cs", 1, 1, null),
+        ("Core/GameUi/AppShell.Columns.cs", 1, 1, null),
         ("Core/GameUi/HelpFrame.cs", 2, 2, null),
         ("Core/GameUi/TravelList.cs", 1, 1, null),
         ("Core/GameUi/UiClone.cs", 1, 1, null),
@@ -939,7 +940,7 @@ internal static partial class Program
         {
             faults.Add(more.Key + ": " + more.Value + " text(s) cut, not listed: give each its room (GameUi.TextRoom.On) and list the file");
         }
-        Check(faults.Count == 0 && FontCutSites.Length == 24, "fonts room: every text the mod has the text engine cut, outside the interface's view, is given its room or sizes itself ("
+        Check(faults.Count == 0 && FontCutSites.Length == 25, "fonts room: every text the mod has the text engine cut, outside the interface's view, is given its room or sizes itself ("
                                                              + (faults.Count == 0 ? FontCutSites.Length + " files" : string.Join("; ", faults)) + ")");
         string room = ModSource(@"Core\GameUi\TextRoom.cs"), ledger = ModSource(@"Ledger\LedgerPage.cs"), kit = ModSource(@"Social\Flare\FlareKit.cs");
         string fit = MemberText(room, "private void Fit()");

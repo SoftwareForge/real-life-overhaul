@@ -92,7 +92,7 @@ internal static partial class Program
         string bank = Source(scripts, @"Economy\Banking\BankApps\BankApp.cs");
         Check(!Body(bank, "private void Statement(").Contains("Row(\"cash:") && bank.Contains("_table.Show(_spec, _cash, selected)") && Body(bank, "private void Statement(").Contains("_flow.Read(_period, today, IsHouse ? null : _mine)"),
             "apps: a bank's statement reads only its own movements and is written as it scrolls");
-        string cell = Source(scripts, @"Core\GameUi\DataTable.cs");
+        string cell = Source(scripts, @"Core\GameUi\DataTable.cs") + Source(scripts, @"Core\GameUi\DataCellView.cs");
         Check(Body(cell, "public override void SetData(TableRow row)").Contains("row.Ready()") && Body(cell, "protected override string GetDataId(").Contains("IdOf(model)"),
             "apps: a row of a table written as it scrolls is written when the scroller shows it");
 
