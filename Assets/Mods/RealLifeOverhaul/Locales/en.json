@@ -28204,11 +28204,6 @@
   "reallife_ui_parts_nav_catalogue": "Catalogue",
   "reallife_ui_parts_nav_statement": "Statement",
   "reallife_ui_parts_nav_track": "Track",
-  "reallife_ui_parts_nav_cards": "Cards",
-  "reallife_ui_parts_card_opens": "Opens",
-  "reallife_ui_parts_card_closes": "Closes",
-  "reallife_ui_parts_card_staff": "Staff on shift",
-  "reallife_ui_parts_card_note": "A card with no head holds one block of its own: a figure, a note or a list.",
   "reallife_ui_parts_on": "On",
   "reallife_ui_parts_off": "Off",
   "reallife_ui_parts_sec_choices": "Choices",
@@ -41234,5 +41229,10 @@
   "reallife_rota_shift_gap_at": "{day} {hours} at {station}",
   "reallife_rota_shift_remainder": "Where a day's open hours do not divide into these shift lengths, the last shift of that day is shorter. The shortest is {hours} h.",
   "reallife_changes_100_42_title": "1.0.42",
-  "reallife_changes_100_42": "Fixed: a rota plan with no gaps now staffs every station through all of its open hours, in whole shifts from the first open hour of each day, and the plan page names the hours the staff cannot cover. Fixed: the Company app no longer shows a business that took money as taking nothing and losing money. A tech firm's, a dealership's and other takings that a feature books at the start of the day are now read after they are booked, and a run of losses counted wrongly before is put right when you load. Fixed: the Planner showed {name} and {place} in the title of a dinner, the wedding day and other family errands, and now shows the partner's name with the place beside it. Fixed: Flare now lists all of your businesses when you tag a place, hire for a business or pick one on its Business page, in a list that scrolls, where it cut the list short."
+  "reallife_changes_100_42": "Fixed: a rota plan with no gaps now staffs every station through all of its open hours, in whole shifts from the first open hour of each day, and the plan page names the hours the staff cannot cover. Fixed: the Company app no longer shows a business that took money as taking nothing and losing money. A tech firm's, a dealership's and other takings that a feature books at the start of the day are now read after they are booked, and a run of losses counted wrongly before is put right when you load. Fixed: the Planner showed {name} and {place} in the title of a dinner, the wedding day and other family errands, and now shows the partner's name with the place beside it. Fixed: Flare now lists all of your businesses when you tag a place, hire for a business or pick one on its Business page, in a list that scrolls, where it cut the list short.",
+  "reallife_ui_parts_nav_cards": "Cards",
+  "reallife_ui_parts_card_opens": "Opens",
+  "reallife_ui_parts_card_closes": "Closes",
+  "reallife_ui_parts_card_staff": "Staff on shift",
+  "reallife_ui_parts_card_note": "A card with no head holds one block of its own: a figure, a note or a list."
 }

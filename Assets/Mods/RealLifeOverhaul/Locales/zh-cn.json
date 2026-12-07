@@ -28204,11 +28204,6 @@
   "reallife_ui_parts_nav_catalogue": "目录",
   "reallife_ui_parts_nav_statement": "对账单",
   "reallife_ui_parts_nav_track": "进程",
-  "reallife_ui_parts_nav_cards": "卡片",
-  "reallife_ui_parts_card_opens": "开门",
-  "reallife_ui_parts_card_closes": "关门",
-  "reallife_ui_parts_card_staff": "当班员工",
-  "reallife_ui_parts_card_note": "没有标题的卡片只放一块内容：一个数字、一段说明或一张列表。",
   "reallife_ui_parts_on": "开",
   "reallife_ui_parts_off": "关",
   "reallife_ui_parts_sec_choices": "选择",
@@ -41234,5 +41229,10 @@
   "reallife_rota_shift_gap_at": "{day} {hours}，{station}",
   "reallife_rota_shift_remainder": "若某天的营业时间无法整除这些班次时长，则当天最后一个班次会更短。最短的班次是 {hours} h。",
   "reallife_changes_100_42_title": "1.0.42",
-  "reallife_changes_100_42": "已修复：排班计划中的“无间隔”现在会在每天从第一个营业时段起，以完整班次覆盖每个工位的全部营业时间，计划页面会列出员工无法覆盖的时段。已修复：公司应用不再把收了钱的企业显示为没有收入、反而亏损。科技公司、经销商及其他由某项功能在当天开始时入账的收入，现在会在入账之后再读取，此前计算错误的连续亏损在加载时会被纠正。已修复：日程本在一顿晚餐、婚礼当天及其他家庭事务的标题中显示{name}和{place}，现在会显示伴侣的名字，并在旁边标注地点。已修复：标记地点、为企业雇人或在企业页面选择企业时，Flare现在会列出你所有的企业，并且在可滚动的列表中完整显示，不再截断列表。"
+  "reallife_changes_100_42": "已修复：排班计划中的“无间隔”现在会在每天从第一个营业时段起，以完整班次覆盖每个工位的全部营业时间，计划页面会列出员工无法覆盖的时段。已修复：公司应用不再把收了钱的企业显示为没有收入、反而亏损。科技公司、经销商及其他由某项功能在当天开始时入账的收入，现在会在入账之后再读取，此前计算错误的连续亏损在加载时会被纠正。已修复：日程本在一顿晚餐、婚礼当天及其他家庭事务的标题中显示{name}和{place}，现在会显示伴侣的名字，并在旁边标注地点。已修复：标记地点、为企业雇人或在企业页面选择企业时，Flare现在会列出你所有的企业，并且在可滚动的列表中完整显示，不再截断列表。",
+  "reallife_ui_parts_nav_cards": "卡片",
+  "reallife_ui_parts_card_opens": "开门",
+  "reallife_ui_parts_card_closes": "关门",
+  "reallife_ui_parts_card_staff": "当班员工",
+  "reallife_ui_parts_card_note": "没有标题的卡片只放一块内容：一个数字、一段说明或一张列表。"
 }

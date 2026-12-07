@@ -38,7 +38,9 @@ namespace RealLifeOverhaul.Ui
             s.Pointer = frame.Pointer;
             s.Held = frame.Held;
             frame.Window(out float x, out float y, out float w, out float h);
-            int panel = Box(s, UiAt.Screen, x, y, w, h, cards ? UiRole.Surface : UiRole.Panel, UiRole.None, UiTokens.RadiusPanel, UiFlags.Panel | UiFlags.Chrome);   // fixed in size, so its room is the page's to fill
+            // Fixed in size, so its room is the page's to fill.
+            int panel = Box(s, UiAt.Screen, x, y, w, h, cards ? UiRole.Surface : UiRole.Panel, UiRole.None,
+                UiTokens.RadiusPanel, UiFlags.Panel | UiFlags.Chrome);
             TitleStrip(s, UiAt.Screen.In(panel), x, y, w, frame.Icon, string.IsNullOrEmpty(place) ? frame.Title : place, true, UiStyle.AppTitle);
             return panel;
         }
@@ -73,7 +75,9 @@ namespace RealLifeOverhaul.Ui
             {
                 // The least target, inset so its focus ring stays inside the panel's corner.
                 float b = UiTokens.MinTarget;
-                IconButton(s, on, x + w - UiTokens.S2 - b, y + (h - b) / 2f, b, UiIcon.Close, UiRole.Text, CloseCommand, 0, false, UiAction.Count, false, true);   // on the strip, so it is part of the window's chrome
+                // On the strip, so it is part of the window's chrome.
+                IconButton(s, on, x + w - UiTokens.S2 - b, y + (h - b) / 2f, b, UiIcon.Close, UiRole.Text, CloseCommand,
+                    0, false, UiAction.Count, false, true);
             }
             Box(s, at, x, y + h - UiTokens.Hairline, w, UiTokens.Hairline, UiRole.Rule, UiRole.None, 0f, UiFlags.Decor | UiFlags.Chrome);
             return y + h;

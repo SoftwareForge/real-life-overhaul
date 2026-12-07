@@ -359,7 +359,9 @@ namespace RealLifeOverhaul.Ui
             for (int p = 0; p < s.ItemCount; p++)
             {
                 ref UiItem frame = ref s.Items[p];
-                bool framed = (frame.Flags & UiFlags.Panel) != 0 || frame.Edge == UiRole.PanelEdge || frame.Edge == UiRole.RowEdge || frame.Edge == UiRole.CardEdge;   // a panel is one by its flag now that panels wear no edge; a stretched card is chrome, so skipped below
+                // A panel is one by its flag now that panels wear no edge; a stretched card is chrome, so skipped below.
+                bool framed = (frame.Flags & UiFlags.Panel) != 0 || frame.Edge == UiRole.PanelEdge
+                    || frame.Edge == UiRole.RowEdge || frame.Edge == UiRole.CardEdge;
                 if (frame.Kind != UiKind.Box || !framed || frame.Clip >= 0 || (frame.Flags & UiFlags.Chrome) != 0)
                 {
                     continue;

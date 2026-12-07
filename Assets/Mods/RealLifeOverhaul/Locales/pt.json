@@ -28204,11 +28204,6 @@
   "reallife_ui_parts_nav_catalogue": "Catálogo",
   "reallife_ui_parts_nav_statement": "Extrato",
   "reallife_ui_parts_nav_track": "Etapas",
-  "reallife_ui_parts_nav_cards": "Cartões",
-  "reallife_ui_parts_card_opens": "Abre",
-  "reallife_ui_parts_card_closes": "Fecha",
-  "reallife_ui_parts_card_staff": "Equipe no turno",
-  "reallife_ui_parts_card_note": "Um cartão sem cabeçalho guarda um bloco só seu: um número, uma nota ou uma lista.",
   "reallife_ui_parts_on": "Ligado",
   "reallife_ui_parts_off": "Desligado",
   "reallife_ui_parts_sec_choices": "Escolhas",
@@ -41234,5 +41229,10 @@
   "reallife_rota_shift_gap_at": "{day} {hours} em {station}",
   "reallife_rota_shift_remainder": "Quando o horário de funcionamento de um dia não se divide nessas durações de turno, o último turno desse dia fica mais curto. O mais curto é de {hours} h.",
   "reallife_changes_100_42_title": "1.0.42",
-  "reallife_changes_100_42": "Corrigido: um plano de escala sem lacunas agora põe alguém em cada estação durante todas as suas horas de funcionamento, em turnos inteiros a partir da primeira hora de abertura de cada dia, e a página do plano informa as horas que a equipe não consegue cobrir. Corrigido: o app Empresa não mostra mais um negócio que recebeu dinheiro como se não tivesse recebido nada e perdesse dinheiro. As receitas de uma empresa de tecnologia, de uma concessionária e de outros recebimentos que um recurso lança no início do dia agora são lidas depois de lançados, e uma sequência de prejuízos contada errado antes é corrigida ao carregar. Corrigido: o Planejador mostrava {name} e {place} no título de um jantar, do dia do casamento e de outros compromissos da família, e agora mostra o nome do parceiro com o local ao lado. Corrigido: o Flare agora lista todos os seus negócios quando você marca um lugar, contrata para um negócio ou escolhe um na página do negócio, em uma lista que rola, onde antes cortava a lista."
+  "reallife_changes_100_42": "Corrigido: um plano de escala sem lacunas agora põe alguém em cada estação durante todas as suas horas de funcionamento, em turnos inteiros a partir da primeira hora de abertura de cada dia, e a página do plano informa as horas que a equipe não consegue cobrir. Corrigido: o app Empresa não mostra mais um negócio que recebeu dinheiro como se não tivesse recebido nada e perdesse dinheiro. As receitas de uma empresa de tecnologia, de uma concessionária e de outros recebimentos que um recurso lança no início do dia agora são lidas depois de lançados, e uma sequência de prejuízos contada errado antes é corrigida ao carregar. Corrigido: o Planejador mostrava {name} e {place} no título de um jantar, do dia do casamento e de outros compromissos da família, e agora mostra o nome do parceiro com o local ao lado. Corrigido: o Flare agora lista todos os seus negócios quando você marca um lugar, contrata para um negócio ou escolhe um na página do negócio, em uma lista que rola, onde antes cortava a lista.",
+  "reallife_ui_parts_nav_cards": "Cartões",
+  "reallife_ui_parts_card_opens": "Abre",
+  "reallife_ui_parts_card_closes": "Fecha",
+  "reallife_ui_parts_card_staff": "Equipe no turno",
+  "reallife_ui_parts_card_note": "Um cartão sem cabeçalho guarda um bloco só seu: um número, uma nota ou uma lista."
 }
