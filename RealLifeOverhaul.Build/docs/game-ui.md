@@ -1092,12 +1092,18 @@ one flexible column cut words with dots while half the row stood empty.
 - A table written as it scrolls (`ITableSource`) is not measured: its declared widths are its needs, so the room
   is shared in proportion to them.
 - Measured again only when the longest words or a title changed (a `Show` that writes the same rows again measures
-  nothing); some forty measurements at most. The rows are laid out again only when a width changed.
+  nothing); some forty measurements at most. The rows are laid out again only when a width changed. A sort or filter
+  looks again too (its totals line may have changed), at the cost of one pass over the rows' words.
 - The pages laid out by hand (the Company app's rota week, day and plans) are `DataTable` pages and get the same.
-- With "Developer diagnostics" on, once per table and session:
-  `Table widths (Company, Rota): measured, row 3290, asked 812/640/300/324, given 1236/974/457/493.` (an example)
-- A copy of the cell that cannot be measured with is one `Game UI: ...` warning, and that table keeps its declared
-  widths as weights. Shown while asleep, a table keeps them until it is next shown awake.
+- With "Developer diagnostics" on, once per table and session, from the second showing on (when a data row is laid
+  out with the widths now): what each column asked for, what `Fit` gives in the header's width, and the cells of
+  that row as the layout made them. "given" and "a row's cells" should match: that is the proof in the game.
+  `Table widths (Company, Rota): measured, header 3290, asked 812/640/300/324, given 1236/974/457/493, a row's cells
+  1236/974/457/493.` (an example)
+- A copy of the cell that cannot be measured with, or that measures words as nothing, is one `Game UI: ...` warning,
+  and that table keeps its declared widths as weights. Shown while asleep, a table keeps them until it is next shown
+  awake. A fault while setting the widths is one warning too: header and rows go back to the declared widths as
+  before this change (one flexible column), and the table is still shown.
 
 **If the game changes.** No header buttons or arrows: `AppShell.CanSort` is false, the titles stay and nothing
 sorts. No drop-down, or an exception from it: no filter, everything is shown. Each is one `Game UI: ...` warning.

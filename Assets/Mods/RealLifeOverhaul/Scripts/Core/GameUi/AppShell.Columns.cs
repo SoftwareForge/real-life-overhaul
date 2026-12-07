@@ -136,7 +136,7 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>A cell's width in a row laid out by RowLayout.</summary>
         public static void Width(Transform cell, float width, bool flexible)
         {
-            Width(cell, flexible ? 120f : width, width, flexible ? 1f : 0f);
+            Width(cell, flexible ? TableWidths.FlexibleLeast : width, width, flexible ? 1f : 0f);
         }
 
         /// <summary>A cell's least and wanted width and its weight in the room left over (TableWidths).</summary>
@@ -156,6 +156,13 @@ namespace RealLifeOverhaul.GameUi
             {
                 Width(_headCells[i], mins[i], needs[i], needs[i]);
             }
+        }
+
+        /// <summary>The header cells back to the declared widths (SetColumns), after the table's widths failed.</summary>
+        public void ResetColumns(TableSpec spec)
+        {
+            _columnsOf = null;
+            SetColumns(spec);
         }
 
         /// <summary>The header row's width now, the row every cell shares; 0 before it is laid out.</summary>

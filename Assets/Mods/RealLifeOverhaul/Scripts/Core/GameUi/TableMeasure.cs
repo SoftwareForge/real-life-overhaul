@@ -9,10 +9,8 @@ using UnityEngine.UI;
 namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
-    /// A DataTable's column widths (<see cref="TableWidths"/>), which its header and every row read: each column's need
-    /// measured from its longest words and its title with the cells' own font when the table is shown with its rows, or
-    /// the declared widths as weights for a table whose rows are written as they scroll into view. Measures again only when
-    /// the longest words or a title changed: some forty measurements at most, never in a frame of its own.
+    /// A DataTable's column widths (<see cref="TableWidths"/>), read by its header and rows: measured from each column's
+    /// longest words and title, or the declared widths for a source's table. Measures again only when those words change.
     /// </summary>
     internal sealed class TableMeasure
     {
@@ -28,7 +26,7 @@ namespace RealLifeOverhaul.GameUi
         private TableSpec _spec;
         private bool _measured, _waiting;   // waiting: shown asleep, measured at the next showing
         private TMP_Text _ruler;
-        private bool _off;
+        private bool _off, _blind;   // off: the ruler failed, declared widths from now on; blind: a measure came back as nothing
 
         /// <summary>A column's least width for that table: its declared one until the table is measured.</summary>
         public float Least(TableSpec spec, int column)
@@ -57,10 +55,7 @@ namespace RealLifeOverhaul.GameUi
             return changed;
         }
 
-        /// <summary>
-        /// The needs from the rows' longest words (lines of words left out) and the totals line, measured with the font of
-        /// <paramref name="cell"/> by a sleeping copy under <paramref name="under"/>; true if the widths changed.
-        /// </summary>
+        /// <summary>The needs from the rows' longest words and the totals line, in <paramref name="cell"/>'s font; true if changed.</summary>
         public bool Measure(TableSpec spec, List<TableRow> rows, TableRow total, Transform under, Transform cell)
         {
             if (_off)
@@ -124,6 +119,7 @@ namespace RealLifeOverhaul.GameUi
                 return declared;
             }
             bool changed = !ReferenceEquals(spec, _spec);
+            _blind = false;
             for (int c = 0; c < count; c++)
             {
                 TableColumn column = spec.Columns[c];
@@ -134,15 +130,23 @@ namespace RealLifeOverhaul.GameUi
                 }
                 changed |= Set(c, TableWidths.Least(column.Width, column.Flexible), TableWidths.Need(column.Width, widest));
             }
+            if (_blind)
+            {
+                _off = true;
+                UiClone.Fallback("the table's words measured as nothing, so its columns keep their declared widths");
+                return ByWidth(spec) | changed;
+            }
             Array.Copy(_top, _was, Slots);
             _spec = spec;
             _measured = true;
             return changed;
         }
 
-        private static float Wide(TMP_Text ruler, string words)
+        private float Wide(TMP_Text ruler, string words)
         {
-            return string.IsNullOrEmpty(words) ? 0f : ruler.GetPreferredValues(words).x;
+            float wide = string.IsNullOrEmpty(words) ? 0f : ruler.GetPreferredValues(words).x;
+            _blind |= TableWidths.Blind(words, wide);
+            return wide;
         }
 
         private bool Set(int column, float least, float need)
@@ -176,25 +180,30 @@ namespace RealLifeOverhaul.GameUi
             return _ruler != null && _ruler.gameObject.activeInHierarchy ? _ruler : null;
         }
 
-        /// <summary>With diagnostics on, once per table and session: what each column asked for and got in that row's width.</summary>
-        public void Report(TableSpec spec, float rowWidth)
+        /// <summary>The diagnostics line is still owed for that table (Developer diagnostics on, once per session).</summary>
+        public bool Wants(TableSpec spec)
         {
-            if (spec.WidthsReported || !Meta.Dev.Verbose || !ReferenceEquals(spec, _spec) || _waiting || rowWidth <= 0f)
-            {
-                return;
-            }
+            return Meta.Dev.Verbose && !spec.WidthsReported && ReferenceEquals(spec, _spec) && !_waiting;
+        }
+
+        /// <summary>The line: what each column asked for, what Fit gives in the header's width, and a laid-out row's cells.</summary>
+        public void Report(TableSpec spec, float rowWidth, float[] cells)
+        {
             spec.WidthsReported = true;
             int count = spec.Count;
             var widths = new float[count];
             TableWidths.Fit(Needs, Mins, TableWidths.Room(rowWidth, count), widths, count);
-            string asked = string.Empty, given = string.Empty;
+            string asked = string.Empty, given = string.Empty, row = string.Empty;
             for (int c = 0; c < count; c++)
             {
-                asked += (c > 0 ? "/" : string.Empty) + Needs[c].ToString("0", CultureInfo.InvariantCulture);
-                given += (c > 0 ? "/" : string.Empty) + widths[c].ToString("0", CultureInfo.InvariantCulture);
+                string gap = c > 0 ? "/" : string.Empty;
+                asked += gap + Needs[c].ToString("0", CultureInfo.InvariantCulture);
+                given += gap + widths[c].ToString("0", CultureInfo.InvariantCulture);
+                row += gap + cells[c].ToString("0", CultureInfo.InvariantCulture);
             }
-            AppShell.Logger?.Info("Table widths (" + spec.Id + "): " + (_measured ? "measured" : "declared") + ", row " + rowWidth.ToString("0", CultureInfo.InvariantCulture)
-                + ", asked " + asked + ", given " + given + ".");
+            string how = _measured ? "measured" : _off ? "declared (not measurable)" : "declared";
+            AppShell.Logger?.Info("Table widths (" + spec.Id + "): " + how + ", header " + rowWidth.ToString("0", CultureInfo.InvariantCulture) + ", asked " + asked
+                + ", given " + given + ", a row's cells " + row + ".");
         }
     }
 }

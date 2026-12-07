@@ -120,6 +120,10 @@ namespace RealLifeOverhaul.GameUi
                 {
                     Size(_widths[i], 120f, 400f, 1f);
                 }
+                else if (_table != null && _table.WidthsOff)
+                {
+                    Size(_widths[i], column.Flexible ? TableWidths.FlexibleLeast : column.Width, column.Width, column.Flexible ? 1f : 0f);
+                }
                 else if (_table != null)
                 {
                     float need = _table.NeedOf(spec, i);
@@ -131,6 +135,20 @@ namespace RealLifeOverhaul.GameUi
                 }
                 _cells[i].alignment = column != null && column.Right ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
             }
+        }
+
+        /// <summary>Its cells' widths now, if it is a data row laid out for that layout of its table.</summary>
+        public bool CellWidths(int layout, float[] into, int count)
+        {
+            if (_row == null || _row.Info || _laidOut != layout * 2 || count > _count)
+            {
+                return false;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                into[i] = _cells[i] != null ? _cells[i].rectTransform.rect.width : 0f;
+            }
+            return true;
         }
 
         private static void Size(LayoutElement element, float least, float wanted, float weight)

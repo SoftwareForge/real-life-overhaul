@@ -36,6 +36,8 @@ namespace RealLifeOverhaul.GameUi
         private ITableSource _from;   // the source the rows are written from, or null for rows the app wrote
         private readonly TableMeasure _widths = new TableMeasure();
         private AppShell _shell;
+        private readonly float[] _rowCells = new float[TableSpec.MaxColumns];   // a laid-out row's cell widths, for diagnostics
+        private bool _widthsOff;   // setting the widths failed: header and rows keep the declared widths, as before
         private TableView _view;
         private bool _started, _jump;
         private int _layout;
@@ -49,6 +51,9 @@ namespace RealLifeOverhaul.GameUi
 
         /// <summary>A column's wanted width and its weight in the room left over.</summary>
         public float NeedOf(TableSpec spec, int column) => _widths.Need(spec, column);
+
+        /// <summary>The widths failed once: the cells take the declared widths as AppShell.Width gives them.</summary>
+        public bool WidthsOff => _widthsOff;
 
         /// <summary>The game's colour of the selected row, read from its row by the frame.</summary>
         public Color RowSelected { get; private set; }
@@ -149,19 +154,59 @@ namespace RealLifeOverhaul.GameUi
             Reload(jump, same);
         }
 
-        // The columns' widths for the rows shown, on the header cells; the rows lay out again when they changed.
+        // The columns' widths for the rows shown, on the header cells; the rows lay out again when they changed. A fault
+        // leaves header and rows at the declared widths, and the table is still shown.
         private void Widths()
         {
             TableSpec spec = _view.Model.Spec;
-            bool total = _shown.Count > 0 && ReferenceEquals(_shown[_shown.Count - 1], _total);
-            Transform cell = prefab != null ? prefab.transform.Find("Cell0") : null;
-            bool changed = _from != null ? _widths.ByWidth(spec) : _widths.Measure(spec, _source, total ? _total : null, transform, cell);
-            if (changed)
+            if (_widthsOff)
             {
-                _layout++;
+                return;
             }
-            _shell.SetWidths(spec, _widths.Mins, _widths.Needs);
-            _widths.Report(spec, _shell.HeaderWidth);
+            try
+            {
+                bool total = _shown.Count > 0 && ReferenceEquals(_shown[_shown.Count - 1], _total);
+                Transform cell = prefab != null ? prefab.transform.Find("Cell0") : null;
+                bool changed = _from != null ? _widths.ByWidth(spec) : _widths.Measure(spec, _source, total ? _total : null, transform, cell);
+                if (changed)
+                {
+                    _layout++;
+                }
+                _shell.SetWidths(spec, _widths.Mins, _widths.Needs);
+                if (!changed && _widths.Wants(spec) && RowCells(spec.Count))
+                {
+                    _widths.Report(spec, _shell.HeaderWidth, _rowCells);
+                }
+            }
+            catch (Exception fault)
+            {
+                _widthsOff = true;
+                _layout++;
+                AppShell.Logger?.Error(fault);
+                UiClone.Fallback("a table's column widths could not be set, so its columns keep their declared widths");
+                try
+                {
+                    _shell.ResetColumns(spec);
+                }
+                catch (Exception)
+                {
+                    // The header stays as it is: nothing more to say.
+                }
+            }
+        }
+
+        // The cells of a data row laid out with the widths now (diagnostics only: the second showing on).
+        private bool RowCells(int count)
+        {
+            DataCellView[] rows = scroller != null ? scroller.GetComponentsInChildren<DataCellView>(false) : null;
+            for (int i = 0; rows != null && i < rows.Length; i++)
+            {
+                if (rows[i].CellWidths(_layout, _rowCells, count))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // A row from a source is written first (only a search for a selected row asks this of rows not shown).
@@ -269,6 +314,7 @@ namespace RealLifeOverhaul.GameUi
                 }
             }
             Fill();
+            Widths();   // the totals line may have changed with the filter
             int keep = _view.Model.Keep(selected);
             if (keep == selected)
             {

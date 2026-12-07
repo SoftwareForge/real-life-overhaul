@@ -111,6 +111,11 @@ internal static partial class Program
         TableWidths.Offer("x", top, lengths, 0, 1);
         Check(top[0] == "x" && top[4] == "eeeee", "the columns' slots do not mix");
 
+        // ---- a ruler that measures nothing
+        Check(TableWidths.Blind("Hours", 0f) && TableWidths.Blind("<b>12</b>", float.NaN) && TableWidths.Blind("Hours", -1f), "words that show something and measure 0, NaN or less mean the ruler does not work");
+        Check(!TableWidths.Blind("Hours", 41.5f) && !TableWidths.Blind("", 0f) && !TableWidths.Blind(null, 0f), "a real width, or no words, is no sign of a broken ruler");
+        Check(!TableWidths.Blind("  ", 0f) && !TableWidths.Blind("<b></b>", 0f) && !TableWidths.Blind("<b> </b>", float.NaN), "spaces and tags alone may measure nothing");
+
         // ---- nothing allocated, and the same each time
         var into = new float[3];
         needs = new[] { 800f, 400f, 300f };

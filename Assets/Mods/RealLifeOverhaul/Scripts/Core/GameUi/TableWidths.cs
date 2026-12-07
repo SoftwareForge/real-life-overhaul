@@ -3,11 +3,8 @@ using System;
 namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
-    /// How a table's columns share its row: each asks for the width of its widest words (its need) and gives way down to
-    /// its least. Fit is the share the row's layout makes of those (AppShell.RowLayout, a HorizontalLayoutGroup given least,
-    /// need and need as weight): with room each gets its need and the rest in proportion to it; short of room each gives
-    /// up the same part of what lies between its need and its least; below the leasts they stay and the words are cut.
-    /// Game-free: EconomyCheck compiles it (TableWidthChecks.cs).
+    /// How a table's columns share its row: each asks for its widest words (need) and gives way to its least. Fit is what
+    /// the row's layout makes of least, need and need as weight. Game-free (EconomyCheck: TableWidthChecks.cs).
     /// </summary>
     public static class TableWidths
     {
@@ -89,6 +86,28 @@ namespace RealLifeOverhaul.GameUi
             return float.IsNaN(value) || value < 0f ? 0f : value;
         }
 
+        /// <summary>A measure of words that show something came back as nothing: the ruler does not work.</summary>
+        public static bool Blind(string words, float measured)
+        {
+            if (measured > 0f || string.IsNullOrEmpty(words))
+            {
+                return false;   // a real width (NaN and 0 go on to the words)
+            }
+            for (int i = 0; i < words.Length; i++)
+            {
+                int close = words[i] == '<' ? words.IndexOf('>', i + 1) : -1;
+                if (close > i)
+                {
+                    i = close;
+                }
+                else if (!char.IsWhiteSpace(words[i]))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>How many characters of the words are shown: tags such as &lt;b&gt; left out.</summary>
         public static int Visible(string words)
         {
@@ -110,10 +129,7 @@ namespace RealLifeOverhaul.GameUi
             return shown;
         }
 
-        /// <summary>
-        /// Keeps the longest words offered in a column's slots, from <paramref name="at"/> on, longest first; the first of
-        /// equals stays ahead. Empty slots are null with length -1.
-        /// </summary>
+        /// <summary>Keeps a column's longest words in its slots from <paramref name="at"/>, longest first; empty slots are null, -1.</summary>
         public static void Offer(string words, string[] top, int[] lengths, int at, int slots)
         {
             int length = Visible(words);
