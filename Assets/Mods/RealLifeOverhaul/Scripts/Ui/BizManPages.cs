@@ -124,7 +124,9 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The page dimmed under a list or a card opened over it, so what it covers reads as behind it.</summary>
         private static void Behind(UiScene s, float x, float y, float w, float bottom)
         {
-            UiDraw.Scrim(s, x - UiTokens.S5, y - UiTokens.S4, w + UiTokens.S5 * 2f, bottom - y + UiTokens.S4 * 2f, 1);
+            // Over cards it reaches no further than the gap between them, so it never dims the card above the page.
+            float sideBy = _cards ? UiTokens.CardGap : UiTokens.S5, upBy = _cards ? UiTokens.CardGap : UiTokens.S4;
+            UiDraw.Scrim(s, x - sideBy, y - upBy, w + sideBy * 2f, bottom - y + upBy * 2f, 1);
         }
 
         private const int RefusedLines = 3;   // lines the sentence may take: the longest of them in the longest language fits in three at the narrowest page

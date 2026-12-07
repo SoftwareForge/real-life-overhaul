@@ -18,7 +18,7 @@ internal static partial class UiSamples
     public static readonly string[] BizOpsStates =
     {
         "schedule_empty", "schedule_full", "schedule_tens", "schedule_place", "schedule_drag", "schedule_picker", "schedule_hours", "schedule_none", "schedule_closed", "schedule_long", "pricing", "pricing_none",
-        "pricing_unassigned", "logistics", "logistics_sent", "logistics_trips", "purchasing", "hr", "hr_assign", "headhunters", "headhunters_replace", "factory", "factory_missing",
+        "pricing_unassigned", "logistics", "logistics_sent", "logistics_list", "logistics_trips", "purchasing", "hr", "hr_assign", "headhunters", "headhunters_replace", "factory", "factory_missing",
         "factory_none", "warehouse_drivers", "warehouse_drivers_many", "warehouse_stock", "warehouse_empty", "schedule_auto_fill_confirm", "no_manager_popup", "pricing_plan"
     };
 
@@ -87,6 +87,7 @@ internal static partial class UiSamples
             case "pricing": case "pricing_none": case "pricing_unassigned": case "pricing_plan": return OpsPricing(t, state);
             case "no_manager_popup": return OpsNoManager(t);
             case "logistics": case "logistics_sent": return OpsLogistics(t, state == "logistics_sent");
+            case "logistics_list": return OpsListOpen(t);
             case "logistics_trips": return OpsRoute(t, 12);
             case "purchasing": return OpsPurchasing(t);
             case "hr": case "hr_assign": return OpsHr(t, state == "hr_assign");
@@ -741,6 +742,17 @@ internal static partial class UiSamples
     /// as cards, and as many goods in the chosen stop's table as are asked. The form above the table is as tall as the longest real one.
     /// </summary>
     public static BizManModel OpsRoute(UiWords t, int products) => OpsLogistics(t, false, products, true);
+
+    // A route's page with the manager choice's list open over it: the scrim dims the page under the tabs, not the cards above it.
+    private static BizManModel OpsListOpen(UiWords t)
+    {
+        BizManModel m = OpsLogistics(t, false);
+        BizOpsModel o = m.Ops;
+        o.ListOpen = System.Array.FindIndex(o.Rows, r => r.Kind == BizOpsRowKind.Choice);
+        o.Options = new[] { t("common_unassigned", "Unassigned"), "Isaac Brennan, 77%", "Mei Tanaka, 69%" };
+        o.OptionChosen = 1;
+        return m;
+    }
 
     private static BizManModel OpsLogistics(UiWords t, bool sent, int products = 6, bool trips = false)
     {

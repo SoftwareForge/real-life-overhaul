@@ -293,6 +293,28 @@ internal static partial class Program
             under += p.Items[i].Kind == UiKind.Box && p.Items[i].Edge == UiRole.CardEdge && p.Items[i].Y >= headFoot - 0.01f ? 1 : 0;
         }
         Check(headFoot > 0f && under == 3 && cards == 4, "bizops (purchasing): the plans, the form and the table are three cards under the firm's head (" + under + " found of " + cards + " cards)");
+        // An open list dims the page under the cards that stay above it (the head's, the tabs'), never their lower edge.
+        var open = new UiScene();
+        BizManPages.Lay(open, UiSamples.BizOps(t, "logistics_list"), frame, true, UiDefaultKeys.Keyboard);
+        int scrims = 0, above = 0, covered = 0;
+        for (int i = 0; i < open.ItemCount; i++)
+        {
+            if (open.Items[i].Kind != UiKind.Box || open.Items[i].Fill != UiRole.Scrim || open.Items[i].Layer != 1)
+            {
+                continue;
+            }
+            scrims++;
+            for (int k = 0; k < open.ItemCount; k++)
+            {
+                if (open.Items[k].Kind == UiKind.Box && open.Items[k].Edge == UiRole.CardEdge && open.Items[k].Y < open.Items[i].Y)
+                {
+                    above++;
+                    covered += open.Items[k].Y + open.Items[k].H > open.Items[i].Y + 0.01f ? 1 : 0;
+                }
+            }
+        }
+        Check(scrims == 1 && above == 2 && covered == 0 && open.FindNode(BizManPages.OpsOption, 0) >= 0,
+            "bizops (logistics_list): the scrim under an open list starts under the head's and the tabs' cards, covering none of them (" + scrims + " scrim, " + above + " cards above, " + covered + " covered)");
         int onBand = 0, onStrip = 0;
         for (int i = 0; i < p.ItemCount; i++)
         {
