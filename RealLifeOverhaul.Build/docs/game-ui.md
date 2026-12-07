@@ -892,6 +892,10 @@ Proven: all of it, from the game's code. Not seen in a running game.
   `BizManBusiness.SetDestination` calls), then the list is taken, filled and opened (`Ventures/PitchMeeting`).
   `Toggle` does nothing but close the question box while `HudConfirm.isOpen`, so it is not called from a page that
   has one up.
+  A list that should stay beside a page of the menu instead (BizMan's Departures, `Economy/Logistics/TripsPage`) is moved
+  with `TravelList.MoveTo(uis.fullMenu.canvasGroup.transform)` just before `Open` (same scaler, order 3 over the HUD's 2,
+  last sibling so over the page) and back with `MoveTo(null)` in its closing callback. It hides with the menu, so its owner
+  closes it once the page is off screen. Inferred: that the cancel key's reset keeps the menu's own Esc from also closing the menu.
 - **One button of a kind to a row.** `InfoBox.Button(row, kind, ...)` shows the row's own button of that kind: two
   calls with the same kind on one row are one button with the second's word and click. A second action of a kind
   is a second `ButtonRow()`. Lines added after a row come under it.
