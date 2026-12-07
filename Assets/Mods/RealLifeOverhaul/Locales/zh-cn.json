@@ -41234,5 +41234,8 @@
   "reallife_keys_history_forward": "前进：完整菜单的下一页",
   "reallife_nav_history": "在完整菜单中后退和前进",
   "reallife_opt_tip_nav_history": "后退和前进键（默认是鼠标侧键）像网页浏览器一样，在你于完整菜单中打开过的页面之间切换。关闭：这两个键不起作用。",
-  "reallife_opt_sec_menuhistory": "后退和前进"
+  "reallife_opt_sec_menuhistory": "后退和前进",
+  "reallife_stopsales_sold_day": "日销量",
+  "reallife_stopsales_both": "{stock} · {sold}",
+  "reallife_stopsales_per_day": "{count}/天"
 }

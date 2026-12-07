@@ -38,6 +38,12 @@ namespace RealLifeOverhaul
         public static readonly GameMember TripUiAdd = Optional(Field(TripsPart, Game, LogisticsUi, "addDestinationButton", "Button"));
         public static readonly GameMember TripUiPlan = Optional(Field(TripsPart, Game, LogisticsUi, "_currentPlan", "LogisticsManagerPlan"));
 
+        // Economy/Logistics/StopSalesPage: each stop's card on the same page, its route and its place in it. Without them the cards have no stock and sales.
+        private const string StopUi = "UI.Smartphone.Apps.BizMan.LogisticsManagers.LogisticsManagerDestinationUI";
+        public static readonly GameMember StopUiCards = Optional(Field(TripsPart, Game, LogisticsUi, "_destinationEntries", "List<LogisticsManagerDestinationUI>"));
+        public static readonly GameMember StopUiPlan = Optional(Field(TripsPart, Game, StopUi, "_currentPlan", "LogisticsManagerPlan"));
+        public static readonly GameMember StopUiIndex = Optional(Field(TripsPart, Game, StopUi, "_destinationIndex", "Int32"));
+
         // Economy/Logistics/LogisticsGame.PumpCents: without it the rule's own price, the game's of today (1.30 a litre)
         public static readonly GameMember PumpPrice = Optional(StaticField(TripsPart, Game, "UI.Overlays.GasStationOverlay", "PricePerLiter", "Single"));
     }

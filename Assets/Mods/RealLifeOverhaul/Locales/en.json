@@ -41234,5 +41234,8 @@
   "reallife_keys_history_forward": "Forward: the page after in the full menu",
   "reallife_nav_history": "Back and Forward in the full menu",
   "reallife_opt_tip_nav_history": "The Back and Forward keys, by default the mouse's side buttons, go through the pages you opened in the full menu, as a web browser does. Off: the keys do nothing.",
-  "reallife_opt_sec_menuhistory": "Back and Forward"
+  "reallife_opt_sec_menuhistory": "Back and Forward",
+  "reallife_stopsales_sold_day": "Sold/day",
+  "reallife_stopsales_both": "{stock} · {sold}",
+  "reallife_stopsales_per_day": "{count}/d"
 }

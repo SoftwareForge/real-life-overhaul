@@ -512,6 +512,7 @@ namespace RealLifeOverhaul.Ui
             UiPieces.Rearm();
             DriverButton.Remove();
             FundReturnPage.Remove();
+            Economy.StopSalesPage.Remove();
             _letGo = false;
         }
 
@@ -617,6 +618,7 @@ namespace RealLifeOverhaul.Ui
             UiSwitchOptions.Look();   // a faulted screen's switch on the game's Mods page reads off, a second at most after the fault or the page showing
             DriverButton.Tick();   // the private driver's button on the game's own top bar, with the interface off or its HUD not over the bar
             FundReturnPage.Tick();   // each fund's return on the game's own EconoView Investments page, while the kit does not draw EconoView
+            Economy.StopSalesPage.Keep(!BizManKit.Showing);   // each stop's stock and sales on the game's own Logistics Managers page
             if (!On)
             {
                 if (_said != 1)

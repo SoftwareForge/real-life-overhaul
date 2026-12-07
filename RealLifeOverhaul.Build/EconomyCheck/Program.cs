@@ -713,6 +713,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--stop-sales")
+        {
+            StopSalesChecks();   // each stop's stock and sales on the game's own Logistics Managers page (StopSalesChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--fund-return")
         {
             FundReturnChecks();   // each fund's return on the game's own EconoView Investments page, the kit's maths moved, not changed (FundReturnChecks.cs)
@@ -2187,6 +2193,7 @@ internal static partial class Program
         PhoneReach();        // a folded phone always has a way back: the bar's button, the key, the cause in Player.log (PhoneReachChecks.cs)
         AgeDriver();         // the age in a talk's header, and the private driver's button on the bar (AgeDriverChecks.cs)
         FundReturnChecks();  // each fund's return on the game's own EconoView Investments page, the kit's maths moved, not changed (FundReturnChecks.cs)
+        StopSalesChecks();   // each stop's stock and sales on the game's own Logistics Managers page (StopSalesChecks.cs)
         GlyphAtlases();      // a text's characters are in an atlas before it is built, and built again if they come late (GlyphChecks.cs)
         PhoneMap();          // the HUD over the phone after the map, the phone cut at the bar, the fast forward pressed, the help put back a frame later (PhoneMapChecks.cs)
         Work();

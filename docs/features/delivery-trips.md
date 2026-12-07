@@ -29,6 +29,8 @@ Economy/Logistics/              the first six are game-free and compiled by Econ
   LogisticsDirector.Rivals        the rival shops' books once a day
   LogisticsDirector.Tests         the two tests
   TripsPage                       the old interface's page: a Departures button beside Show warehouse on the game's Logistics Managers page, and its list (game side)
+  StopSales                       a stop's stock and week of sales of a product, and where the two columns stand (game-free, StopSalesChecks.cs)
+  StopSalesPage(.Layout)          the old interface's page: In shop and Sold/day right of Runs out in on every stop's card (game side)
   LogisticsGuide                  the feature's entry and the Guide page's figures
 ```
 
@@ -40,7 +42,8 @@ Economy/Logistics/              the first six are game-free and compiled by Econ
 4. **Roads.** A leg is measured once on the GPS's road graph, a slice of a search a second on a search of its own; until then it is the straight line and 35 per cent.
 5. **Arrival.** The goods stay in the warehouse until the stop is reached; there the stop's targets are set for the moment to what it holds and the trip's load, the game's own `DeliverDestination` delivers them (shelves first, then storage, an exporter's takings, its reports of what could not go) and the targets are put back. What moved is what left the warehouse.
 6. **Money.** Fuel (vans 12 litres per 100 km, trucks 26, cars 7.5, at the pump's price, read from `GasStationOverlay`) is paid at the warehouse when the vehicle leaves, as a running cost (`reallife_transaction_trips_fuel`). The driver's hourly wage over the trip's hours is shown, not charged: the game already pays the drivers.
-7. **The log** keeps the last seven days' runs (at most 240), in place of the game's record of movements on the route's page.
+7. **Stock and sales at a stop.** On the game's own Logistics Managers page each stop's card shows, right of Runs out in in its head and every product row, **In shop** (what the stop holds of the product, `BuildingHelper.CountTotalResourcesInStock` as the game's run reckons it) and **Sold/day** (the stop's sales of it over the seven days before today, over the days it has a record for; today's record still fills). A stop that is not the player's shop with takings (a factory, a warehouse, an exporter) reads "–" for its sales, an exporter for its stock too. Where a row is too narrow for two columns one label reads "312 · 41/d", and where that does not fit either nothing is shown, with one line in Player.log. It needs neither option above: `StopSalesPage` looks once a second from the interface director, only while the page is on screen and the kit does not draw BizMan; a game member missing or a fault is one line in Player.log and the labels go for the session.
+8. **The log** keeps the last seven days' runs (at most 240), in place of the game's record of movements on the route's page.
 
 ## Spoilage
 
@@ -101,7 +104,8 @@ In a session (host or guest) the pace is 100 whatever the slider says (`Settings
 - Self-check lines with Verbose on: `Trips check (the night's run)`, `Trips check (a departure ...)`, `Trips check (a stop ...)`.
 
 - Options > "Food shelf life": at 100 nothing differs; move it in a save with fresh stock and the stock page's "Spoils in" changes while nothing is thrown out at once.
-- Offline: `--logistics` in EconomyCheck (`LogisticsChecks.cs`, `SpoilPace`, `SpoilCold`).
+- Offline: `--logistics` in EconomyCheck (`LogisticsChecks.cs`, `SpoilPace`, `SpoilCold`); `--stop-sales` (`StopSalesChecks.cs`) for a stop's stock and sales on the game's page.
+- With Developer diagnostics, once a session: `Logistics: stop sales check: row width ..., runs out in ends at ..., next column at ..., columns at ... and ..., mode ...`, the first stop card's row in the game's units from its left edge.
 
 ## Known limits
 
@@ -109,4 +113,5 @@ In a session (host or guest) the pace is 100 whatever the slider says (`Settings
 - The game's weekly wholesale deliveries are the game's: only the routes the logistics managers run are trips.
 - The product kinds are by name; a new product of a game update or another mod never spoils unless the game weighs it.
 - A freezer covers its room even when it is full of frozen food: the rule counts the furniture's size, not its free space.
+- A stop's In shop and Sold/day are on the game's own page only; the kit's stop table has In shop and no Sold/day yet.
 - The old interface's own stock page is the game's and has no Spoils in column; the covered count is shown on the kit's stock page, and the Guide, the notice and the option's tip say the rule on both.

@@ -41234,5 +41234,8 @@
   "reallife_keys_history_forward": "Avançar: a página seguinte do menu completo",
   "reallife_nav_history": "Voltar e Avançar no menu completo",
   "reallife_opt_tip_nav_history": "As teclas Voltar e Avançar, por padrão os botões laterais do mouse, passam pelas páginas que você abriu no menu completo, como num navegador. Desligado: as teclas não fazem nada.",
-  "reallife_opt_sec_menuhistory": "Voltar e Avançar"
+  "reallife_opt_sec_menuhistory": "Voltar e Avançar",
+  "reallife_stopsales_sold_day": "Vendas/dia",
+  "reallife_stopsales_both": "{stock} · {sold}",
+  "reallife_stopsales_per_day": "{count}/d"
 }

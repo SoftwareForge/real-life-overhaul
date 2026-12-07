@@ -1542,3 +1542,32 @@ the private `text`, TMP 26), made again by `Init` each time the page is set up.
 
 Proven: every member named here (reflection and IL of `BigAmbitions.dll`) and the page's layout (`level4`, read with UnityPy).
 Inferred: that a text's leading space counts in its preferred width, and how the percent under a name reads.
+
+## 43. Columns in rows the game builds anew (`Economy/Logistics/StopSalesPage`)
+
+The Logistics Managers page (`LogisticsManagerPlanUI`) holds a card per stop in its private `_destinationEntries` (`GameContract.StopUiCards`),
+each a `LogisticsManagerDestinationUI` that knows its route and place in it only by the private `_currentPlan` and `_destinationIndex`
+(`StopUiPlan`, `StopUiIndex`; all three optional). `LoadPlan`, `UpdateSelectedBusiness` and `AddDestinationEntry` build a card's rows anew
+from `productsElementTemplate` (`LoadProducts`, after `ResetTemplate` destroys the old), so anything hung on a row goes with it. A row has
+`NameRow/ProductName` (its `TextLocalizationComponent.Key` is the item), `WarehouseStock` (TMP), `RunsOutIn` (TMP and localisation),
+`CargoAmount` and `BusinessTarget/Amount|PlusButton|MinusButton`; the head `ProductsHeader` has `RunsOutIn` and `BusinessTarget`. On a
+factory route `RunsOutIn` is switched off in the head and the rows but for an exporter.
+
+- **The labels** are two copies a row and two in the head: templates made once from the head's `RunsOutIn` and a row's `WarehouseStock`,
+  asleep in a dormant holder, every component but the TMP and its renderer taken off, no child, a `LayoutElement` with `ignoreLayout`
+  so a row's layout group never makes room for them. A copy is made only while its parent is on screen (one made out of sight never
+  wakes, and a TMP that never woke cannot be measured). They are found again by name where the game reuses a card.
+- **The room** is measured in world units each second: left, the end of the words of every TMP child left of the pivot (the first
+  row's `RunsOutIn`, its `WarehouseStock` where the game hides it), in the rows and the head; right, the start of the first child right
+  of the pivot (its words for a TMP, else its rect), else the row's edge. A text's words stand in its rect by its alignment
+  (`StopSales.Span`). Two columns where both fit with a gap each side and between, else one combined label, else none (`StopSales.Form`),
+  close right of the left edge, each at most a little wider than its words (`StopSales.Place`), at the height of the words beside them.
+- **Measure only the mod's own copies.** `TMP_Text.GetPreferredValues(string)` takes the label's own words for the moment, so a measure
+  on the game's labels could show the sample; the copies measured have their words written again after it.
+- **When.** From the interface director's one-second tick, `Keep(!BizManKit.Showing)`, only while the full menu is open and the page
+  active; a card folded is passed over. Placed again only when the room's edges moved, the head's words changed or rows came (and once
+  a second later, for rows the game made in the same frame); figures written only when they changed. With Developer diagnostics, once a
+  session: "Logistics: stop sales check: row width ..., runs out in ends at ..., next column at ..., columns at ... and ..., mode ...".
+
+Proven: every member named (reflection and IL of `BigAmbitions.dll`, `LoadProducts`). Inferred: the rows' and the head's layout (the
+prefab is not in the DLLs), so where the columns stand and whether two fit are to be seen in the game with the line above.
