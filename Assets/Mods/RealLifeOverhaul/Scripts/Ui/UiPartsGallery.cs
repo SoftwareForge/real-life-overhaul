@@ -280,7 +280,7 @@ namespace RealLifeOverhaul.Ui
             float tools = UiTokens.S16 + UiTokens.S2 + UiDraw.Snap(UiTextRules.Width(m.CardToolWord, UiStyle.Body) + UiTokens.S1);   // a switch's track, its word and the gaps
             UiCardBox a = UiDraw.Card(s, on, x + gap, y + gap, cw, UiDraw.CardChrome(true) + rows, m.CardTitle, tools);
             UiAt inA = on.In(a.Item);
-            UiDraw.Switch(s, inA, a.HeadRight - tools, a.HeadY + (UiTokens.CardHead - UiTokens.Control) / 2f, tools, m.CardToolOn, m.CardToolWord, Switch, Arg(true, 0, 0), false);
+            UiDraw.Switch(s, inA, a.HeadRight - tools, a.ToolY, tools, m.CardToolOn, m.CardToolWord, Switch, Arg(true, 0, 0), false, UiTokens.ControlSmall);
             float ry = a.Y;
             for (int i = 0; i < m.CardLabels.Length && i < m.CardValues.Length; i++)
             {

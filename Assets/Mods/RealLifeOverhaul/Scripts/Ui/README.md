@@ -142,8 +142,8 @@ Use these, and never draw a part of your own. All are in `UiDraw.Chrome.cs` unle
   there on its tile, a true sentence and, when there is one, the button that fills it (Clear search).
 - **Card** (`UiDraw.Card`, `UiDraw.Card.cs`): a framed block (panel fill, `CardEdge` edge) on the window's darker
   `Surface`, with an optional head (`CardHead`: the label in capitals, a hairline under it, tools at its right up to
-  `HeadRight`). It returns where the body goes (`UiCardBox`: `CardPad` inside the edges). `CardChrome` is the height it
-  adds round a body. A stretched card fills its room like the window's body (chrome). On a carded window nothing stands
+  `HeadRight`, each a `ControlSmall` high at `ToolY`: the middle of the head). It returns where the body goes
+  (`UiCardBox`: `CardPad` inside the edges). `CardChrome` is the height it adds round a body. A stretched card fills its room like the window's body (chrome). On a carded window nothing stands
   bare on the surface: `UiCardRules.BareOnSurface` finds text and icons outside a card.
   The whole of BizMan stands in cards on the surface (opt-in: `cards` of `Shell`/`Window`): the portfolio, every page of a
   place and the operations pages, the firm's head in a card with no title. A section is a card with its label in the head,

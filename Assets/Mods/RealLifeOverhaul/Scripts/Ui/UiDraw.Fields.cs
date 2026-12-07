@@ -23,9 +23,8 @@ namespace RealLifeOverhaul.Ui
         /// A switch: its state in words, then the track with the knob at its end, cyan when on, as a game's toggle. Returns
         /// the focus target.
         /// </summary>
-        public static int Switch(UiScene s, UiAt at, float x, float y, float w, bool on, string word, int command, int arg, bool disabled)
+        public static int Switch(UiScene s, UiAt at, float x, float y, float w, bool on, string word, int command, int arg, bool disabled, float h = UiTokens.Control)
         {
-            float h = UiTokens.Control;
             // The target hugs the word and the track at the box's right, so its hover and ring frame the switch, not the room before it.
             float ww = string.IsNullOrEmpty(word) ? 0f : Math.Min(Snap(UiTextRules.Width(word, UiStyle.Body) + UiTokens.S1), Math.Max(0f, w - TrackW - UiTokens.S3 - UiTokens.S2 * 2f));
             float fw = Math.Min(w, UiTokens.S2 + (ww > 0f ? ww + UiTokens.S3 : 0f) + TrackW);
@@ -39,7 +38,7 @@ namespace RealLifeOverhaul.Ui
                 TextMiddle(s, inside, tx - UiTokens.S3 - ww, y, h, ww, UiStyle.Body, disabled ? UiRole.Muted : UiRole.Text2, word,
                     UiFlags.Label | UiFlags.Right | (disabled ? UiFlags.Disabled : UiFlags.None));
             }
-            SwitchLook(s, inside, x + w, y, on, disabled);
+            SwitchLook(s, inside, x + w, y, on, disabled, h);
             return Node(s, at, x, y, w, h, command, arg, face, disabled);
         }
 
@@ -47,9 +46,8 @@ namespace RealLifeOverhaul.Ui
         /// A switch's track and knob alone, the track ending at <paramref name="right"/>: for a row that is the target itself and shows its state this way, so the
         /// switch makes no target of its own.
         /// </summary>
-        public static void SwitchLook(UiScene s, UiAt at, float right, float y, bool on, bool disabled)
+        public static void SwitchLook(UiScene s, UiAt at, float right, float y, bool on, bool disabled, float h = UiTokens.Control)
         {
-            float h = UiTokens.Control;
             float tx = right - TrackW;
             UiRole fill = disabled ? UiRole.Track : on ? UiRole.Accent : UiRole.Track;
             int track = Box(s, at, tx, y + (h - TrackH) / 2f, TrackW, TrackH, fill, UiRole.None, TrackH / 2f, UiFlags.Circle);

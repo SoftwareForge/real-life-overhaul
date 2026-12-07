@@ -9,6 +9,7 @@ namespace RealLifeOverhaul.Ui
         public float X, Y, W, Bottom;   // the body's left, top, width and foot
         public float HeadY;             // the head's top (the card's top)
         public float HeadRight;         // the right edge the head's tools may reach
+        public float ToolY;             // the top of a head tool, a ControlSmall high, in the middle of the head
     }
 
     /// <summary>The kit's card: a framed block on a window's surface, a section's head and its body.</summary>
@@ -17,8 +18,9 @@ namespace RealLifeOverhaul.Ui
         /// <summary>
         /// A card: a panel box with a clear edge. A title gives it a head (<see cref="UiTokens.CardHead"/> high: the label
         /// in capitals, a hairline under it); <paramref name="headTools"/> is the width kept at the head's right for
-        /// controls, the title ends before it. <paramref name="stretched"/> marks the card as filling its room like the
-        /// window's body (chrome), so the lists inside are checked against it. Returns the body's room.
+        /// controls (each <see cref="UiTokens.ControlSmall"/> high at <see cref="UiCardBox.ToolY"/>), the title ends before it.
+        /// <paramref name="stretched"/> marks the card as filling its room like the window's body (chrome), so the lists inside are
+        /// checked against it. Returns the body's room.
         /// </summary>
         public static UiCardBox Card(UiScene s, UiAt at, float x, float y, float w, float h, string title, float headTools = 0f, bool stretched = true)
         {
@@ -35,7 +37,7 @@ namespace RealLifeOverhaul.Ui
             return new UiCardBox
             {
                 Item = box, X = x + UiTokens.CardPad, Y = (head ? y + UiTokens.CardHead : y) + UiTokens.CardPad, W = w - UiTokens.CardPad * 2f,
-                Bottom = y + h - UiTokens.CardPad, HeadY = y, HeadRight = right
+                Bottom = y + h - UiTokens.CardPad, HeadY = y, HeadRight = right, ToolY = y + (UiTokens.CardHead - UiTokens.ControlSmall) / 2f
             };
         }
 

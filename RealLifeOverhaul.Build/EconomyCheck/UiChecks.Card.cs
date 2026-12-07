@@ -56,10 +56,88 @@ internal static partial class Program
         }
         Check(title >= 0 && s.Items[title].X + s.Items[title].W <= tools.HeadRight - 120f && tools.HeadRight == 488f,
             "card: the head's tools keep their room: the title ends before them");
+        Check(tools.ToolY == tools.HeadY + (UiTokens.CardHead - UiTokens.ControlSmall) / 2f && tools.ToolY == 104f && tools.ToolY % UiTokens.Grid == 0f
+              && tools.ToolY + UiTokens.ControlSmall == tools.HeadY + UiTokens.CardHead - 4f,
+            "card: a head tool's top is the middle of the head for a ControlSmall, on the grid (" + tools.ToolY + ")");
 
+        UiCardHeadToolChecks();
         UiCardDeadSpaceChecks();
         UiCardRuleChecks();
         UiCardWindowChecks();
+    }
+
+    // The targets that stand in a titled card's head and are too tall for it or too near its edges: a head tool is at most ControlSmall tall
+    // and S1 inside the head's top and its foot. Targets in a scroll region or on a layer above are laid in other coordinates and left out.
+    private static int HeadToolsOff(UiScene s, Action<string> say)
+    {
+        int off = 0;
+        for (int i = 0; i < s.ItemCount; i++)
+        {
+            ref UiItem card = ref s.Items[i];
+            if (card.Kind != UiKind.Box || card.Edge != UiRole.CardEdge)
+            {
+                continue;
+            }
+            bool titled = false;
+            for (int k = i + 1; k < s.ItemCount && !titled; k++)
+            {
+                titled = s.Items[k].Parent == i && s.Items[k].Fill == UiRole.Rule && Math.Abs(s.Items[k].Y - (card.Y + UiTokens.CardHead - UiTokens.Hairline)) < 0.5f;
+            }
+            for (int n = 0; titled && n < s.NodeCount; n++)
+            {
+                ref UiNode node = ref s.Nodes[n];
+                if (node.Clip >= 0 || node.Layer != 0 || node.X < card.X - 0.5f || node.X + node.W > card.X + card.W + 0.5f
+                    || node.Y < card.Y - 0.5f || node.Y >= card.Y + UiTokens.CardHead - 0.5f)
+                {
+                    continue;
+                }
+                if (node.H > UiTokens.ControlSmall + 0.01f || node.Y < card.Y + UiTokens.S1 - 0.01f || node.Y + node.H > card.Y + UiTokens.CardHead - UiTokens.S1 + 0.01f)
+                {
+                    off++;
+                    say?.Invoke("(" + node.X + ", " + node.Y + ", " + node.W + ", " + node.H + ") in the head at " + card.Y);
+                }
+            }
+        }
+        return off;
+    }
+
+    // A card's head tools are small and stand in the middle of the head, in every state of BizMan and its operations pages and in the kit's cards.
+    private static void UiCardHeadToolChecks()
+    {
+        UiWords t = UiWords("en");
+        UiFrame frame = UiFrame.FullMenu(16f / 9f, "BizMan");
+        var said = new System.Collections.Generic.List<string>();
+        int off = 0, states = 0;
+        foreach (string state in UiSamples.BizOpsStates)
+        {
+            var s = new UiScene();
+            BizManPages.Lay(s, UiSamples.BizOps(t, state), frame, true, UiDefaultKeys.Keyboard);
+            off += HeadToolsOff(s, said.Add);
+            states++;
+        }
+        foreach (string state in UiSamples.BizManStates)
+        {
+            var s = new UiScene();
+            BizManPages.Lay(s, UiSamples.BizMan(t, state), frame, true, UiDefaultKeys.Keyboard);
+            off += HeadToolsOff(s, said.Add);
+            states++;
+        }
+        var gallery = new UiScene();
+        UiPartsGallery.Lay(gallery, UiSamples.Parts(t, "cards"), frame, true, UiDefaultKeys.Keyboard);
+        off += HeadToolsOff(gallery, said.Add);
+        Check(off == 0, "card: head tools are at most " + UiTokens.ControlSmall + " px and " + UiTokens.S1 + " px inside the head in " + states + " BizMan states and the gallery's cards ("
+              + off + " off" + (off > 0 ? ", first " + said[0] : "") + ")");
+
+        // The rule sees a head tool as tall as the head, and passes one made for it.
+        var c = new UiScene();
+        c.Begin("card head", 1920f, 1080f, true);
+        UiCardBox card = UiDraw.Card(c, UiAt.Screen, 100f, 100f, 400f, 200f, "Head", 120f);
+        UiDraw.Button(c, UiAt.Screen.In(card.Item), card.HeadRight - 120f, card.HeadY, 120f, UiTokens.Control, UiButtonKind.Secondary, "Tall", UiIcon.None, UiAction.Count, UiDefaultKeys.Keyboard, 1, 0);
+        int tall = HeadToolsOff(c, null);
+        c.Begin("card head", 1920f, 1080f, true);
+        card = UiDraw.Card(c, UiAt.Screen, 100f, 100f, 400f, 200f, "Head", 120f);
+        UiDraw.Button(c, UiAt.Screen.In(card.Item), card.HeadRight - 120f, card.HeadY + 4f, 120f, UiTokens.ControlSmall, UiButtonKind.Secondary, "Small", UiIcon.None, UiAction.Count, UiDefaultKeys.Keyboard, 1, 0);
+        Check(tall == 1 && HeadToolsOff(c, null) == 0, "card: a head tool as tall as the head is found, a small one in the middle of it passes");
     }
 
     // A window opts in to cards: the surface under them, and the page's room a card gap from each edge. Without, as before.

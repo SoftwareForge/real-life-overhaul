@@ -676,7 +676,7 @@ namespace RealLifeOverhaul.Ui
             UiAt on = at.In(c.Item);
             if (onTitle)
             {
-                Buttons(s, on, o.Actions, c.HeadRight, c.HeadY, keys, OpsAction);
+                Buttons(s, on, o.Actions, c.HeadRight, c.ToolY, keys, OpsAction, UiTokens.ControlSmall);
             }
             o.FormClip = o.FormList = o.FormListRight = -1;
             float fy = Lead(s, on, o.FormLead, c.X, c.Y, c.W);

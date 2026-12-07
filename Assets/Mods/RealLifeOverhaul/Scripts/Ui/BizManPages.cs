@@ -312,15 +312,15 @@ namespace RealLifeOverhaul.Ui
             return UiDraw.Snap(sum);
         }
 
-        /// <summary>Buttons ending at a right edge, the main one last. Returns the left edge of the first.</summary>
-        private static float Buttons(UiScene s, UiAt at, UiActionModel[] actions, float right, float y, IUiKeys keys, int command)
+        /// <summary>Buttons ending at a right edge, the main one last (<paramref name="h"/> high). Returns the left edge of the first.</summary>
+        private static float Buttons(UiScene s, UiAt at, UiActionModel[] actions, float right, float y, IUiKeys keys, int command, float h = UiTokens.Control)
         {
             for (int i = (actions == null ? 0 : actions.Length) - 1; i >= 0; i--)
             {
                 ref UiActionModel a = ref actions[i];
                 float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
                 right -= bw;
-                UiDraw.Button(s, at, right, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, command, a.Arg, a.Disabled);
+                UiDraw.Button(s, at, right, y, bw, h, a.Kind, a.Label, a.Icon, a.Key, keys, command, a.Arg, a.Disabled);
                 right -= UiTokens.S3;
             }
             return right;

@@ -108,7 +108,8 @@ namespace RealLifeOverhaul.Ui
             UiAt on = at.In(a.Item);
             if (tabs)
             {
-                UiDraw.Tabs(s, on, titled ? a.HeadRight - tabsW : a.X, titled ? a.HeadY : a.Y, tabsW, m.Periods, m.Period, null, Period);
+                UiDraw.Tabs(s, on, titled ? a.HeadRight - tabsW : a.X, titled ? a.ToolY : a.Y, tabsW, m.Periods, m.Period, null, Period,
+                    titled ? UiTokens.ControlSmall : UiTokens.Control);
             }
             float chartY = a.Y + tabRow;
             if (m.Figures.Length > 0)
@@ -505,12 +506,12 @@ namespace RealLifeOverhaul.Ui
                 UiAt on = at.In(c.Item);
                 if (bw > 0f)
                 {
-                    UiDraw.Button(s, on, c.HeadRight - bw, c.HeadY, bw, UiTokens.Control, UiButtonKind.Destructive, cancel, UiIcon.Minus, UiAction.Count, keys, Cancel, g);
+                    UiDraw.Button(s, on, c.HeadRight - bw, c.ToolY, bw, UiTokens.ControlSmall, UiButtonKind.Destructive, cancel, UiIcon.Minus, UiAction.Count, keys, Cancel, g);
                     Joins(s, list, stop++);
                 }
                 if (vw > 0f)
                 {
-                    UiDraw.TextMiddle(s, on, c.HeadRight - bw - (bw > 0f ? UiTokens.S3 : 0f) - vw, c.HeadY, UiTokens.CardHead, vw, UiStyle.BodyStrong, UiRole.Text, it.Value, UiFlags.Right);
+                    UiDraw.TextMiddle(s, on, c.HeadRight - bw - (bw > 0f ? UiTokens.S3 : 0f) - vw, c.ToolY, UiTokens.ControlSmall, vw, UiStyle.BodyStrong, UiRole.Text, it.Value, UiFlags.Right);
                 }
                 float ty = c.Y;
                 for (int i = 0; i < m.Toggles.Length; i++)
