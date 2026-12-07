@@ -187,13 +187,14 @@ namespace RealLifeOverhaul.Ui
         /// <summary>
         /// The window over the city with its strip, and the app's sections: down a sidebar, or across the top as icon tabs
         /// when asked and they fit (a longer translation takes the sidebar instead). Returns the window to lay the page in,
-        /// with the page's room: its left, top, width and the bottom it ends at.
+        /// with the page's room: its left, top, width and the bottom it ends at. With <paramref name="cards"/> the window stands on
+        /// the surface and the room is the gap between cards (UiTokens.CardGap) from the sidebar, the strip and the window's edges.
         /// </summary>
         public static UiAt Shell(UiScene s, UiFrame frame, string title, UiIcon icon, UiNavEntry[] nav, int selected, bool across, IUiKeys keys,
-            out float x, out float y, out float w, out float bottom)
+            out float x, out float y, out float w, out float bottom, bool cards = false)
         {
             frame.Icon = icon;
-            int win = UiDraw.Window(s, frame, title, keys);
+            int win = UiDraw.Window(s, frame, title, keys, cards);
             UiAt at = UiAt.Screen.In(win);
             frame.Window(out float wx, out float wy, out float ww, out float wh);
             float top = wy + UiFrame.Strip;
@@ -212,11 +213,18 @@ namespace RealLifeOverhaul.Ui
             {
                 s.FocusFirst = shown;   // the keys start on the section in view, never on the close
             }
-            x = wx + (side ? Sidebar : 0f) + UiTokens.S5;
-            w = wx + ww - UiTokens.S5 - x;
-            y = top + UiTokens.S4;
-            bottom = wy + wh - UiTokens.S4;
+            Room(wx, wy, ww, wh, top, side ? Sidebar : 0f, cards, out x, out y, out w, out bottom);
             return at;
+        }
+
+        // The page's room in a window: a panel's padding from the sidebar and the window's edges, or a card gap with cards.
+        private static void Room(float wx, float wy, float ww, float wh, float top, float sidebar, bool cards, out float x, out float y, out float w, out float bottom)
+        {
+            float side = cards ? UiTokens.CardGap : UiTokens.S5, vertical = cards ? UiTokens.CardGap : UiTokens.S4;
+            x = wx + sidebar + side;
+            w = wx + ww - side - x;
+            y = top + vertical;
+            bottom = wy + wh - vertical;
         }
 
         // The sections down the left on a darker band, each its icon in its colour on a tile, its name and its count; the

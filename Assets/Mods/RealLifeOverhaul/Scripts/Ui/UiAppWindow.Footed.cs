@@ -29,10 +29,10 @@ namespace RealLifeOverhaul.Ui
         /// Returns the window to lay the page in, with the page's room. Game-free. Cost: a layout a change.
         /// </summary>
         public static UiAt ShellFooted(UiScene s, UiFrame frame, string title, UiIcon icon, UiNavEntry[] nav, int selected, ref float offset, UiSideFoot foot,
-            int footCommand, IUiKeys keys, out float x, out float y, out float w, out float bottom)
+            int footCommand, IUiKeys keys, out float x, out float y, out float w, out float bottom, bool cards = false)
         {
             frame.Icon = icon;
-            int win = UiDraw.Window(s, frame, title, keys);
+            int win = UiDraw.Window(s, frame, title, keys, cards);
             UiAt at = UiAt.Screen.In(win);
             frame.Window(out float wx, out float wy, out float ww, out float wh);
             float top = wy + UiFrame.Strip, foot0 = wy + wh;
@@ -91,10 +91,7 @@ namespace RealLifeOverhaul.Ui
             {
                 s.FocusFirst = shownNode >= 0 ? shownNode : firstNode;   // the section in view, or the first in view when it has scrolled away; never the close
             }
-            x = wx + FootedSidebar + UiTokens.S5;
-            w = wx + ww - UiTokens.S5 - x;
-            y = top + UiTokens.S4;
-            bottom = wy + wh - UiTokens.S4;
+            Room(wx, wy, ww, wh, top, FootedSidebar, cards, out x, out y, out w, out bottom);
             return at;
         }
 

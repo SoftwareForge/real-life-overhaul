@@ -31,13 +31,14 @@ namespace RealLifeOverhaul.Ui
         /// <summary>
         /// An app's window over the world: the slate panel at its share of the screen, its title strip (the app's icon, the
         /// place or the app's name in cyan capitals, the close button). Returns the panel, which the page is drawn inside.
+        /// With <paramref name="cards"/> the panel stands on the darker surface the page's cards lie on (UiDraw.Card).
         /// </summary>
-        public static int Window(UiScene s, UiFrame frame, string place, IUiKeys keys)
+        public static int Window(UiScene s, UiFrame frame, string place, IUiKeys keys, bool cards = false)
         {
             s.Pointer = frame.Pointer;
             s.Held = frame.Held;
             frame.Window(out float x, out float y, out float w, out float h);
-            int panel = Box(s, UiAt.Screen, x, y, w, h, UiRole.Panel, UiRole.None, UiTokens.RadiusPanel, UiFlags.Panel | UiFlags.Chrome);   // fixed in size, so its room is the page's to fill
+            int panel = Box(s, UiAt.Screen, x, y, w, h, cards ? UiRole.Surface : UiRole.Panel, UiRole.None, UiTokens.RadiusPanel, UiFlags.Panel | UiFlags.Chrome);   // fixed in size, so its room is the page's to fill
             TitleStrip(s, UiAt.Screen.In(panel), x, y, w, frame.Icon, string.IsNullOrEmpty(place) ? frame.Title : place, true, UiStyle.AppTitle);
             return panel;
         }

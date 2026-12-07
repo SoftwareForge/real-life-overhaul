@@ -59,6 +59,64 @@ internal static partial class Program
 
         UiCardDeadSpaceChecks();
         UiCardRuleChecks();
+        UiCardWindowChecks();
+    }
+
+    // A window opts in to cards: the surface under them, and the page's room a card gap from each edge. Without, as before.
+    private static void UiCardWindowChecks()
+    {
+        var frame = new UiFrame { Width = 1920f, Height = 1080f, Band = UiFrame.BandHeight };
+        frame.Window(out float wx, out float wy, out float ww, out float wh);
+        IUiKeys keys = UiDefaultKeys.Keyboard;
+        var nav = new[] { new UiNavEntry { Icon = UiIcon.Grid, Label = "One" }, new UiNavEntry { Icon = UiIcon.Grid, Label = "Two" } };
+        var s = new UiScene();
+
+        s.Begin("window", 1920f, 1080f, true);
+        int carded = UiDraw.Window(s, frame, "Title", keys, true);
+        Check(s.Items[carded].Fill == UiRole.Surface && s.Items[carded].Kind == UiKind.Box && (s.Items[carded].Flags & UiFlags.Chrome) != 0,
+            "window: carded fill is the surface, the window's body still chrome");
+        s.Begin("window", 1920f, 1080f, true);
+        int plain = UiDraw.Window(s, frame, "Title", keys);
+        Check(s.Items[plain].Fill == UiRole.Panel, "window: plain fill is the panel");
+
+        float gap = UiTokens.CardGap;
+        float side = wx + UiAppWindow.Sidebar + gap;
+        var rooms = new[]
+        {
+            new { Name = "sidebar", Nav = nav, Across = false, Left = side, Top = wy + UiFrame.Strip },
+            new { Name = "no sections", Nav = new UiNavEntry[0], Across = false, Left = wx + gap, Top = wy + UiFrame.Strip },
+        };
+        foreach (var r in rooms)
+        {
+            s.Begin("shell", 1920f, 1080f, true);
+            UiAppWindow.Shell(s, frame, "Title", UiIcon.Grid, r.Nav, 0, r.Across, keys, out float x, out float y, out float w, out float bottom, true);
+            Check(x == r.Left && w == wx + ww - gap - r.Left && y == r.Top + gap && bottom == wy + wh - gap
+                  && x % UiTokens.Grid == 0f && y % UiTokens.Grid == 0f && w % UiTokens.Grid == 0f && bottom % UiTokens.Grid == 0f,
+                "window: carded room, " + r.Name + " (" + x + ", " + y + ", " + w + ", " + bottom + ")");
+
+            s.Begin("shell", 1920f, 1080f, true);
+            UiAppWindow.Shell(s, frame, "Title", UiIcon.Grid, r.Nav, 0, r.Across, keys, out x, out y, out w, out bottom);
+            float left = r.Left - gap + UiTokens.S5;
+            Check(x == left && w == wx + ww - UiTokens.S5 - left && y == r.Top + UiTokens.S4 && bottom == wy + wh - UiTokens.S4,
+                "window: plain unchanged, " + r.Name + " (" + x + ", " + y + ", " + w + ", " + bottom + ")");
+        }
+
+        s.Begin("shell", 1920f, 1080f, true);
+        UiAppWindow.Shell(s, frame, "Title", UiIcon.Grid, nav, 0, true, keys, out float tx, out float ty, out float tw, out float tb, true);
+        Check(tx == wx + gap && tw == ww - 2f * gap && ty > wy + UiFrame.Strip + gap && tb == wy + wh - gap,
+            "window: carded room, tabs across take the full width and a gap under the tabs (" + tx + ", " + ty + ", " + tw + ", " + tb + ")");
+
+        float offset = 0f;
+        s.Begin("footed", 1920f, 1080f, true);
+        UiAt cardedAt = UiAppWindow.ShellFooted(s, frame, "Title", UiIcon.Grid, nav, 0, ref offset, null, 0, keys, out float fx, out float fy, out float fw, out float fb, true);
+        Check(fx == wx + UiAppWindow.FootedSidebar + gap && fw == wx + ww - gap - fx && fy == wy + UiFrame.Strip + gap && fb == wy + wh - gap
+              && s.Items[cardedAt.Parent].Fill == UiRole.Surface,
+            "window: carded room and surface, footed sidebar (" + fx + ", " + fy + ", " + fw + ", " + fb + ")");
+        s.Begin("footed", 1920f, 1080f, true);
+        UiAt plainAt = UiAppWindow.ShellFooted(s, frame, "Title", UiIcon.Grid, nav, 0, ref offset, null, 0, keys, out fx, out fy, out fw, out fb);
+        Check(fx == wx + UiAppWindow.FootedSidebar + UiTokens.S5 && fw == wx + ww - UiTokens.S5 - fx && fy == wy + UiFrame.Strip + UiTokens.S4
+              && fb == wy + wh - UiTokens.S4 && s.Items[plainAt.Parent].Fill == UiRole.Panel,
+            "window: plain unchanged, footed sidebar (" + fx + ", " + fy + ", " + fw + ", " + fb + ")");
     }
 
     // RLO-UI-010: a card that does not stretch is a frame and may not hold a hole over 48 px; one stretched to its room is chrome.
