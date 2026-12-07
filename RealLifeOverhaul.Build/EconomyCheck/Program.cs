@@ -350,6 +350,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--biz-sort")
+        {
+            BizSort();   // BizMan's business list sorted again by the head the game still shows (BizSortChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--nav-history")
         {
             NavHistoryChecks();   // the full menu's page history (NavHistoryChecks.cs)
@@ -2418,6 +2424,7 @@ internal static partial class Program
         NavHistoryChecks(); // the full menu's page history: what is recorded, Back and Forward, a landing elsewhere, a page gone, the most it keeps (NavHistoryChecks.cs)
         NavGameChecks();    // the full menu's pages read and opened again: the app showing never switched again, no action buttons, one BizMan question, addresses, landing (NavGameChecks.cs)
         NavDirectorChecks(); // Back and Forward on the keys: the tick, the gates, the 2 s landing, the keys, the option (NavDirectorChecks.cs)
+        BizSort();          // BizMan's business list sorted again by the head the game still shows: the order, the presses, the sources (BizSortChecks.cs)
         SelfTestAll();      // the in-game self-test: the plan's reading, the step table, the results file, and nothing running, read or made without the trigger file (SelfTestChecks.cs)
         MemLine(true);
         Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");

@@ -44,6 +44,7 @@ namespace RealLifeOverhaul.Ui
                 sig = sig * 31 + shops.data.Count;
                 sig = sig * 31 + shops.ActiveFilterCount;
                 sig = sig * 31 + (shops.data.Count > 0 && shops.data[0] != null ? Hash(shops.data[0].Id ?? shops.data[0].Name) : 0);
+                sig = sig * 31 + GameUi.BizManListSort.Presses;   // the game's head pressed again on reopen (Core/GameUi/BizManListSort)
             }
             return sig * 31 + EntryCount(Get<Transform>(GameContract.BizStoreEntry, Get<WarehouseList>(GameContract.BizStores, _app.list)))
                    + EntryCount(Get<Transform>(GameContract.BizHeadEntry, Get<HeadquartersList>(GameContract.BizHeads, _app.list))) * 17;

@@ -106,3 +106,12 @@ The game's buttons often lead to another page of the full menu with no way back:
 - **Where the code is**: `Scripts/Core/GameUi/History`: `NavHistory` (game-free: the steps, the cursor, a landing), `NavGame` (reading the page and opening one again, only by the game's own open calls, never an app's action buttons), `NavDirector` (the frame: recording, the keys, the landing).
 - **Cost**: with the menu closed, a few static reads a frame; open, a few field reads and two key reads.
 - **Checks**: EconomyCheck `--nav-history`, `--nav-game`, `--nav-director` (also in the full run); ContractCheck: the two keys are nobody else's but the game's help.
+
+## BizMan's business list keeps its sort
+
+The game forgets how BizMan's business list was sorted each time it opens again, while its head still shows the arrow (a base-game bug). The mod puts it right in the game's own list, and so in the RLO interface's copy of it.
+
+- **What it does**: a few frames after the list opens, if a head shows an arrow and the businesses do not follow it, that head is pressed again as a click would press it, at most twice (one press flips the order, the second flips it back). Nothing is pressed when the order already matches, when no arrow shows, or while the player types.
+- **Where the code is**: `Scripts/Core/GameUi/BizManListSort.cs` (the mark on the game's `BizManList` and the press) and `BizManListSortRules.cs` (game-free: in order or not, press or not).
+- **Cost**: a one-second timer with a reference comparison; once an open, one key a row.
+- **Checks**: EconomyCheck `--biz-sort` (also in the full run).

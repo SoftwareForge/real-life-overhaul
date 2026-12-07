@@ -57,7 +57,10 @@ internal static partial class Program
         ("BizPace/BizPaceWatch.cs", "Time", false, true),
         ("BizPace/BizPaceWatch.cs", "Add", false, true),
         ("BizPace/BizPaceWatch.cs", "Mark", false, true),
-        ("BizPace/BizPaceWatch.cs", "Frame", false, true)
+        ("BizPace/BizPaceWatch.cs", "Frame", false, true),
+        ("Core/GameUi/BizManListSort.cs", "OnEnable", false, true),
+        ("Core/GameUi/BizManListSort.cs", "AfterOpen", false, true),
+        ("Core/GameUi/BizManListSort.cs", "Keep", true, false)
     };
 
     // What no handler of a step does. (Arrays and strings are the Cheap rule's: RLO-PERF-003's patterns.)
@@ -77,12 +80,12 @@ internal static partial class Program
         "Core/SpecialNames.cs", "Corners/CornerSigns.cs", "Offices/Conversions.cs", "Tech/TechDirector.Infra.cs"
     };
 
-    // The first four put components on BizMan's pages. The last two only name BizMan (to open it, to read its unsaved changes) and put components on
-    // objects of their own: the city map's plots, the phone's apps.
+    // All but the last two put components on BizMan's pages (BizManListSort on its business list). The last two only name BizMan (to open it, to read
+    // its unsaved changes) and put components on objects of their own: the city map's plots, the phone's apps.
     private static readonly string[] BizPageFiles =
     {
         "Core/ClaimedOffers.cs", "Interiors/InteriorTab.cs", "Loyalty/LoyaltyTab.cs", "Tech/Firms/StartCards.cs", "BizPace/BizPaceGame.cs",
-        "Construction/BuildModeGame.Plots.cs", "Core/GameUi/PhoneApps.cs"
+        "Core/GameUi/BizManListSort.cs", "Construction/BuildModeGame.Plots.cs", "Core/GameUi/PhoneApps.cs"
     };
 
     private static readonly Regex BizEventListener = new Regex(@"onBuildingRegistrationChange\s*\+=|Delegate\.Combine\s*\(\s*GlobalEvents\.onBuildingRegistrationChange|EventHold\.Keep\s*\(\s*ref\s+GlobalEvents\.onBuildingRegistrationChange", RegexOptions.Compiled);
