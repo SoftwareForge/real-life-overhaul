@@ -242,11 +242,11 @@ namespace RealLifeOverhaul.Ui
         public float[] Shares = new float[0];
         public string SharesTitle;
 
-        // The page's lists that scroll where they are longer than their room (a slot each): the contracts, the campaigns, the agencies, a manager's plans.
-        public const int Scrolls = 4;
+        // The page's lists that scroll where they are longer than their room (a slot each): the contracts, the campaigns, the agencies, a manager's plans, the capacity's shelves.
+        public const int Scrolls = 5;
         public float[] ListOffset = new float[Scrolls];                          // px each is scrolled; Lay writes back what it took
-        public int[] ListReveal = { -1, -1, -1, -1 };                            // a stop the pad stepped to, brought into view at the next layout
-        public short[] ListClip = { -1, -1, -1, -1 }, ListList = { -1, -1, -1, -1 };   // each one's scroll region and stops, as Lay made them; -1 while it fits
+        public int[] ListReveal = { -1, -1, -1, -1, -1 };                          // a stop the pad stepped to, brought into view at the next layout
+        public short[] ListClip = { -1, -1, -1, -1, -1 }, ListList = { -1, -1, -1, -1, -1 };   // each one's scroll region and stops, as Lay made them; -1 while it fits
 
         // Deliveries, Marketing
         public string ItemsTitle;

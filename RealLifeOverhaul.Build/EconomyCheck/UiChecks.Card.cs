@@ -265,6 +265,13 @@ internal static partial class Program
         Check(UiCardRules.StretchedWithoutReason(s, null) == 0, "card rules: a stretched card whose list runs past it and scrolls is not found");
         s.Clips[clip].ContentHeight = 100f;
         Check(UiCardRules.StretchedWithoutReason(s, null) == 1, "card rules: a stretched card whose list fits its viewport is found");
+        // A scrolling list in the card beside it excuses nothing: the clip must lie inside the card on both sides.
+        s.Begin("stretched", 1920f, 1080f, true);
+        UiDraw.Card(s, UiAt.Screen, 8f, 8f, 400f, 400f, "Left");
+        UiCardBox right = UiDraw.Card(s, UiAt.Screen, 416f, 8f, 400f, 400f, "Right");
+        short beside = s.AddClip(right.X, right.Y, right.W, 200f, 0f);
+        s.Clips[beside].ContentHeight = 600f;
+        Check(UiCardRules.StretchedWithoutReason(s, null) == 1, "card rules: a scrolling list in the card at the right does not excuse the stretched card at the left");
         s.Begin("stretched", 1920f, 1080f, true);
         UiCardBox none = UiDraw.Card(s, UiAt.Screen, 8f, 8f, 400f, 400f, null);
         UiDraw.EmptyState(s, UiAt.Screen.In(none.Item), none.X, none.Y, none.W, none.Bottom - none.Y, UiIcon.Receipt, "Nothing yet", "Add one.", null, -1, UiDefaultKeys.Keyboard);

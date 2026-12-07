@@ -100,7 +100,7 @@ internal static partial class Program
                 }
                 for (int c = 0; c < s.ClipCount && !held; c++)
                 {
-                    held = s.Clips[c].X >= s.Items[i].X - 0.5f && s.Clips[c].Y >= top - 0.5f && s.Clips[c].Y + s.Clips[c].H <= foot + 0.5f;   // a scroll region inside it
+                    held = s.Clips[c].X >= s.Items[i].X - 0.5f && s.Clips[c].X + s.Clips[c].W <= s.Items[i].X + s.Items[i].W + 0.5f && s.Clips[c].Y >= top - 0.5f && s.Clips[c].Y + s.Clips[c].H <= foot + 0.5f;   // a scroll region inside it
                 }
                 hollow += held ? 0 : 1;
             }
@@ -112,6 +112,7 @@ internal static partial class Program
                 "bizman (" + state + "): every block stands in a card and no band lies in one (" + cards + " cards, " + bare + " bare" + (bare > 0 ? ", first " + said[0] : "") + ", " + banded + " bands in cards)");
         }
         MarketingCampaignChecks(t, frame);
+        InsightCapacityChecks(t, frame);
         // An open list or card dims the page under the cards that stay above it, never their lower edge.
         Check(scrims > 0 && covered == 0, "bizman: the scrim under an open list starts under the cards above it, covering none of them (" + scrims + " scrims, " + covered + " cards covered)");
     }
@@ -173,6 +174,31 @@ internal static partial class Program
             Check(state == "store_marketing_many" ? scrolls : rules == 1 + (m.Items.Length - 1) && !scrolls,
                 "bizman (" + state + "): " + (state == "store_marketing_many" ? "more campaigns than the room holds scroll inside the one card" : "a hairline separates the sections (" + rules + " rules, one of them the head's)"));
         }
+    }
+
+    // Many shelves cap the capacity: they scroll in their card (every one reachable, none dropped) and the second grades card keeps its
+    // room under it, so neither card passes the page's foot.
+    private static void InsightCapacityChecks(UiWords t, UiFrame frame)
+    {
+        BizManModel m = UiSamples.BizMan(t, "store_insight_capacity");
+        var s = new UiScene();
+        BizManPages.Lay(s, m, frame, true, UiDefaultKeys.Keyboard);
+        short clip = m.ListClip[BizManPages.ScrollCapacity];
+        bool whole = clip >= 0 && Math.Abs(s.Clips[clip].ContentHeight - m.Capacity.Length * UiTokens.PairRow * 2f) < 0.5f && s.Clips[clip].ContentHeight > s.Clips[clip].H;
+        int card = -1, second = -1;
+        for (int i = 0; i < s.ItemCount; i++)
+        {
+            if (s.Items[i].Kind != UiKind.Text || s.Items[i].Style != UiStyle.SectionHeader || s.Items[i].Parent < 0)
+            {
+                continue;
+            }
+            card = s.Items[i].Text == m.CapacityTitle ? s.Items[i].Parent : card;
+            second = s.Items[i].Text == m.SecondTitle ? s.Items[i].Parent : second;
+        }
+        float room = frame.Height;
+        bool placed = card >= 0 && second >= 0 && s.Items[second].Y >= s.Items[card].Y + s.Items[card].H + UiTokens.CardGap - 0.5f
+            && s.Items[second].Y + s.Items[second].H <= room && (s.Items[card].Flags & UiFlags.Chrome) != 0;
+        Check(whole && placed, "bizman (store_insight_capacity): " + m.Capacity.Length + " shelves scroll whole in the capacity card and the second grades card stands under it, inside the page (" + whole + ", " + placed + ")");
     }
 
     private static bool Within(UiScene s, int item, int ancestor)

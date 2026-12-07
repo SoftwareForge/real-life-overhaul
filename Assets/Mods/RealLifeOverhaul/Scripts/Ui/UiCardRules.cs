@@ -53,7 +53,7 @@ namespace RealLifeOverhaul.Ui
             for (int k = 0; k < s.ClipCount; k++)
             {
                 ref UiClip clip = ref s.Clips[k];
-                if (clip.X >= c.X - 0.5f && clip.Y >= c.Y - 0.5f && clip.Y + clip.H <= c.Y + c.H + 0.5f && clip.ContentHeight > clip.H + 0.5f)
+                if (clip.X >= c.X - 0.5f && clip.X + clip.W <= c.X + c.W + 0.5f && clip.Y >= c.Y - 0.5f && clip.Y + clip.H <= c.Y + c.H + 0.5f && clip.ContentHeight > clip.H + 0.5f)
                 {
                     return true;
                 }

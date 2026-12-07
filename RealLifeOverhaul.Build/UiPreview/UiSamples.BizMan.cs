@@ -15,7 +15,7 @@ internal static partial class UiSamples
         "portfolio", "portfolio_filter_open", "portfolio_warehouses", "portfolio_empty", "portfolio_long", "store_building", "store_insight", "store_pricing",
         "store_deliveries", "store_marketing", "store_settings", "store_settings_unsaved", "store_estate", "store_switch_open", "store_needs_open", "store_classic",
         "store_foreign", "store_interior", "warehouse", "factory", "headquarters", "start", "rent", "rival", "villa", "store_long", "portfolio_german", "store_german", "store_logo", "store_logo_colours",
-        "start_refused", "start_gym", "store_refused", "taken", "store_deliveries_one", "store_marketing_one", "rival_no_hours", "store_marketing_campaign", "store_marketing_many"
+        "start_refused", "start_gym", "store_refused", "taken", "store_deliveries_one", "store_marketing_one", "rival_no_hours", "store_marketing_campaign", "store_marketing_many", "store_insight_capacity"
     };
 
     /// <summary>
@@ -96,6 +96,17 @@ internal static partial class UiSamples
                 BizManModel one = Store(t, BizManPart.Marketing, state);
                 one.Others = new[] { one.Others[0] };
                 return one;
+            }
+            case "store_insight_capacity":   // many shelves cap the capacity: more rows than any frame holds beside the second grades card
+            {
+                BizManModel many = Store(t, BizManPart.Insight, state);
+                var rows = new BizManCapacity[14];
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    rows[i] = new BizManCapacity { Name = "Fixture type " + (i + 1) + " (" + (i + 2) + ")", Figure = (30 + i) + " / 40", Share = 70 + i * 2, Tone = i % 3 == 0 ? UiRole.Warn : UiRole.Ok };
+                }
+                many.Capacity = rows;
+                return many;
             }
             case "store_marketing_campaign":   // one campaign running: one agency's section in the one card
             {

@@ -13,7 +13,7 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static partial class BizManPages
     {
-        private const int ScrollContracts = 0, ScrollCampaigns = 1, ScrollAgencies = 2, ScrollPlans = 3;   // the slots of the model's scrolling lists
+        public const int ScrollContracts = 0, ScrollCampaigns = 1, ScrollAgencies = 2, ScrollPlans = 3, ScrollCapacity = 4;   // the slots of the model's scrolling lists
         private const float PhotoAspect = 1.6f; // the building's photo tile, as the game frames it
         private const float ItemRow = 56f;      // px: a contract's or an agency's row, a logo and two lines
         private const float LeastChart = 200f;  // px: the customers' chart at its shortest
@@ -122,8 +122,14 @@ namespace RealLifeOverhaul.Ui
                 // On the card itself: the chart's own room (its band's padding) reaches into the card's.
                 UiChart.Lay(s, on, m.Chart, a.X - UiTokens.S4, chartY - UiTokens.S3, a.W + UiTokens.S4 * 2f, ch + UiTokens.S3 * 2f, UiChart.First, false);
             }
+            // The second grades card keeps its room under the capacity; the shelves that do not fit above it scroll.
+            float second = BlockHeight(m.SecondTitle, m.SecondGrades.Length > 0 ? m.SecondGrades.Length * UiTokens.PairRow : LeadBody(m.SecondEmpty, half - UiTokens.CardPad * 2f));
             UiCardBox b = Block(s, at, rx, y, half, m.CapacityTitle);
-            float under = EndBlock(s, b, Capacity(s, at.In(b.Item), m, b.X, b.Y, b.W, bottom));
+            float under = EndBlock(s, b, Capacity(s, at.In(b.Item), m, b.X, b.Y, b.W, bottom - second - UiTokens.CardPad));
+            if (m.ListClip[ScrollCapacity] >= 0)
+            {
+                s.Items[b.Item].Flags |= UiFlags.Chrome;   // it fills the room it was given: the shelves scroll in it
+            }
             UiCardBox g = Block(s, at, x, y + topH + UiTokens.CardGap, half, m.GradesTitle);
             EndBlock(s, g, Grades(s, at.In(g.Item), m.Grades, null, g.X, g.Y, g.W));
             UiCardBox g2 = Block(s, at, rx, under, half, m.SecondTitle);
@@ -142,21 +148,36 @@ namespace RealLifeOverhaul.Ui
         }
 
         // The capacity: how many customers an hour the shelves allow against the building's limit, then each shelf that caps
-        // it with a bar of its share in its tone.
-        private static float Capacity(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom)
+        // it with a bar of its share in its tone. The shelves stand whole down to a limit, or scroll in the room to it. Returns the y under them.
+        private static float Capacity(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float limit)
         {
-            float cy = Lead(s, at, m.CapacityLine, x, y, w);
-            float rowH = UiTokens.PairRow * 2f;
-            for (int i = 0; i < m.Capacity.Length && cy + rowH <= bottom; i++)
+            float cy = Lead(s, at, m.CapacityLine, x, y, w), rowH = UiTokens.PairRow * 2f, total = m.Capacity.Length * rowH;
+            if (cy + total <= limit + 0.5f)
             {
-                ref BizManCapacity c = ref m.Capacity[i];
-                float fw = UiDraw.Snap(UiTextRules.Width(c.Figure ?? string.Empty, UiStyle.BodyStrong) + UiTokens.S1);
-                UiDraw.TextMiddle(s, at, x, cy, UiTokens.PairRow, w - fw - UiTokens.S3, UiStyle.Body, UiRole.Text, c.Name, UiFlags.Truncate);
-                UiDraw.TextMiddle(s, at, x + w - fw, cy, UiTokens.PairRow, fw, UiStyle.BodyStrong, UiRole.Text, c.Figure, UiFlags.Right);
-                UiDraw.Meter(s, at, x, cy + UiTokens.PairRow + UiTokens.S1, w, UiTokens.S1, c.Share, c.Tone);
-                cy += rowH;
+                m.ListClip[ScrollCapacity] = m.ListList[ScrollCapacity] = -1;
+                m.ListOffset[ScrollCapacity] = 0f;
+                for (int i = 0; i < m.Capacity.Length; i++)
+                {
+                    CapacityRow(s, at, ref m.Capacity[i], x, cy + i * rowH, w);
+                }
+                return cy + total;
             }
-            return cy;
+            float vh = UiDraw.SnapDown(Math.Max(rowH, limit - cy)), lane = w - UiTokens.S4;
+            UiAt inside = ScrollIn(s, at, m, ScrollCapacity, x, cy, lane, vh, total, 0, StopTops(1), rowH, out short _);
+            for (int i = 0; i < m.Capacity.Length; i++)
+            {
+                CapacityRow(s, inside, ref m.Capacity[i], 0f, i * rowH, lane);
+            }
+            UiDraw.ScrollThumb(s, at, x + w - UiTokens.S1, cy, vh, m.ListOffset[ScrollCapacity], total);
+            return cy + vh;
+        }
+
+        private static void CapacityRow(UiScene s, UiAt at, ref BizManCapacity c, float x, float y, float w)
+        {
+            float fw = UiDraw.Snap(UiTextRules.Width(c.Figure ?? string.Empty, UiStyle.BodyStrong) + UiTokens.S1);
+            UiDraw.TextMiddle(s, at, x, y, UiTokens.PairRow, w - fw - UiTokens.S3, UiStyle.Body, UiRole.Text, c.Name, UiFlags.Truncate);
+            UiDraw.TextMiddle(s, at, x + w - fw, y, UiTokens.PairRow, fw, UiStyle.BodyStrong, UiRole.Text, c.Figure, UiFlags.Right);
+            UiDraw.Meter(s, at, x, y + UiTokens.PairRow + UiTokens.S1, w, UiTokens.S1, c.Share, c.Tone);
         }
 
         // A block of graded bars, their tracks from one edge; or why there is nothing to grade yet. Returns the y under it.
