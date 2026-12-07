@@ -10,7 +10,7 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     internal static class StopSales
     {
-        public const int Days = 7;            // the week the average is over; today is left out, its record still fills
+        public const int Days = 7;            // the week before today (the game writes a day's record at midnight)
         public const string Nothing = "–";    // a stop with no figure of its own: not the player's shop, a factory, an exporter
 
         public const int Hidden = 0, Combined = 1, Columns = 2;

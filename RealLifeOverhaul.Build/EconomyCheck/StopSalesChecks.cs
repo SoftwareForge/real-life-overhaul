@@ -122,7 +122,7 @@ internal static partial class Program
             "stop sales: a stock read otherwise than the game's own stop is found");
         Check(LaidOut(layout), "stop sales: the labels stand outside the rows' layout, placed again only when the room changed, measured on the feature's own copies");
         Check(!LaidOut(layout.Replace("copy.AddComponent<LayoutElement>().ignoreLayout = true;", "")), "stop sales: labels a row's layout makes room for are found");
-        Check(!LaidOut(layout.Replace("if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && Same(left, card.Left)", "if (false && card.Form >= 0 && Same(left, card.Left)")),
+        Check(!LaidOut(layout.Replace("if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && card.Count == card.Lines.Count", "if (false && card.Form >= 0 && card.Count == card.Lines.Count")),
             "stop sales: labels placed again every second are found");
         Check(!LaidOut(layout.Replace("TMP_Text head = card.HeadA != null ? card.HeadA : card.Lines[0].A, value = card.Lines[0].A;",
             "TMP_Text head = card.HeadRuns, value = card.Lines[0].Stock;")), "stop sales: the game's own words measured (which takes their words for the moment) are found");
@@ -130,6 +130,26 @@ internal static partial class Program
         Check(!Told(layout.Replace("if (!_said && card.Settle == 0 && Meta.Dev.Verbose)", "if (!_said && card.Settle == 0)")), "stop sales: the line written without Developer diagnostics is found");
         Check(!Told(layout.Replace("_said = true;", "")), "stop sales: the line written again and again is found");
         Check(!Told(layout.Replace("_toldNarrow = true;", "")), "stop sales: no room told every second is found");
+        // Fix round 1: the review's findings.
+        Check(ScanCheap(layout), "stop sales: a second with nothing changed is a look at the first row and returns; the full scan skips the feature's labels by reference, no name read");
+        Check(!ScanCheap(layout.Replace("if (child == ownA || child == ownB || !child.gameObject.activeSelf", "if (child.name.StartsWith(Mark, StringComparison.Ordinal) || !child.gameObject.activeSelf")),
+            "stop sales: a child's name read each second (an allocation) is found");
+        Check(!ScanCheap(layout.Replace("            Room(card, far);\r\n", "").Replace("            Room(card, far);\n", "").Replace("            MakeHead(card);", "            MakeHead(card);\n            Room(card, 0f);")),
+            "stop sales: the full scan before the look whether anything changed is found");
+        Check(SameScaled(layout), "stop sales: a change in the room is compared in the canvas's own units");
+        Check(!SameScaled(layout.Replace("< 0.5f * scale;", "< 0.5f;")), "stop sales: a tolerance in world units is found");
+        Check(OneFault(page, layout), "stop sales: after a fault no more rows are taken on, so one line and no labels left behind");
+        Check(!OneFault(page, layout.Replace("            if (_failed)\r\n            {\r\n                return false;", "            if (false)\r\n            {\r\n                return false;")
+            .Replace("            if (_failed)\n            {\n                return false;", "            if (false)\n            {\n                return false;")), "stop sales: rows taken on after a fault are found");
+        Check(MeasureReady(layout), "stop sales: a measure that read nothing shows nothing and tries again a second later");
+        Check(!MeasureReady(layout.Replace("return card.Column > 0f && card.Both > 0f;", "return true;")), "stop sales: labels placed on a failed measure are found");
+        Check(!MeasureReady(layout.Replace("        private static void Unready(Card card)\r\n        {\r\n            card.Dirty = true;", "        private static void Unready(Card card)\r\n        {")
+            .Replace("        private static void Unready(Card card)\n        {\n            card.Dirty = true;", "        private static void Unready(Card card)\n        {")),
+            "stop sales: a failed measure never tried again is found");
+        Check(!Told(layout.Replace("if (card.Form == StopSales.Hidden && card.Settle == 0 && !_toldNarrow)", "if (card.Form == StopSales.Hidden && !_toldNarrow)")),
+            "stop sales: no room told before the game laid the rows is found");
+        Check(StripsInOrder(layout), "stop sales: the template's components go one another needs last");
+        Check(!StripsInOrder(layout.Replace("if (NeededBy(c, all))", "if (false)")), "stop sales: components taken off while another needs them are found");
         Check(StopSalesTexts(), "stop sales: the column's head, the combined label and a day's figure in English, Portuguese and Chinese, with their places kept");
         Check(Lines(page) <= 400 && Lines(layout) <= 400 && Lines(ModSource(@"Economy\Logistics\StopSales.cs")) <= 400, "stop sales: each file stays short");
     }
@@ -165,17 +185,53 @@ internal static partial class Program
 
     private static bool LaidOut(string layout)
     {
-        string lay = MemberText(layout, "private static void Lay(Card card)"), measure = MemberText(layout, "private static void Measure(Card card)");
+        string lay = MemberText(layout, "private static void Lay(Card card)"), measure = MemberText(layout, "private static bool Measure(Card card)");
         return MemberText(layout, "private static GameObject Template(").Contains("copy.AddComponent<LayoutElement>().ignoreLayout = true;")
-            && lay.Contains("if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && Same(left, card.Left)")
+            && lay.Contains("if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && card.Count == card.Lines.Count")
             && measure.Contains("TMP_Text head = card.HeadA != null ? card.HeadA : card.Lines[0].A, value = card.Lines[0].A;")
             && !measure.Contains("HeadRuns") && !measure.Contains(".Stock") && measure.Contains("head.text = string.Empty;");
+    }
+
+    private static bool ScanCheap(string layout)
+    {
+        string lay = MemberText(layout, "private static void Lay(Card card)"), scan = MemberText(layout, "private static void Scan(");
+        int look = lay.IndexOf("if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && card.Count == card.Lines.Count", StringComparison.Ordinal);
+        int room = lay.IndexOf("Room(card, far);", StringComparison.Ordinal);
+        return look >= 0 && room > look && scan.Contains("if (child == ownA || child == ownB || !child.gameObject.activeSelf") && !scan.Contains(".name")
+            && MemberText(layout, "private static void Room(").Contains("Scan(r.Rect, r.A.transform, r.B.transform, pivot, ref left, ref right);");
+    }
+
+    private static bool SameScaled(string layout)
+    {
+        return layout.Contains("private static bool Same(float a, float b, float scale) => !float.IsNaN(b) && Mathf.Abs(a - b) < 0.5f * scale;")
+            && MemberText(layout, "private static void Lay(Card card)").Contains("Same(edge, card.Edge, scale) && Same(far, card.Far, scale)");
+    }
+
+    private static bool OneFault(string page, string layout)
+    {
+        string make = MemberText(layout, "private static bool MakeRow(Card card, Transform row)"), tend = MemberText(page, "private static void Tend(Card card)");
+        int guard = make.IndexOf("if (_failed)", StringComparison.Ordinal), labels = make.IndexOf("Label(_value, row, NameA)", StringComparison.Ordinal);
+        return guard >= 0 && labels > guard && tend.Contains("if (_failed)");
+    }
+
+    private static bool MeasureReady(string layout)
+    {
+        string lay = MemberText(layout, "private static void Lay(Card card)"), unready = MemberText(layout, "private static void Unready(Card card)");
+        return MemberText(layout, "private static bool Measure(Card card)").Contains("return card.Column > 0f && card.Both > 0f;")
+            && lay.Contains("if (!Measure(card))") && unready.Contains("card.Dirty = true;") && unready.Contains("Show(card.Lines[i].A, false);");
+    }
+
+    private static bool StripsInOrder(string layout)
+    {
+        string strip = MemberText(layout, "private static void StripAllBut(GameObject copy)");
+        return MemberText(layout, "private static GameObject Template(").Contains("StripAllBut(copy);") && strip.Contains("if (NeededBy(c, all))")
+            && strip.Contains("UnityEngine.Object.DestroyImmediate(c);") && MemberText(layout, "private static bool NeededBy(").Contains("typeof(RequireComponent)");
     }
 
     private static bool Told(string layout)
     {
         string lay = MemberText(layout, "private static void Lay(Card card)"), say = MemberText(layout, "private static void Say(");
-        return lay.Contains("if (card.Form == StopSales.Hidden && !_toldNarrow)") && lay.Contains("_toldNarrow = true;") && lay.Contains("if (!_said && card.Settle == 0 && Meta.Dev.Verbose)")
+        return lay.Contains("if (card.Form == StopSales.Hidden && card.Settle == 0 && !_toldNarrow)") && lay.Contains("_toldNarrow = true;") && lay.Contains("if (!_said && card.Settle == 0 && Meta.Dev.Verbose)")
             && say.Contains("_said = true;") && say.Contains("row width ") && say.Contains(", mode ");
     }
 

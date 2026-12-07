@@ -1557,16 +1557,20 @@ factory route `RunsOutIn` is switched off in the head and the rows but for an ex
   asleep in a dormant holder, every component but the TMP and its renderer taken off, no child, a `LayoutElement` with `ignoreLayout`
   so a row's layout group never makes room for them. A copy is made only while its parent is on screen (one made out of sight never
   wakes, and a TMP that never woke cannot be measured). They are found again by name where the game reuses a card.
-- **The room** is measured in world units each second: left, the end of the words of every TMP child left of the pivot (the first
+- **The room** is measured in world units, only when a cheap look (the first row's edges, the row count, the head shown, the
+  language) changed or rows came; the game writes a row's words only when it builds it. It runs: left, the end of the words of every TMP child left of the pivot (the first
   row's `RunsOutIn`, its `WarehouseStock` where the game hides it), in the rows and the head; right, the start of the first child right
   of the pivot (its words for a TMP, else its rect), else the row's edge. A text's words stand in its rect by its alignment
   (`StopSales.Span`). Two columns where both fit with a gap each side and between, else one combined label, else none (`StopSales.Form`),
   close right of the left edge, each at most a little wider than its words (`StopSales.Place`), at the height of the words beside them.
+  The feature's own labels are skipped by reference (a `name` read allocates). A measure that reads nothing shows nothing and is tried
+  again a second later. The template's components go in dependency order (one another requires goes after it).
 - **Measure only the mod's own copies.** `TMP_Text.GetPreferredValues(string)` takes the label's own words for the moment, so a measure
   on the game's labels could show the sample; the copies measured have their words written again after it.
 - **When.** From the interface director's one-second tick, `Keep(!BizManKit.Showing)`, only while the full menu is open and the page
-  active; a card folded is passed over. Placed again only when the room's edges moved, the head's words changed or rows came (and once
-  a second later, for rows the game made in the same frame); figures written only when they changed. With Developer diagnostics, once a
+  active; a card folded is passed over. Placed again on the look above (and once a second later, for rows the game made in the same
+  frame; the no-room line waits for that pass too); figures written only when they changed. In shop is the count the game's
+  minimum-amount check uses (`CountTotalResourcesInStock(Address, item)`), pallets and parked vehicles' cargo included. With Developer diagnostics, once a
   session: "Logistics: stop sales check: row width ..., runs out in ends at ..., next column at ..., columns at ... and ..., mode ...".
 
 Proven: every member named (reflection and IL of `BigAmbitions.dll`, `LoadProducts`). Inferred: the rows' and the head's layout (the

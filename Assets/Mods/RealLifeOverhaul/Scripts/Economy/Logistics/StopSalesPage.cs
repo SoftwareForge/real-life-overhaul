@@ -15,13 +15,9 @@ using UnityEngine;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// Each stop's own stock and sales on the game's Logistics Managers page, for the player on the game's interface: right of "Runs out in"
-    /// in the head and every product row of each stop's card, "In shop" (what the stop holds of the product) and "Sold/day" (its week's
-    /// average, <see cref="StopSales"/>), or one label "312 · 41/d" where the row is too narrow for two. The game builds the rows anew
-    /// (a plan loaded, a stop's place chosen, a stop added), so the labels, copies of the game's own, are put on again from the
-    /// interface director's once-a-second tick; nothing runs a frame. The figures are read at most once a second, while the page is on
-    /// screen, and written only on a change. It stands down while the kit draws BizMan. A game member missing or a fault: one line in
-    /// Player.log, the labels gone and off for the session.
+    /// "In shop" and "Sold/day" right of "Runs out in" on every stop card of the game's Logistics Managers page (maths: <see cref="StopSales"/>).
+    /// Labels put on again and figures read once a second from the interface director, nothing a frame; off while the kit draws BizMan.
+    /// A missing member or a fault: one Player.log line, the labels gone, off for the session.
     /// </summary>
     internal static partial class StopSalesPage
     {
@@ -35,8 +31,9 @@ namespace RealLifeOverhaul.Economy
             public Transform Rows, Header;
             public TMP_Text HeadRuns, HeadA, HeadB;
             public readonly List<Row> Lines = new List<Row>(32);
-            public float Left = float.NaN, Right, Column, Both, Gap;
-            public int Form = -1, Settle;
+            public float Left, Right, Column, Both, Gap, Edge = float.NaN, Far;   // Edge, Far: the first row's, at the last full layout
+            public int Form = -1, Settle, Count = -1;
+            public bool HeadShown;
             public string Words;   // the head's words the form was worked out with, a language change works it out again
             public bool Seen, Dirty;
         }
@@ -173,13 +170,13 @@ namespace RealLifeOverhaul.Economy
                 {
                     card.Dirty = true;
                 }
-            }
-            if (_failed)
-            {
-                return;
+                if (_failed)
+                {
+                    return;   // Off let the card go
+                }
             }
             Lay(card);
-            if (card.Form != StopSales.Hidden && card.Lines.Count > 0)
+            if (card.Form > StopSales.Hidden && card.Lines.Count > 0)
             {
                 Values(card);
             }

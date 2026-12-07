@@ -53,6 +53,10 @@ namespace RealLifeOverhaul.Economy
         // A product row of the game's taken on: false where it is not one (no target amount) or the labels cannot be made.
         private static bool MakeRow(Card card, Transform row)
         {
+            if (_failed)
+            {
+                return false;   // one line, no labels on a card no longer kept
+            }
             if (row.Find("BusinessTarget/Amount") == null || !(row is RectTransform rect))
             {
                 return false;
@@ -85,13 +89,7 @@ namespace RealLifeOverhaul.Economy
                 UnityEngine.Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
             }
             UiClone.StripGameScripts(copy, null);
-            foreach (Component c in copy.GetComponents<Component>())
-            {
-                if (!(c is Transform) && !(c is TMP_Text) && !(c is CanvasRenderer))
-                {
-                    UnityEngine.Object.DestroyImmediate(c);   // a header's sort button, a fitter, the game's layout element
-                }
-            }
+            StripAllBut(copy);
             copy.AddComponent<LayoutElement>().ignoreLayout = true;   // a row's layout group never makes room for it
             var words = copy.GetComponent<TMP_Text>();
             words.text = string.Empty;
@@ -105,6 +103,59 @@ namespace RealLifeOverhaul.Economy
             return copy;
         }
 
+        // Every component but the words and their renderer (a header's sort button, a fitter, a layout element), one another needs taken off after it.
+        private static void StripAllBut(GameObject copy)
+        {
+            for (int pass = 0; pass < 4; pass++)
+            {
+                bool held = false;
+                Component[] all = copy.GetComponents<Component>();
+                for (int i = 0; i < all.Length; i++)
+                {
+                    Component c = all[i];
+                    if (c == null || c is Transform || c is TMP_Text || c is CanvasRenderer)
+                    {
+                        continue;
+                    }
+                    if (NeededBy(c, all))
+                    {
+                        held = true;
+                        continue;
+                    }
+                    UnityEngine.Object.DestroyImmediate(c);
+                }
+                if (!held)
+                {
+                    return;
+                }
+            }
+        }
+
+        // Another component still there requires this one.
+        private static bool NeededBy(Component c, Component[] all)
+        {
+            Type type = c.GetType();
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i] == c)
+                {
+                    continue;
+                }
+                object[] needs = all[i].GetType().GetCustomAttributes(typeof(RequireComponent), true);
+                for (int n = 0; n < needs.Length; n++)
+                {
+                    var need = (RequireComponent)needs[n];
+                    if (Is(need.m_Type0, type) || Is(need.m_Type1, type) || Is(need.m_Type2, type))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static bool Is(Type wanted, Type actual) => wanted != null && wanted.IsAssignableFrom(actual);
+
         private static TMP_Text Label(GameObject template, Transform parent, string name)
         {
             Transform had = parent.Find(name);
@@ -116,8 +167,8 @@ namespace RealLifeOverhaul.Economy
 
         // ------------------------------------------------------------------------------------------------- where they stand
 
-        // The room right of "Runs out in" (of the warehouse stock where the game hides it) to the next column, worked out again only when it
-        // or the head's words changed or rows came; the form and the places follow from it.
+        // Rows and head laid out again only when the cheap look (first row's edges, row count, head, language) changed or rows came.
+        // The game writes a row's words only when it builds it, so the room cannot change in between.
         private static void Lay(Card card)
         {
             if (card.Lines.Count == 0)
@@ -127,36 +178,30 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             MakeHead(card);
-            TMP_Text anchor = Anchor(card.Lines[0]);
-            anchor.rectTransform.GetWorldCorners(Corners);
-            float pivot = (Corners[0].x + Corners[2].x) / 2f, left = float.MinValue, right = float.MaxValue;
-            for (int i = 0; i < card.Lines.Count; i++)
-            {
-                Scan(card.Lines[i].Rect, pivot, ref left, ref right);
-            }
-            if (card.Header != null && card.Header.gameObject.activeInHierarchy)
-            {
-                Scan(card.Header, pivot, ref left, ref right);
-            }
-            left = left == float.MinValue ? pivot : left;
-            if (right == float.MaxValue)
-            {
-                card.Lines[0].Rect.GetWorldCorners(Corners);
-                right = Corners[2].x;   // nothing right of it: the row's own edge
-            }
+            card.Lines[0].Rect.GetWorldCorners(Corners);
+            float edge = Corners[0].x, far = Corners[2].x, scale = Scale(card.Lines[0].A);
+            bool head = card.HeadA != null && card.Header.gameObject.activeInHierarchy;
             string words = Ui.UiText.T(KeySold);
-            if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && Same(left, card.Left) && Same(right, card.Right) && string.Equals(words, card.Words, StringComparison.Ordinal))
+            if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && card.Count == card.Lines.Count && card.HeadShown == head
+                && Same(edge, card.Edge, scale) && Same(far, card.Far, scale) && string.Equals(words, card.Words, StringComparison.Ordinal))
             {
                 return;
             }
-            card.Settle = card.Dirty ? 1 : Math.Max(0, card.Settle - 1);   // rows the game made this frame may not be laid out yet: placed again a second later
+            card.Settle = card.Dirty ? 1 : Math.Max(0, card.Settle - 1);   // rows made this frame may not be laid out yet: again a second later
             card.Dirty = false;
-            card.Left = left;
-            card.Right = right;
+            card.Edge = edge;
+            card.Far = far;
+            card.Count = card.Lines.Count;
+            card.HeadShown = head;
             card.Words = words;
-            Measure(card);
-            card.Form = StopSales.Form(right - left, card.Column, card.Both, card.Gap);
-            StopSales.Place(left, right, card.Form, card.Column, card.Both, card.Gap, out float first, out float second, out float width);
+            Room(card, far);
+            if (!Measure(card))
+            {
+                Unready(card);
+                return;
+            }
+            card.Form = StopSales.Form(card.Right - card.Left, card.Column, card.Both, card.Gap);
+            StopSales.Place(card.Left, card.Right, card.Form, card.Column, card.Both, card.Gap, out float first, out float second, out float width);
             Head(card, first, second, width);
             for (int i = 0; i < card.Lines.Count; i++)
             {
@@ -164,12 +209,12 @@ namespace RealLifeOverhaul.Economy
                 RectTransform line = Anchor(r).rectTransform;
                 Put(r.A, line, first, width, card.Form != StopSales.Hidden);
                 Put(r.B, line, second, width, card.Form == StopSales.Columns);
-                r.Form = -1;   // its words written again (the measure took the label's own words; a language may have changed)
+                r.Form = -1;   // words written again: the measure took them, a language may have changed
             }
-            if (card.Form == StopSales.Hidden && !_toldNarrow)
+            if (card.Form == StopSales.Hidden && card.Settle == 0 && !_toldNarrow)
             {
                 _toldNarrow = true;
-                LogisticsDirector.Logger?.Info("Logistics: a stop card's rows have no room right of Runs out in (" + Units(card, right - left)
+                LogisticsDirector.Logger?.Info("Logistics: a stop card's rows have no room right of Runs out in (" + Units(card, card.Right - card.Left)
                     + " units), so its stock and sales are not shown.");
             }
             if (!_said && card.Settle == 0 && Meta.Dev.Verbose)   // the pass a second after rows came, once the game laid them
@@ -178,18 +223,52 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        private static bool Same(float a, float b) => !float.IsNaN(b) && Mathf.Abs(a - b) < 0.5f;
+        // The room right of "Runs out in" (the warehouse stock where the game hides it) to the next column, else to the row's edge.
+        private static void Room(Card card, float far)
+        {
+            Anchor(card.Lines[0]).rectTransform.GetWorldCorners(Corners);
+            float pivot = (Corners[0].x + Corners[2].x) / 2f, left = float.MinValue, right = float.MaxValue;
+            for (int i = 0; i < card.Lines.Count; i++)
+            {
+                Row r = card.Lines[i];
+                Scan(r.Rect, r.A.transform, r.B.transform, pivot, ref left, ref right);
+            }
+            if (card.HeadShown)
+            {
+                Scan(card.Header, card.HeadA.transform, card.HeadB != null ? card.HeadB.transform : null, pivot, ref left, ref right);
+            }
+            card.Left = left == float.MinValue ? pivot : left;
+            card.Right = right == float.MaxValue ? far : right;
+        }
+
+        // A measure that read nothing (a font not loaded yet): nothing shown, tried again a second later.
+        private static void Unready(Card card)
+        {
+            card.Dirty = true;
+            card.Form = -1;
+            Show(card.HeadA, false);
+            Show(card.HeadB, false);
+            for (int i = 0; i < card.Lines.Count; i++)
+            {
+                Show(card.Lines[i].A, false);
+                Show(card.Lines[i].B, false);
+                card.Lines[i].Form = -1;
+            }
+        }
+
+        // In local units, so a canvas of any scale moves the layout on a real change.
+        private static bool Same(float a, float b, float scale) => !float.IsNaN(b) && Mathf.Abs(a - b) < 0.5f * scale;
 
         // "Runs out in" where the row shows it, else the warehouse stock left of it.
         private static TMP_Text Anchor(Row r) => r.Runs != null && r.Runs.gameObject.activeSelf ? r.Runs : r.Stock;
 
-        // A row's or the head's words left of the pivot end the room's left side where they end; anything right of it starts its right side.
-        private static void Scan(Transform parent, float pivot, ref float left, ref float right)
+        // Words left of the pivot end the room's left side; anything right of it starts its right side. The feature's own labels are skipped.
+        private static void Scan(Transform parent, Transform ownA, Transform ownB, float pivot, ref float left, ref float right)
         {
             for (int i = 0; i < parent.childCount; i++)
             {
                 Transform child = parent.GetChild(i);
-                if (!child.gameObject.activeSelf || child.name.StartsWith(Mark, StringComparison.Ordinal) || !(child is RectTransform rect))
+                if (child == ownA || child == ownB || !child.gameObject.activeSelf || !(child is RectTransform rect))
                 {
                     continue;
                 }
@@ -218,9 +297,8 @@ namespace RealLifeOverhaul.Economy
             return h == HorizontalAlignmentOptions.Right ? 1 : h == HorizontalAlignmentOptions.Center || h == HorizontalAlignmentOptions.Geometry ? 0 : -1;
         }
 
-        // The widths in world units: a column holds its head's words and the widest figure, the combined label both at once. Measured on the
-        // feature's own copies only (a measure takes the label's words for the moment), whose words are written again after it.
-        private static void Measure(Card card)
+        // Widths in world units, measured on the feature's own copies only (a measure takes the label's words for the moment). False: nothing read.
+        private static bool Measure(Card card)
         {
             TMP_Text head = card.HeadA != null ? card.HeadA : card.Lines[0].A, value = card.Lines[0].A;
             float hs = Scale(head), vs = Scale(value);
@@ -230,6 +308,7 @@ namespace RealLifeOverhaul.Economy
             card.Gap = GapUnits * vs;
             head.text = string.Empty;
             value.text = string.Empty;
+            return card.Column > 0f && card.Both > 0f;   // NaN reads false too
         }
 
         private static float Width(TMP_Text words, string text) => words.GetPreferredValues(text).x;
