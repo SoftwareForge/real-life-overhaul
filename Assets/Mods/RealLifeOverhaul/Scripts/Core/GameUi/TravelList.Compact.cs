@@ -1,16 +1,47 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace RealLifeOverhaul.GameUi
 {
     // A compact window for an owner that lists many short lines (BizMan's pricing strategy): an entry's smaller line beside its name,
-    // the room under the headline cut to the lines it holds, and the window as tall as its entries, within its canvas.
+    // the room under the headline cut to the lines it holds, the window as tall as its entries, within its canvas, a note as wide as
+    // its row and a button's word made smaller where it would be cut.
     public sealed partial class TravelList
     {
         private const float InfoGap = 8f;   // between the lines under the headline and the first entry
 
         /// <summary>Entries written from now on put their smaller line beside the name instead of under it.</summary>
         public bool OneLine { get; set; }
+
+        // An entry just written, in a one-line list: a note (no button) takes the row's width up to the left margin's mirror, an entry
+        // with a button gets its label's own width back; the button's word may shrink to 70% rather than be cut.
+        private void Compact(Row row)
+        {
+            if (!OneLine)
+            {
+                return;
+            }
+            var label = row.Label != null ? row.Label.transform as RectTransform : null;
+            if (label != null && label.parent == row.Object.transform && Mathf.Approximately(label.anchorMin.x, 0f) && Mathf.Approximately(label.anchorMax.x, 1f))
+            {
+                if (float.IsNaN(row.LabelRight))
+                {
+                    row.LabelRight = label.offsetMax.x;
+                }
+                float right = row.Note ? -Mathf.Abs(label.offsetMin.x) : row.LabelRight;
+                if (!Mathf.Approximately(label.offsetMax.x, right))
+                {
+                    label.offsetMax = new Vector2(right, label.offsetMax.y);
+                }
+            }
+            if (row.ButtonLabel is TMP_Text words && !words.enableAutoSizing)
+            {
+                words.fontSizeMax = words.fontSize;
+                words.fontSizeMin = words.fontSize * 0.7f;
+                words.enableAutoSizing = true;
+            }
+        }
 
         /// <summary>
         /// The lines under the headline get <paramref name="height"/> (0 for none) and the entries start right under them, where

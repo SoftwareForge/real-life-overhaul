@@ -48,6 +48,7 @@ namespace RealLifeOverhaul.GameUi
             public string Figure;    // a face's: the figure at its right ("$500"), and why it is greyed ("You are fine"), see Mark
             public string Reason;
             public bool OneLine;     // the smaller line beside the name (the list's OneLine when the entry was written)
+            public float LabelRight = float.NaN;   // the label's right offset as the game made it, for a compact list's notes (Compact)
         }
 
         private readonly List<Row> _rows = new List<Row>(48);
@@ -450,6 +451,7 @@ namespace RealLifeOverhaul.GameUi
                 }
             }
             row.Note = note;
+            Compact(row);
             float high = height > 0f ? height : ((RectTransform)_template.transform).sizeDelta.y;
             var rect = (RectTransform)row.Object.transform;
             if (!Mathf.Approximately(rect.sizeDelta.y, high))

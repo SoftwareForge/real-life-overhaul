@@ -42,6 +42,10 @@ internal static partial class Program
         Check(!CompactWindow(list, trips.Replace("124f);", "124f) { OneLine = true };"), travel, compact, desk), "pricing page: a departures' window made compact too is found");
         Check(!CompactWindow(list, trips, travel.Replace("row.OneLine ? ", "true ? "), compact, desk), "pricing page: rows written on one line for every list are found");
         Check(!CompactWindow(list.Replace("f.ShopsLine(ShopNames)", "f.ShopsWords"), trips, travel, compact, desk), "pricing page: a shops' fact with every name is found");
+        Check(NothingCut(list, travel, compact), "pricing page: the reset button has a short word, a fact takes its row's whole width and a button's word shrinks before it is cut");
+        Check(!NothingCut(list.Replace("null, ResetWord,", "null, \"reallife_ui_bizops_reset_prices\","), travel, compact), "pricing page: the reset button with the long words is found");
+        Check(!NothingCut(list, travel.Replace("Compact(row);", ""), compact), "pricing page: facts left as narrow as a row with a button are found");
+        Check(!NothingCut(list, travel, compact.Replace("if (!OneLine)", "if (false)")), "pricing page: every list's rows reshaped is found");
         // Every change through the director, as the kit's.
         Check(StrategySet(list), "pricing page: every row sets the strategy through the director's SetPlanStrategy, and Reset to yesterday asks first, then runs ResetPlan");
         Check(!StrategySet(list.Replace("director.SetPlanStrategy(plan, s);", "")), "pricing page: a change that does not reach the director is found");
@@ -90,6 +94,14 @@ internal static partial class Program
             && travel.Contains("(row.OneLine ? \"   <size=90%>\" : \"\\n<size=80%>\")") && travel.Contains("row.OneLine = OneLine;")
             && compact.Contains("public void InfoRoom(float height)") && compact.Contains("public void FitHeight(float least, float margin)")
             && desk.Contains("_list.OneLine = OneLine;") && desk.Contains("if (InfoHeight >= 0f)");
+    }
+
+    // The owner: the reset button read "RESET TO YES..." and yesterday's takings were cut. A short word on the button, the facts as wide as their row.
+    private static bool NothingCut(string list, string travel, string compact)
+    {
+        return list.Contains("ResetWord = \"reallife_opt_caption_reset\";") && list.Contains("null, ResetWord, director.PlanHasYesterday(plan.id)")
+            && travel.Contains("Compact(row);") && compact.Contains("float right = row.Note ? -Mathf.Abs(label.offsetMin.x) : row.LabelRight;")
+            && compact.Contains("words.enableAutoSizing = true;") && compact.Contains("if (!OneLine)");
     }
 
     private static bool ShowsWithPage(string button)

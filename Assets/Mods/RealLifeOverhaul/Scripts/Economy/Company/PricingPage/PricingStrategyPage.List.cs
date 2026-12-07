@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Economy
     {
         private const string Select = "common_select";                  // the game's own word on a list's button
         private const string Change = "reallife_travel_list_change";    // the mod's on a list's button that switches a setting
+        private const string ResetWord = "reallife_opt_caption_reset";   // the mod's short "Reset": the row says what it resets
         private const int PageMenu = 0, PageStance = 1, PageMargin = 2, PageStep = 3;
         private const int RowFollow = 1, RowStance = 2, RowMargin = 3, RowNinety = 4, RowCost = 5, RowStep = 6, RowReset = 7, RowBack = -1;
 
@@ -21,7 +22,7 @@ namespace RealLifeOverhaul.Economy
         private const float RowHeight = 76f;      // a row with its button
         private const float FactHeight = 46f;     // a fact's line; the shops' may take two
         private const int ShopNames = 80;         // the shops' names, at most, before an ellipsis (two lines)
-        private const int FactLine = 64;          // characters of a fact's label and value on one line
+        private const int FactLine = 56;          // characters of a fact's label and value on one line
         private const float Least = 700f, Margin = 60f;   // the window's least height, and its room from the canvas's edges
         private static readonly object Owner = new object();
         private static readonly MenuStand Stood = new MenuStand();
@@ -79,7 +80,7 @@ namespace RealLifeOverhaul.Economy
                 list.Add(RowNinety, UiText.T("reallife_ui_bizops_strategy_ninety"), OnOff(s.Ninety), Change, !rules);
                 list.Add(RowCost, UiText.T("reallife_ui_bizops_strategy_cost"), OnOff(s.OverCost), Change, !rules);
                 list.Add(RowStep, UiText.T("reallife_ui_bizops_strategy_step"), Share(s.Step, "reallife_ui_bizops_step_none"), Select, !rules);
-                list.Add(RowReset, UiText.T("reallife_ui_bizops_reset_prices"), null, "reallife_ui_bizops_reset_prices", director.PlanHasYesterday(plan.id));
+                list.Add(RowReset, UiText.T("reallife_ui_bizops_reset_prices"), null, ResetWord, director.PlanHasYesterday(plan.id));
             }
             else
             {
