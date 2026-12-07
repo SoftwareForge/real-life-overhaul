@@ -362,6 +362,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--nav-director")
+        {
+            NavDirectorChecks();   // Back and Forward on the keys: the tick, the gates, the 2 s landing, the keys and the option (NavDirectorChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--selftest")
         {
             SelfTestAll();   // the in-game self-test: the plan's reading, the step table, the results file, and nothing running, read or made without the trigger file (SelfTestChecks.cs)
@@ -2411,6 +2417,7 @@ internal static partial class Program
         UiOldSide();        // what only the kit had, given an equal on the game's widgets: the Economy app's People tab, a firm's whole page in the Tech app, the Mods page's switch that reads a fault (UiOldSideChecks.cs)
         NavHistoryChecks(); // the full menu's page history: what is recorded, Back and Forward, a landing elsewhere, a page gone, the most it keeps (NavHistoryChecks.cs)
         NavGameChecks();    // the full menu's pages read and opened again: the app showing never switched again, no action buttons, one BizMan question, addresses, landing (NavGameChecks.cs)
+        NavDirectorChecks(); // Back and Forward on the keys: recorded only while no move is under way, the help and questions wait, Back at the start closes, the 2 s landing, the keys, the option (NavDirectorChecks.cs)
         SelfTestAll();      // the in-game self-test: the plan's reading, the step table, the results file, and nothing running, read or made without the trigger file (SelfTestChecks.cs)
         MemLine(true);
         Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");

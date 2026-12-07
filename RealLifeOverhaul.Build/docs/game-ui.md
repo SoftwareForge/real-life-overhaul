@@ -1382,3 +1382,29 @@ Proven: every object, size, sprite and member named here (the scene data, `uitre
 how the copies look at the foot of the map, the tooltip beside the pointer over the map, and the layout's sizes in a
 language with longer words.
 
+## 40. Back and Forward over the full menu (`GameUi/History`: `NavHistory`, `NavGame`, `NavDirector`)
+
+The full menu has no history of its own. The page showing is read each frame the menu is open (`FullMenu.IsOpen`): the
+app is the one active child of `fullMenu.appsContainer` (the game's `SelectApp` and the mod's `PhoneApp.Select` leave
+one on), BizMan's business is `bizMan.business.address` while that page is active and its tab the private
+`_selectedTab` (`GameContract.BizTab`), My Employees' tab is `CurrentTab`, its person `SelectedEmployeeInstance.id` and
+its list's `ScrollPosition`, and Contacts' chat `contactsApp.selectedContact.id`. The person and the scroll are read
+every frame: the game clears them in the frame its app is left.
+
+A page is opened again only by open calls, never an app's action buttons (no second negotiation text, no hire):
+`FullMenu.ShowApp` and never onto the app showing (it switches the app off and on, which builds its page again),
+`PhoneApp.OpenById`, `BizMan.Open(address, tab)` a frame after the app switch, `MyEmployees.initialTab`, `ChangeTab`
+and `DelayShowEmployee`, `ContactsApp.OpenAppWithContact`. A business's tab that is gone (or another the game chose) is
+taken as landed with the game's tab. BizMan's settings not saved are asked about first by `BizManUnsaved.Held`, the
+helper `PhoneApps` uses too; on yes the business page is left by `BizMan.Open(null, null)`, which switches the settings
+page off, so the game asks nothing again. Back at the start calls `FullMenu.CloseFullMenu()` (never `Toggle(false)`,
+which skips BizMan's question).
+
+`NavDirector` runs the frame: `Follow` (the rest of a move), `Measure`, then either a landing (the target's keys
+reached, or 2 s with no question up) or `Observe`. Keys are taken only when `NavGame.Blocked()` was false this frame
+and the last: the game reads Mouse3 and Mouse4 itself only in `HelpSystem.Update`, to page its help, and Back and
+Forward wait while `HelpSystem.IsVisible`. ContractCheck allows that one read for the two history keys and no other
+action. A fault reading a game member switches the history off for the session, in one line.
+
+Proven: every member named here (reflection and IL of `BigAmbitions.dll`). Inferred: the frame My Employees loads its
+list after `ChangeTab`, and that the settings page is BizMan's current container on its Settings tab.

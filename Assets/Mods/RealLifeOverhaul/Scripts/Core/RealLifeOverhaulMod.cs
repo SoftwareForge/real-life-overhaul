@@ -246,6 +246,8 @@ namespace RealLifeOverhaul
                         Settings.PhoneFolders = v;
                         GameUi.PhoneLayoutPrefs.Tell();   // the phones lay themselves out again at once
                     })
+                .AddToggle(Settings.NavHistoryId, "reallife_nav_history", Settings.NavHistory,
+                    v => Settings.NavHistory = v)   // off: the director forgets its pages on its next frame
                 .AddButton("reallife_phone_layout_reset", GameUi.PhoneMove.ResetAll)
                 .AddButton("reallife_windows_reset", Ui.UiGameWindowPrefs.ResetAll)
                 .AddButton("reallife_apps_reset", Ui.UiGameDeckPrefs.ResetAll)
@@ -1893,6 +1895,7 @@ namespace RealLifeOverhaul
             Guard.Step("VisualEnhancer", () => Guard.Add<VisualEnhancer>(_root));
             Guard.Step("NearbyInteraction", () => Guard.Add<NearbyInteraction>(_root));
             Guard.Step("Walking.WalkDirector", () => Guard.Add<Walking.WalkDirector>(_root));   // one key read a frame
+            Guard.Step("GameUi.History.NavDirector", () => Guard.Add<GameUi.History.NavDirector>(_root));   // two static reads a frame; a few field reads while the full menu is open
             Guard.Step("ChaseCamera", () => Guard.Add<ChaseCamera>(_root));
             Guard.Step("PoiDirection", () => Guard.Add<PoiDirection>(_root));
             Guard.Step("LifeEvents", () => Guard.Add<LifeEvents>(_root));

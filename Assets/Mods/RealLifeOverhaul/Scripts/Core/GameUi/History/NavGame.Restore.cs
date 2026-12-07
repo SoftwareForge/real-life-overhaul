@@ -156,7 +156,10 @@ namespace RealLifeOverhaul.GameUi.History
             if (target.Address == null)
             {
                 Show(menu, app);
-                biz.Open(null, null);   // the list
+                if (Active(menu, NavKeys.BizMan))   // not when the switch was refused: Open would switch again, a second question
+                {
+                    biz.Open(null, null);   // the list
+                }
                 return RestoreResult.Started;
             }
             if (RegistrationOf(target.Address) == null)
@@ -214,6 +217,10 @@ namespace RealLifeOverhaul.GameUi.History
                 _anyTab = true;
                 menu.bizMan.Open(b.address, null);
             }
+            else if (!string.Equals(tab, _target.Tab, StringComparison.Ordinal))
+            {
+                _anyTab = true;   // the game chose another tab it has (SetInitialTab's own choice, the Interior tab taken out): that is the landing
+            }
         }
 
         private static void Staff(FullMenu menu, AppName app, NavStep target)
@@ -226,11 +233,16 @@ namespace RealLifeOverhaul.GameUi.History
             }
             if (!Active(menu, NavKeys.MyEmployees))
             {
+                string before = staff.initialTab;
                 if (target.StaffTab == NavKeys.Candidates)
                 {
                     staff.initialTab = NavKeys.Candidates;   // read and cleared by its OnEnable
                 }
                 Show(menu, app);
+                if (!Active(menu, NavKeys.MyEmployees))
+                {
+                    staff.initialTab = before;   // the switch was refused (the game's question or notice): not left for the player's next opening
+                }
             }
             else if (!string.IsNullOrEmpty(target.StaffTab) && staff.CurrentTab != target.StaffTab)
             {

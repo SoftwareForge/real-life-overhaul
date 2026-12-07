@@ -324,7 +324,7 @@ namespace RealLifeOverhaul.Meta
 
             Features.Add("phone", "reallife_meta_title_phone")
                 .About("reallife_guide_phone_about").Help("reallife_guide_phone")
-                .Owns(Settings.PhoneContactsId, Settings.PhoneContactGroupsId, Settings.PhoneSkinId, Settings.NoticeLookId)
+                .Owns(Settings.PhoneContactsId, Settings.PhoneContactGroupsId, Settings.PhoneSkinId, Settings.NoticeLookId, Settings.NavHistoryId)
                 .Owns(Settings.NoticeShowRoadId, Settings.NoticeShowMoneyId, Settings.NoticeShowPropertyId, Settings.NoticeShowWorkId, Settings.NoticeShowBusinessId,
                     Settings.NoticeShowTechId, Settings.NoticeShowNewsId, Settings.NoticeShowPeopleId, Settings.NoticeShowOtherId)
                 .NeedsReload(Settings.PhoneContactsId)

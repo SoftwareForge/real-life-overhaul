@@ -539,7 +539,9 @@ namespace RealLifeOverhaul.Meta
                     .Also("key bindings shortcuts hotkeys rebind keyboard"),
                 S("mouse").Guide("camera").Opt("camera_mouselook", "camera_enabled").Opt("camera_sensitivity", "camera_mouselook").Opts("enter_with_key")
                     .Also("input look cursor"),
-                S("onfoot").For("walking").Opts("walk_toggle").Buttons("reallife_keys_walk").Also("walk walking run running pace slow stroll speed sprint toggle")),
+                S("onfoot").For("walking").Opts("walk_toggle").Buttons("reallife_keys_walk").Also("walk walking run running pace slow stroll speed sprint toggle"),
+                S("menuhistory").Guide("phone").Opts("nav_history").Buttons("reallife_keys_history_back", "reallife_keys_history_forward")
+                    .Also("back forward history previous next page pages return browser mouse side buttons full menu bizman employees candidates")),
 
             G("performance",
                 S("speed").For("performance").Opts("perf_refraction", "perf_sky_updates", "perf_stale_lights", "perf_far_districts", "perf_view_radius",

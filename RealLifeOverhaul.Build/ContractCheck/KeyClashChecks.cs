@@ -95,7 +95,22 @@ internal static partial class Program
             phone = u.Path;
             ours.Remove(u);
         }
+        // Back and Forward over the full menu (the mouse's side buttons): set aside too, then asked a question of their own below.
+        string back = null, forward = null;
+        foreach (KeyUse u in ours.Where(x => x.Who == "the mod: binding history_back" || x.Who == "the mod: binding history_forward").ToList())
+        {
+            if (u.Who.EndsWith("back", StringComparison.Ordinal))
+            {
+                back = u.Path;
+            }
+            else
+            {
+                forward = u.Path;
+            }
+            ours.Remove(u);
+        }
         Check(walk != null, "keys: the walk key's default is read from the built mod (Core/Keys, the binding \"walk\")");
+        Check(back != null && forward != null, "keys: the Back and Forward keys' defaults are read from the built mod (Core/Keys, the bindings \"history_back\" and \"history_forward\")");
         Check(phone != null, "keys: the phone key's default is read from the built mod (Core/Keys, the binding \"phone\")");
         int bindings = ours.Count(u => u.Who.StartsWith("the mod: binding ", StringComparison.Ordinal));
         Check(bindings >= 10, "keys: the mod's other bindings are read (" + bindings + ")");
@@ -115,6 +130,7 @@ internal static partial class Program
         Check(holder == null, "keys: the walk key " + walk + " is nobody else's" + (holder != null ? ": " + holder + " has it" : string.Empty));
         string phoneHolder = phone == null ? null : KeyRules.Takes(phone, walk) ? "the mod: binding walk" : Holder(phone);
         Check(phone != null && phoneHolder == null, "keys: the phone key " + phone + " is nobody else's, the walk key's neither" + (phoneHolder != null ? ": " + phoneHolder + " has it" : string.Empty));
+        HistoryKeys(game, ours, walk, phone, back, forward, Holder);
         Check(Holder(KeyRules.PathOf("F")) != null && Holder(KeyRules.PathOf("F10")) != null && Holder(KeyRules.PathOf("CapsLock")) != null
               && Holder(KeyRules.PathOf("RightShift")) != null && Holder(KeyRules.PathOf("V")) != null,
               "keys: the question finds the game's interact key, the mod's photo mode key, Caps Lock, Shift through \"shift\" and Going Public's V taken");
@@ -139,6 +155,32 @@ internal static partial class Program
         Console.WriteLine("   free of all of them: " + string.Join(", ", free) + ".");
         Console.WriteLine("   taken: " + string.Join("; ", taken) + ".");
         Check(free.Contains("F3"), "keys: F3 is among the free keys looked at");
+    }
+
+    // The game reads the mouse's side buttons only to page its help (HelpSystem.Update), and Back and Forward stand still while
+    // the help is up (NavGame.Blocked): that read is allowed for these two keys and for no other action. Anything else on them,
+    // the game's, the mod's, the system's, is a clash; the same question with a third action of the mod's on Mouse3 must find it.
+    private static void HistoryKeys(List<KeyUse> game, List<KeyUse> ours, string walk, string phone, string back, string forward, Func<string, string> holder)
+    {
+        bool HelpRead(KeyUse u) => u.Who.StartsWith("the game (", StringComparison.Ordinal) && u.Who.Contains(" reads it in HelpSystem.");
+        var others = game.Concat(ours).ToList();
+        others.Add(new KeyUse { Path = walk, Who = "the mod: binding walk" });
+        others.Add(new KeyUse { Path = phone, Who = "the mod: binding phone" });
+        string Clash(string key, IEnumerable<KeyUse> uses, string pair) =>
+            key == null ? "nothing read" : uses.Where(u => KeyRules.Takes(u.Path, key) && !HelpRead(u)).Select(u => u.Who).FirstOrDefault()
+                                           ?? KeyRules.TakenBy(key) ?? (KeyRules.Takes(pair, key) ? "the other history key" : null);
+        string backClash = Clash(back, others, forward), forwardClash = Clash(forward, others, back);
+        Check(back != null && backClash == null,
+            "keys: the Back key " + back + " is nobody else's but the game's help" + (backClash != null ? ": " + backClash + " has it" : string.Empty));
+        Check(forward != null && forwardClash == null,
+            "keys: the Forward key " + forward + " is nobody else's but the game's help" + (forwardClash != null ? ": " + forwardClash + " has it" : string.Empty));
+        string mouse3 = KeyRules.PathOf("Mouse3"), mouse4 = KeyRules.PathOf("Mouse4");
+        Check(game.Any(u => HelpRead(u) && KeyRules.Takes(u.Path, mouse3)) && game.Any(u => HelpRead(u) && KeyRules.Takes(u.Path, mouse4)),
+            "keys: the game's help reads Mouse3 and Mouse4 (HelpSystem.Update), the one read the history keys are allowed to share");
+        var third = others.Concat(new[] { new KeyUse { Path = mouse3, Who = "the mod: binding interact" } }).ToList();
+        Check(Clash(mouse3, third, mouse4) == "the mod: binding interact", "keys: a third action of the mod's on Mouse3 is a clash for Back");
+        Check(holder(mouse3) != null && holder(mouse4) != null, "keys: any other action on Mouse3 or Mouse4 (the walk key, the phone key) still finds the game's help there");
+        Check(Clash(mouse3, others, mouse3) == "the other history key", "keys: Back and Forward on one button is a clash");
     }
 
     // The game's own assemblies and its plug-ins, not the engine's, .NET's or other vendors' libraries.

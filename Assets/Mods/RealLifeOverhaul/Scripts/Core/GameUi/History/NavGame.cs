@@ -111,6 +111,48 @@ namespace RealLifeOverhaul.GameUi.History
             }
         }
 
+        /// <summary>True while the full menu is open.</summary>
+        internal static bool MenuOpen()
+        {
+            if (_off)
+            {
+                return false;
+            }
+            try
+            {
+                return OpenNow();
+            }
+            catch (Exception e)
+            {
+                Fault(e, "reading whether the full menu is open");
+                return false;
+            }
+        }
+
+        /// <summary>The save being played, to tell a load by; null with none.</summary>
+        internal static object Save()
+        {
+            if (_off)
+            {
+                return null;
+            }
+            try
+            {
+                return SaveNow();
+            }
+            catch (Exception e)
+            {
+                Fault(e, "reading the save being played");
+                return null;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool OpenNow() => FullMenu.IsOpen;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static object SaveNow() => SaveGameManager.Current;
+
         /// <summary>True when the page now showing is where the move was heading, or the game's own page where the target's tab is gone; false while the move still sets its keys.</summary>
         internal static bool Reached(NavStep target, NavStep now)
         {
