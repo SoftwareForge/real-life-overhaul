@@ -105,11 +105,91 @@ internal static partial class Program
                 hollow += held ? 0 : 1;
             }
             Check(hollow == 0, "bizman (" + state + "): no card stands empty under its title (" + hollow + " empty)");
+            said.Clear();
+            int loose = UiCardRules.StretchedWithoutReason(s, said.Add);
+            Check(loose == 0, "bizman (" + state + "): a card is as tall as what it holds: none stretched unless its list scrolls or it is an empty state (" + loose + " stretched" + (loose > 0 ? ", first " + said[0] : "") + ")");
             Check(bare == 0 && cards > 0 && banded == 0,
                 "bizman (" + state + "): every block stands in a card and no band lies in one (" + cards + " cards, " + bare + " bare" + (bare > 0 ? ", first " + said[0] : "") + ", " + banded + " bands in cards)");
         }
+        MarketingCampaignChecks(t, frame);
         // An open list or card dims the page under the cards that stay above it, never their lower edge.
         Check(scrims > 0 && covered == 0, "bizman: the scrim under an open list starts under the cards above it, covering none of them (" + scrims + " scrims, " + covered + " cards covered)");
+    }
+
+    // The campaigns stand in ONE card titled with the Campaigns label (no card to an agency): each agency's name is in it, with its small
+    // Cancel at the right of its row and a hairline between sections; more than the room holds, the card scrolls.
+    private static void MarketingCampaignChecks(UiWords t, UiFrame frame)
+    {
+        foreach (string state in new[] { "store_marketing", "store_marketing_campaign", "store_marketing_many" })
+        {
+            BizManModel m = UiSamples.BizMan(t, state);
+            var s = new UiScene();
+            BizManPages.Lay(s, m, frame, true, UiDefaultKeys.Keyboard);
+            int card = -1, titled = 0, cards = 0;
+            for (int i = 0; i < s.ItemCount; i++)
+            {
+                if (s.Items[i].Kind == UiKind.Text && s.Items[i].Style == UiStyle.SectionHeader && s.Items[i].Text == m.ItemsTitle && s.Items[i].Parent >= 0
+                    && s.Items[s.Items[i].Parent].Edge == UiRole.CardEdge)
+                {
+                    titled++;
+                    card = s.Items[i].Parent;
+                }
+            }
+            for (int i = 0; card >= 0 && i < s.ItemCount; i++)
+            {
+                // The cards in the left column under the head and the band: the column's own x, below the page's first row.
+                cards += s.Items[i].Kind == UiKind.Box && s.Items[i].Edge == UiRole.CardEdge && Math.Abs(s.Items[i].X - s.Items[card].X) < 0.5f && s.Items[i].Y >= s.Items[card].Y - 0.5f ? 1 : 0;
+            }
+            int named = 0, cancels = 0, small = 0, rules = 0;
+            for (int g = 0; card >= 0 && g < m.Items.Length; g++)
+            {
+                for (int i = 0; i < s.ItemCount; i++)
+                {
+                    named += s.Items[i].Kind == UiKind.Text && s.Items[i].Text == m.Items[g].Name && Within(s, i, card) ? 1 : 0;
+                }
+            }
+            for (int n = 0; card >= 0 && n < s.NodeCount; n++)
+            {
+                if (s.Nodes[n].Command == BizManPages.Cancel)
+                {
+                    // In a scroll region a node's place is the region's own; its edge is the region's then.
+                    float right = s.Nodes[n].Clip >= 0 ? s.Clips[s.Nodes[n].Clip].X + s.Nodes[n].X + s.Nodes[n].W : s.Nodes[n].X + s.Nodes[n].W;
+                    cancels++;
+                    small += Math.Abs(s.Nodes[n].H - UiTokens.ControlSmall) < 0.01f && Math.Abs(right - (s.Items[card].X + s.Items[card].W - UiTokens.CardPad)) < 0.01f + (s.Nodes[n].Clip >= 0 ? UiTokens.S4 : 0f) ? 1 : 0;
+                }
+            }
+            for (int i = 0; card >= 0 && i < s.ItemCount; i++)
+            {
+                rules += s.Items[i].Kind == UiKind.Box && s.Items[i].Fill == UiRole.Rule && s.Items[i].Parent == card ? 1 : 0;
+            }
+            bool scrolls = false;
+            for (int c = 0; c < s.ClipCount; c++)
+            {
+                scrolls |= s.Clips[c].ContentHeight > s.Clips[c].H + 0.5f && card >= 0 && s.Clips[c].Y >= s.Items[card].Y && s.Clips[c].Y + s.Clips[c].H <= s.Items[card].Y + s.Items[card].H + 0.5f;
+            }
+            Check(titled == 1 && cards == 1 && named == m.Items.Length && cancels == m.Items.Length && small == cancels,
+                "bizman (" + state + "): the " + m.Items.Length + " campaigns are one card titled Campaigns, each agency's name and its small Cancel inside it (" + titled + " titled, " + cards
+                + " cards in the column, " + named + " names, " + cancels + " cancels, " + small + " small)");
+            Check(state == "store_marketing_many" ? scrolls : rules == 1 + (m.Items.Length - 1) && !scrolls,
+                "bizman (" + state + "): " + (state == "store_marketing_many" ? "more campaigns than the room holds scroll inside the one card" : "a hairline separates the sections (" + rules + " rules, one of them the head's)"));
+        }
+    }
+
+    private static bool Within(UiScene s, int item, int ancestor)
+    {
+        if (s.Items[item].Clip >= 0)
+        {
+            ref UiClip c = ref s.Clips[s.Items[item].Clip];
+            return c.X >= s.Items[ancestor].X && c.X + c.W <= s.Items[ancestor].X + s.Items[ancestor].W + 0.5f && c.Y >= s.Items[ancestor].Y && c.Y + c.H <= s.Items[ancestor].Y + s.Items[ancestor].H + 0.5f;
+        }
+        for (int up = s.Items[item].Parent, hops = 0; up >= 0 && hops < 32; up = s.Items[up].Parent, hops++)
+        {
+            if (up == ancestor)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void BizManRuleChecks()

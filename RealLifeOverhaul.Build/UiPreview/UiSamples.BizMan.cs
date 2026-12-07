@@ -15,7 +15,7 @@ internal static partial class UiSamples
         "portfolio", "portfolio_filter_open", "portfolio_warehouses", "portfolio_empty", "portfolio_long", "store_building", "store_insight", "store_pricing",
         "store_deliveries", "store_marketing", "store_settings", "store_settings_unsaved", "store_estate", "store_switch_open", "store_needs_open", "store_classic",
         "store_foreign", "store_interior", "warehouse", "factory", "headquarters", "start", "rent", "rival", "villa", "store_long", "portfolio_german", "store_german", "store_logo", "store_logo_colours",
-        "start_refused", "start_gym", "store_refused", "taken", "store_deliveries_one", "store_marketing_one", "rival_no_hours"
+        "start_refused", "start_gym", "store_refused", "taken", "store_deliveries_one", "store_marketing_one", "rival_no_hours", "store_marketing_campaign", "store_marketing_many"
     };
 
     /// <summary>
@@ -96,6 +96,30 @@ internal static partial class UiSamples
                 BizManModel one = Store(t, BizManPart.Marketing, state);
                 one.Others = new[] { one.Others[0] };
                 return one;
+            }
+            case "store_marketing_campaign":   // one campaign running: one agency's section in the one card
+            {
+                BizManModel one = Store(t, BizManPart.Marketing, state);
+                one.Items = new[] { one.Items[0] };
+                one.Toggles = new[] { one.Toggles[0], one.Toggles[1], one.Toggles[2] };
+                return one;
+            }
+            case "store_marketing_many":   // more campaigns than the room holds: the one card scrolls
+            {
+                BizManModel many = Store(t, BizManPart.Marketing, state);
+                var items = new BizManItem[6];
+                var toggles = new System.Collections.Generic.List<BizManToggle>();
+                for (int i = 0; i < items.Length; i++)
+                {
+                    items[i] = new BizManItem { Name = "Agency " + (i + 1) + " Media", Value = "$" + (100 + i * 20) + ".00 / day", Link = many.Items[0].Link };
+                    for (int k = 0; k < 3; k++)
+                    {
+                        toggles.Add(new BizManToggle { Words = many.Toggles[k].Words, On = k != 2, Group = i });
+                    }
+                }
+                many.Items = items;
+                many.Toggles = toggles.ToArray();
+                return many;
             }
             case "rival_no_hours":   // the game's title for the opening hours stays when its day list is empty
             {

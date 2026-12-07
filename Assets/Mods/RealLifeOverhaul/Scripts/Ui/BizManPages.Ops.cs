@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.Ui
             return under > line + UiTokens.S4 ? under - UiTokens.S3 : line;
         }
 
-        // The board in a card that fills the room to the foot.
+        // The board in a card as tall as its lanes, or the room to the foot where they run past it.
         private static void BoardCard(UiScene s, UiAt at, BizOpsModel o, float x, float y, float w, float bottom, IUiKeys keys)
         {
             if (o.Board == null)
@@ -116,6 +116,7 @@ namespace RealLifeOverhaul.Ui
             }
             UiCardBox c = UiDraw.Card(s, at, x, y, w, bottom - y, null);
             Board(s, at.In(c.Item), o, c.X, c.Y, c.W, c.Bottom, keys);
+            Settle(s, c);
         }
 
         // The place's people beside the board, as a rota's picker column in a card: their title in its head, what a press does, then each
@@ -141,6 +142,7 @@ namespace RealLifeOverhaul.Ui
                 UiDataTable.Lay(s, at, o.Crew, x, cy, w, h, keys, Crew);
                 shown = PageTargets(s) - before;
             }
+            Settle(s, c);
             return shown >= Math.Min(CrewLeastRows, o.Crew.RowCount) && shown <= most;
         }
 
@@ -152,7 +154,7 @@ namespace RealLifeOverhaul.Ui
             if (o.Board != null)
             {
                 int first = s.NodeCount;
-                UiBoard.Lay(s, at, o.Board, x, y, w, bottom - y, keys);
+                UiBoard.Lay(s, at, o.Board, x, y, w, bottom - y, keys, true);
                 Keep(s, first);
             }
         }
@@ -546,6 +548,7 @@ namespace RealLifeOverhaul.Ui
             bool onTitle = form && ActionsOnTitle(o, rw - UiTokens.CardPad * 2f, keys);   // the form's actions then stand in its head
             UiCardBox plans = UiDraw.Card(s, at, x, y, PlansW, bottom - y, o.PlansTitle);
             PlanList(s, at.In(plans.Item), m, o, plans.X, plans.Y, plans.W, plans.Bottom, keys);
+            Settle(s, plans);
             if (!form)
             {
                 if (!string.IsNullOrEmpty(o.FormEmpty))
@@ -584,14 +587,15 @@ namespace RealLifeOverhaul.Ui
         {
             float actionsH = o.PlanActions.Length > 0 ? UiTokens.Control + UiTokens.S4 : 0f;
             float noteH = string.IsNullOrEmpty(o.PlansNote) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(o.PlansNote, UiStyle.Body, w, 6)) + UiTokens.S4;
-            Items(s, at, m, ScrollPlans, o.Plans, x, y, w, bottom - actionsH - noteH, OpsPlan, -1, keys);
+            float end = Items(s, at, m, ScrollPlans, o.Plans, x, y, w, bottom - actionsH - noteH, OpsPlan, -1, keys);   // the note and the actions follow the rows
             if (noteH > 0f)
             {
-                UiDraw.Text(s, at, x, bottom - actionsH - noteH + UiTokens.S4, w, UiStyle.Body, UiRole.Text2, o.PlansNote, UiFlags.Label | UiFlags.Wrap, 6);
+                UiDraw.Text(s, at, x, end + UiTokens.S4, w, UiStyle.Body, UiRole.Text2, o.PlansNote, UiFlags.Label | UiFlags.Wrap, 6);
+                end += noteH;
             }
             if (actionsH > 0f)
             {
-                PlanActions(s, at, o.PlanActions, x, bottom - UiTokens.Control, w, keys);
+                PlanActions(s, at, o.PlanActions, x, end + UiTokens.S4, w, keys);
             }
         }
 
@@ -684,6 +688,7 @@ namespace RealLifeOverhaul.Ui
             float end = FormBody(s, on, o, c.X, fy, c.W, onTitle, keys);
             if (end <= c.Bottom + 0.5f)
             {
+                SettleForm(s, o, c);
                 return;
             }
             whole.Back(s);
@@ -692,6 +697,15 @@ namespace RealLifeOverhaul.Ui
             int first = s.NodeCount;
             float content = FormBody(s, inClip, o, UiTokens.S3, 0f, c.W, onTitle, keys);
             FinishClip(s, on, o, clip, first, content, UiDraw.SnapDown(c.Bottom - fy), c.X, fy, c.W);
+        }
+
+        // A form with no table under it is as tall as its body (cut to it) unless the body scrolls; one over a table already is.
+        private static void SettleForm(UiScene s, BizOpsModel o, UiCardBox c)
+        {
+            if (o.Table == null)
+            {
+                Settle(s, c);
+            }
         }
 
         // A scrolling part's last step, its body laid in its clip: the targets into two lists, the offset kept and brought to the row the pad asked for, the
@@ -832,6 +846,7 @@ namespace RealLifeOverhaul.Ui
             int first = s.NodeCount;
             UiDataTable.Lay(s, on, o.Table, c.X, fy, c.W, c.Bottom - fy, keys, Table);
             KeepStepper(s, first, Table);
+            Settle(s, c);
         }
 
         // The targets of the scrolling part that stand in one half of it as a list of their own, a row for each height they stand at, so the pad steps down a
@@ -1349,10 +1364,12 @@ namespace RealLifeOverhaul.Ui
             float ty = Lead(s, inMachines, o.TableLead, machines.X, machines.Y, machines.W);
             ty = Filter(s, inMachines, o, machines.X, ty, machines.W);
             UiDataTable.Lay(s, inMachines, o.Table, machines.X, ty, machines.W, machines.Bottom - ty, keys, Table);
+            Settle(s, machines);
             UiCardBox recipe = UiDraw.Card(s, at, rx, y, side, bottom - y, o.FormTitle);
             UiAt inRecipe = at.In(recipe.Item);
             float fy = Lead(s, inRecipe, o.FormLead, recipe.X, recipe.Y, recipe.W);
             Part(BodyMachine, s, inRecipe, o, recipe.X, fy, recipe.W, recipe.Bottom, keys);
+            Settle(s, recipe);
             OpenList(s, at, m, x, y, w, bottom);
         }
 
@@ -1372,6 +1389,7 @@ namespace RealLifeOverhaul.Ui
             }
             float fy = Lead(s, on, o.FormLead, c.X, c.Y, c.W);
             Part(o.Slots.Length > 0 ? BodySlots : BodyRows, s, on, o, c.X, fy, c.W, c.Bottom, keys);
+            Settle(s, c);
             OpenList(s, at, m, x, y, w, bottom);
         }
 
@@ -1436,11 +1454,20 @@ namespace RealLifeOverhaul.Ui
             // The goods' search stands on the actions' row, at its left, where no words lead the page.
             bool level = string.IsNullOrEmpty(o.FormLead) && o.Table != null && !string.IsNullOrEmpty(o.Table.SearchPlaceholder) && left - x >= UiTokens.S16 * 6f;
             float ty = level ? y : y + UiTokens.Control + UiTokens.S5;
-            float foot = Foot(s, at, o, x, bottom, w);
+            bool footed = !string.IsNullOrEmpty(o.FootLabel) || !string.IsNullOrEmpty(o.FootRight);
+            float room = bottom - (footed ? UiTokens.PairRow + UiTokens.S3 : 0f), end = bottom;
             if (o.Table != null)
             {
-                UiDataTable.Lay(s, at, o.Table, x, ty, w, foot - ty, keys, Table);
+                short list = UiDataTable.Lay(s, at, o.Table, x, ty, w, room - ty, keys, Table);
+                if (list >= 0 && s.Clips[s.Lists[list].Clip].ContentHeight <= s.Clips[s.Lists[list].Clip].H + 0.5f)
+                {
+                    // Rows that fit leave the line under the table right under it (and under its totals).
+                    ref UiClip rows = ref s.Clips[s.Lists[list].Clip];
+                    end = rows.Y + rows.H + (o.Table.Totals != null ? UiDataTable.Foot : 0f) + (footed ? UiTokens.S3 + UiTokens.PairRow : 0f);
+                }
             }
+            Foot(s, at, o, x, Math.Min(bottom, end), w);
+            Settle(s, c);
         }
     }
 }

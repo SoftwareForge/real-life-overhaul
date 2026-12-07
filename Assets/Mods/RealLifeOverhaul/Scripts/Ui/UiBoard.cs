@@ -101,8 +101,11 @@ namespace RealLifeOverhaul.Ui
 
         [ThreadStatic] private static int _section;
 
-        /// <summary>Lays the board into the room an app window's Shell gave its page, and writes back where its lanes stand.</summary>
-        public static void Lay(UiScene s, UiAt at, UiBoardModel m, float x, float y, float w, float h, IUiKeys keys)
+        /// <summary>
+        /// Lays the board into the room an app window's Shell gave its page, and writes back where its lanes stand. With <paramref name="fit"/>
+        /// the lanes are no taller than their own rows: the room under a few lanes is left to the card round the board.
+        /// </summary>
+        public static void Lay(UiScene s, UiAt at, UiBoardModel m, float x, float y, float w, float h, IUiKeys keys, bool fit = false)
         {
             _section = s.FocusFirst;   // the app's section shown, as Shell left it: Left from a lane goes back to it
             int tabs = s.NodeCount;
@@ -130,6 +133,7 @@ namespace RealLifeOverhaul.Ui
             float lanesTop = top + UiTokens.PairRow + UiTokens.S1;
             float strip = (m.CoverTitle != null ? CoverHeight(m) : 0f) + LegendHeight(m);
             float vh = Math.Max(1, (int)((y + h - lanesTop - strip) / LaneHeight)) * LaneHeight;   // whole lanes: a lane cut through its face reads as a fault
+            vh = fit ? Math.Min(vh, m.Lanes.Length * LaneHeight) : vh;
             m.LanesTop = lanesTop;
             m.LanesHeight = vh;
             Lanes(s, at.InRegion(RegionLanes), m, x, lanesTop, w, vh, perHour);

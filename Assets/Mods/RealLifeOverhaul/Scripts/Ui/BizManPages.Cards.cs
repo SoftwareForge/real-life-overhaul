@@ -23,6 +23,37 @@ namespace RealLifeOverhaul.Ui
             return c.HeadY + h + UiTokens.CardGap;
         }
 
+        // A card laid in all the room it may take, cut to what it holds: as tall as its content (padding added) and no longer chrome, unless a list
+        // in it scrolls (it keeps the room) or its content fills it (an empty state). Call right after its content is laid. Returns the y under it.
+        private static float Settle(UiScene s, UiCardBox c)
+        {
+            ref UiItem card = ref s.Items[c.Item];
+            float end = c.Y;
+            for (int i = c.Item + 1; i < s.ItemCount; i++)
+            {
+                ref UiItem it = ref s.Items[i];
+                if (it.Layer != card.Layer || (it.Kind == UiKind.Text && string.IsNullOrEmpty(it.Text)))
+                {
+                    continue;
+                }
+                float foot = it.Y + it.H;
+                if (it.Clip >= 0)
+                {
+                    ref UiClip clip = ref s.Clips[it.Clip];
+                    if (clip.ContentHeight > clip.H + 0.5f)
+                    {
+                        return c.HeadY + card.H + UiTokens.CardGap;
+                    }
+                    foot = clip.Y + it.Y - clip.Offset + it.H;
+                }
+                end = Math.Max(end, foot);
+            }
+            float h = UiDraw.Snap(end + UiTokens.CardPad - c.HeadY);
+            card.H = Math.Min(card.H, h);
+            card.Flags &= ~UiFlags.Chrome;   // nothing scrolls: the card is as tall as its content, whatever the room was
+            return c.HeadY + card.H + UiTokens.CardGap;
+        }
+
         // What a block of this body's height takes, with its gap under it.
         private static float BlockHeight(string title, float body) => UiDraw.CardChrome(!string.IsNullOrEmpty(title)) + body + UiTokens.CardGap;
 
@@ -30,20 +61,9 @@ namespace RealLifeOverhaul.Ui
         private static float Paragraph(UiScene s, UiAt at, string words, float x, float y, float top, float w) =>
             string.IsNullOrEmpty(words) ? y : Lead(s, at, words, x, y > top ? y + UiTokens.S2 : y, w, 0f);
 
-        // Two blocks side by side cut to the taller one's content. Returns the y under them.
-        private static float EndBlocks(UiScene s, UiCardBox? a, float endA, UiCardBox? b, float endB)
-        {
-            float under = Math.Max(a != null ? EndBlock(s, a.Value, endA) : 0f, b != null ? EndBlock(s, b.Value, endB) : 0f);
-            if (a != null)
-            {
-                s.Items[a.Value.Item].H = under - UiTokens.CardGap - a.Value.HeadY;
-            }
-            if (b != null)
-            {
-                s.Items[b.Value.Item].H = under - UiTokens.CardGap - b.Value.HeadY;
-            }
-            return under;
-        }
+        // Two blocks side by side, each cut to its own content: they differ in height where their content does. Returns the y under the taller.
+        private static float EndBlocks(UiScene s, UiCardBox? a, float endA, UiCardBox? b, float endB) =>
+            Math.Max(a != null ? EndBlock(s, a.Value, endA) : 0f, b != null ? EndBlock(s, b.Value, endB) : 0f);
 
         // The bottom of the page's room above the card its buttons stand in at the foot.
         private static float FootRoom(UiActionModel[] actions, float bottom) =>

@@ -42,7 +42,7 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Tabs(s, at, rc.X, ry, PeriodWidth(m.LogoTabs), m.LogoTabs, m.LogoTab, null, LogoTab);
                 ry += UiTokens.Control + UiTokens.S4;
             }
-            float foot = rc.Bottom - UiTokens.Control - UiTokens.S4;
+            float foot = rc.Bottom - UiTokens.Control - UiTokens.S4, buttonsY = rc.Bottom - UiTokens.Control;   // the buttons at the foot, or under the colours where the card is as tall as they are
             m.ShapesClip = m.ShapesList = -1;
             m.ShapesColumns = 0;
             if (m.LogoTab == 0)
@@ -90,9 +90,11 @@ namespace RealLifeOverhaul.Ui
                     }
                     ry += Math.Max(sh, UiDraw.Swatch) + UiTokens.S8;
                 }
+                buttonsY = ry - UiTokens.S8 + UiTokens.S4;
             }
             int buttons = s.NodeCount;
-            Buttons(s, at, m.Actions, rc.X + rc.W, rc.Bottom - UiTokens.Control, keys, Action);
+            Buttons(s, at, m.Actions, rc.X + rc.W, buttonsY, keys, Action);
+            Settle(s, rc);
             if (m.ShapesColumns > 0 && buttons < s.NodeCount)
             {
                 // The grid's last column leads right to the buttons, as the fence (which looks for a target level with a tile) finds none

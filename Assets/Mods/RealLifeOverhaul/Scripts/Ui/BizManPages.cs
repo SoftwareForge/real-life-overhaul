@@ -160,6 +160,7 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             UiDataTable.Lay(s, on, m.Table, c.X, c.Y, c.W, c.Bottom - c.Y, keys, UiDataTable.First);
+            Settle(s, c);
             if (m.FilterOpen >= 0 && m.FilterOptions != null)
             {
                 int field = s.FindNode(UiDataTable.First + UiDataTable.Filter, m.FilterOpen);

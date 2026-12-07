@@ -45,6 +45,7 @@ namespace RealLifeOverhaul.Ui
             {
                 UiCardBox kc = UiDraw.Card(s, at, x, cy, kw, bottom - cy, null);
                 UiDataTable.Lay(s, at.In(kc.Item), m.StartKinds, kc.X, kc.Y, kc.W, kc.Bottom - kc.Y, keys, StartKinds);
+                Settle(s, kc);
             }
             StartDetailPane(s, at, m, x + kw + UiTokens.CardGap, cy, w - kw - UiTokens.CardGap, bottom, keys);
         }
@@ -62,8 +63,14 @@ namespace RealLifeOverhaul.Ui
             {
                 UiCardBox sc = UiDraw.Card(s, outer, px + cardW + UiTokens.CardGap, py, sideW, pbottom - py, null);
                 SideColumn(s, outer.In(sc.Item), m, sc.X, sc.Y, sc.W, sc.Bottom);
+                Settle(s, sc);
             }
-            UiCardBox c = UiDraw.Card(s, outer, px, py, cardW, pbottom - py, null);
+            // The detail's card is as tall as its head, its rows and its buttons, or the room where its rows run past it and scroll (or there is no kind chosen).
+            BizManStart d = m.StartDetail;
+            float room = pbottom - py, tile = UiTokens.S16 + UiTokens.S2;
+            BizManStartRow[] rows = d == null ? null : two || m.StartSide.Length == 0 ? d.Rows : Joined(d.Rows, m.StartSide);
+            float need = d == null ? room : UiDraw.CardChrome(false) + tile + UiTokens.S4 + UiDraw.Snap(StartRowsHeight(rows, cardW - UiTokens.CardPad * 2f)) + UiTokens.S4 + UiTokens.Control;
+            UiCardBox c = UiDraw.Card(s, outer, px, py, cardW, Math.Min(need, room), null, 0f, need >= room);
             UiAt at = outer.In(c.Item);
             float x = c.X, y = c.Y, w = c.W, bottom = c.Bottom, left = x, right = x + w;
             for (int i = m.Actions.Length - 1; i >= 0; i--)
@@ -97,7 +104,6 @@ namespace RealLifeOverhaul.Ui
                 left += bw + UiTokens.S3;
             }
             float foot = bottom - UiTokens.Control - UiTokens.S4;
-            BizManStart d = m.StartDetail;
             if (d == null)
             {
                 m.StartClip = m.StartList = -1;
@@ -105,7 +111,6 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.EmptyState(s, at, x, y, w, foot - y, UiIcon.Store, m.StartEmptyTitle, m.StartEmptyBody, null, -1, keys);
                 return;
             }
-            float tile = UiTokens.S16 + UiTokens.S2;
             int box = UiDraw.Box(s, at, x, y, tile, tile, UiRole.Tile, UiRole.None, UiTokens.RadiusLarge);
             var card = new UiCatalogueCard { Picture = d.Picture, Aspect = d.Aspect, Icon = d.Icon };
             UiCatalogue.Picture(s, at.In(box), ref card, x, y, tile, tile, UiTokens.S8);
@@ -116,7 +121,6 @@ namespace RealLifeOverhaul.Ui
             UiDraw.Text(s, at, tx, ty + kh + UiTokens.S1, tw, UiStyle.Display, UiRole.Text, d.Name, UiFlags.Truncate);
             float top = y + tile + UiTokens.S4;
             // Narrow: the building's rows follow the kind's in the one scrolling region, so nothing of the game's left side is lost to a small window.
-            BizManStartRow[] rows = two || m.StartSide.Length == 0 ? d.Rows : Joined(d.Rows, m.StartSide);
             m.StartOffset = StartRows(s, at, rows, x, top, w, foot - top, m.StartOffset, ref m.StartReveal, out m.StartClip, out m.StartList, keys);
         }
 
@@ -170,6 +174,23 @@ namespace RealLifeOverhaul.Ui
                 }
                 ry += StartRowHeight(ref r, w, i == 0 && string.IsNullOrEmpty(m.StartPhoto));
             }
+        }
+
+        // What the rows take in all in a width, as StartRows lays them.
+        private static float StartRowsHeight(BizManStartRow[] rows, float w)
+        {
+            float tw = w - UiTokens.S4, total = 0f;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                if (rows[i].Kind == BizManStartKind.Item && ItemRun(rows, i, tw, out int cols, out int n))
+                {
+                    total += StartGap(BizManStartKind.Item, i == 0) + (n + cols - 1) / cols * UiTokens.PairRow;
+                    i += n - 1;
+                    continue;
+                }
+                total += StartRowHeight(ref rows[i], tw, i == 0);
+            }
+            return total;
         }
 
         // The rows in a region that scrolls when they run past it, its thumb at its right edge; each heading, link and help button is a stop for the pad.

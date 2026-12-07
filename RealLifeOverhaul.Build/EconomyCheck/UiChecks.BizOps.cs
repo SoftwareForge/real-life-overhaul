@@ -273,6 +273,9 @@ internal static partial class Program
             var said = new List<string>();
             int bare = UiCardRules.BareOnSurface(s, said.Add);
             Check(bare == 0, "bizops (" + state + "): every block stands in a card" + (bare > 0 ? " (" + bare + " bare, first " + said[0] + ")" : ""));
+            said.Clear();
+            int loose = UiCardRules.StretchedWithoutReason(s, said.Add);
+            Check(loose == 0, "bizops (" + state + "): a card is as tall as what it holds: none stretched unless its list scrolls or it is an empty state (" + loose + " stretched" + (loose > 0 ? ", first " + said[0] : "") + ")");
         }
         var p = new UiScene();
         BizManPages.Lay(p, UiSamples.BizOps(t, "purchasing"), frame, true, UiDefaultKeys.Keyboard);

@@ -252,6 +252,28 @@ internal static partial class Program
         UiDraw.Icon(s, UiAt.Screen.In(surface), 400f, 8f, 16f, UiIcon.Gear, UiRole.None, UiFlags.Chrome);
         Check(UiCardRules.BareOnSurface(s, say) == 0, "card rules: the title strip (chrome) is not counted");
 
+        // A stretched card is as tall as its room for a reason: a list that scrolls in it or an empty state; any other is found.
+        var stretch = new System.Collections.Generic.List<string>();
+        s.Begin("stretched", 1920f, 1080f, true);
+        UiCardBox plain = UiDraw.Card(s, UiAt.Screen, 8f, 8f, 400f, 400f, "Plain");
+        UiDraw.Text(s, UiAt.Screen.In(plain.Item), plain.X, plain.Y, plain.W, UiStyle.Body, UiRole.Text, "One line");
+        Check(UiCardRules.StretchedWithoutReason(s, stretch.Add) == 1 && stretch.Count == 1, "card rules: a stretched card with a line in it and nothing that scrolls is found");
+        s.Begin("stretched", 1920f, 1080f, true);
+        UiCardBox listed = UiDraw.Card(s, UiAt.Screen, 8f, 8f, 400f, 400f, "Listed");
+        short clip = s.AddClip(listed.X, listed.Y, listed.W, 200f, 0f);
+        s.Clips[clip].ContentHeight = 600f;
+        Check(UiCardRules.StretchedWithoutReason(s, null) == 0, "card rules: a stretched card whose list runs past it and scrolls is not found");
+        s.Clips[clip].ContentHeight = 100f;
+        Check(UiCardRules.StretchedWithoutReason(s, null) == 1, "card rules: a stretched card whose list fits its viewport is found");
+        s.Begin("stretched", 1920f, 1080f, true);
+        UiCardBox none = UiDraw.Card(s, UiAt.Screen, 8f, 8f, 400f, 400f, null);
+        UiDraw.EmptyState(s, UiAt.Screen.In(none.Item), none.X, none.Y, none.W, none.Bottom - none.Y, UiIcon.Receipt, "Nothing yet", "Add one.", null, -1, UiDefaultKeys.Keyboard);
+        Check(UiCardRules.StretchedWithoutReason(s, null) == 0, "card rules: a stretched card that holds an empty state is not found");
+        s.Begin("stretched", 1920f, 1080f, true);
+        UiCardBox short1 = UiDraw.Card(s, UiAt.Screen, 8f, 8f, 400f, 60f, null, 0f, false);
+        UiDraw.Text(s, UiAt.Screen.In(short1.Item), short1.X, short1.Y, short1.W, UiStyle.Body, UiRole.Text, "One line");
+        Check(UiCardRules.StretchedWithoutReason(s, null) == 0, "card rules: a card as tall as what it holds is not found");
+
         // A scene with no surface (a window that has not opted in) has nothing bare.
         s.Begin("plain", 1920f, 1080f, true);
         int panel = UiDraw.Box(s, UiAt.Screen, 0f, 0f, 800f, 600f, UiRole.Panel, UiRole.None, 0f);

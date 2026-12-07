@@ -18,13 +18,17 @@ namespace RealLifeOverhaul.Ui
 
         private static void InteriorPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float half = CardHalf(w), rx = x + half + UiTokens.CardGap;
-            UiCardBox lc = UiDraw.Card(s, at, x, y, half, bottom - y, null);
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap, inner = half - UiTokens.CardPad * 2f, room = bottom - y, chrome = UiDraw.CardChrome(false);
+            // Each column's card is as tall as its lines (and its tabs and buttons), or as the room where they run past it and scroll.
+            float leftH = chrome + UiDraw.Snap(ColumnHeight(m.Lines, inner - UiTokens.S4, true));
+            UiCardBox lc = UiDraw.Card(s, at, x, y, half, Math.Min(leftH, room), null, 0f, leftH > room);
             m.LinesOffset = Column(s, at.In(lc.Item), m.Lines, lc.X, lc.Y, lc.W, lc.Bottom - lc.Y, m.LinesOffset, ref m.LinesReveal, 0, out m.LinesClip, out m.LinesList, true);
-            UiCardBox rc = UiDraw.Card(s, at, rx, y, half, bottom - y, null);
+            bool tabs = PeriodWidth(m.Pages) <= inner;   // the pages as tabs where their names fit, or else as a choice that opens their list
+            float head = m.Pages.Length > 1 ? UiTokens.Control + UiTokens.S4 : 0f, bh = m.Actions.Length > 0 ? ButtonsHeight(m.Actions, inner, keys) : 0f;
+            float rightH = chrome + head + UiDraw.Snap(ColumnHeight(m.SecondLines, inner - UiTokens.S4, false)) + (bh > 0f ? bh + UiTokens.S4 : 0f);
+            UiCardBox rc = UiDraw.Card(s, at, rx, y, half, Math.Min(rightH, room), null, 0f, rightH > room);
             UiAt on = at.In(rc.Item);
             float ry = rc.Y;
-            bool tabs = PeriodWidth(m.Pages) <= rc.W;   // the pages as tabs where their names fit, or else as a choice that opens their list
             if (m.Pages.Length > 1)
             {
                 if (tabs)
@@ -40,7 +44,6 @@ namespace RealLifeOverhaul.Ui
             float foot = rc.Bottom;
             if (m.Actions.Length > 0)
             {
-                float bh = ButtonsHeight(m.Actions, rc.W, keys);
                 foot = rc.Bottom - bh - UiTokens.S4;
                 ButtonRows(s, on, m.Actions, rc.X + rc.W, rc.W, rc.Bottom - bh, keys, LineAction);   // the tab's own buttons: a command of their own, never a page action's number
             }
@@ -50,6 +53,17 @@ namespace RealLifeOverhaul.Ui
                 Behind(s, x, y, w, bottom);
                 UiDraw.ChoiceList(s, at, rc.X, rc.Y + UiTokens.Control + UiTokens.S1, rc.W, m.Pages, m.Pages.Length, m.PageShown, 0f, Page);
             }
+        }
+
+        // What a column's lines take in all in a width, as Column lays them.
+        private static float ColumnHeight(BizManLine[] lines, float w, bool rows)
+        {
+            float total = 0f;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                total += LineHeight(ref lines[i], w, i == 0, rows);
+            }
+            return total;
         }
 
         // A column of lines in a region that scrolls when they run past it, its thumb at its right edge. Returns the offset it took,

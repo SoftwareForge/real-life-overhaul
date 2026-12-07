@@ -277,7 +277,7 @@ namespace RealLifeOverhaul.Ui
             return UiTokens.ControlSmall;
         }
 
-        private const float Foot = UiTokens.ControlSmall + UiTokens.S1;   // px: the totals' row under its rule
+        public const float Foot = UiTokens.ControlSmall + UiTokens.S1;   // px: the totals' row under its rule
 
         /// <summary>
         /// Lays the table out in a box, its rows filling the room between its head and its foot. Returns the list of its

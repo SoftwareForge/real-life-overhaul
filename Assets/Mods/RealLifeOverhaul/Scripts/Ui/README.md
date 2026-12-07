@@ -149,8 +149,11 @@ Use these, and never draw a part of your own. All are in `UiDraw.Chrome.cs` unle
   place and the operations pages, the firm's head in a card with no title. A section is a card with its label in the head,
   never a band (`UiRole.Band`) inside a card; a block with no label is a card with no title. A chart on a card is laid
   unframed (`UiChart.Lay(..., framed: false)`), so it has no band of its own. The helpers are in `BizManPages.Cards.cs`
-  (`Block`/`EndBlock` for a card as tall as its content, `FootBar` for a page's buttons); the check is in
-  `UiChecks.BizMan.cs`.
+  (`Block`/`EndBlock` for a card as tall as its content, `Settle` for a card laid in all its room and cut to what it holds,
+  `FootBar` for a page's buttons); the check is in `UiChecks.BizMan.cs`. A card is as tall as what it holds: it is stretched
+  (chrome) only where a list or table inside it scrolls or it is an empty state (`UiCardRules.StretchedWithoutReason` finds
+  any other); side-by-side cards differ in height where their content does. Marketing's running campaigns are one card
+  titled with the Campaigns label, an agency a section (name, price a day, small Cancel; hairline between).
 - **The big table** (`UiDataTable`): a staff list or a market of thousands of rows. Columns from a spec (`UiDataColumn`:
   words, a figure, money, a date, a status chip, a graded meter or a person with face and role), a sortable head with
   the order's arrow, a tool row of filter choices and a search (or, while picking, how many are picked, Done and the mass

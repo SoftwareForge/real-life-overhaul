@@ -89,22 +89,22 @@ namespace RealLifeOverhaul.Ui
         // ------------------------------------------------------------------------------------------------- insight
 
         // Customers over time in a card at the left with the period's tabs in its head, the capacity beside it, and under them
-        // promotion and satisfaction as graded bars, one card a column.
+        // promotion and satisfaction as graded bars, one card a column, each as tall as what it holds.
         private static void InsightPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom)
         {
             float half = CardHalf(w), rx = x + half + UiTokens.CardGap, chrome = UiDraw.CardChrome(true);
-            int rows = Math.Max(m.Grades.Length, m.SecondGrades.Length > 0 ? m.SecondGrades.Length : 3);
-            float gradesH = chrome + rows * UiTokens.PairRow;
+            float gradesH = chrome + m.Grades.Length * UiTokens.PairRow;
             float heroH = 0f;
             if (m.Figures.Length > 0)
             {
-                heroH = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S2 + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Display)) + UiTokens.S4;
+                // The chart's own room over its plot makes the rest of the gap under the figure.
+                heroH = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S2 + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Display)) + UiTokens.S2;
             }
             bool tabs = m.Periods.Length > 1, titled = !string.IsNullOrEmpty(m.PartTitle);
             float tabsW = tabs ? PeriodWidth(m.Periods) : 0f, tabRow = tabs && !titled ? UiTokens.Control + UiTokens.S2 : 0f;   // tabs of a card with no head stand in its body
             float ch = UiDraw.SnapDown(Math.Max(LeastChart, Math.Min(MostChart, bottom - y - UiTokens.CardGap - gradesH - chrome - tabRow - heroH)));
             float topH = chrome + tabRow + heroH + ch;
-            UiCardBox a = UiDraw.Card(s, at, x, y, half, topH, m.PartTitle, titled ? tabsW : 0f);
+            UiCardBox a = UiDraw.Card(s, at, x, y, half, topH, m.PartTitle, titled ? tabsW : 0f, false);
             UiAt on = at.In(a.Item);
             if (tabs)
             {
@@ -122,13 +122,12 @@ namespace RealLifeOverhaul.Ui
                 // On the card itself: the chart's own room (its band's padding) reaches into the card's.
                 UiChart.Lay(s, on, m.Chart, a.X - UiTokens.S4, chartY - UiTokens.S3, a.W + UiTokens.S4 * 2f, ch + UiTokens.S3 * 2f, UiChart.First, false);
             }
-            UiCardBox b = UiDraw.Card(s, at, rx, y, half, topH, m.CapacityTitle);
-            Capacity(s, at.In(b.Item), m, b.X, b.Y, b.W, b.Bottom);
-            float under = y + topH + UiTokens.CardGap;
-            UiCardBox g = UiDraw.Card(s, at, x, under, half, gradesH, m.GradesTitle);
-            Grades(s, at.In(g.Item), m.Grades, null, g.X, g.Y, g.W);
-            UiCardBox g2 = UiDraw.Card(s, at, rx, under, half, gradesH, m.SecondTitle);
-            Grades(s, at.In(g2.Item), m.SecondGrades, m.SecondEmpty, g2.X, g2.Y, g2.W);
+            UiCardBox b = Block(s, at, rx, y, half, m.CapacityTitle);
+            float under = EndBlock(s, b, Capacity(s, at.In(b.Item), m, b.X, b.Y, b.W, bottom));
+            UiCardBox g = Block(s, at, x, y + topH + UiTokens.CardGap, half, m.GradesTitle);
+            EndBlock(s, g, Grades(s, at.In(g.Item), m.Grades, null, g.X, g.Y, g.W));
+            UiCardBox g2 = Block(s, at, rx, under, half, m.SecondTitle);
+            EndBlock(s, g2, Grades(s, at.In(g2.Item), m.SecondGrades, m.SecondEmpty, g2.X, g2.Y, g2.W));
         }
 
         // The period's tabs' width, as UiDraw.Tabs lays them.
@@ -144,7 +143,7 @@ namespace RealLifeOverhaul.Ui
 
         // The capacity: how many customers an hour the shelves allow against the building's limit, then each shelf that caps
         // it with a bar of its share in its tone.
-        private static void Capacity(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom)
+        private static float Capacity(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom)
         {
             float cy = Lead(s, at, m.CapacityLine, x, y, w);
             float rowH = UiTokens.PairRow * 2f;
@@ -157,15 +156,15 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Meter(s, at, x, cy + UiTokens.PairRow + UiTokens.S1, w, UiTokens.S1, c.Share, c.Tone);
                 cy += rowH;
             }
+            return cy;
         }
 
-        // A block of graded bars, their tracks from one edge; or why there is nothing to grade yet.
-        private static void Grades(UiScene s, UiAt at, BizManGrade[] grades, string empty, float x, float y, float w)
+        // A block of graded bars, their tracks from one edge; or why there is nothing to grade yet. Returns the y under it.
+        private static float Grades(UiScene s, UiAt at, BizManGrade[] grades, string empty, float x, float y, float w)
         {
             if (grades.Length == 0)
             {
-                Lead(s, at, empty, x, y, w);
-                return;
+                return Lead(s, at, empty, x, y, w, 0f);
             }
             var labels = new string[grades.Length];
             for (int i = 0; i < grades.Length; i++)
@@ -177,6 +176,7 @@ namespace RealLifeOverhaul.Ui
             {
                 y += UiDraw.GradeBar(s, at, x, y, w, grades[i].Label, grades[i].Value, lw);
             }
+            return y;
         }
 
         // ------------------------------------------------------------------------------------------------- prices
@@ -215,6 +215,7 @@ namespace RealLifeOverhaul.Ui
             {
                 UiCardBox g = UiDraw.Card(s, at, x, top, w, bottom - top, null);
                 UiDataTable.Lay(s, at.In(g.Item), m.Goods, g.X, g.Y, g.W, g.Bottom - g.Y, keys, Goods);
+                Settle(s, g);
             }
         }
 
@@ -262,6 +263,7 @@ namespace RealLifeOverhaul.Ui
             {
                 UiCardBox g = UiDraw.Card(s, at, rx, y, half, bottom - y, m.GoodsTitle);
                 UiDataTable.Lay(s, at.In(g.Item), m.Goods, g.X, g.Y, g.W, g.Bottom - g.Y, keys, Goods);
+                Settle(s, g);
             }
         }
 
@@ -401,8 +403,8 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- marketing
 
-        // How well the marketing works and what it costs a day in a card, then each agency's campaign as a card of its own, its Cancel in
-        // the head, with its kinds as switches in the left column, and the agencies to call in the right.
+        // How well the marketing works and what it costs a day in a card, then the campaigns in one card under their label in the left column (each agency a section: its
+        // name, its price a day and its Cancel, then its kinds as switches), and the agencies to call in the right.
         private static void MarketingPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
             float half = CardHalf(w), rx = x + half + UiTokens.CardGap;
@@ -439,11 +441,11 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // Each agency's campaign: a card with its name in the head, what it costs a day and its Cancel at the head's right, then its kinds of
-        // marketing, each its words and its switch.
+        // The campaigns in one card under their label, as tall as its sections or as the room allows (the sections then scroll inside it).
+        // Each agency is a section; a hairline lies between them.
         private static void Campaigns(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            // What the campaigns take in all, each cancel and each switch a stop: where it is more than the room, it scrolls and none is dropped.
+            // What the sections take in all, each cancel and each switch a stop: where it is more than the room, it scrolls and none is dropped.
             float total = 0f;
             int stops = 0;
             float[] tops = StopTops(m.Items.Length + m.Toggles.Length + 1);
@@ -458,27 +460,32 @@ namespace RealLifeOverhaul.Ui
                 {
                     if (m.Toggles[i].Group == g)
                     {
-                        tops[stops++] = total + UiTokens.CardHead + UiTokens.CardPad + k++ * UiTokens.Control;
+                        tops[stops++] = total + UiTokens.Control + k++ * UiTokens.Control;
                     }
                 }
-                total += CampaignHeight(kinds) + (g < m.Items.Length - 1 ? UiTokens.CardGap : 0f);
+                total += CampaignHeight(kinds) + (g < m.Items.Length - 1 ? CampaignGap : 0f);
             }
-            float room = bottom - y;
-            if (total <= room)
+            float chrome = UiDraw.CardChrome(true), room = bottom - y;
+            bool fits = chrome + total <= room;
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, fits ? chrome + total : UiDraw.SnapDown(Math.Max(room, chrome + UiTokens.Control * 3f)), m.ItemsTitle, 0f, !fits);
+            UiAt on = at.In(c.Item);
+            if (fits)
             {
                 m.ListClip[ScrollCampaigns] = m.ListList[ScrollCampaigns] = -1;
                 m.ListOffset[ScrollCampaigns] = 0f;
-                CampaignsAt(s, at, m, x, y, w, keys, -1);
+                CampaignsAt(s, on, m, c.X, c.Y, c.W, keys, -1);
                 return;
             }
-            float vh = UiDraw.SnapDown(Math.Max(room, UiTokens.Control * 3f)), lane = w - UiTokens.S4;
-            UiAt inside = ScrollIn(s, at, m, ScrollCampaigns, x, y, lane, vh, total, stops, tops, UiTokens.Control, out short list);
+            float vh = UiDraw.SnapDown(c.Bottom - c.Y), lane = c.W - UiTokens.S4;
+            UiAt inside = ScrollIn(s, on, m, ScrollCampaigns, c.X, c.Y, lane, vh, total, stops, tops, UiTokens.Control, out short list);
             CampaignsAt(s, inside, m, 0f, 0f, lane, keys, list);
-            UiDraw.ScrollThumb(s, at, x + w - UiTokens.S1, y, vh, m.ListOffset[ScrollCampaigns], total);
+            UiDraw.ScrollThumb(s, on, c.X + c.W - UiTokens.S1, c.Y, vh, m.ListOffset[ScrollCampaigns], total);
         }
 
-        // A campaign card's height: its head and its kinds, or its head alone where it has none.
-        private static float CampaignHeight(int kinds) => kinds > 0 ? UiDraw.CardChrome(true) + kinds * UiTokens.Control : UiTokens.CardHead;
+        private const float CampaignGap = UiTokens.S4;   // px between two sections: a hairline in the middle of it
+
+        // A section's height: its row of name, price and Cancel, then a row for each of its kinds.
+        private static float CampaignHeight(int kinds) => UiTokens.Control + kinds * UiTokens.Control;
 
         private static int ToggleCount(BizManModel m, int group)
         {
@@ -490,7 +497,8 @@ namespace RealLifeOverhaul.Ui
             return n;
         }
 
-        // The campaigns laid from a corner, in a width: each agency's card with its Cancel, then its kinds as switches.
+        // The sections laid from a corner, in a width: each agency's row (its name, what it costs a day and its small Cancel at the right), then its
+        // kinds of marketing, each its words and its switch.
         private static void CampaignsAt(UiScene s, UiAt at, BizManModel m, float x, float y, float w, IUiKeys keys, short list)
         {
             int stop = 0;
@@ -501,19 +509,19 @@ namespace RealLifeOverhaul.Ui
                 float bw = string.IsNullOrEmpty(cancel) ? 0f : UiDraw.ButtonWidth(UiButtonKind.Destructive, cancel, UiIcon.Minus, UiAction.Count, keys);
                 float vw = string.IsNullOrEmpty(it.Value) ? 0f : UiDraw.Snap(UiTextRules.Width(it.Value, UiStyle.BodyStrong) + UiTokens.S1);
                 float tools = bw + (bw > 0f && vw > 0f ? UiTokens.S3 : 0f) + vw;
-                float h = CampaignHeight(ToggleCount(m, g));
-                UiCardBox c = UiDraw.Card(s, at, x, y, w, h, it.Name, tools, false);
-                UiAt on = at.In(c.Item);
+                float right = x + w;
+                UiDraw.TextMiddle(s, at, x, y, UiTokens.Control, Math.Max(0f, w - tools - (tools > 0f ? UiTokens.S3 : 0f)), UiStyle.Title, UiRole.Text, it.Name, UiFlags.Truncate);
                 if (bw > 0f)
                 {
-                    UiDraw.Button(s, on, c.HeadRight - bw, c.ToolY, bw, UiTokens.ControlSmall, UiButtonKind.Destructive, cancel, UiIcon.Minus, UiAction.Count, keys, Cancel, g);
+                    UiDraw.Button(s, at, right - bw, y + (UiTokens.Control - UiTokens.ControlSmall) / 2f, bw, UiTokens.ControlSmall, UiButtonKind.Destructive, cancel, UiIcon.Minus,
+                        UiAction.Count, keys, Cancel, g);
                     Joins(s, list, stop++);
                 }
                 if (vw > 0f)
                 {
-                    UiDraw.TextMiddle(s, on, c.HeadRight - bw - (bw > 0f ? UiTokens.S3 : 0f) - vw, c.ToolY, UiTokens.ControlSmall, vw, UiStyle.BodyStrong, UiRole.Text, it.Value, UiFlags.Right);
+                    UiDraw.TextMiddle(s, at, right - bw - (bw > 0f ? UiTokens.S3 : 0f) - vw, y, UiTokens.Control, vw, UiStyle.BodyStrong, UiRole.Text, it.Value, UiFlags.Right);
                 }
-                float ty = c.Y;
+                float ty = y + UiTokens.Control;
                 for (int i = 0; i < m.Toggles.Length; i++)
                 {
                     ref BizManToggle t = ref m.Toggles[i];
@@ -521,12 +529,16 @@ namespace RealLifeOverhaul.Ui
                     {
                         continue;
                     }
-                    UiDraw.TextMiddle(s, on, c.X, ty, UiTokens.Control, c.W - UiTokens.S16 - UiTokens.S2, UiStyle.Body, UiRole.Text, t.Words, UiFlags.Label | UiFlags.Truncate);
-                    UiDraw.Switch(s, on, c.X + c.W - UiTokens.S16, ty, UiTokens.S16, t.On, null, Toggle, i, t.Disabled);
+                    UiDraw.TextMiddle(s, at, x, ty, UiTokens.Control, w - UiTokens.S16 - UiTokens.S2, UiStyle.Body, UiRole.Text, t.Words, UiFlags.Label | UiFlags.Truncate);
+                    UiDraw.Switch(s, at, x + w - UiTokens.S16, ty, UiTokens.S16, t.On, null, Toggle, i, t.Disabled);
                     Joins(s, list, stop++);
                     ty += UiTokens.Control;
                 }
-                y += h + UiTokens.CardGap;
+                if (g < m.Items.Length - 1)
+                {
+                    UiDraw.Box(s, at, x, ty + (CampaignGap - UiTokens.Hairline) / 2f, w, UiTokens.Hairline, UiRole.Rule, UiRole.None, 0f, UiFlags.Decor);
+                }
+                y = ty + CampaignGap;
             }
         }
 
@@ -606,6 +618,7 @@ namespace RealLifeOverhaul.Ui
                     UiDraw.Text(s, on, tx, ny, right - tx, UiStyle.Small, UiRole.Text2, m.Lead, UiFlags.Label | UiFlags.Wrap, 2);
                 }
             }
+            Settle(s, lc);
             float fontY = -1f, ofx = rx + UiTokens.CardPad + labelW + UiTokens.S4, ofw = inner - labelW - UiTokens.S4;
             if (!string.IsNullOrEmpty(m.LogoTitle))
             {
@@ -634,6 +647,7 @@ namespace RealLifeOverhaul.Ui
                     float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
                     UiDraw.Button(s, onLogo, ofx, ry, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
                 }
+                Settle(s, rc);
             }
             Danger(s, at, m, 0, x, half, bottom, keys, true);
             Danger(s, at, m, 1, rx, half, bottom, keys, true);
