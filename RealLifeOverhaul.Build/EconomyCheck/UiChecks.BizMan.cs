@@ -27,7 +27,56 @@ internal static partial class Program
         {
             _bizManChecked = true;
             BizManRuleChecks();
+            BizManCardChecks();
         }
+    }
+
+    // Every state of BizMan, the portfolio and each page of a place, stands in cards on the window's surface: no word or glyph lies
+    // bare on it, each state has cards, and a band is never drawn inside a card (a section is a card, not a band in one).
+    private static void BizManCardChecks()
+    {
+        UiWords t = UiWords("en");
+        UiFrame frame = UiFrame.FullMenu(16f / 9f, "BizMan");
+        int scrims = 0, covered = 0;
+        foreach (string state in UiSamples.BizManStates)
+        {
+            var s = new UiScene();
+            BizManPages.Lay(s, UiSamples.BizMan(t, state), frame, true, UiDefaultKeys.Keyboard);
+            var said = new List<string>();
+            int bare = UiCardRules.BareOnSurface(s, said.Add), cards = 0, banded = 0;
+            for (int i = 0; i < s.ItemCount; i++)
+            {
+                if (s.Items[i].Kind != UiKind.Box)
+                {
+                    continue;
+                }
+                cards += s.Items[i].Edge == UiRole.CardEdge ? 1 : 0;
+                for (int up = s.Items[i].Fill == UiRole.Band ? s.Items[i].Parent : -1, hops = 0; up >= 0 && hops < 16; up = s.Items[up].Parent, hops++)
+                {
+                    if (s.Items[up].Kind == UiKind.Box && s.Items[up].Edge == UiRole.CardEdge)
+                    {
+                        banded++;
+                        break;
+                    }
+                }
+            }
+            for (int i = 0; i < s.ItemCount; i++)
+            {
+                if (s.Items[i].Kind != UiKind.Box || s.Items[i].Fill != UiRole.Scrim || s.Items[i].Layer != 1)
+                {
+                    continue;
+                }
+                scrims++;
+                for (int k = 0; k < s.ItemCount; k++)
+                {
+                    covered += s.Items[k].Kind == UiKind.Box && s.Items[k].Edge == UiRole.CardEdge && s.Items[k].Y < s.Items[i].Y && s.Items[k].Y + s.Items[k].H > s.Items[i].Y + 0.01f ? 1 : 0;
+                }
+            }
+            Check(bare == 0 && cards > 0 && banded == 0,
+                "bizman (" + state + "): every block stands in a card and no band lies in one (" + cards + " cards, " + bare + " bare" + (bare > 0 ? ", first " + said[0] : "") + ", " + banded + " bands in cards)");
+        }
+        // An open list or card dims the page under the cards that stay above it, never their lower edge.
+        Check(scrims > 0 && covered == 0, "bizman: the scrim under an open list starts under the cards above it, covering none of them (" + scrims + " scrims, " + covered + " cards covered)");
     }
 
     private static void BizManRuleChecks()

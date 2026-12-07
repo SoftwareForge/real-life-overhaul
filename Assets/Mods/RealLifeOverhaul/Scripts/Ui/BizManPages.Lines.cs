@@ -18,33 +18,37 @@ namespace RealLifeOverhaul.Ui
 
         private static void InteriorPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float half = Half(w), rx = x + half + UiTokens.S8;
-            m.LinesOffset = Column(s, at, m.Lines, x, y, half, bottom - y, m.LinesOffset, ref m.LinesReveal, 0, out m.LinesClip, out m.LinesList, true);
-            float ry = y;
-            bool tabs = PeriodWidth(m.Pages) <= half;   // the pages as tabs where their names fit, or else as a choice that opens their list
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap;
+            UiCardBox lc = UiDraw.Card(s, at, x, y, half, bottom - y, null);
+            m.LinesOffset = Column(s, at.In(lc.Item), m.Lines, lc.X, lc.Y, lc.W, lc.Bottom - lc.Y, m.LinesOffset, ref m.LinesReveal, 0, out m.LinesClip, out m.LinesList, true);
+            UiCardBox rc = UiDraw.Card(s, at, rx, y, half, bottom - y, null);
+            UiAt on = at.In(rc.Item);
+            float ry = rc.Y;
+            bool tabs = PeriodWidth(m.Pages) <= rc.W;   // the pages as tabs where their names fit, or else as a choice that opens their list
             if (m.Pages.Length > 1)
             {
                 if (tabs)
                 {
-                    UiDraw.Tabs(s, at, rx, ry, PeriodWidth(m.Pages), m.Pages, m.PageShown, null, Page);
+                    UiDraw.Tabs(s, on, rc.X, ry, PeriodWidth(m.Pages), m.Pages, m.PageShown, null, Page);
                 }
                 else
                 {
-                    UiDraw.Choice(s, at, rx, ry, half, m.PageShown >= 0 && m.PageShown < m.Pages.Length ? m.Pages[m.PageShown] : null, Pages, 0, false);
+                    UiDraw.Choice(s, on, rc.X, ry, rc.W, m.PageShown >= 0 && m.PageShown < m.Pages.Length ? m.Pages[m.PageShown] : null, Pages, 0, false);
                 }
                 ry += UiTokens.Control + UiTokens.S4;
             }
-            float foot = bottom;
+            float foot = rc.Bottom;
             if (m.Actions.Length > 0)
             {
-                foot = bottom - UiTokens.Control - UiTokens.S4;
-                Buttons(s, at, m.Actions, rx + half, bottom - UiTokens.Control, keys, LineAction);   // the tab's own buttons: a command of their own, never a page action's number
+                float bh = ButtonsHeight(m.Actions, rc.W, keys);
+                foot = rc.Bottom - bh - UiTokens.S4;
+                ButtonRows(s, on, m.Actions, rc.X + rc.W, rc.W, rc.Bottom - bh, keys, LineAction);   // the tab's own buttons: a command of their own, never a page action's number
             }
-            m.SecondOffset = Column(s, at, m.SecondLines, rx, ry, half, foot - ry, m.SecondOffset, ref m.SecondReveal, SecondColumn, out m.SecondClip, out m.SecondList, false);
+            m.SecondOffset = Column(s, on, m.SecondLines, rc.X, ry, rc.W, foot - ry, m.SecondOffset, ref m.SecondReveal, SecondColumn, out m.SecondClip, out m.SecondList, false);
             if (m.PagesOpen && !tabs && m.Pages.Length > 1)
             {
                 Behind(s, x, y, w, bottom);
-                UiDraw.ChoiceList(s, at, rx, y + UiTokens.Control + UiTokens.S1, half, m.Pages, m.Pages.Length, m.PageShown, 0f, Page);
+                UiDraw.ChoiceList(s, at, rc.X, rc.Y + UiTokens.Control + UiTokens.S1, rc.W, m.Pages, m.Pages.Length, m.PageShown, 0f, Page);
             }
         }
 

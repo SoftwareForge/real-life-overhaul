@@ -19,22 +19,30 @@ namespace RealLifeOverhaul.Ui
 
         private static void LogoPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float half = Half(w), rx = x + half + UiTokens.S8;
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap;
             // The logo as it stands stays at the left whichever tab is open, so every pick shows at once; the tab holds the picks.
-            float ly = Title(s, at, x, y, half, m.PartTitle);
-            Picture(s, at, m.PreviewPic, 1f, UiIcon.Store, x, ly, PreviewTile, PreviewTile, UiTokens.S8, true);
+            UiCardBox lc = Block(s, at, x, y, half, m.PartTitle);
+            UiAt onLogo = at.In(lc.Item);
+            Picture(s, onLogo, m.PreviewPic, 1f, UiIcon.Store, lc.X, lc.Y, PreviewTile, PreviewTile, UiTokens.S8, true);
+            float end = lc.Y + PreviewTile;
             if (!string.IsNullOrEmpty(m.LogoNote))
             {
-                float nx = x + PreviewTile + UiTokens.S4;
-                UiDraw.Text(s, at, nx, ly, x + half - nx, UiStyle.Small, UiRole.Text2, m.LogoNote, UiFlags.Label | UiFlags.Wrap, 6);
+                float nx = lc.X + PreviewTile + UiTokens.S4, nw = lc.X + lc.W - nx;
+                UiDraw.Text(s, onLogo, nx, lc.Y, nw, UiStyle.Small, UiRole.Text2, m.LogoNote, UiFlags.Label | UiFlags.Wrap, 6);
+                end = Math.Max(end, lc.Y + UiDraw.Snap(UiTextRules.WrappedHeight(m.LogoNote, UiStyle.Small, nw, 6)));
             }
-            float ry = y;
+            EndBlock(s, lc, end);
+            // The picks, in a card that fills the right: the tabs, the shapes or the colours, and the buttons at its foot.
+            UiCardBox rc = UiDraw.Card(s, at, rx, y, half, bottom - y, null);
+            UiAt at0 = at;
+            at = at.In(rc.Item);
+            float ry = rc.Y;
             if (m.LogoTabs.Length > 1)
             {
-                UiDraw.Tabs(s, at, rx, ry, PeriodWidth(m.LogoTabs), m.LogoTabs, m.LogoTab, null, LogoTab);
+                UiDraw.Tabs(s, at, rc.X, ry, PeriodWidth(m.LogoTabs), m.LogoTabs, m.LogoTab, null, LogoTab);
                 ry += UiTokens.Control + UiTokens.S4;
             }
-            float foot = bottom - UiTokens.Control - UiTokens.S4;
+            float foot = rc.Bottom - UiTokens.Control - UiTokens.S4;
             m.ShapesClip = m.ShapesList = -1;
             m.ShapesColumns = 0;
             if (m.LogoTab == 0)
@@ -42,19 +50,19 @@ namespace RealLifeOverhaul.Ui
                 float gy = ry;
                 if (!string.IsNullOrEmpty(m.ShapesOwn))
                 {
-                    UiDraw.LinkRow(s, at, rx, foot - UiTokens.Control, half, UiTokens.Control, m.ShapesOwn, LogoOwn, 0);
+                    UiDraw.LinkRow(s, at, rc.X, foot - UiTokens.Control, rc.W, UiTokens.Control, m.ShapesOwn, LogoOwn, 0);
                     foot -= UiTokens.Control + UiTokens.S2;
                 }
                 if (m.ShapeCount == 0)
                 {
-                    Lead(s, at, m.ShapesNone, rx, gy, half);
+                    Lead(s, at, m.ShapesNone, rc.X, gy, rc.W);
                 }
                 else
                 {
                     // What the page's other targets leave of the layer's budget is the grid's: the firm's head (laid after the page), the tabs,
                     // the link, and Done and Save logo (laid last) are all counted before a tile is.
-                    int room = UiCheckRules.MostTargets - PageTargets(s) - HeadTargets(s, at, m, x, y, w, keys) - ActionTargets;
-                    m.ShapesOffset = Shapes(s, at, m, rx, gy, half, foot - gy, room);
+                    int room = UiCheckRules.MostTargets - PageTargets(s) - HeadTargets(s, at0, m, x, y, w, keys) - ActionTargets;
+                    m.ShapesOffset = Shapes(s, at, m, rc.X, gy, rc.W, foot - gy, room);
                 }
             }
             else
@@ -62,13 +70,13 @@ namespace RealLifeOverhaul.Ui
                 for (int i = 0; i < m.Colours.Length; i++)
                 {
                     ref BizManColours c = ref m.Colours[i];
-                    UiDraw.TextMiddle(s, at, rx, ry, UiTokens.PairRow, half, UiStyle.Small, UiRole.Text2, c.Label, UiFlags.Label | UiFlags.Truncate);
+                    UiDraw.TextMiddle(s, at, rc.X, ry, UiTokens.PairRow, rc.W, UiStyle.Small, UiRole.Text2, c.Label, UiFlags.Label | UiFlags.Truncate);
                     ry += UiTokens.PairRow;
-                    float cx = rx, cw = half;
+                    float cx = rc.X, cw = rc.W;
                     int first = s.NodeCount;
                     if (c.CanAdd)
                     {
-                        UiDraw.IconButton(s, at, rx, ry, UiDraw.Swatch, UiIcon.Plus, UiRole.AccentText, LogoColourAdd, i);
+                        UiDraw.IconButton(s, at, rc.X, ry, UiDraw.Swatch, UiIcon.Plus, UiRole.AccentText, LogoColourAdd, i);
                         cx += UiDraw.Swatch + UiTokens.S2;
                         cw -= UiDraw.Swatch + UiTokens.S2;
                     }
@@ -84,7 +92,7 @@ namespace RealLifeOverhaul.Ui
                 }
             }
             int buttons = s.NodeCount;
-            Buttons(s, at, m.Actions, rx + half, bottom - UiTokens.Control, keys, Action);
+            Buttons(s, at, m.Actions, rc.X + rc.W, rc.Bottom - UiTokens.Control, keys, Action);
             if (m.ShapesColumns > 0 && buttons < s.NodeCount)
             {
                 // The grid's last column leads right to the buttons, as the fence (which looks for a target level with a tile) finds none

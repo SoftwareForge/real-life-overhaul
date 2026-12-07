@@ -19,56 +19,51 @@ namespace RealLifeOverhaul.Ui
         private const float LeastChart = 200f;  // px: the customers' chart at its shortest
         private const float MostChart = 400f;   // px: and tallest
 
-        // The page's two columns: each half of its width with the one gap between, the same on every page.
+        // A form's two columns: each half of its width with the one section gap between.
         private static float Half(float w) => UiDraw.SnapDown((w - UiTokens.S8) / 2f);
 
         // ------------------------------------------------------------------------------------------------- a building
 
-        // The building's photo in the left column, its facts in the right with what is said about it, its lease and its
+        // The building's photo in a card at the left, its facts in the right with what is said about it, its lease and its
         // offers under them where the column holds them all; a page with more (a rival's hours and two offers) puts what is
-        // said and the first offer under the photo, the facts, the hours and the second offer down the right. The actions at
-        // the foot.
+        // said and the first offer under the photo, the facts, the hours and the second offer down the right. Each of them is
+        // a card with its label in the head; the actions in a card at the foot.
         private static void BuildingPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float half = Half(w), rx = x + half + UiTokens.S8;
-            float room = bottom - y - (m.Actions.Length > 0 ? UiTokens.Control + UiTokens.S6 : 0f);
-            float stacked = TitleHeight(m.FactsTitle) + Count(m.Facts) * UiTokens.PairRow + UiTokens.S6 + LeftHeight(m, half) + RightHeight(m, half);
-            if (stacked <= room)
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap, room = FootRoom(m.Actions, bottom), inner = half - UiTokens.CardPad * 2f;
+            UiMark mark = UiMark.Of(s);
+            float end = BuildingRight(s, at, m, rx, y, half, keys, true);
+            if (end - UiTokens.CardGap <= room + 0.01f)
             {
-                Picture(s, at, m.Picture, m.PictureAspect, UiIcon.Image, x, y, half, UiDraw.SnapDown(Math.Min(half / PhotoAspect, room)));
-                float sy = Title(s, at, rx, y, half, m.FactsTitle);
-                sy = Facts(s, at, m.Facts, rx, sy, half) + UiTokens.S6;
-                sy = Title(s, at, rx, sy, half, m.PartTitle);
-                sy = Lead(s, at, m.Lead, rx, sy, half);
-                sy = Amount(s, at, m.Amount, rx, sy, half, keys);
-                if (m.More.Length > 0)
-                {
-                    sy = Title(s, at, rx, sy, half, m.MoreTitle);
-                    sy = Facts(s, at, m.More, rx, sy, half) + UiTokens.S6;
-                }
-                Amount(s, at, m.Second, rx, sy, half, keys);
-                Buttons(s, at, m.Actions, x + w, bottom - UiTokens.Control, keys, Action);
+                PhotoCard(s, at, m.Picture, m.PictureAspect, UiIcon.Image, x, y, half, room - y);
+                FootBar(s, at, m.Actions, x, w, bottom, keys, Action);
                 return;
             }
             // The photo gives way to what is said under it, so the first offer always fits above the foot.
-            float ph = UiDraw.SnapDown(Math.Max(UiTokens.S16 * 4f, Math.Min(half / PhotoAspect, room - LeftHeight(m, half) - UiTokens.S6)));
-            float pw = string.IsNullOrEmpty(m.Picture) || m.PictureAspect <= 0f ? half : Math.Min(half, UiDraw.SnapDown(ph * m.PictureAspect));
-            Picture(s, at, m.Picture, m.PictureAspect, UiIcon.Image, x, y, pw, ph);
-            float top = UiDraw.Snap(y + ph) + UiTokens.S6;
-            float ly = Title(s, at, x, top, pw, m.PartTitle);
-            ly = Lead(s, at, m.Lead, x, ly, pw);
-            Amount(s, at, m.Amount, x, ly, pw, keys);
-            float fx = x + pw + UiTokens.S8, fw = x + w - fx;
-            _split = fx - UiTokens.S4;   // the pad's columns part where the photo's column ends
-            float ry = Title(s, at, fx, y, fw, m.FactsTitle);
-            ry = Facts(s, at, m.Facts, fx, ry, fw) + UiTokens.S6;
-            if (m.More.Length > 0)
+            mark.Back(s);
+            float left = LeadCardHeight(m.PartTitle, m.Lead, inner) + AmountCardHeight(m.Amount);
+            float ph = UiDraw.SnapDown(Math.Max(UiTokens.S16 * 3f, Math.Min(inner / PhotoAspect, room - y - left - UiDraw.CardChrome(false))));
+            float pw = string.IsNullOrEmpty(m.Picture) || m.PictureAspect <= 0f ? half : Math.Min(half, UiDraw.SnapDown(ph * m.PictureAspect) + UiTokens.CardPad * 2f);
+            float ly = PhotoCard(s, at, m.Picture, m.PictureAspect, UiIcon.Image, x, y, pw, UiDraw.CardChrome(false) + ph);
+            ly = LeadCard(s, at, m.PartTitle, m.Lead, x, ly, pw);
+            AmountCard(s, at, m.Amount, x, ly, pw, keys);
+            float fx = x + pw + UiTokens.CardGap, fw = x + w - fx;
+            _split = fx - UiTokens.CardGap / 2f;   // the pad's columns part where the photo's column ends
+            BuildingRight(s, at, m, fx, y, fw, keys, false);
+            FootBar(s, at, m.Actions, x, w, bottom, keys, Action);
+        }
+
+        // The right column's cards: the facts, and where it holds them all what is said, the first offer, then the more and the second offer. Returns the y under them.
+        private static float BuildingRight(UiScene s, UiAt at, BizManModel m, float x, float y, float w, IUiKeys keys, bool all)
+        {
+            y = FactsCard(s, at, m.FactsTitle, m.Facts, x, y, w);
+            if (all)
             {
-                ry = Title(s, at, fx, ry, fw, m.MoreTitle);
-                ry = Facts(s, at, m.More, fx, ry, fw) + UiTokens.S6;
+                y = LeadCard(s, at, m.PartTitle, m.Lead, x, y, w);
+                y = AmountCard(s, at, m.Amount, x, y, w, keys);
             }
-            Amount(s, at, m.Second, fx, ry, fw, keys);
-            Buttons(s, at, m.Actions, x + w, bottom - UiTokens.Control, keys, Action);
+            y = FactsCard(s, at, m.MoreTitle, m.More, x, y, w);
+            return AmountCard(s, at, m.Second, x, y, w, keys);
         }
 
         private static int Count(BizManFact[] facts)
@@ -81,54 +76,59 @@ namespace RealLifeOverhaul.Ui
             return n;
         }
 
-        // The heights of the two blocks under the photo, as BuildingPage lays them.
-        private static float LeftHeight(BizManModel m, float w) => TitleHeight(m.PartTitle) + LeadHeight(m.Lead, w) + AmountHeight(m.Amount);
+        // What a sentence of a block takes at a width (three lines at most), and an amount's lines and its row.
+        private static float LeadBody(string words, float w) => string.IsNullOrEmpty(words) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(words, UiStyle.Body, w, 3));
 
-        private static float RightHeight(BizManModel m, float w) =>
-            (m.More.Length > 0 ? TitleHeight(m.MoreTitle) + Count(m.More) * UiTokens.PairRow + UiTokens.S6 : 0f) + AmountHeight(m.Second);
+        private static float AmountBody(BizManAmount a) => a == null ? 0f
+            : (string.IsNullOrEmpty(AmountLine(a)) ? 0f : BizFactsRules.LineCount(AmountLine(a)) * UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body)) + UiTokens.S2) + UiTokens.Control;
 
-        private static float TitleHeight(string title) => string.IsNullOrEmpty(title) ? 0f : UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S3;
+        private static float LeadCardHeight(string title, string words, float inner) =>
+            string.IsNullOrEmpty(title) && string.IsNullOrEmpty(words) ? 0f : BlockHeight(title, LeadBody(words, inner));
 
-        private static float LeadHeight(string words, float w) => string.IsNullOrEmpty(words) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(words, UiStyle.Body, w, 3)) + UiTokens.S4;
-
-        private static float AmountHeight(BizManAmount a) => a == null ? 0f
-            : TitleHeight(a.Title) + (string.IsNullOrEmpty(AmountLine(a)) ? 0f : BizFactsRules.LineCount(AmountLine(a)) * UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body)) + UiTokens.S2)
-              + UiTokens.Control + UiTokens.S6;
+        private static float AmountCardHeight(BizManAmount a) => a == null ? 0f : BlockHeight(a.Title, AmountBody(a));
 
         // ------------------------------------------------------------------------------------------------- insight
 
-        // Customers over time in the left column with the period beside its title, the capacity in the right, and under them
-        // promotion and satisfaction as graded bars, one a column.
+        // Customers over time in a card at the left with the period's tabs in its head, the capacity beside it, and under them
+        // promotion and satisfaction as graded bars, one card a column.
         private static void InsightPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom)
         {
-            float half = Half(w), rx = x + half + UiTokens.S8;
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap, chrome = UiDraw.CardChrome(true);
             int rows = Math.Max(m.Grades.Length, m.SecondGrades.Length > 0 ? m.SecondGrades.Length : 3);
-            float gradesH = TitleHeight(m.GradesTitle) + rows * UiTokens.PairRow;
+            float gradesH = chrome + rows * UiTokens.PairRow;
             float heroH = 0f;
             if (m.Figures.Length > 0)
             {
                 heroH = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S2 + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Display)) + UiTokens.S4;
             }
-            float ch = UiDraw.SnapDown(Math.Max(LeastChart, Math.Min(MostChart, bottom - y - UiTokens.Control - UiTokens.S2 - heroH - UiTokens.S6 - gradesH)));
-            float tabsW = PeriodWidth(m.Periods);
-            UiDraw.TextMiddle(s, at, x, y, UiTokens.Control, half - tabsW - UiTokens.S4, UiStyle.SectionHeader, UiRole.Text, m.PartTitle, UiFlags.Label | UiFlags.Truncate);
-            if (m.Periods.Length > 1)
+            bool tabs = m.Periods.Length > 1, titled = !string.IsNullOrEmpty(m.PartTitle);
+            float tabsW = tabs ? PeriodWidth(m.Periods) : 0f, tabRow = tabs && !titled ? UiTokens.Control + UiTokens.S2 : 0f;   // tabs of a card with no head stand in its body
+            float ch = UiDraw.SnapDown(Math.Max(LeastChart, Math.Min(MostChart, bottom - y - UiTokens.CardGap - gradesH - chrome - tabRow - heroH)));
+            float topH = chrome + tabRow + heroH + ch;
+            UiCardBox a = UiDraw.Card(s, at, x, y, half, topH, m.PartTitle, titled ? tabsW : 0f);
+            UiAt on = at.In(a.Item);
+            if (tabs)
             {
-                UiDraw.Tabs(s, at, x + half - tabsW, y, tabsW, m.Periods, m.Period, null, Period);
+                UiDraw.Tabs(s, on, titled ? a.HeadRight - tabsW : a.X, titled ? a.HeadY : a.Y, tabsW, m.Periods, m.Period, null, Period);
             }
-            float chartY = y + UiTokens.Control + UiTokens.S2;
+            float chartY = a.Y + tabRow;
             if (m.Figures.Length > 0)
             {
-                UiDraw.Figure(s, at, x, chartY, half, ref m.Figures[0], true);
+                UiDraw.Figure(s, on, a.X, chartY, a.W, ref m.Figures[0], true);
                 chartY += heroH;
             }
             if (m.Chart != null)
             {
-                UiChart.Lay(s, at, m.Chart, x, chartY, half, ch);
+                // On the card itself: the chart's own room (its band's padding) reaches into the card's.
+                UiChart.Lay(s, on, m.Chart, a.X - UiTokens.S4, chartY - UiTokens.S3, a.W + UiTokens.S4 * 2f, ch + UiTokens.S3 * 2f, UiChart.First, false);
             }
-            float cy = Capacity(s, at, m, rx, y, half, chartY + ch);
-            Grades(s, at, m.GradesTitle, m.Grades, null, x, chartY + ch + UiTokens.S6, half);
-            Grades(s, at, m.SecondTitle, m.SecondGrades, m.SecondEmpty, rx, cy + UiTokens.S4, half);
+            UiCardBox b = UiDraw.Card(s, at, rx, y, half, topH, m.CapacityTitle);
+            Capacity(s, at.In(b.Item), m, b.X, b.Y, b.W, b.Bottom);
+            float under = y + topH + UiTokens.CardGap;
+            UiCardBox g = UiDraw.Card(s, at, x, under, half, gradesH, m.GradesTitle);
+            Grades(s, at.In(g.Item), m.Grades, null, g.X, g.Y, g.W);
+            UiCardBox g2 = UiDraw.Card(s, at, rx, under, half, gradesH, m.SecondTitle);
+            Grades(s, at.In(g2.Item), m.SecondGrades, m.SecondEmpty, g2.X, g2.Y, g2.W);
         }
 
         // The period's tabs' width, as UiDraw.Tabs lays them.
@@ -144,10 +144,9 @@ namespace RealLifeOverhaul.Ui
 
         // The capacity: how many customers an hour the shelves allow against the building's limit, then each shelf that caps
         // it with a bar of its share in its tone.
-        private static float Capacity(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom)
+        private static void Capacity(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom)
         {
-            float cy = RowTitle(s, at, x, y, w, m.CapacityTitle);
-            cy = Lead(s, at, m.CapacityLine, x, cy, w);
+            float cy = Lead(s, at, m.CapacityLine, x, y, w);
             float rowH = UiTokens.PairRow * 2f;
             for (int i = 0; i < m.Capacity.Length && cy + rowH <= bottom; i++)
             {
@@ -158,16 +157,15 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Meter(s, at, x, cy + UiTokens.PairRow + UiTokens.S1, w, UiTokens.S1, c.Share, c.Tone);
                 cy += rowH;
             }
-            return cy;
         }
 
-        // A block of graded bars under its title, their tracks from one edge; or why there is nothing to grade yet.
-        private static float Grades(UiScene s, UiAt at, string title, BizManGrade[] grades, string empty, float x, float y, float w)
+        // A block of graded bars, their tracks from one edge; or why there is nothing to grade yet.
+        private static void Grades(UiScene s, UiAt at, BizManGrade[] grades, string empty, float x, float y, float w)
         {
-            y = Title(s, at, x, y, w, title);
             if (grades.Length == 0)
             {
-                return Lead(s, at, empty, x, y, w);
+                Lead(s, at, empty, x, y, w);
+                return;
             }
             var labels = new string[grades.Length];
             for (int i = 0; i < grades.Length; i++)
@@ -179,80 +177,110 @@ namespace RealLifeOverhaul.Ui
             {
                 y += UiDraw.GradeBar(s, at, x, y, w, grades[i].Label, grades[i].Value, lw);
             }
-            return y;
         }
 
         // ------------------------------------------------------------------------------------------------- prices
 
-        // What the week sold in the left column and the best sellers as a donut with its legend in the right, then the goods
-        // as the big table across the page, each price to step.
+        // What the week sold in a card at the left and the best sellers as a donut with its legend in a card at the right, then the goods
+        // as the big table in a card across the page, each price to step.
         private static void PricingPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float half = Half(w), rx = x + half + UiTokens.S8;
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap;
             float top = y;
-            if (m.More.Length > 0 || m.Shares.Length > 0)
+            bool said = !string.IsNullOrEmpty(m.MoreTitle) || Count(m.More) > 0 || !string.IsNullOrEmpty(m.Lead) || !string.IsNullOrEmpty(m.MarkLine);
+            if (said || m.Shares.Length > 0)
             {
-                float ly = Title(s, at, x, y, half, m.MoreTitle);
-                ly = Facts(s, at, m.More, x, ly, half);
-                ly = Lead(s, at, m.Lead, x, ly + UiTokens.S2, half);   // who holds the prices, where a pricing manager does
-                ly = Lead(s, at, m.MarkLine, x, ly, half);              // what the mark beside a price says
-                float ry = y;
+                UiCardBox left = default, right = default;
+                float leftEnd = y, rightEnd = y;
+                if (said)
+                {
+                    left = Block(s, at, x, y, half, m.MoreTitle);
+                    UiAt on = at.In(left.Item);
+                    leftEnd = Facts(s, on, m.More, left.X, left.Y, left.W);
+                    leftEnd = Paragraph(s, on, m.Lead, left.X, leftEnd, left.Y, left.W);   // who holds the prices, where a pricing manager does
+                    leftEnd = Paragraph(s, on, m.MarkLine, left.X, leftEnd, left.Y, left.W);   // what the mark beside a price says
+                }
                 if (m.Shares.Length > 0)
                 {
-                    ry = Title(s, at, rx, y, half, m.SharesTitle);
+                    right = Block(s, at, rx, y, half, m.SharesTitle);
+                    UiAt on = at.In(right.Item);
                     float d = UiDraw.SnapDown(Math.Max(UiTokens.S16, Math.Min(UiTokens.S16 + UiTokens.S8, m.ShareLabels.Length * UiTokens.PairRow)));
-                    UiDraw.Donut(s, at, rx, ry, d, m.Shares, m.Shares.Length, m.ShareRest);
-                    float legend = UiDraw.Legend(s, at, rx + d + UiTokens.S6, ry, half - d - UiTokens.S6, m.ShareLabels, m.ShareValues, m.ShareLabels.Length);
-                    ry += Math.Max(d, legend);
+                    UiDraw.Donut(s, on, right.X, right.Y, d, m.Shares, m.Shares.Length, m.ShareRest);
+                    float legend = UiDraw.Legend(s, on, right.X + d + UiTokens.S6, right.Y, right.W - d - UiTokens.S6, m.ShareLabels, m.ShareValues, m.ShareLabels.Length);
+                    rightEnd = right.Y + Math.Max(d, legend);
                 }
-                top = UiDraw.Snap(Math.Max(ly, ry)) + UiTokens.S6;
+                top = EndBlocks(s, said ? left : (UiCardBox?)null, leftEnd, m.Shares.Length > 0 ? right : (UiCardBox?)null, rightEnd);
             }
             if (m.Goods != null)
             {
-                UiDataTable.Lay(s, at, m.Goods, x, top, w, bottom - top, keys, Goods);
+                UiCardBox g = UiDraw.Card(s, at, x, top, w, bottom - top, null);
+                UiDataTable.Lay(s, at.In(g.Item), m.Goods, g.X, g.Y, g.W, g.Bottom - g.Y, keys, Goods);
             }
         }
 
         // ------------------------------------------------------------------------------------------------- deliveries
 
-        // The wholesale contracts in the left column, the chosen one's terms, its switch and its actions under them; its goods
-        // as the big table in the right column, each amount to step.
+        // The wholesale contracts in a card at the left, the chosen one's terms, its switch and its actions in a card under them; its goods
+        // as the big table in a card at the right, each amount to step.
         private static void DeliveriesPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
             if (m.Items.Length == 0)
             {
-                UiDraw.EmptyState(s, at, x, y, w, bottom - y, UiIcon.Truck, m.ItemsEmpty, m.ItemsEmptyBody, m.ItemsEmptyAction, Suppliers, keys);
+                UiCardBox none = UiDraw.Card(s, at, x, y, w, bottom - y, null);
+                UiDraw.EmptyState(s, at.In(none.Item), none.X, none.Y, none.W, none.Bottom - none.Y, UiIcon.Truck, m.ItemsEmpty, m.ItemsEmptyBody, m.ItemsEmptyAction, Suppliers, keys);
                 return;
             }
-            float half = Half(w), rx = x + half + UiTokens.S8;
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap, inner = half - UiTokens.CardPad * 2f;
             // The chosen contract's terms, its switch and its buttons keep their room under the list, which scrolls inside what is left.
-            float below = UiTokens.S5 + TitleHeight(m.PartTitle) + Count(m.Facts) * UiTokens.PairRow + (string.IsNullOrEmpty(m.Lead) ? 0f : LeadHeight(m.Lead, half) + UiTokens.S2)
-                          + (m.HasRepeat ? UiTokens.Control + UiTokens.S4 : 0f) + (m.Actions.Length > 0 ? UiTokens.Control : 0f);
-            float ly = Items(s, at, m, ScrollContracts, m.ItemsTitle, m.Items, x, y, half, Math.Max(y + ItemRow * 2f, bottom - below), Item, -1, false, keys) + UiTokens.S5;
-            ly = Title(s, at, x, ly, half, m.PartTitle);
-            ly = Facts(s, at, m.Facts, x, ly, half);
-            ly = Lead(s, at, m.Lead, x, ly + UiTokens.S2, half);
+            float body = Count(m.Facts) * UiTokens.PairRow, lead = string.IsNullOrEmpty(m.Lead) ? 0f : LeadBody(m.Lead, inner);
+            body += lead > 0f ? UiTokens.S2 + lead : 0f;
+            body += m.HasRepeat ? (body > 0f ? UiTokens.S4 : 0f) + UiTokens.Control : 0f;
+            body += m.Actions.Length > 0 ? (body > 0f ? UiTokens.S4 : 0f) + ButtonsHeight(m.Actions, inner, keys) : 0f;
+            float terms = BlockHeight(m.PartTitle, body);
+            float ly = ListCard(s, at, m, ScrollContracts, m.ItemsTitle, m.Items, x, y, half, bottom - y - terms, Item, -1, keys);
+            UiCardBox c = Block(s, at, x, ly, half, m.PartTitle);
+            UiAt on = at.In(c.Item);
+            float ty = Facts(s, on, m.Facts, c.X, c.Y, c.W);
+            if (lead > 0f)
+            {
+                ty = Lead(s, on, m.Lead, c.X, ty + UiTokens.S2, c.W, 0f);
+            }
             if (m.HasRepeat)
             {
-                Label(s, at, x, ly, half - UiTokens.S16, m.RepeatWords);
-                UiDraw.Switch(s, at, x + half - UiTokens.S16, ly, UiTokens.S16, m.Repeat, null, Repeat, 0, false);
-                ly += UiTokens.Control + UiTokens.S4;
+                ty += ty > c.Y ? UiTokens.S4 : 0f;
+                Label(s, on, c.X, ty, c.W - UiTokens.S16, m.RepeatWords);
+                UiDraw.Switch(s, on, c.X + c.W - UiTokens.S16, ty, UiTokens.S16, m.Repeat, null, Repeat, 0, false);
+                ty += UiTokens.Control;
             }
-            Buttons(s, at, m.Actions, x + half, ly, keys, Action);
+            if (m.Actions.Length > 0)
+            {
+                ty += ty > c.Y ? UiTokens.S4 : 0f;
+                ty += ButtonRows(s, on, m.Actions, c.X + c.W, c.W, ty, keys, Action);
+            }
+            EndBlock(s, c, ty);
             if (m.Goods != null)
             {
-                float gy = Title(s, at, rx, y, half, m.GoodsTitle);
-                UiDataTable.Lay(s, at, m.Goods, rx, gy, half, bottom - gy, keys, Goods);
+                UiCardBox g = UiDraw.Card(s, at, rx, y, half, bottom - y, m.GoodsTitle);
+                UiDataTable.Lay(s, at.In(g.Item), m.Goods, g.X, g.Y, g.W, g.Bottom - g.Y, keys, Goods);
             }
+        }
+
+        // A list of rows in a card under its label, as tall as its rows or as the room allows (the rows then scroll inside it). Returns the y under it.
+        private static float ListCard(UiScene s, UiAt at, BizManModel m, int slot, string title, BizManItem[] items, float x, float y, float w, float most, int command, int linkCommand,
+            IUiKeys keys)
+        {
+            float chrome = UiDraw.CardChrome(!string.IsNullOrEmpty(title)), need = chrome + items.Length * (ItemRow + UiTokens.S1);
+            float h = UiDraw.SnapDown(Math.Max(chrome + ItemRow * 2f, Math.Min(most, need)));
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, h, title, 0f, need > h);
+            Items(s, at.In(c.Item), m, slot, items, c.X, c.Y, c.W, c.Bottom, command, linkCommand, keys);
+            return y + h + UiTokens.CardGap;
         }
 
         // Rows each with its logo on a tile (or, where the game has none, its kind's glyph on the slate tile, as a contact's
         // firm wears it), its name over its line, its value at the right, a chip where the game marks it, and a button for
         // what the row offers (a call); the chosen one in the cyan fifth. Returns the y under them.
-        private static float Items(UiScene s, UiAt at, BizManModel m, int slot, string title, BizManItem[] items, float x, float y, float w, float bottom, int command, int linkCommand,
-            bool onRow, IUiKeys keys)
+        private static float Items(UiScene s, UiAt at, BizManModel m, int slot, BizManItem[] items, float x, float y, float w, float bottom, int command, int linkCommand, IUiKeys keys)
         {
-            y = onRow ? RowTitle(s, at, x, y, w, title) : Title(s, at, x, y, w, title);
             float step = ItemRow + UiTokens.S1, total = items.Length * step, room = bottom - y;
             if (total <= room + UiTokens.S1)
             {
@@ -373,27 +401,28 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- marketing
 
-        // How well the marketing works and what it costs a day on a band, then each agency's campaign with its kinds as
-        // switches and its Cancel in the left column, and the agencies to call in the right.
+        // How well the marketing works and what it costs a day in a card, then each agency's campaign as a card of its own, its Cancel in
+        // the head, with its kinds as switches in the left column, and the agencies to call in the right.
         private static void MarketingPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float half = Half(w), rx = x + half + UiTokens.S8;
-            float bandH = UiTokens.Control + UiTokens.S2;
-            int band = UiDraw.Box(s, at, x, y, w, bandH, UiRole.Band, UiRole.None, UiTokens.RadiusLarge, UiFlags.Decor);
-            UiAt on = at.In(band);
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap;
+            float bandH = UiDraw.CardChrome(false) + UiTokens.PairRow;
+            UiCardBox band = UiDraw.Card(s, at, x, y, w, bandH, null, 0f, false);
+            UiAt on = at.In(band.Item);
+            float colW = UiDraw.SnapDown((band.W - UiTokens.S8) / 2f);
             if (m.Grades.Length > 0)
             {
-                UiDraw.GradeBar(s, on, x + UiTokens.S4, y + (bandH - UiTokens.PairRow) / 2f, half - UiTokens.S4, m.Grades[0].Label, m.Grades[0].Value);
+                UiDraw.GradeBar(s, on, band.X, band.Y, colW, m.Grades[0].Label, m.Grades[0].Value);
             }
             if (m.Facts.Length > 0)
             {
-                UiDraw.InfoRow(s, on, rx, y + (bandH - UiTokens.PairRow) / 2f, half - UiTokens.S4, m.Facts[0].Label, m.Facts[0].Value);
+                UiDraw.InfoRow(s, on, band.X + colW + UiTokens.S8, band.Y, colW, m.Facts[0].Label, m.Facts[0].Value);
             }
-            float top = y + bandH + UiTokens.S6;
+            float top = y + bandH + UiTokens.CardGap;
             if (m.Items.Length == 0)
             {
-                float ty = Title(s, at, x, top, half, m.ItemsTitle);
-                UiDraw.EmptyState(s, at, x, ty, half, bottom - ty, UiIcon.Megaphone, m.ItemsEmpty, m.ItemsEmptyBody, null, -1, keys);
+                UiCardBox none = UiDraw.Card(s, at, x, top, half, bottom - top, m.ItemsTitle);
+                UiDraw.EmptyState(s, at.In(none.Item), none.X, none.Y, none.W, none.Bottom - none.Y, UiIcon.Megaphone, m.ItemsEmpty, m.ItemsEmptyBody, null, -1, keys);
             }
             else
             {
@@ -401,22 +430,21 @@ namespace RealLifeOverhaul.Ui
             }
             if (m.Others.Length == 0)
             {
-                float ty = Title(s, at, rx, top, half, m.OthersTitle);
-                Lead(s, at, m.SecondEmpty, rx, ty, half);
+                UiCardBox none = Block(s, at, rx, top, half, m.OthersTitle);
+                EndBlock(s, none, Lead(s, at.In(none.Item), m.SecondEmpty, none.X, none.Y, none.W, 0f));
             }
             else
             {
-                Items(s, at, m, ScrollAgencies, m.OthersTitle, m.Others, rx, top, half, bottom, -1, ItemLink, false, keys);
+                ListCard(s, at, m, ScrollAgencies, m.OthersTitle, m.Others, rx, top, half, bottom - top, -1, ItemLink, keys);
             }
         }
 
-        // Each agency's campaign: its name and what it costs a day on a band with Cancel at its right, then its kinds of
+        // Each agency's campaign: a card with its name in the head, what it costs a day and its Cancel at the head's right, then its kinds of
         // marketing, each its words and its switch.
         private static void Campaigns(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            y = Title(s, at, x, y, w, m.ItemsTitle);
             // What the campaigns take in all, each cancel and each switch a stop: where it is more than the room, it scrolls and none is dropped.
-            float total = 0f, bandH = UiTokens.Control + UiTokens.S2;
+            float total = 0f;
             int stops = 0;
             float[] tops = StopTops(m.Items.Length + m.Toggles.Length + 1);
             for (int g = 0; g < m.Items.Length; g++)
@@ -425,16 +453,15 @@ namespace RealLifeOverhaul.Ui
                 {
                     tops[stops++] = total;
                 }
-                total += bandH + UiTokens.S2;
-                for (int i = 0; i < m.Toggles.Length; i++)
+                int kinds = ToggleCount(m, g);
+                for (int i = 0, k = 0; i < m.Toggles.Length; i++)
                 {
                     if (m.Toggles[i].Group == g)
                     {
-                        tops[stops++] = total;
-                        total += UiTokens.Control;
+                        tops[stops++] = total + UiTokens.CardHead + UiTokens.CardPad + k++ * UiTokens.Control;
                     }
                 }
-                total += UiTokens.S4;
+                total += CampaignHeight(kinds) + (g < m.Items.Length - 1 ? UiTokens.CardGap : 0f);
             }
             float room = bottom - y;
             if (total <= room)
@@ -450,31 +477,43 @@ namespace RealLifeOverhaul.Ui
             UiDraw.ScrollThumb(s, at, x + w - UiTokens.S1, y, vh, m.ListOffset[ScrollCampaigns], total);
         }
 
-        // The campaigns laid from a corner, in a width: each agency's band with its Cancel, then its kinds as switches.
+        // A campaign card's height: its head and its kinds, or its head alone where it has none.
+        private static float CampaignHeight(int kinds) => kinds > 0 ? UiDraw.CardChrome(true) + kinds * UiTokens.Control : UiTokens.CardHead;
+
+        private static int ToggleCount(BizManModel m, int group)
+        {
+            int n = 0;
+            for (int i = 0; i < m.Toggles.Length; i++)
+            {
+                n += m.Toggles[i].Group == group ? 1 : 0;
+            }
+            return n;
+        }
+
+        // The campaigns laid from a corner, in a width: each agency's card with its Cancel, then its kinds as switches.
         private static void CampaignsAt(UiScene s, UiAt at, BizManModel m, float x, float y, float w, IUiKeys keys, short list)
         {
             int stop = 0;
             for (int g = 0; g < m.Items.Length; g++)
             {
                 ref BizManItem it = ref m.Items[g];
-                float bh = UiTokens.Control + UiTokens.S2;
-                int band = UiDraw.Box(s, at, x, y, w, bh, UiRole.Band, UiRole.None, UiTokens.RadiusLarge, UiFlags.Decor);
-                UiAt on = at.In(band);
                 string cancel = it.Link;
                 float bw = string.IsNullOrEmpty(cancel) ? 0f : UiDraw.ButtonWidth(UiButtonKind.Destructive, cancel, UiIcon.Minus, UiAction.Count, keys);
+                float vw = string.IsNullOrEmpty(it.Value) ? 0f : UiDraw.Snap(UiTextRules.Width(it.Value, UiStyle.BodyStrong) + UiTokens.S1);
+                float tools = bw + (bw > 0f && vw > 0f ? UiTokens.S3 : 0f) + vw;
+                float h = CampaignHeight(ToggleCount(m, g));
+                UiCardBox c = UiDraw.Card(s, at, x, y, w, h, it.Name, tools, false);
+                UiAt on = at.In(c.Item);
                 if (bw > 0f)
                 {
-                    UiDraw.Button(s, on, x + w - UiTokens.S1 - bw, y + UiTokens.S1, bw, UiTokens.Control, UiButtonKind.Destructive, cancel, UiIcon.Minus, UiAction.Count, keys, Cancel, g);
+                    UiDraw.Button(s, on, c.HeadRight - bw, c.HeadY, bw, UiTokens.Control, UiButtonKind.Destructive, cancel, UiIcon.Minus, UiAction.Count, keys, Cancel, g);
                     Joins(s, list, stop++);
                 }
-                float vw = string.IsNullOrEmpty(it.Value) ? 0f : UiDraw.Snap(UiTextRules.Width(it.Value, UiStyle.BodyStrong) + UiTokens.S1);
-                float vx = x + w - UiTokens.S1 - bw - UiTokens.S6 - vw;
-                UiDraw.TextMiddle(s, on, x + UiTokens.S4, y, bh, vx - x - UiTokens.S8, UiStyle.Title, UiRole.Text, it.Name, UiFlags.Truncate);
                 if (vw > 0f)
                 {
-                    UiDraw.TextMiddle(s, on, vx, y, bh, vw, UiStyle.BodyStrong, UiRole.Text, it.Value, UiFlags.Right);
+                    UiDraw.TextMiddle(s, on, c.HeadRight - bw - (bw > 0f ? UiTokens.S3 : 0f) - vw, c.HeadY, UiTokens.CardHead, vw, UiStyle.BodyStrong, UiRole.Text, it.Value, UiFlags.Right);
                 }
-                y += bh + UiTokens.S2;
+                float ty = c.Y;
                 for (int i = 0; i < m.Toggles.Length; i++)
                 {
                     ref BizManToggle t = ref m.Toggles[i];
@@ -482,41 +521,43 @@ namespace RealLifeOverhaul.Ui
                     {
                         continue;
                     }
-                    UiDraw.TextMiddle(s, at, x + UiTokens.S4, y, UiTokens.Control, w - UiTokens.S16 - UiTokens.S8, UiStyle.Body, UiRole.Text, t.Words, UiFlags.Label | UiFlags.Truncate);
-                    UiDraw.Switch(s, at, x + w - UiTokens.S16, y, UiTokens.S16, t.On, null, Toggle, i, t.Disabled);
+                    UiDraw.TextMiddle(s, on, c.X, ty, UiTokens.Control, c.W - UiTokens.S16 - UiTokens.S2, UiStyle.Body, UiRole.Text, t.Words, UiFlags.Label | UiFlags.Truncate);
+                    UiDraw.Switch(s, on, c.X + c.W - UiTokens.S16, ty, UiTokens.S16, t.On, null, Toggle, i, t.Disabled);
                     Joins(s, list, stop++);
-                    y += UiTokens.Control;
+                    ty += UiTokens.Control;
                 }
-                y += UiTokens.S4;
+                y += h + UiTokens.CardGap;
             }
         }
 
         // ------------------------------------------------------------------------------------------------- settings
 
-        // Two columns, each of rows with their labels at the left and their controls at the right: the business's name with
+        // Two columns of cards, each of rows with their labels at the left and their controls at the right: the business's name with
         // Randomise, its kind as a choice, the uniforms and Save with what is not saved under it; the logo with its font, Save
-        // logo and its shape and colours; the danger at the foot. A choice's list opens last, over the page.
+        // logo and its shape and colours; the danger at each column's foot in a card of its own. A choice's list opens last, over the page.
         private static void SettingsPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float half = Half(w), rx = x + half + UiTokens.S8;
-            float labelW = UiDraw.SnapDown(Math.Min(UiDraw.LabelColumn(half * 0.6f, m.NameLabel, m.KindLabel, m.FontLabel, m.UniformRoleLabel, m.UniformSetLabel), half * 0.4f));
-            float fx = x + labelW + UiTokens.S4, fw = half - labelW - UiTokens.S4;
-            float ly = Title(s, at, x, y, half, m.PartTitle);
+            float half = CardHalf(w), rx = x + half + UiTokens.CardGap, inner = half - UiTokens.CardPad * 2f;
+            float labelW = UiDraw.SnapDown(Math.Min(UiDraw.LabelColumn(inner * 0.6f, m.NameLabel, m.KindLabel, m.FontLabel, m.UniformRoleLabel, m.UniformSetLabel), inner * 0.4f));
+            float leftBottom = Danger(s, at, m, 0, x, half, bottom, keys, false), rightBottom = Danger(s, at, m, 1, rx, half, bottom, keys, false);
+            UiCardBox lc = UiDraw.Card(s, at, x, y, half, leftBottom - y, m.PartTitle);
+            UiAt on = at.In(lc.Item);
+            float lx = lc.X, ly = lc.Y, fx = lx + labelW + UiTokens.S4, fw = lc.W - labelW - UiTokens.S4;
             int random = Find(m.Actions, DoRandom);
             float rbw = random >= 0 ? UiDraw.ButtonWidth(m.Actions[random].Kind, m.Actions[random].Label, m.Actions[random].Icon, m.Actions[random].Key, keys) : 0f;
-            Label(s, at, x, ly, labelW, m.NameLabel);
-            UiDraw.TextField(s, at, fx, ly, fw - (rbw > 0f ? rbw + UiTokens.S3 : 0f), m.NameText, m.NamePlaceholder, Type, FieldName, false, m.Typing);
+            Label(s, on, lx, ly, labelW, m.NameLabel);
+            UiDraw.TextField(s, on, fx, ly, fw - (rbw > 0f ? rbw + UiTokens.S3 : 0f), m.NameText, m.NamePlaceholder, Type, FieldName, false, m.Typing);
             if (random >= 0)
             {
                 ref UiActionModel a = ref m.Actions[random];
-                UiDraw.Button(s, at, fx + fw - rbw, ly, rbw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                UiDraw.Button(s, on, fx + fw - rbw, ly, rbw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
             }
             ly += UiTokens.Control + UiTokens.S3;
             float kindY = ly;
             if (m.Kinds.Length > 0)
             {
-                Label(s, at, x, ly, labelW, m.KindLabel);
-                UiDraw.Choice(s, at, fx, ly, fw, m.KindChosen >= 0 && m.KindChosen < m.Kinds.Length ? m.Kinds[m.KindChosen] : null, Kind, 0, m.Kinds.Length < 2);
+                Label(s, on, lx, ly, labelW, m.KindLabel);
+                UiDraw.Choice(s, on, fx, ly, fw, m.KindChosen >= 0 && m.KindChosen < m.Kinds.Length ? m.Kinds[m.KindChosen] : null, Kind, 0, m.Kinds.Length < 2);
                 ly += UiTokens.Control + UiTokens.S3;
             }
             // Which preset each role wears: the game's own two lists under Settings, a preset chosen for a role the game's own way.
@@ -524,25 +565,25 @@ namespace RealLifeOverhaul.Ui
             if (m.UniformRoles.Length > 0)
             {
                 roleY = ly;
-                Label(s, at, x, ly, labelW, m.UniformRoleLabel);
-                UiDraw.Choice(s, at, fx, ly, fw, m.UniformRoleChosen >= 0 && m.UniformRoleChosen < m.UniformRoles.Length ? m.UniformRoles[m.UniformRoleChosen] : null,
+                Label(s, on, lx, ly, labelW, m.UniformRoleLabel);
+                UiDraw.Choice(s, on, fx, ly, fw, m.UniformRoleChosen >= 0 && m.UniformRoleChosen < m.UniformRoles.Length ? m.UniformRoles[m.UniformRoleChosen] : null,
                     UniformRole, 0, m.UniformRoles.Length < 2);
                 ly += UiTokens.Control + UiTokens.S3;
                 setY = ly;
-                Label(s, at, x, ly, labelW, m.UniformSetLabel);
-                UiDraw.Choice(s, at, fx, ly, fw, m.UniformSetChosen >= 0 && m.UniformSetChosen < m.UniformSets.Length ? m.UniformSets[m.UniformSetChosen] : null,
+                Label(s, on, lx, ly, labelW, m.UniformSetLabel);
+                UiDraw.Choice(s, on, fx, ly, fw, m.UniformSetChosen >= 0 && m.UniformSetChosen < m.UniformSets.Length ? m.UniformSets[m.UniformSetChosen] : null,
                     UniformSet, 0, m.UniformSets.Length < 2);
                 ly += UiTokens.Control + UiTokens.S3;
             }
             if (!string.IsNullOrEmpty(m.UniformsNote))
             {
                 float th = UiDraw.Snap(UiTextRules.WrappedHeight(m.UniformsNote, UiStyle.Small, fw, 3));
-                UiDraw.Text(s, at, fx, ly, fw, UiStyle.Small, UiRole.Text2, m.UniformsNote, UiFlags.Label | UiFlags.Wrap, 3);
+                UiDraw.Text(s, on, fx, ly, fw, UiStyle.Small, UiRole.Text2, m.UniformsNote, UiFlags.Label | UiFlags.Wrap, 3);
                 ly += th + UiTokens.S3;
             }
             if (!string.IsNullOrEmpty(m.Uniforms))
             {
-                ly += UiDraw.LinkRow(s, at, fx, ly, fw, UiTokens.Control, m.Uniforms, Uniforms, 0) + UiTokens.S3;
+                ly += UiDraw.LinkRow(s, on, fx, ly, fw, UiTokens.Control, m.Uniforms, Uniforms, 0) + UiTokens.S3;
             }
             int save = Find(m.Actions, DoSave);
             if (save >= 0)
@@ -550,69 +591,52 @@ namespace RealLifeOverhaul.Ui
                 ref UiActionModel a = ref m.Actions[save];
                 UiButtonKind kind = a.Disabled ? UiButtonKind.Secondary : a.Kind;   // nothing to save: it waits as the logo's Save does
                 float bw = UiDraw.ButtonWidth(kind, a.Label, a.Icon, a.Key, keys);
-                UiDraw.Button(s, at, fx, ly, bw, UiTokens.Control, kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                UiDraw.Button(s, on, fx, ly, bw, UiTokens.Control, kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
                 if (!string.IsNullOrEmpty(m.Lead))
                 {
                     // What is not saved stands beside Save, the one it is about, or under it where a language's words want more room.
-                    float nx = fx + bw + UiTokens.S4, ny = ly;
-                    if (UiTextRules.Lines(m.Lead, UiStyle.Small, x + half - nx - UiTokens.Icon - UiTokens.S2, 3, out float _) > 2)
+                    float nx = fx + bw + UiTokens.S4, ny = ly, right = lc.X + lc.W;
+                    if (UiTextRules.Lines(m.Lead, UiStyle.Small, right - nx - UiTokens.Icon - UiTokens.S2, 3, out float _) > 2)
                     {
                         nx = fx;
                         ny = ly + UiTokens.Control + UiTokens.S2;
                     }
-                    UiDraw.Icon(s, at, nx, ny + (UiTokens.Control - UiTokens.Icon) / 2f, UiTokens.Icon, UiIcon.Warning, UiRole.Warn, UiFlags.Middle, true);
+                    UiDraw.Icon(s, on, nx, ny + (UiTokens.Control - UiTokens.Icon) / 2f, UiTokens.Icon, UiIcon.Warning, UiRole.Warn, UiFlags.Middle, true);
                     float tx = nx + UiTokens.Icon + UiTokens.S2;
-                    UiDraw.Text(s, at, tx, ny, x + half - tx, UiStyle.Small, UiRole.Text2, m.Lead, UiFlags.Label | UiFlags.Wrap, 2);
+                    UiDraw.Text(s, on, tx, ny, right - tx, UiStyle.Small, UiRole.Text2, m.Lead, UiFlags.Label | UiFlags.Wrap, 2);
                 }
             }
-            float fontY = -1f, ofx = rx + labelW + UiTokens.S4;
+            float fontY = -1f, ofx = rx + UiTokens.CardPad + labelW + UiTokens.S4, ofw = inner - labelW - UiTokens.S4;
             if (!string.IsNullOrEmpty(m.LogoTitle))
             {
-                float ry = Title(s, at, rx, y, half, m.LogoTitle);
-                float tile = UiTokens.S16 + UiTokens.S8 + UiTokens.S4;
-                Label(s, at, rx, ry, labelW, m.LogoLabel);
-                Picture(s, at, m.Picture, m.PictureAspect, m.Head != null ? m.Head.Glyph : UiIcon.Store, ofx, ry, tile, tile, UiTokens.S8, true);
+                UiCardBox rc = UiDraw.Card(s, at, rx, y, half, rightBottom - y, m.LogoTitle);
+                UiAt onLogo = at.In(rc.Item);
+                float ry = rc.Y, tile = UiTokens.S16 + UiTokens.S8 + UiTokens.S4;
+                Label(s, onLogo, rc.X, ry, labelW, m.LogoLabel);
+                Picture(s, onLogo, m.Picture, m.PictureAspect, m.Head != null ? m.Head.Glyph : UiIcon.Store, ofx, ry, tile, tile, UiTokens.S8, true);
                 ry += tile + UiTokens.S3;
                 if (m.Fonts.Length > 0)
                 {
                     fontY = ry;
-                    Label(s, at, rx, ry, labelW, m.FontLabel);
-                    UiDraw.Choice(s, at, ofx, ry, half - labelW - UiTokens.S4, m.FontChosen >= 0 && m.FontChosen < m.Fonts.Length ? m.Fonts[m.FontChosen] : null, Font, 0, false);
+                    Label(s, onLogo, rc.X, ry, labelW, m.FontLabel);
+                    UiDraw.Choice(s, onLogo, ofx, ry, ofw, m.FontChosen >= 0 && m.FontChosen < m.Fonts.Length ? m.Fonts[m.FontChosen] : null, Font, 0, false);
                     ry += UiTokens.Control + UiTokens.S3;
                 }
                 int more = Find(m.Actions, DoLogoEdit);
                 if (more >= 0)
                 {
-                    ry += UiDraw.LinkRow(s, at, ofx, ry, half - labelW - UiTokens.S4, UiTokens.Control, m.Actions[more].Label, Action, m.Actions[more].Arg) + UiTokens.S3;
+                    ry += UiDraw.LinkRow(s, onLogo, ofx, ry, ofw, UiTokens.Control, m.Actions[more].Label, Action, m.Actions[more].Arg) + UiTokens.S3;
                 }
                 int logo = Find(m.Actions, DoSaveLogo);
                 if (logo >= 0)
                 {
                     ref UiActionModel a = ref m.Actions[logo];
                     float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
-                    UiDraw.Button(s, at, ofx, ry, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                    UiDraw.Button(s, onLogo, ofx, ry, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
                 }
             }
-            // The danger at the foot, each the game's own question first.
-            // Each in a column of its own under the sentence the game words for it (what the lease's end gives back, that a shutdown is for good).
-            int danger = 0;
-            for (int i = 0; i < m.Actions.Length; i++)
-            {
-                ref UiActionModel a = ref m.Actions[i];
-                if (a.Kind != UiButtonKind.Destructive)
-                {
-                    continue;
-                }
-                float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
-                float dx = danger++ == 0 ? x : rx, by = bottom - UiTokens.Control;
-                string note = a.Arg == DoTerminate ? m.TerminateNote : a.Arg == DoShutdown ? m.ShutdownNote : null;
-                if (!string.IsNullOrEmpty(note))
-                {
-                    float th = UiDraw.Snap(UiTextRules.WrappedHeight(note, UiStyle.Small, half, 3));
-                    UiDraw.Text(s, at, dx, by - UiTokens.S2 - th, half, UiStyle.Small, UiRole.Text2, note, UiFlags.Label | UiFlags.Wrap, 3);
-                }
-                UiDraw.Button(s, at, dx, by, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
-            }
+            Danger(s, at, m, 0, x, half, bottom, keys, true);
+            Danger(s, at, m, 1, rx, half, bottom, keys, true);
             if (m.KindOpen && m.Kinds.Length > 0)
             {
                 Behind(s, x, y, w, bottom);
@@ -631,8 +655,41 @@ namespace RealLifeOverhaul.Ui
             else if (m.FontOpen && m.Fonts.Length > 0 && fontY >= 0f)
             {
                 Behind(s, x, y, w, bottom);
-                UiDraw.ChoiceList(s, at, ofx, fontY + UiTokens.Control + UiTokens.S1, half - labelW - UiTokens.S4, m.Fonts, m.Fonts.Length, m.FontChosen, 0f, FontOption);
+                UiDraw.ChoiceList(s, at, ofx, fontY + UiTokens.Control + UiTokens.S1, ofw, m.Fonts, m.Fonts.Length, m.FontChosen, 0f, FontOption);
             }
+        }
+
+        // The danger at a column's foot, the nth of the page's destructive actions in a card of its own under the sentence the game words for it (what the
+        // lease's end gives back, that a shutdown is for good), each the game's own question first. Without lay it only says where the room above it ends.
+        private static float Danger(UiScene s, UiAt at, BizManModel m, int nth, float x, float w, float bottom, IUiKeys keys, bool lay)
+        {
+            int seen = 0;
+            for (int i = 0; i < m.Actions.Length; i++)
+            {
+                ref UiActionModel a = ref m.Actions[i];
+                if (a.Kind != UiButtonKind.Destructive || seen++ != nth)
+                {
+                    continue;
+                }
+                float inner = w - UiTokens.CardPad * 2f;
+                string note = a.Arg == DoTerminate ? m.TerminateNote : a.Arg == DoShutdown ? m.ShutdownNote : null;
+                float th = string.IsNullOrEmpty(note) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(note, UiStyle.Small, inner, 3)) + UiTokens.S2;
+                float h = UiDraw.CardChrome(false) + th + UiTokens.Control, top = bottom - h;
+                if (!lay)
+                {
+                    return top - UiTokens.CardGap;
+                }
+                UiCardBox c = UiDraw.Card(s, at, x, top, w, h, null, 0f, false);
+                UiAt on = at.In(c.Item);
+                if (th > 0f)
+                {
+                    UiDraw.Text(s, on, c.X, c.Y, c.W, UiStyle.Small, UiRole.Text2, note, UiFlags.Label | UiFlags.Wrap, 3);
+                }
+                float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
+                UiDraw.Button(s, on, c.X, c.Y + th, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                return top - UiTokens.CardGap;
+            }
+            return bottom;
         }
 
         // A field's label at the left of its row, in the quiet colour, on the control's middle.
@@ -643,80 +700,86 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- real estate
 
-        // Two columns: the rent, its new price as a slider with Apply, and the unit of its own at the left; selling it and
+        // Two columns of cards: the rent, its new price as a slider with Apply, and the unit of its own at the left; selling it and
         // the building's facts at the right.
         private static void EstatePage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float cw = Half(w), rx = x + cw + UiTokens.S8;
-            float ly = y;
+            float cw = CardHalf(w), rx = x + cw + UiTokens.CardGap, ly = y;
             if (m.More.Length > 0)
             {
-                ly = Title(s, at, x, ly, cw, m.MoreTitle);
-                ly = Facts(s, at, m.More, x, ly, cw) + UiTokens.S3;
+                UiCardBox c = Block(s, at, x, ly, cw, m.MoreTitle);
+                UiAt on = at.In(c.Item);
+                float cy = Facts(s, on, m.More, c.X, c.Y, c.W);
                 if (!string.IsNullOrEmpty(m.SliderFigure))
                 {
                     int apply = Find(m.Actions, DoApplyRent);
                     float bw = apply >= 0 ? UiDraw.ButtonWidth(m.Actions[apply].Kind, m.Actions[apply].Label, m.Actions[apply].Icon, m.Actions[apply].Key, keys) : 0f;
-                    Label(s, at, x, ly, UiDraw.SnapDown(cw * 0.3f), m.SliderLabel);
-                    float sx = x + UiDraw.SnapDown(cw * 0.3f) + UiTokens.S3, sw = cw - (sx - x) - (bw > 0f ? bw + UiTokens.S3 : 0f);
-                    UiDraw.Slider(s, at, sx, ly, sw, m.SliderFigure, m.SliderShare, Slider, 0, false, m.SliderHeld);
+                    cy += UiTokens.S3;
+                    Label(s, on, c.X, cy, UiDraw.SnapDown(c.W * 0.3f), m.SliderLabel);
+                    float sx = c.X + UiDraw.SnapDown(c.W * 0.3f) + UiTokens.S3, sw = c.W - (sx - c.X) - (bw > 0f ? bw + UiTokens.S3 : 0f);
+                    UiDraw.Slider(s, on, sx, cy, sw, m.SliderFigure, m.SliderShare, Slider, 0, false, m.SliderHeld);
                     m.SliderX = sx;
                     m.SliderW = sw;
                     if (apply >= 0)
                     {
                         ref UiActionModel a = ref m.Actions[apply];
-                        UiDraw.Button(s, at, x + cw - bw, ly, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                        UiDraw.Button(s, on, c.X + c.W - bw, cy, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
                     }
-                    ly += UiTokens.Control + UiTokens.S2;
+                    cy += UiTokens.Control;
                 }
-                ly = Lead(s, at, m.Lead, x, ly, cw) + UiTokens.S3;
+                ly = EndBlock(s, c, Paragraph(s, on, m.Lead, c.X, cy, c.Y, c.W));
             }
             if (!string.IsNullOrEmpty(m.SecondTitle))
             {
-                ly = Title(s, at, x, ly, cw, m.SecondTitle);
-                ly = Lead(s, at, m.SecondEmpty, x, ly, cw);
+                UiCardBox c = Block(s, at, x, ly, cw, m.SecondTitle);
+                UiAt on = at.In(c.Item);
+                float cy = Paragraph(s, on, m.SecondEmpty, c.X, c.Y, c.Y, c.W);
                 int unit = Find(m.Actions, DoTakeoverUnit);
                 if (unit >= 0)
                 {
                     ref UiActionModel a = ref m.Actions[unit];
                     float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
-                    UiDraw.Button(s, at, x, ly, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                    cy += cy > c.Y ? UiTokens.S3 : 0f;
+                    UiDraw.Button(s, on, c.X, cy, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                    cy += UiTokens.Control;
                 }
+                EndBlock(s, c, cy);
             }
-            float ry = Title(s, at, rx, y, cw, m.PartTitle);
-            ry = Facts(s, at, m.Facts, rx, ry, cw) + UiTokens.S5;
-            if (m.Amount != null)
-            {
-                ry = Amount(s, at, m.Amount, rx, ry, cw, keys);
-            }
+            float ry = FactsCard(s, at, m.PartTitle, m.Facts, rx, y, cw);
+            ry = AmountCard(s, at, m.Amount, rx, ry, cw, keys);
             int cancel = Find(m.Actions, DoCancelSale);
             if (cancel >= 0)
             {
-                ry = Lead(s, at, m.ItemsEmpty, rx, ry, cw);
+                UiCardBox c = Block(s, at, rx, ry, cw, null);
+                UiAt on = at.In(c.Item);
+                float cy = Paragraph(s, on, m.ItemsEmpty, c.X, c.Y, c.Y, c.W);
                 ref UiActionModel a = ref m.Actions[cancel];
                 float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
-                UiDraw.Button(s, at, rx, ry, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
-                ry += UiTokens.Control + UiTokens.S6;
+                cy += cy > c.Y ? UiTokens.S3 : 0f;
+                UiDraw.Button(s, on, c.X, cy, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                ry = EndBlock(s, c, cy + UiTokens.Control);
             }
-            if (m.BuildingFacts.Length > 0)
-            {
-                ry = Title(s, at, rx, ry, cw, m.FactsTitle);
-                ry = Facts(s, at, m.BuildingFacts, rx, ry, cw) + UiTokens.S4;
-            }
+            ry = FactsCard(s, at, m.FactsTitle, m.BuildingFacts, rx, ry, cw);
             // The building's photo, the game's own tab shows it with the address: as tall as the room under the facts leaves it, never past its own shape.
             float room = bottom - ry;
-            if (!string.IsNullOrEmpty(m.Picture) && room >= UiTokens.S16 * 2f)
+            if (!string.IsNullOrEmpty(m.Picture) && room >= UiDraw.CardChrome(false) + UiTokens.S16)
             {
-                Picture(s, at, m.Picture, m.PictureAspect, UiIcon.Image, rx, ry, cw, UiDraw.SnapDown(Math.Min(cw / PhotoAspect, room)));
+                PhotoCard(s, at, m.Picture, m.PictureAspect, UiIcon.Image, rx, ry, cw, room);
             }
         }
 
         // ------------------------------------------------------------------------------------------------- the game's own view
 
         // A section only the game's own view shows yet: its glyph on a tile, what it is, why it opens there and the button
-        // that opens it, held in the middle of the page so it reads as meant.
+        // that opens it, held in the middle of a card that fills the page so it reads as meant.
         private static void ClassicPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, bottom - y, null);
+            at = at.In(c.Item);
+            x = c.X;
+            y = c.Y;
+            w = c.W;
+            bottom = c.Bottom;
             int open = Find(m.Actions, DoClassic);
             float bw = UiDraw.SnapDown(Math.Min(w - UiTokens.S8 * 2f, UiTokens.S16 * 8f));
             float block = UiTokens.S12 + UiTokens.S4 + (string.IsNullOrEmpty(m.ClassicTitle) ? 0f : UiTextRules.WrappedHeight(m.ClassicTitle, UiStyle.Title, bw, 2))

@@ -18,38 +18,54 @@ namespace RealLifeOverhaul.Ui
 
         private static void StartPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float lx = x;
+            // The name to give it, in a card of its own with no title: its label, the field and Randomise on one row.
+            float rowH = UiDraw.CardChrome(false) + UiTokens.Control;
+            UiCardBox nc = UiDraw.Card(s, at, x, y, w, rowH, null, 0f, false);
+            UiAt onName = at.In(nc.Item);
+            float lx = nc.X;
             if (!string.IsNullOrEmpty(m.NameLabel))
             {
                 float lw = UiDraw.Snap(UiTextRules.Width(m.NameLabel, UiStyle.SectionHeader) + UiTokens.S1);
-                UiDraw.TextMiddle(s, at, x, y, UiTokens.Control, lw, UiStyle.SectionHeader, UiRole.Text, m.NameLabel, UiFlags.Label);
-                lx = x + lw + UiTokens.S4;
+                UiDraw.TextMiddle(s, onName, nc.X, nc.Y, UiTokens.Control, lw, UiStyle.SectionHeader, UiRole.Text, m.NameLabel, UiFlags.Label);
+                lx = nc.X + lw + UiTokens.S4;
             }
-            float fw = UiDraw.SnapDown(Math.Min(UiTokens.S16 * 6f, (x + w - lx) * 0.5f));
-            UiDraw.TextField(s, at, lx, y, fw, m.NameText, m.NamePlaceholder, Type, FieldName, false, m.Typing);
+            float fw = UiDraw.SnapDown(Math.Min(UiTokens.S16 * 6f, (nc.X + nc.W - lx) * 0.5f));
+            UiDraw.TextField(s, onName, lx, nc.Y, fw, m.NameText, m.NamePlaceholder, Type, FieldName, false, m.Typing);
             int random = Find(m.Actions, DoRandomName);
             if (random >= 0)
             {
                 ref UiActionModel a = ref m.Actions[random];
                 float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
-                UiDraw.Button(s, at, lx + fw + UiTokens.S3, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
+                UiDraw.Button(s, onName, lx + fw + UiTokens.S3, nc.Y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
             }
-            float cy = y + UiTokens.Control + UiTokens.S5;
+            float cy = y + rowH + UiTokens.CardGap;
             float kw = UiDraw.SnapDown(Math.Max(LeastKinds, Math.Min(MostKinds, w * 0.44f)));
-            kw = Math.Min(kw, UiDraw.SnapDown(w - LeastDetail - UiTokens.S6));
+            kw = Math.Min(kw, UiDraw.SnapDown(w - LeastDetail - UiTokens.CardGap));
             if (m.StartKinds != null)
             {
-                UiDataTable.Lay(s, at, m.StartKinds, x, cy, kw, bottom - cy, keys, StartKinds);
+                UiCardBox kc = UiDraw.Card(s, at, x, cy, kw, bottom - cy, null);
+                UiDataTable.Lay(s, at.In(kc.Item), m.StartKinds, kc.X, kc.Y, kc.W, kc.Bottom - kc.Y, keys, StartKinds);
             }
-            StartDetailPane(s, at, m, x + kw + UiTokens.S6, cy, w - kw - UiTokens.S6, bottom, keys);
+            StartDetailPane(s, at, m, x + kw + UiTokens.CardGap, cy, w - kw - UiTokens.CardGap, bottom, keys);
         }
 
         // The chosen kind's pane: its head, its rows in a region that scrolls, and the actions at its foot with Start business
-        // last at the right, in the row the buttons of the building stand at the left. The building's column stands at the right of
-        // both while the pane is wide enough to hold it and its rows whole.
-        private static void StartDetailPane(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
+        // last at the right, in the row the buttons of the building stand at the left, all in a card. The building's card stands at the right of
+        // it while the pane is wide enough to hold it and its rows whole.
+        private static void StartDetailPane(UiScene s, UiAt outer, BizManModel m, float px, float py, float pw, float pbottom, IUiKeys keys)
         {
-            float foot = bottom, left = x, right = x + w;
+            bool hasSide = m.StartSide.Length > 0 || !string.IsNullOrEmpty(m.StartPhoto);
+            float sideW = hasSide ? SideWidth(pw) : 0f;
+            bool two = hasSide && BizManStartRules.TwoColumns(pw, pbottom - py - UiDraw.CardChrome(false), SideNeeds(m, sideW - UiTokens.CardPad * 2f));
+            float cardW = two ? pw - sideW - UiTokens.CardGap : pw;
+            if (two)
+            {
+                UiCardBox sc = UiDraw.Card(s, outer, px + cardW + UiTokens.CardGap, py, sideW, pbottom - py, null);
+                SideColumn(s, outer.In(sc.Item), m, sc.X, sc.Y, sc.W, sc.Bottom);
+            }
+            UiCardBox c = UiDraw.Card(s, outer, px, py, cardW, pbottom - py, null);
+            UiAt at = outer.In(c.Item);
+            float x = c.X, y = c.Y, w = c.W, bottom = c.Bottom, left = x, right = x + w;
             for (int i = m.Actions.Length - 1; i >= 0; i--)
             {
                 ref UiActionModel a = ref m.Actions[i];
@@ -80,28 +96,20 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Button(s, at, left, bottom - UiTokens.Control, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, Action, a.Arg, a.Disabled);
                 left += bw + UiTokens.S3;
             }
-            foot = bottom - UiTokens.Control - UiTokens.S4;
-            bool hasSide = m.StartSide.Length > 0 || !string.IsNullOrEmpty(m.StartPhoto);
-            float sideW = hasSide ? SideWidth(w) : 0f;
-            bool two = hasSide && BizManStartRules.TwoColumns(w, foot - y, SideNeeds(m, sideW));
-            float mw = two ? w - sideW - UiTokens.S6 : w;
-            if (two)
-            {
-                SideColumn(s, at, m, x + mw + UiTokens.S6, y, sideW, foot);
-            }
+            float foot = bottom - UiTokens.Control - UiTokens.S4;
             BizManStart d = m.StartDetail;
             if (d == null)
             {
                 m.StartClip = m.StartList = -1;
                 m.StartOffset = 0f;
-                UiDraw.EmptyState(s, at, x, y, mw, foot - y, UiIcon.Store, m.StartEmptyTitle, m.StartEmptyBody, null, -1, keys);
+                UiDraw.EmptyState(s, at, x, y, w, foot - y, UiIcon.Store, m.StartEmptyTitle, m.StartEmptyBody, null, -1, keys);
                 return;
             }
             float tile = UiTokens.S16 + UiTokens.S2;
             int box = UiDraw.Box(s, at, x, y, tile, tile, UiRole.Tile, UiRole.None, UiTokens.RadiusLarge);
             var card = new UiCatalogueCard { Picture = d.Picture, Aspect = d.Aspect, Icon = d.Icon };
             UiCatalogue.Picture(s, at.In(box), ref card, x, y, tile, tile, UiTokens.S8);
-            float tx = x + tile + UiTokens.S4, tw = mw - tile - UiTokens.S4;
+            float tx = x + tile + UiTokens.S4, tw = w - tile - UiTokens.S4;
             float kh = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)), nh = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Display));
             float ty = y + UiDraw.SnapDown((tile - kh - UiTokens.S1 - nh) / 2f);
             UiDraw.Text(s, at, tx, ty, tw, UiStyle.SectionHeader, UiRole.Text2, d.Kicker, UiFlags.Label | UiFlags.Truncate);
@@ -109,7 +117,7 @@ namespace RealLifeOverhaul.Ui
             float top = y + tile + UiTokens.S4;
             // Narrow: the building's rows follow the kind's in the one scrolling region, so nothing of the game's left side is lost to a small window.
             BizManStartRow[] rows = two || m.StartSide.Length == 0 ? d.Rows : Joined(d.Rows, m.StartSide);
-            m.StartOffset = StartRows(s, at, rows, x, top, mw, foot - top, m.StartOffset, ref m.StartReveal, out m.StartClip, out m.StartList, keys);
+            m.StartOffset = StartRows(s, at, rows, x, top, w, foot - top, m.StartOffset, ref m.StartReveal, out m.StartClip, out m.StartList, keys);
         }
 
         private static BizManStartRow[] Joined(BizManStartRow[] first, BizManStartRow[] second)

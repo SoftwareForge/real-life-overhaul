@@ -3,7 +3,7 @@ using System;
 namespace RealLifeOverhaul.Ui
 {
     /// <summary>
-    /// BizMan on the kit, as a manager's office rather than a list of forms: an app window with a Football Manager sidebar.
+    /// BizMan on the kit, as a manager's office rather than a list of forms: an app window with a Football Manager sidebar, its pages in cards on the window's surface.
     /// The portfolio's sidebar holds the player's kinds of place (businesses, homes, warehouses, headquarters) with their
     /// counts; its page is a slim line of what the portfolio comes to and the big table of the kind chosen, sorted and
     /// filtered as the game's own list is. A place's page has its sections down the sidebar (the game's tabs, another mod's
@@ -68,7 +68,6 @@ namespace RealLifeOverhaul.Ui
             Table + UiDataTable.Act, OpsFormTab, Crew + UiDataTable.Row
         };
 
-        [ThreadStatic] private static bool _cards;    // the page stands in cards on the window's darker surface this layout
         [ThreadStatic] private static float _split;   // where a page's own layout splits its two columns this layout (a photo's page), or NaN for the middle
 
         /// <summary>Lays BizMan out: the window and its sidebar, then the portfolio or the place's page, then the keys' bar.</summary>
@@ -76,7 +75,6 @@ namespace RealLifeOverhaul.Ui
         {
             s.Begin("bizman", frame.Width, frame.Height, dark);
             _split = float.NaN;
-            _cards = Carded(m);
             for (int k = 0; k < BizManModel.Scrolls; k++)
             {
                 m.ListClip[k] = m.ListList[k] = -1;   // a list that scrolls says so as it is laid
@@ -85,7 +83,7 @@ namespace RealLifeOverhaul.Ui
             _headChain = false;
             // One section needs no sidebar: its page takes the window's width, and Back goes to the portfolio (or closes it).
             UiNavEntry[] nav = m.Nav.Length > 1 ? m.Nav : new UiNavEntry[0];
-            UiAt at = UiAppWindow.Shell(s, frame, m.Title, UiIcon.Building, nav, m.NavSelected, false, keys, out float x, out float y, out float w, out float bottom, _cards);
+            UiAt at = UiAppWindow.Shell(s, frame, m.Title, UiIcon.Building, nav, m.NavSelected, false, keys, out float x, out float y, out float w, out float bottom, true);
             int page = s.NodeCount;
             if (!string.IsNullOrEmpty(m.Refused))
             {
@@ -116,17 +114,12 @@ namespace RealLifeOverhaul.Ui
             UiDraw.PromptBar(s, frame, keys);
         }
 
-        // The operations pages are the ones laid in cards so far; the other pages keep the window's panel until they are moved over.
-        private static bool Carded(BizManModel m) =>
-            m.Page == BizManPage.Business && (m.Part == BizManPart.Schedule || m.Part == BizManPart.Managers || m.Part == BizManPart.Factory
-                                              || m.Part == BizManPart.Drivers || m.Part == BizManPart.Stock);
-
         /// <summary>The page dimmed under a list or a card opened over it, so what it covers reads as behind it.</summary>
         private static void Behind(UiScene s, float x, float y, float w, float bottom)
         {
             // Over cards it reaches no further than the gap between them, so it never dims the card above the page.
-            float sideBy = _cards ? UiTokens.CardGap : UiTokens.S5, upBy = _cards ? UiTokens.CardGap : UiTokens.S4;
-            UiDraw.Scrim(s, x - sideBy, y - upBy, w + sideBy * 2f, bottom - y + upBy * 2f, 1);
+            const float by = UiTokens.CardGap;
+            UiDraw.Scrim(s, x - by, y - by, w + by * 2f, bottom - y + by * 2f, 1);
         }
 
         private const int RefusedLines = 3;   // lines the sentence may take: the longest of them in the longest language fits in three at the narrowest page
@@ -158,13 +151,15 @@ namespace RealLifeOverhaul.Ui
             {
                 y = Summary(s, at, m, x, y, w);
             }
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, bottom - y, null);
+            UiAt on = at.In(c.Item);
             if (m.Table.RowCount == 0 && m.Summary.Length == 0 && string.IsNullOrEmpty(m.Table.EmptyAction))
             {
                 // Nothing owned yet: no tools and no heads over nothing, only what will fill the place and how.
-                UiDraw.EmptyState(s, at, x, y, w, bottom - y, m.Table.EmptyIcon, m.Table.EmptyTitle, m.Table.EmptyBody, null, -1, keys);
+                UiDraw.EmptyState(s, on, c.X, c.Y, c.W, c.Bottom - c.Y, m.Table.EmptyIcon, m.Table.EmptyTitle, m.Table.EmptyBody, null, -1, keys);
                 return;
             }
-            UiDataTable.Lay(s, at, m.Table, x, y, w, bottom - y, keys, UiDataTable.First);
+            UiDataTable.Lay(s, on, m.Table, c.X, c.Y, c.W, c.Bottom - c.Y, keys, UiDataTable.First);
             if (m.FilterOpen >= 0 && m.FilterOptions != null)
             {
                 int field = s.FindNode(UiDataTable.First + UiDataTable.Filter, m.FilterOpen);
@@ -178,25 +173,25 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // What the portfolio comes to, on one band: each figure behind its glyph in the glyph's own colour, a step of room between.
+        // What the portfolio comes to, in a card of its own with no title: each figure behind its glyph in the glyph's own colour, a step of room between.
         private static float Summary(UiScene s, UiAt at, BizManModel m, float x, float y, float w)
         {
-            int band = UiDraw.Box(s, at, x, y, w, SummaryH, UiRole.Band, UiRole.None, UiTokens.RadiusLarge, UiFlags.Decor);
-            UiAt on = at.In(band);
-            float cx = x + UiTokens.S4, right = x + w - UiTokens.S4;
+            UiCardBox c = UiDraw.Card(s, at, x, y, w, UiDraw.CardChrome(false) + SummaryH, null, 0f, false);
+            UiAt on = at.In(c.Item);
+            float cx = c.X, right = c.X + c.W;
             for (int i = 0; i < m.Summary.Length && cx < right; i++)
             {
                 UiIcon icon = i < m.SummaryIcons.Length ? m.SummaryIcons[i] : UiIcon.None;
                 if (icon != UiIcon.None)
                 {
-                    UiDraw.Icon(s, on, cx, y + (SummaryH - UiTokens.Icon) / 2f, UiTokens.Icon, icon, UiRole.None, UiFlags.Middle, true);
+                    UiDraw.Icon(s, on, cx, c.Y + (SummaryH - UiTokens.Icon) / 2f, UiTokens.Icon, icon, UiRole.None, UiFlags.Middle, true);
                     cx += UiTokens.Icon + UiTokens.S2;
                 }
                 float tw = Math.Min(UiDraw.Snap(UiTextRules.Width(m.Summary[i], UiStyle.BodyStrong) + UiTokens.S1), Math.Max(0f, right - cx));
-                UiDraw.TextMiddle(s, on, cx, y, SummaryH, tw, UiStyle.BodyStrong, UiRole.Text, m.Summary[i], UiFlags.Truncate);
+                UiDraw.TextMiddle(s, on, cx, c.Y, SummaryH, tw, UiStyle.BodyStrong, UiRole.Text, m.Summary[i], UiFlags.Truncate);
                 cx += tw + UiTokens.S8;
             }
-            return y + SummaryH + UiTokens.S4;
+            return y + UiDraw.CardChrome(false) + SummaryH + UiTokens.CardGap;
         }
 
         // ------------------------------------------------------------------------------------------------- a place's page
@@ -243,18 +238,12 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // What the firm's head takes of the page: its height and the gap under it, in a card or on the panel.
-        private static float HeadBlock() =>
-            _cards ? UiDraw.CardChrome(false) + UiFirmHead.Height + UiTokens.CardGap : UiFirmHead.Height + UiTokens.S6;
+        // What the firm's head takes of the page: its card and the gap under it.
+        private static float HeadBlock() => UiDraw.CardChrome(false) + UiFirmHead.Height + UiTokens.CardGap;
 
-        // The firm's head, on a card of its own (no title) where the page is in cards.
+        // The firm's head, on a card of its own with no title.
         private static void LayHead(UiScene s, UiAt at, UiFirmHeadModel head, float x, float y, float w, IUiKeys keys)
         {
-            if (!_cards)
-            {
-                UiFirmHead.Lay(s, at, head, x, y, w, keys);
-                return;
-            }
             UiCardBox c = UiDraw.Card(s, at, x, y, w, UiDraw.CardChrome(false) + UiFirmHead.Height, null, 0f, false);
             UiFirmHead.Lay(s, at.In(c.Item), head, c.X, c.Y, c.W, keys);
         }
@@ -270,16 +259,6 @@ namespace RealLifeOverhaul.Ui
             }
             UiDraw.Text(s, at, x, y, w, UiStyle.SectionHeader, UiRole.Text, title, UiFlags.Label | UiFlags.Truncate);
             return y + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S3;
-        }
-
-        /// <summary>A section's title in capitals on the middle of a control's row, level with the controls beside it. Returns the y under the row.</summary>
-        private static float RowTitle(UiScene s, UiAt at, float x, float y, float w, string title)
-        {
-            if (!string.IsNullOrEmpty(title))
-            {
-                UiDraw.TextMiddle(s, at, x, y, UiTokens.Control, w, UiStyle.SectionHeader, UiRole.Text, title, UiFlags.Label | UiFlags.Truncate);
-            }
-            return y + UiTokens.Control + UiTokens.S2;
         }
 
         /// <summary>Facts as compact rows, a link's value a target that opens it. Returns the y under them.</summary>
@@ -348,7 +327,7 @@ namespace RealLifeOverhaul.Ui
         }
 
         /// <summary>
-        /// An amount to offer or set: its title in capitals, the line it is measured against, then the stepper and the button
+        /// An amount to offer or set (its title the card's): the line it is measured against, then the stepper and the button
         /// that sends it on one row. Returns the y under it.
         /// </summary>
         private static float Amount(UiScene s, UiAt at, BizManAmount a, float x, float y, float w, IUiKeys keys)
@@ -357,7 +336,6 @@ namespace RealLifeOverhaul.Ui
             {
                 return y;
             }
-            y = Title(s, at, x, y, w, a.Title);
             string line = AmountLine(a);
             for (int start = 0; !string.IsNullOrEmpty(line) && start <= line.Length;)
             {
@@ -377,14 +355,14 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Button(s, at, x + sw + UiTokens.S3, y, bw, UiTokens.Control, a.Send.Kind, a.Send.Label, a.Send.Icon, a.Send.Key, keys, Action, a.Send.Arg,
                     a.Send.Disabled || a.Disabled);
             }
-            return y + UiTokens.Control + UiTokens.S6;
+            return y + UiTokens.Control;
         }
 
         // The lines over an amount, one a fact: whose it is, its price, what it is measured against.
         private static string AmountLine(BizManAmount a) => a.Line;
 
-        /// <summary>A sentence over a block, wrapped to its width in the quiet colour. Returns the y under it.</summary>
-        private static float Lead(UiScene s, UiAt at, string words, float x, float y, float w)
+        /// <summary>A sentence over a block, wrapped to its width in the quiet colour. Returns the y under it, <paramref name="after"/> further.</summary>
+        private static float Lead(UiScene s, UiAt at, string words, float x, float y, float w, float after = UiTokens.S4)
         {
             if (string.IsNullOrEmpty(words))
             {
@@ -392,7 +370,7 @@ namespace RealLifeOverhaul.Ui
             }
             float h = UiDraw.Snap(UiTextRules.WrappedHeight(words, UiStyle.Body, w, 3));
             UiDraw.Text(s, at, x, y, w, UiStyle.Body, UiRole.Text2, words, UiFlags.Label | UiFlags.Wrap, 3);
-            return y + h + UiTokens.S4;
+            return y + h + after;
         }
     }
 }

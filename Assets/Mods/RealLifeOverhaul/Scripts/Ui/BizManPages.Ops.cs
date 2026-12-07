@@ -584,7 +584,7 @@ namespace RealLifeOverhaul.Ui
         {
             float actionsH = o.PlanActions.Length > 0 ? UiTokens.Control + UiTokens.S4 : 0f;
             float noteH = string.IsNullOrEmpty(o.PlansNote) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(o.PlansNote, UiStyle.Body, w, 6)) + UiTokens.S4;
-            Items(s, at, m, ScrollPlans, null, o.Plans, x, y, w, bottom - actionsH - noteH, OpsPlan, -1, false, keys);
+            Items(s, at, m, ScrollPlans, o.Plans, x, y, w, bottom - actionsH - noteH, OpsPlan, -1, keys);
             if (noteH > 0f)
             {
                 UiDraw.Text(s, at, x, bottom - actionsH - noteH + UiTokens.S4, w, UiStyle.Body, UiRole.Text2, o.PlansNote, UiFlags.Label | UiFlags.Wrap, 6);
