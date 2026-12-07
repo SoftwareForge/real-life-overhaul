@@ -1,0 +1,14 @@
+# Baseline 2026-12-07 (main @ cc084d214, this machine, culture de-DE)
+
+Mod build: 0 errors, 0 warnings. EconomyCheck (full): 6 of 1446884 checks failed, all before any change:
+- FAIL  2.5D map: on the owner's own 883 footprints (deliberately tall heights) the minimap's blocks are 2,7 MB, 137 vertices a building, no block is a needle, the tallest is 100 m and 50 are over 50 m
+- FAIL  ui icons: icons.py --check finds the committed outlines what the pinned SVGs give (exit 1: Traceback (most recent call last):
+- FAIL  net worth card: a line of the thirty days with its highest and lowest at the right and its first and last day under it
+- FAIL  net worth card: Now, Highest, Lowest and Change are short amounts, so a big fortune's rows fit the card
+- FAIL  bare ground spread: no step takes more than 0,5 ms here (the slowest 0,957 ms of up to 10929 steps)
+- FAIL  uptown front: the layout takes 216 ms; 539 buildings and 11 + 183 fillers are about 0,4 s of copies behind the loading screen (wanted under 2,7 s)
+- 6 of 1446884 CHECKS FAILED
+
+StandardCheck: ALL CHECKS PASSED (229164).
+
+These six are not regressions of this plan (decimal commas from the de-DE culture, timing under load, icons.py needs a Python module). Other checkers run at the end of each phase.
