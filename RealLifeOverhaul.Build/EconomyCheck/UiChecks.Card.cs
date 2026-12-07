@@ -57,7 +57,28 @@ internal static partial class Program
         Check(title >= 0 && s.Items[title].X + s.Items[title].W <= tools.HeadRight - 120f && tools.HeadRight == 488f,
             "card: the head's tools keep their room: the title ends before them");
 
+        UiCardDeadSpaceChecks();
         UiCardRuleChecks();
+    }
+
+    // RLO-UI-010: a card that does not stretch is a frame and may not hold a hole over 48 px; one stretched to its room is chrome.
+    private static void UiCardDeadSpaceChecks()
+    {
+        var s = new UiScene();
+        var said = new System.Collections.Generic.List<string>();
+        int[] found = new int[3];
+        for (int variant = 0; variant < 3; variant++)
+        {
+            s.Begin("card dead", 1920f, 1080f, true);
+            bool stretched = variant == 1;
+            float h = variant == 2 ? UiDraw.CardChrome(false) + 24f : 300f;   // variant 2 is fitted to its one line
+            UiCardBox c = UiDraw.Card(s, UiAt.Screen, 100f, 100f, 400f, h, null, 0f, stretched);
+            UiDraw.Text(s, UiAt.Screen.In(c.Item), c.X, c.Y, c.W, UiStyle.Body, UiRole.Text, "One line");
+            found[variant] = UiCheckRules.DeadSpace(s, variant == 0 ? said.Add : (Action<string>)null);
+        }
+        Check(found[0] > 0 && said.Count == 1, "card dead space: an unstretched card with a hole over 48 px is found as a frame");
+        Check(found[1] == 0, "card dead space: a card stretched to its room is chrome and is not a frame");
+        Check(found[2] == 0, "card dead space: an unstretched card fitted to its words passes");
     }
 
     private static void UiCardRuleChecks()

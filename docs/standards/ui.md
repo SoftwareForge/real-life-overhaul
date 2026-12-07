@@ -136,7 +136,7 @@ Why: a key that means two things is a trap. Checked by: EconomyCheck (`one key d
 *Amended 1 November 2026: the window's and the phone's own body are chrome now, not frames.*
 
 *Amended 7 December 2026: a card stretched to the foot of the page is chrome like the window's body; the lists and frames inside
-it are checked. A card that fills its room cannot be a frame with a hole, and what it holds still must.*
+it are checked. A card that is not stretched is a frame like any other and may hold no more than 48 px of nothing.*
 
 **MUST.** Make a frame fit what it holds. No frame may hold more than 48 px that nothing covers, above, between or
 under its lines. A list or a thread is a frame of its own, and an empty state fills the room it is given. An app
