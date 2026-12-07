@@ -48,6 +48,19 @@ internal static partial class Program
         Check(!LandsAfter(director.Replace("LandAfter = 2f", "LandAfter = 20f")), "nav director: another wait than 2 s is found");
         Check(!LandsAfter(director.Replace("if (!blocked)", "if (true)")), "nav director: a wait counted while a question is up is found");
 
+        // A move whose page cannot be read still ends after 2 s (no keys dead until the menu closes).
+        Check(UnreadEnds(director), "nav director: while a move waits and no page can be read, the 2 s still run and the move is cancelled");
+        Check(!UnreadEnds(director.Replace("else if (_history.Pending && Late(blocked))", "else if (false)")), "nav director: a move left waiting with no page read is found");
+
+        // Ending after 2 s on the page the move started from is no landing: the target's entry stays.
+        Check(OriginKept(director), "nav director: a move still on its starting page after 2 s is cancelled, not landed over the target's entry");
+        Check(!OriginKept(director.Replace("if (now.SameKeys(_from))", "if (false)")), "nav director: the starting page written over the target's entry is found");
+        Check(!OriginKept(director.Replace("_from = _history.Current;", string.Empty)), "nav director: a move that does not note its starting page is found");
+
+        // Its own guard: a fault of the director switches off Back and Forward, not the phone's other parts.
+        Check(OwnGuard(director), "nav director: its guard belongs to no feature, so its faults switch off Back and Forward only");
+        Check(!OwnGuard(director.Replace("Guard.For(null, \"NavDirector\"", "Guard.For(\"phone\", \"NavDirector\"")), "nav director: a guard on the phone feature is found");
+
         // A load or the option off clears; the menu closed keeps the pages.
         Check(ClearsOnLoad(director), "nav director: another save (a load) and the option off clear the history; the menu closed only ends a move");
         Check(!ClearsOnLoad(director.Replace("_save = save;\n                Forget();", "_save = save;").Replace("_save = save;\r\n                Forget();", "_save = save;")),
@@ -117,13 +130,34 @@ internal static partial class Program
 
     private static bool LandsAfter(string director)
     {
-        string track = MemberText(director, "private void Track(NavStep now, bool blocked)");
-        int reached = track.IndexOf("NavGame.Reached(_history.Target, now)", StringComparison.Ordinal), count = track.IndexOf("if (!blocked)", StringComparison.Ordinal);
-        int late = track.IndexOf("if (_waited >= LandAfter)", StringComparison.Ordinal), abandon = track.IndexOf("NavGame.Abandon();", StringComparison.Ordinal);
-        return director.Contains("private const float LandAfter = 2f;") && reached >= 0 && count > reached && track.Contains("_waited += Time.unscaledDeltaTime;")
-               && late > count && abandon > late && track.IndexOf("Land(now);", late, StringComparison.Ordinal) > abandon
+        string track = MemberText(director, "private void Track(NavStep now, bool blocked)"), wait = MemberText(director, "private bool Late(bool blocked)");
+        int reached = track.IndexOf("NavGame.Reached(_history.Target, now)", StringComparison.Ordinal), late = track.IndexOf("if (!Late(blocked))", StringComparison.Ordinal);
+        int abandon = track.LastIndexOf("NavGame.Abandon();", StringComparison.Ordinal);
+        int count = wait.IndexOf("if (!blocked)", StringComparison.Ordinal), add = wait.IndexOf("_waited += Time.unscaledDeltaTime;", StringComparison.Ordinal);
+        return director.Contains("private const float LandAfter = 2f;") && reached >= 0 && late > reached && count >= 0 && add > count
+               && wait.Contains("return _waited >= LandAfter;") && abandon > late && track.IndexOf("Land(now);", abandon, StringComparison.Ordinal) > abandon
                && MemberText(director, "private void Land(NavStep now)").Contains("_history.Landed(now);");
     }
+
+    private static bool UnreadEnds(string director)
+    {
+        string tick = MemberText(director, "private void OnUpdate()"), give = MemberText(director, "private void GiveUp()");
+        int measure = tick.IndexOf("if (NavGame.Measure(out NavStep now))", StringComparison.Ordinal), unread = tick.IndexOf("else if (_history.Pending && Late(blocked))", StringComparison.Ordinal);
+        return measure >= 0 && unread > measure && tick.IndexOf("GiveUp();", unread, StringComparison.Ordinal) > unread
+               && give.Contains("_history.Cancel();") && give.Contains("NavGame.Abandon();") && !give.Contains("Landed(");
+    }
+
+    private static bool OriginKept(string director)
+    {
+        string track = MemberText(director, "private void Track(NavStep now, bool blocked)"), move = MemberText(director, "private void Move(bool back)");
+        int late = track.IndexOf("if (!Late(blocked))", StringComparison.Ordinal), origin = track.IndexOf("if (now.SameKeys(_from))", StringComparison.Ordinal);
+        int give = origin >= 0 ? track.IndexOf("GiveUp();", origin, StringComparison.Ordinal) : -1, land = track.LastIndexOf("Land(now);", StringComparison.Ordinal);
+        int noted = move.IndexOf("_from = _history.Current;", StringComparison.Ordinal), begin = move.IndexOf("_history.BeginBack(", StringComparison.Ordinal);
+        return late >= 0 && origin > late && give > origin && land > give && noted >= 0 && begin > noted;
+    }
+
+    private static bool OwnGuard(string director) =>
+        director.Contains("private static readonly FeatureGuard FrameGuard = Guard.For(null, \"NavDirector\", typeof(NavDirector));") && !director.Contains("Guard.For(\"");
 
     private static bool ClearsOnLoad(string director)
     {

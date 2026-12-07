@@ -1895,7 +1895,7 @@ namespace RealLifeOverhaul
             Guard.Step("VisualEnhancer", () => Guard.Add<VisualEnhancer>(_root));
             Guard.Step("NearbyInteraction", () => Guard.Add<NearbyInteraction>(_root));
             Guard.Step("Walking.WalkDirector", () => Guard.Add<Walking.WalkDirector>(_root));   // one key read a frame
-            Guard.Step("GameUi.History.NavDirector", () => Guard.Add<GameUi.History.NavDirector>(_root));   // two static reads a frame; a few field reads while the full menu is open
+            Guard.Step("GameUi.History.NavDirector", () => Guard.Add<GameUi.History.NavDirector>(_root));   // a few static reads a frame; a few field reads while the full menu is open
             Guard.Step("ChaseCamera", () => Guard.Add<ChaseCamera>(_root));
             Guard.Step("PoiDirection", () => Guard.Add<PoiDirection>(_root));
             Guard.Step("LifeEvents", () => Guard.Add<LifeEvents>(_root));

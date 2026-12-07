@@ -8,17 +8,19 @@ namespace RealLifeOverhaul.GameUi.History
     /// by default). While the menu is open the page showing is recorded each frame (<see cref="NavHistory"/>); a key opens the
     /// page before or after (<see cref="NavGame"/>), and the cursor moves once that page has landed. Back at the start closes
     /// the menu as Escape does. Kept while the menu is closed; cleared by a load and by the option off.
-    /// COST: menu closed, two static reads a frame; open, a few field reads and two key reads.
+    /// COST: menu closed, a few static reads a frame; open, a few field reads and two key reads.
     /// </summary>
     public sealed class NavDirector : MonoBehaviour
     {
-        private static readonly FeatureGuard FrameGuard = Guard.For("phone", "NavDirector", typeof(NavDirector));
+        // A guard of its own (no feature): faults here switch off Back and Forward only, never the rest of the phone.
+        private static readonly FeatureGuard FrameGuard = Guard.For(null, "NavDirector", typeof(NavDirector));
 
         private const float LandAfter = 2f;   // s with no question up: the page then showing counts as landed (a move the game took elsewhere)
 
         private readonly NavHistory _history = new NavHistory();
         private Action _back, _forward;   // made once: the moves, run at once or on BizMan's yes
         private object _save;             // the save the pages are of
+        private NavStep _from;            // the page a move started from: ending there after LandAfter is no landing
         private float _waited;            // s a move has waited for its page with no question up
         private bool _blockedBefore;      // the last frame was blocked: a press the help or a question took then is not taken again
 
@@ -76,6 +78,10 @@ namespace RealLifeOverhaul.GameUi.History
             {
                 Track(now, blocked);
             }
+            else if (_history.Pending && Late(blocked))
+            {
+                GiveUp();   // no page to be read (an app's panel gone): the move ends where it is, the keys work again
+            }
             bool back = Keys.Down(KeyAction.HistoryBack);
             if ((back || Keys.Down(KeyAction.HistoryForward)) && !blocked && !_blockedBefore && !_history.Pending)
             {
@@ -97,15 +103,34 @@ namespace RealLifeOverhaul.GameUi.History
                 Land(now);
                 return;
             }
+            if (!Late(blocked))
+            {
+                return;
+            }
+            if (now.SameKeys(_from))
+            {
+                GiveUp();   // still the page it started from (the game's own question said No, an app refused to open): the target's entry stays
+                return;
+            }
+            NavGame.Abandon();   // nothing of the move may change the page once it has counted as landed
+            Land(now);
+        }
+
+        // True once a move has waited LandAfter, counted only while nothing blocks (a question up).
+        private bool Late(bool blocked)
+        {
             if (!blocked)
             {
                 _waited += Time.unscaledDeltaTime;
             }
-            if (_waited >= LandAfter)
-            {
-                NavGame.Abandon();   // nothing of the move may change the page once it has counted as landed
-                Land(now);
-            }
+            return _waited >= LandAfter;
+        }
+
+        private void GiveUp()
+        {
+            NavGame.Abandon();
+            _history.Cancel();
+            _waited = 0f;
         }
 
         private void Land(NavStep now)
@@ -154,6 +179,7 @@ namespace RealLifeOverhaul.GameUi.History
             }
             for (int tries = 0; tries < 2; tries++)   // a page that cannot be opened any more is dropped, and the next one tried once
             {
+                _from = _history.Current;
                 bool begun = back ? _history.BeginBack(out NavStep target) : _history.BeginForward(out target);
                 if (!begun)
                 {

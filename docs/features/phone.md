@@ -104,5 +104,5 @@ The game's buttons often lead to another page of the full menu with no way back:
 - **A page gone** (a business no longer yours, a mod app switched off) is skipped and the next one taken; a person hired or a contact gone leaves the page without them; a tab gone lands on the game's own tab.
 - **The option** "Back and Forward in the full menu" (`nav_history`, on): off, the keys do nothing and the history is forgotten.
 - **Where the code is**: `Scripts/Core/GameUi/History`: `NavHistory` (game-free: the steps, the cursor, a landing), `NavGame` (reading the page and opening one again, only by the game's own open calls, never an app's action buttons), `NavDirector` (the frame: recording, the keys, the landing).
-- **Cost**: with the menu closed, two static reads a frame; open, a few field reads and two key reads.
+- **Cost**: with the menu closed, a few static reads a frame; open, a few field reads and two key reads.
 - **Checks**: EconomyCheck `--nav-history`, `--nav-game`, `--nav-director` (also in the full run); ContractCheck: the two keys are nobody else's but the game's help.
