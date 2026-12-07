@@ -31,21 +31,32 @@ internal static partial class Program
               && WhatsNewHas(en, "every stop of a route in BizMan has its Remove button again in the RLO interface")
               && WhatsNewHas(en, "the mouse wheel moved the list of goods at a supplier the wrong way in the RLO interface"),
             "trips page: What's new says the three fixes in English");
-        // The list stands on the HUD's canvas, which the full menu (where BizMan is) hides: it is put on the menu's canvas before it opens and back on the HUD's when it closes.
-        Check(DeparturesListShows(page), "trips page: the departures list is put on the full menu's canvas before it opens, and back on the HUD's when it closes, and is closed with the page");
-        Check(!DeparturesListShows(page.Replace("Stand(list);", "list.ScrollToTop();")), "trips page: a list opened without standing on the menu's canvas is found");
-        Check(!DeparturesListShows(page.Replace("_stood.MoveTo(null);", "")), "trips page: a list that is not put back on the HUD's canvas when it closes is found");
-        Check(!DeparturesListShows(page.Replace("(!show || Chosen().id != _route)", "(false)")), "trips page: a list left open when BizMan's page goes away is found");
+        // The list stands on the HUD's canvas, which the full menu (where BizMan is) hides: it is put on the menu's canvas before it opens and back on the HUD's when it closes
+        // (GameUi/MenuStand, which the pricing strategy's list on the game's Pricing Managers page uses too).
+        string stand = ModSource(@"Core\GameUi\MenuStand.cs");
+        Check(DeparturesListShows(page, stand), "trips page: the departures list is put on the full menu's canvas before it opens, and back on the HUD's when it closes, and is closed with the page");
+        Check(!DeparturesListShows(page.Replace("Stood.Stand(list);", "list.ScrollToTop();"), stand), "trips page: a list opened without standing on the menu's canvas is found");
+        Check(!DeparturesListShows(page, stand.Replace("_stood.MoveTo(null);", "")), "trips page: a list that is not put back on the HUD's canvas when it closes is found");
+        Check(!DeparturesListShows(page.Replace("Stood.PutBack();", ""), stand), "trips page: a list whose closing does not ask for it to be put back is found");
+        Check(!DeparturesListShows(page, stand.Replace("uis.fullMenu.canvasGroup.transform", "null")), "trips page: a stand that never puts the list on the menu's canvas is found");
+        Check(!DeparturesListShows(page.Replace("(!show || Chosen().id != _route)", "(false)"), stand), "trips page: a list left open when BizMan's page goes away is found");
         LogisticsPageSecond();
     }
 
-    private static bool DeparturesListShows(string page)
+    private static bool DeparturesListShows(string page, string stand)
     {
-        string stand = MemberText(page, "private static void Stand("), closed = MemberText(page, "private static void Closed()"), keep = MemberText(page, "public static void Keep(");
-        int at = page.IndexOf("Stand(list);", StringComparison.Ordinal), open = page.IndexOf("list.Open(OnPick, OnClosed);", StringComparison.Ordinal);
-        return stand != null && closed != null && keep != null && at >= 0 && open > at
-            && stand.Contains("uis.fullMenu.canvasGroup.transform") && stand.Contains("global::UI.Smartphone.FullMenu.IsOpen") && stand.Contains("list.MoveTo(")
-            && closed.Contains("_stood.MoveTo(null);") && keep.Contains("(!show || Chosen().id != _route)") && keep.Contains("Window.Close();");
+        string keep = MemberText(page, "public static void Keep(");
+        return ListStandsOnMenu(page, stand) && keep.Contains("(!show || Chosen().id != _route)") && keep.Contains("Window.Close();");
+    }
+
+    // A list opened from a page of the full menu (the page's source, the list's part) stands on the menu's canvas through GameUi/MenuStand: stood just before it
+    // opens, put back from its closing.
+    private static bool ListStandsOnMenu(string page, string stand)
+    {
+        string on = MemberText(stand, "public void Stand("), back = MemberText(stand, "public void PutBack()"), closed = MemberText(page, "private static void Closed()");
+        int at = page.IndexOf("Stood.Stand(list);", StringComparison.Ordinal), open = page.IndexOf("list.Open(OnPick, OnClosed);", StringComparison.Ordinal);
+        return page.Contains("new MenuStand()") && at >= 0 && open > at && on.Contains("uis.fullMenu.canvasGroup.transform") && on.Contains("global::UI.Smartphone.FullMenu.IsOpen")
+            && on.Contains("list.MoveTo(") && back.Contains("_stood.MoveTo(null);") && closed.Contains("Stood.PutBack();");
     }
 
     // A player: "the interface crashed as I looked at my logistics manager" (the factories tab, an old save), "the Departures button is overlapped by Add new destination",

@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Economy
         private static readonly object Owner = new object();
         private static readonly Action<int> OnPick = Picked;
         private static readonly Action OnClosed = Closed;
+        private static readonly MenuStand Stood = new MenuStand();   // the list stands on the full menu's canvas while BizMan is open
 
         private static LogisticsManagerPlanUI _ui;
         private static GameObject _button;
@@ -44,7 +45,6 @@ namespace RealLifeOverhaul.Economy
         private static Vector4 _placed;             // the two buttons' edges (show left, show right, add left, add right) the button was last placed against
         private static bool _failed;
         private static string _route;     // the route whose list is open
-        private static TravelList _stood;  // the list while it stands on the full menu's canvas, to put it back on the HUD's when it closes
         private static int _page;
 
         /// <summary>A city loaded: the button may be made again.</summary>
@@ -56,7 +56,7 @@ namespace RealLifeOverhaul.Economy
             _show = null;
             _add = null;
             _route = null;
-            _stood = null;
+            Stood.Forget();
         }
 
         /// <summary>The city is unloading: the window and the button go with it.</summary>
@@ -68,7 +68,7 @@ namespace RealLifeOverhaul.Economy
             _show = null;
             _add = null;
             _route = null;
-            _stood = null;
+            Stood.Forget();
         }
 
         /// <summary>Once a second from the director: the button is made once BizMan's logistics page is there, and shows while a route it serves is chosen.</summary>
@@ -290,21 +290,12 @@ namespace RealLifeOverhaul.Economy
                 }
                 list.ScrollToTop();
             }
-            Stand(list);
+            Stood.Stand(list);
             list.Open(OnPick, OnClosed);
             if (Meta.Dev.Verbose)
             {
                 LogisticsDirector.Logger?.Info("Trips check (the old page's list): page " + page + " of a route's departures is open, " + list.Count + " entries: PASS.");
             }
-        }
-
-        // The list stands on the HUD's canvas, which the full menu hides: while the menu is open it is put on the menu's own canvas (last, so over BizMan).
-        private static void Stand(TravelList list)
-        {
-            UIs uis = InstanceBehavior<UIs>.Instance;
-            bool menu = uis != null && uis.fullMenu != null && uis.fullMenu.canvasGroup != null && global::UI.Smartphone.FullMenu.IsOpen;
-            list.MoveTo(menu ? uis.fullMenu.canvasGroup.transform : null);
-            _stood = menu ? list : null;
         }
 
         private static void Picked(int id)
@@ -355,11 +346,7 @@ namespace RealLifeOverhaul.Economy
         private static void Closed()
         {
             _route = null;
-            if (_stood != null)
-            {
-                _stood.MoveTo(null);   // back on the HUD's canvas for the next opening
-                _stood = null;
-            }
+            Stood.PutBack();   // back on the HUD's canvas for the next opening
         }
 
         // Send now as trips: the game's question box first, then every free vehicle of the route leaves at once, and the answer is a notice.
