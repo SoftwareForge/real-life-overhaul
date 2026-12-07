@@ -72,6 +72,39 @@ internal static partial class Program
                     covered += s.Items[k].Kind == UiKind.Box && s.Items[k].Edge == UiRole.CardEdge && s.Items[k].Y < s.Items[i].Y && s.Items[k].Y + s.Items[k].H > s.Items[i].Y + 0.01f ? 1 : 0;
                 }
             }
+            // A card holds something besides its head: no title over nothing.
+            int hollow = 0;
+            for (int i = 0; i < s.ItemCount; i++)
+            {
+                if (s.Items[i].Kind != UiKind.Box || s.Items[i].Edge != UiRole.CardEdge)
+                {
+                    continue;
+                }
+                float top = s.Items[i].Y, foot = top + s.Items[i].H;
+                bool titled = false, held = false;
+                for (int k = i + 1; k < s.ItemCount; k++)
+                {
+                    titled |= s.Items[k].Parent == i && s.Items[k].Fill == UiRole.Rule && Math.Abs(s.Items[k].Y - (top + UiTokens.CardHead - UiTokens.Hairline)) < 0.5f;
+                }
+                for (int k = i + 1; k < s.ItemCount && !held; k++)
+                {
+                    bool head = titled && s.Items[k].Parent == i && (s.Items[k].Fill == UiRole.Rule || s.Items[k].Y < top + UiTokens.CardHead);
+                    for (int up = s.Items[k].Parent, hops = 0; !head && up >= 0 && hops < 16; up = s.Items[up].Parent, hops++)
+                    {
+                        if (up == i)
+                        {
+                            held = true;
+                            break;
+                        }
+                    }
+                }
+                for (int c = 0; c < s.ClipCount && !held; c++)
+                {
+                    held = s.Clips[c].X >= s.Items[i].X - 0.5f && s.Clips[c].Y >= top - 0.5f && s.Clips[c].Y + s.Clips[c].H <= foot + 0.5f;   // a scroll region inside it
+                }
+                hollow += held ? 0 : 1;
+            }
+            Check(hollow == 0, "bizman (" + state + "): no card stands empty under its title (" + hollow + " empty)");
             Check(bare == 0 && cards > 0 && banded == 0,
                 "bizman (" + state + "): every block stands in a card and no band lies in one (" + cards + " cards, " + bare + " bare" + (bare > 0 ? ", first " + said[0] : "") + ", " + banded + " bands in cards)");
         }

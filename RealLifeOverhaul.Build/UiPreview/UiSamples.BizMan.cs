@@ -15,7 +15,7 @@ internal static partial class UiSamples
         "portfolio", "portfolio_filter_open", "portfolio_warehouses", "portfolio_empty", "portfolio_long", "store_building", "store_insight", "store_pricing",
         "store_deliveries", "store_marketing", "store_settings", "store_settings_unsaved", "store_estate", "store_switch_open", "store_needs_open", "store_classic",
         "store_foreign", "store_interior", "warehouse", "factory", "headquarters", "start", "rent", "rival", "villa", "store_long", "portfolio_german", "store_german", "store_logo", "store_logo_colours",
-        "start_refused", "start_gym", "store_refused", "taken"
+        "start_refused", "start_gym", "store_refused", "taken", "store_deliveries_one", "store_marketing_one", "rival_no_hours"
     };
 
     /// <summary>
@@ -85,6 +85,24 @@ internal static partial class UiSamples
             case "store_insight": return Store(t, BizManPart.Insight, state);
             case "store_pricing": return Store(t, BizManPart.Pricing, state);
             case "store_deliveries": return Store(t, BizManPart.Deliveries, state);
+            case "store_deliveries_one":   // one contract: its list card is as tall as that row, no taller
+            {
+                BizManModel one = Store(t, BizManPart.Deliveries, state);
+                one.Items = new[] { one.Items[0] };
+                return one;
+            }
+            case "store_marketing_one":   // one agency known
+            {
+                BizManModel one = Store(t, BizManPart.Marketing, state);
+                one.Others = new[] { one.Others[0] };
+                return one;
+            }
+            case "rival_no_hours":   // the game's title for the opening hours stays when its day list is empty
+            {
+                BizManModel none = Rival(t);
+                none.More = new BizManFact[0];
+                return none;
+            }
             case "store_marketing": return Store(t, BizManPart.Marketing, state);
             case "store_settings": case "store_settings_unsaved": case "store_logo": case "store_logo_colours": return Store(t, BizManPart.Settings, state);
             case "store_estate": return Store(t, BizManPart.Estate, state);

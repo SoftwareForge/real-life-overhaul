@@ -41,12 +41,12 @@ namespace RealLifeOverhaul.Ui
             }
             // The photo gives way to what is said under it, so the first offer always fits above the foot.
             mark.Back(s);
-            float left = LeadCardHeight(m.PartTitle, m.Lead, inner) + AmountCardHeight(m.Amount);
+            float left = LeadCardHeight(m.PartTitle, m.Lead, inner) + AmountCardHeight(m.Amount, m.PartTitle, m.Lead);
             float ph = UiDraw.SnapDown(Math.Max(UiTokens.S16 * 3f, Math.Min(inner / PhotoAspect, room - y - left - UiDraw.CardChrome(false))));
             float pw = string.IsNullOrEmpty(m.Picture) || m.PictureAspect <= 0f ? half : Math.Min(half, UiDraw.SnapDown(ph * m.PictureAspect) + UiTokens.CardPad * 2f);
             float ly = PhotoCard(s, at, m.Picture, m.PictureAspect, UiIcon.Image, x, y, pw, UiDraw.CardChrome(false) + ph);
             ly = LeadCard(s, at, m.PartTitle, m.Lead, x, ly, pw);
-            AmountCard(s, at, m.Amount, x, ly, pw, keys);
+            AmountCard(s, at, m.Amount, m.PartTitle, m.Lead, x, ly, pw, keys);
             float fx = x + pw + UiTokens.CardGap, fw = x + w - fx;
             _split = fx - UiTokens.CardGap / 2f;   // the pad's columns part where the photo's column ends
             BuildingRight(s, at, m, fx, y, fw, keys, false);
@@ -60,10 +60,10 @@ namespace RealLifeOverhaul.Ui
             if (all)
             {
                 y = LeadCard(s, at, m.PartTitle, m.Lead, x, y, w);
-                y = AmountCard(s, at, m.Amount, x, y, w, keys);
+                y = AmountCard(s, at, m.Amount, m.PartTitle, m.Lead, x, y, w, keys);
             }
             y = FactsCard(s, at, m.MoreTitle, m.More, x, y, w);
-            return AmountCard(s, at, m.Second, x, y, w, keys);
+            return AmountCard(s, at, m.Second, null, null, x, y, w, keys);
         }
 
         private static int Count(BizManFact[] facts)
@@ -82,10 +82,9 @@ namespace RealLifeOverhaul.Ui
         private static float AmountBody(BizManAmount a) => a == null ? 0f
             : (string.IsNullOrEmpty(AmountLine(a)) ? 0f : BizFactsRules.LineCount(AmountLine(a)) * UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body)) + UiTokens.S2) + UiTokens.Control;
 
-        private static float LeadCardHeight(string title, string words, float inner) =>
-            string.IsNullOrEmpty(title) && string.IsNullOrEmpty(words) ? 0f : BlockHeight(title, LeadBody(words, inner));
+        private static float LeadCardHeight(string title, string words, float inner) => string.IsNullOrEmpty(words) ? 0f : BlockHeight(title, LeadBody(words, inner));
 
-        private static float AmountCardHeight(BizManAmount a) => a == null ? 0f : BlockHeight(a.Title, AmountBody(a));
+        private static float AmountCardHeight(BizManAmount a, string partTitle, string lead) => a == null ? 0f : BlockHeight(AmountTitle(a, partTitle, lead), AmountBody(a));
 
         // ------------------------------------------------------------------------------------------------- insight
 
@@ -270,7 +269,7 @@ namespace RealLifeOverhaul.Ui
             IUiKeys keys)
         {
             float chrome = UiDraw.CardChrome(!string.IsNullOrEmpty(title)), need = chrome + items.Length * (ItemRow + UiTokens.S1);
-            float h = UiDraw.SnapDown(Math.Max(chrome + ItemRow * 2f, Math.Min(most, need)));
+            float h = need <= most ? need : UiDraw.SnapDown(Math.Max(chrome + ItemRow * 2f, most));   // as tall as its rows, or the room (at least two rows) where they scroll
             UiCardBox c = UiDraw.Card(s, at, x, y, w, h, title, 0f, need > h);
             Items(s, at.In(c.Item), m, slot, items, c.X, c.Y, c.W, c.Bottom, command, linkCommand, keys);
             return y + h + UiTokens.CardGap;
@@ -746,7 +745,7 @@ namespace RealLifeOverhaul.Ui
                 EndBlock(s, c, cy);
             }
             float ry = FactsCard(s, at, m.PartTitle, m.Facts, rx, y, cw);
-            ry = AmountCard(s, at, m.Amount, rx, ry, cw, keys);
+            ry = AmountCard(s, at, m.Amount, null, null, rx, ry, cw, keys);
             int cancel = Find(m.Actions, DoCancelSale);
             if (cancel >= 0)
             {

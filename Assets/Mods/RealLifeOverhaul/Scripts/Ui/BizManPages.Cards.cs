@@ -94,10 +94,10 @@ namespace RealLifeOverhaul.Ui
             Buttons(s, at.In(c.Item), actions, c.X + c.W, c.Y, keys, command);
         }
 
-        // A block of facts in a card under its label; no card where there is neither. Returns the y under it.
+        // A block of facts in a card under its label; no card where there are no facts (a label alone is no block). Returns the y under it.
         private static float FactsCard(UiScene s, UiAt at, string title, BizManFact[] facts, float x, float y, float w)
         {
-            if (string.IsNullOrEmpty(title) && Count(facts) == 0)
+            if (Count(facts) == 0)
             {
                 return y;
             }
@@ -105,10 +105,10 @@ namespace RealLifeOverhaul.Ui
             return EndBlock(s, c, Facts(s, at.In(c.Item), facts, c.X, c.Y, c.W));
         }
 
-        // A sentence in a card under its label; no card where there is neither. Returns the y under it.
+        // A sentence in a card under its label; no card where there is no sentence. Returns the y under it.
         private static float LeadCard(UiScene s, UiAt at, string title, string words, float x, float y, float w)
         {
-            if (string.IsNullOrEmpty(title) && string.IsNullOrEmpty(words))
+            if (string.IsNullOrEmpty(words))
             {
                 return y;
             }
@@ -116,16 +116,19 @@ namespace RealLifeOverhaul.Ui
             return EndBlock(s, c, Lead(s, at.In(c.Item), words, c.X, c.Y, c.W, 0f));
         }
 
-        // An amount to offer in a card, its title in the head. Returns the y under it.
-        private static float AmountCard(UiScene s, UiAt at, BizManAmount a, float x, float y, float w, IUiKeys keys)
+        // An amount to offer in a card, its title in the head (the page's own where the amount has none and no sentence stands over it). Returns the y under it.
+        private static float AmountCard(UiScene s, UiAt at, BizManAmount a, string partTitle, string lead, float x, float y, float w, IUiKeys keys)
         {
             if (a == null)
             {
                 return y;
             }
-            UiCardBox c = Block(s, at, x, y, w, a.Title);
+            UiCardBox c = Block(s, at, x, y, w, AmountTitle(a, partTitle, lead));
             return EndBlock(s, c, Amount(s, at.In(c.Item), a, c.X, c.Y, c.W, keys));
         }
+
+        private static string AmountTitle(BizManAmount a, string partTitle, string lead) =>
+            string.IsNullOrEmpty(a.Title) && string.IsNullOrEmpty(lead) ? partTitle : a.Title;
 
         // A building's photo in a card with no title, as tall as its shape and the card's most allow, centred in it. Returns the y under it.
         private static float PhotoCard(UiScene s, UiAt at, string picture, float aspect, UiIcon glyph, float x, float y, float w, float most)
