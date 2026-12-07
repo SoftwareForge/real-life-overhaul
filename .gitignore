@@ -65,3 +65,6 @@ RealLifeOverhaul.Build/out/
 
 # Gate output, never committed
 /gate.log
+
+# Brainstorming mockups (visual companion)
+.superpowers/
