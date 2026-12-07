@@ -105,7 +105,12 @@ before the row, as wide as the room and as high as a button, `RowWheel` behind i
 behind the row, so the buttons keep their clicks, starts after the title, so the title is never covered, and is on
 only while there are pages. The RLO interface's frame hides it with the rest of the bar (`UiShell.Take`: the bar's
 children named `RealLife`). The row's alignment and padding are put back, and the wheel's target switched off, when
-only the game's own apps are left; both it and the measuring text go when the pager goes or steps aside. With
+only the game's own apps are left; both it and the measuring text go when the pager goes or steps aside. A fault in
+measuring the names or placing the wheel (`RoomStart`, `PlaceWheel`, each behind its own catch) says one `Game UI:`
+warning and turns the room off for the session: the row then pages as before this change (from x 820, at most the
+game's seven, the wheel on the buttons only); the pager never steps aside for it. The label and its event are read in
+methods of their own (`TitleOf`, `Hear`, never inlined, each behind a catch), so a game or TextMeshPro without them only
+loses the title (one warning), never an app's install. With
 Developer diagnostics on, each opening writes one line: where the row ends against where the money begins. Checked
 offline (ContractCheck: PagerChecks, PagerRoomChecks: every screen shape including 21:9, 50% to 200%, titles from
 none to wider than the box, a title changing while open); not seen in the game yet.

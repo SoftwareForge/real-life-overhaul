@@ -24,7 +24,14 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>The tiles that fit this room, at least <see cref="LeastTiles"/>; no cap: the row uses the width there is.</summary>
         public static int StripTiles(float room, float pitch, float spacing)
         {
+            return StripTiles(room, pitch, spacing, int.MaxValue);
+        }
+
+        /// <summary>As the tiles that fit, at most <paramref name="most"/> (the game's own row, the cap before 7 Dec 2026, when measuring the room failed).</summary>
+        public static int StripTiles(float room, float pitch, float spacing, int most)
+        {
             int fit = Fit(room, pitch, spacing);
+            fit = fit > most ? most : fit;
             return fit < LeastTiles ? LeastTiles : fit;
         }
 

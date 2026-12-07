@@ -340,6 +340,15 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
+        /// <summary>A piece of the menu's bar made after the frame took it (the row's wheel target): hidden with the rest until it is given back.</summary>
+        public static void Conceal(Transform piece)
+        {
+            if (_taken && piece != null)
+            {
+                Chrome.Add(piece);
+            }
+        }
+
         private static void Give()
         {
             if (!_taken)

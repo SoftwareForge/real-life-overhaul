@@ -27,6 +27,7 @@ internal static partial class Program
         PagerCount();
         PagerOnce();
         PagerCentre();
+        PagerFallback();
     }
 
     // The row's start on the bar's canvas: after the title's widest name, where the game's own row begins without it.
@@ -253,13 +254,59 @@ internal static partial class Program
                          + (first != null ? " (first: " + first + ")" : string.Empty));
     }
 
-    // The sources: the room from the measured title, the label never measured itself, the wheel's target behind the row.
+    // After a fault in measuring or the wheel: the row as before this change (the game's own start, at most its seven).
+    private static void PagerFallback()
+    {
+        float gameStart = RowBegin(float.NaN);
+        Check(gameStart == 820f && PagerRules.StripTiles(1e9f, RowPitch, RowSpacing, 7) == 7 && PagerRules.StripTiles(-50f, RowPitch, RowSpacing, 7) == 2
+              && PagerRules.StripTiles(1420f, RowPitch, RowSpacing, 7) == 6 && PagerRules.StripTiles(1420f, RowPitch, RowSpacing) == 6,
+            "the fallback: where the game's own row begins (820), at most the game's seven, at least two; under the cap it is the same count");
+        float[] aspects = { 16f / 9f, 16f / 10f, 4f / 3f, 3840f / 1600f };
+        int[] before = { 6, 5, 2, 7 };
+        var said = new List<string>();
+        bool same = true;
+        for (int a = 0; a < aspects.Length; a++)
+        {
+            float data = 2160f * aspects[a] - DataRight - DataBox;
+            int tiles = PagerRules.StripTiles(data - gameStart, RowPitch, RowSpacing, PagerRules.StripTiles(7));
+            same &= tiles == before[a];
+            said.Add(tiles.ToString());
+        }
+        Check(same, "after a fault the row pages as before: 6 on 16:9, 5 on 16:10, 2 on 4:3, 7 at 3840 by 1600 at 100% (" + string.Join("/", said) + ")");
+    }
+
+    // The sources: the room from the measured title, the label never measured itself, the wheel's target behind the row,
+    // each fault there the row as before with one warning, never the pages lost.
     private static void PagerRoomSources(string pager, string scripts)
     {
         string room = Body(pager, "private void StripRoom(RectTransform strip)");
-        Check(room != null && room.Contains("PagerRules.RowStart(TitleEnd(strip), _gameStart)") && room.Contains("PagerRules.Remeasure(rowStart, _startFor)")
-              && room.Contains("_tiles = PagerRules.StripTiles(_room, pitch, layout.spacing);") && !room.Contains("StripTiles(_room, pitch, layout.spacing, "),
-            "the row's tiles run from after the title's widest name to the money's box, no cap, worked out again when the bar's width or the row's start changes");
+        Check(room != null && room.Contains("float rowStart = shows ? RoomStart(strip) : _startFor;") && room.Contains("PagerRules.Remeasure(rowStart, _startFor)")
+              && room.Contains("_tiles = PagerRules.StripTiles(_room, pitch, layout.spacing, _roomOff ? PagerRules.StripTiles(_gameApps) : int.MaxValue);"),
+            "the row's tiles run from after the title's widest name to the money's box, no cap (the old cap only after a fault), again when the width or the start changes");
+        string start = Body(pager, "private float RoomStart(RectTransform strip)");
+        string failed = Body(pager, "private void RoomFailed(string what, Exception e)");
+        string wheelAt = Body(pager, "private void PlaceWheel(RectTransform strip, float left, float right, bool on)");
+        Check(start != null
+              && Regex.IsMatch(start, @"if \(_roomOff\)\s*\{\s*return _gameStart;\s*\}\s*try\s*\{\s*"
+                                  + @"return PagerRules\.RowStart\(TitleEnd\(strip\), _gameStart\);\s*\}\s*catch \(Exception e\)\s*\{\s*RoomFailed\(")
+              && wheelAt != null && Regex.IsMatch(wheelAt, @"if \(_roomOff\)\s*\{\s*return;\s*\}\s*try\s*\{\s*Catch\(strip, left, right, on\);\s*\}\s*catch \(Exception e\)\s*\{\s*RoomFailed\(")
+              && failed != null && failed.Contains("_roomOff = true;") && failed.Contains("_measuredFor = float.NaN;") && failed.Contains("_wheel.enabled = false;")
+              && Regex.Matches(failed, @"Logger\?\.Warn\(""Game UI: ").Count == 1 && !failed.Contains("StepAside")
+              && Body(pager, "private void StripPages()")?.Contains("PlaceWheel(strip, start, start + _room, Pages > 1 && !_own);") == true
+              && Regex.Matches(pager, @"\bCatch\(strip").Count == 1 && Regex.Matches(pager, @"\bTitleEnd\(strip\)").Count == 1
+              && pager.Contains("private static bool _roomOff;"),
+            "a fault in measuring the names or placing the wheel says one Game UI warning and keeps the pages as before for the session (game's start, old cap); the pager never steps aside for it");
+        string hear = Body(pager, "private void HearTitle(TMP_Text title)");
+        string forget = Body(pager, "private void ForgetTitle()");
+        string titleOf = Body(pager, "internal static TMP_Text TitleOf(FullMenu menu)");
+        Check(hear != null && Regex.IsMatch(hear, @"try\s*\{\s*Hear\(\);\s*\}\s*catch \(Exception e\)\s*\{\s*_titleDeaf = true;\s*Logger\?\.Warn\(""Game UI: ")
+              && forget != null && Regex.IsMatch(forget, @"try\s*\{\s*Unhear\(\);\s*\}\s*catch \(Exception e\)")
+              && Isolated(pager, "private void Hear()") && Isolated(pager, "private void Unhear()") && Isolated(pager, "private static TMP_Text Label(FullMenu menu)")
+              && Isolated(pager, "private float TitleEnd(RectTransform strip)") && Isolated(pager, "private void Catch(RectTransform strip, float left, float right, bool on)")
+              && titleOf != null && Regex.IsMatch(titleOf, @"try\s*\{\s*return Label\(menu\);\s*\}\s*catch \(Exception e\)") && titleOf.Contains("return null;")
+              && Regex.Matches(pager, @"\.OnPreRenderText [+-]=").Count == 2 && Regex.Matches(pager, @"menu\.appNameLabel").Count == 2
+              && Body(pager, "private static TMP_Text Label(FullMenu menu)")?.Contains("menu.appNameLabel.GetComponent<TMP_Text>()") == true,
+            "the label's event and the label itself are read in methods of their own behind a catch: a TextMeshPro or game without them only loses the title's tracking, with one warning");
         string end = Body(pager, "private float TitleEnd(RectTransform strip)");
         string width = Body(pager, "private float Width(string words)");
         Check(end != null && end.Contains("Width(_titleSeen)") && end.Contains("_apps[i].Find(\"Title\")") && end.Contains("PagerRules.TitleEnd(")
@@ -267,20 +314,33 @@ internal static partial class Program
               && !Regex.IsMatch(pager, @"_title\.(GetPreferredValues|text\s*=|SetText|ForceMeshUpdate)"),
             "the title's widest name is the label's own text and every button's name, measured once each with a text of the mod's in the label's font, never with the label");
         string drawn = Body(pager, "private void TitleDrawn(TMP_TextInfo info)");
-        Check(pager.Contains("_title.OnPreRenderText += _onTitle;") && pager.Contains("_title.OnPreRenderText -= _onTitle;") && drawn != null
-              && drawn.Contains("string.Equals(_title.text, _titleSeen, System.StringComparison.Ordinal)") && drawn.Contains("Changed();"),
-            "a change of the title's text (another app opened while the menu is open) asks one pass, never a look a frame");
+        Check(pager.Contains("_title.OnPreRenderText += way;") && pager.Contains("_title.OnPreRenderText -= _onTitle;") && drawn != null
+              && drawn.Contains("string.Equals(_title.text, _titleSeen, StringComparison.Ordinal)")
+              && Regex.IsMatch(drawn, @"if \(PagerRules\.Remeasure\(RoomStart\(\(RectTransform\)transform\), _startFor\)\)\s*\{\s*Changed\(\);"),
+            "a change of the title's text asks a pass only when the row's start would move (a name no wider costs nothing), never a look a frame");
         string place = Body(pager, "private void Catch(RectTransform strip, float left, float right, bool on)");
         Check(place != null && place.Contains("_wheel.color = Color.clear;") && place.Contains("AddComponent<RowWheel>().Pager = this;") && place.Contains("row - 1")
-              && Body(pager, "private void StripPages()")?.Contains("Catch(strip, start, start + _room, Pages > 1 && !_own);") == true
+              && place.Contains("made.layer = strip.gameObject.layer;") && place.Contains("RealLifeOverhaul.Ui.UiShell.Conceal(made.transform);")
+              && Body(pager, "private bool Measurer()")?.Contains("made.layer = _title.gameObject.layer;") == true
               && pager.Contains("public sealed class RowWheel : MonoBehaviour, IScrollHandler") && Regex.IsMatch(Between(pager, "public sealed class RowWheel", "\n    }\n") ?? string.Empty,
                   @"if \(FrameGuard\.Off\)[^}]*\}\s*try\s*\{\s*if \(Pager != null\)\s*\{\s*Pager\.Wheel\(eventData\);[^}]*\}\s*\}\s*"
                   + @"catch \(System\.Exception fault\)\s*\{\s*Guard\.Fail\(FrameGuard, fault\);")
               && Body(pager, "private void DropRoom()")?.Contains("Destroy(_wheel.gameObject);") == true,
-            "the wheel turns the page anywhere over the row's room: a clear target just behind the row (the buttons keep their clicks), on only while there are pages,"
-            + " its turn behind the guard as over the buttons");
+            "the wheel turns the page anywhere over the row's room: a clear target just behind the row on its layer (the buttons keep their clicks), on only while there are pages,"
+            + " hidden with the bar when made under the RLO frame, its turn behind the guard as over the buttons");
+        string shell = Read(scripts, "Ui/Shell/UiShell.cs") ?? string.Empty;
+        Check(Regex.IsMatch(Body(shell, "public static void Conceal(Transform piece)") ?? string.Empty, @"if \(_taken && piece != null\)\s*\{\s*Chrome\.Add\(piece\);"),
+            "the RLO frame hides a piece of the bar made after it took the bar, only while it has it");
         string apps = Read(scripts, "Core/GameUi/PhoneApps.cs") ?? string.Empty;
-        Check(apps.Contains("menu.appNameLabel.GetComponent<TMP_Text>()") && Regex.IsMatch(apps, @"PhoneGridPager\.OnStrip\([^;]*, title\);"),
-            "the row is given the bar's app name (FullMenu.appNameLabel)");
+        Check(apps.Contains("TMP_Text title = PhoneGridPager.TitleOf(menu);") && !apps.Contains("appNameLabel.GetComponent") && Regex.IsMatch(apps, @"PhoneGridPager\.OnStrip\([^;]*, title\);"),
+            "the row is given the bar's app name (FullMenu.appNameLabel) through the pager's guarded read, never read in the app's install");
+    }
+
+    // A method of its own, never inlined into its caller's try: what it reads is looked up when it is first called.
+    private static bool Isolated(string source, string signature)
+    {
+        int at = source.IndexOf(signature, StringComparison.Ordinal);
+        return at > 0 && source.LastIndexOf("[MethodImpl(MethodImplOptions.NoInlining)]", at, StringComparison.Ordinal) is int mark && mark >= 0
+               && source.Substring(mark, at - mark).Trim() == "[MethodImpl(MethodImplOptions.NoInlining)]";
     }
 }

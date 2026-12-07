@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using TMPro;
+using UI.Smartphone;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -24,11 +27,37 @@ namespace RealLifeOverhaul.GameUi
         private float _startFor = float.NaN;     // the row start the tiles were worked out for
         private float _gameStart = float.NaN;    // where the game's own row begins, in the row's space
         private string _titleSeen;
-        private System.Action<TMP_TextInfo> _onTitle;
+        private Action<TMP_TextInfo> _onTitle;
+        private static bool _titleDeaf;      // the label's event is not there (another TextMeshPro): names measured at each pass only
+        private static bool _roomOff;        // measuring or the wheel failed once: the row as before for the session
         private Image _wheel;                 // a clear target behind the row that hands the wheel to the pager
         private float _wheelLeft = float.NaN, _wheelRight = float.NaN;
 
-        // The label's text changes when another app opens: one pass then, never a look a frame.
+        /// <summary>The bar's app name (FullMenu.appNameLabel) for the row's start; null, said once, on a game without it.</summary>
+        internal static TMP_Text TitleOf(FullMenu menu)
+        {
+            try
+            {
+                return Label(menu);
+            }
+            catch (Exception e)
+            {
+                if (!Guard.DoesWithout(e, "the app's name on the full menu's bar", "the row begins where the game's own row begins"))
+                {
+                    Logger?.Warn("Game UI: the app's name on the full menu's bar could not be read (" + e.GetType().Name + "); the row begins where the game's own row begins.");
+                }
+                return null;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static TMP_Text Label(FullMenu menu)
+        {
+            return menu != null && menu.appNameLabel != null ? menu.appNameLabel.GetComponent<TMP_Text>() : null;
+        }
+
+        // The label's text changes when another app opens: a pass then if the row would move, never a look a frame. Without
+        // the label's event (another TextMeshPro) the names are still measured at every pass.
         private void HearTitle(TMP_Text title)
         {
             if (title == _title)
@@ -37,33 +66,119 @@ namespace RealLifeOverhaul.GameUi
             }
             ForgetTitle();
             _title = title;
-            if (_title != null)
+            if (_title == null || _titleDeaf)
             {
-                _onTitle = Guard.Way<TMP_TextInfo>(TitleDrawn);
-                _title.OnPreRenderText += _onTitle;
+                return;
             }
+            try
+            {
+                Hear();
+            }
+            catch (Exception e)
+            {
+                _titleDeaf = true;
+                Logger?.Warn("Game UI: the full menu's row does not hear the app's name on the bar change (" + e.GetType().Name + ": " + e.Message
+                             + "); it measures the names at each pass only.");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void Hear()
+        {
+            Action<TMP_TextInfo> way = Guard.Way<TMP_TextInfo>(TitleDrawn);
+            _title.OnPreRenderText += way;
+            _onTitle = way;   // only once it is on: ForgetTitle takes off what was put on
         }
 
         private void ForgetTitle()
         {
-            if (_title != null && _onTitle != null)
+            if (_onTitle == null)
             {
-                _title.OnPreRenderText -= _onTitle;
+                return;
+            }
+            try
+            {
+                Unhear();
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Game UI: the full menu's row could not stop hearing the app's name (" + e.GetType().Name + ").");
             }
             _onTitle = null;
         }
 
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void Unhear()
+        {
+            if (_title != null)
+            {
+                _title.OnPreRenderText -= _onTitle;
+            }
+        }
+
         private void TitleDrawn(TMP_TextInfo info)
         {
-            if (this == null || _aside || _title == null || string.Equals(_title.text, _titleSeen, System.StringComparison.Ordinal))
+            if (this == null || _aside || _roomOff || _title == null || string.Equals(_title.text, _titleSeen, StringComparison.Ordinal))
             {
                 return;
             }
-            _titleSeen = _title.text;
-            Changed();
+            if (PagerRules.Remeasure(RoomStart((RectTransform)transform), _startFor))
+            {
+                Changed();   // the widest name moved: one pass; another app of a name no wider costs nothing
+            }
+        }
+
+        // Where the row's pages may begin: after the title's widest name; where the game's own row begins once measuring failed.
+        private float RoomStart(RectTransform strip)
+        {
+            if (_roomOff)
+            {
+                return _gameStart;
+            }
+            try
+            {
+                return PagerRules.RowStart(TitleEnd(strip), _gameStart);
+            }
+            catch (Exception e)
+            {
+                RoomFailed("measure the app names on the bar", e);
+                return _gameStart;
+            }
+        }
+
+        // The wheel's target over the room, or off for the session once placing it failed.
+        private void PlaceWheel(RectTransform strip, float left, float right, bool on)
+        {
+            if (_roomOff)
+            {
+                return;
+            }
+            try
+            {
+                Catch(strip, left, right, on);
+            }
+            catch (Exception e)
+            {
+                RoomFailed("place the wheel's target over its gaps", e);
+            }
+        }
+
+        // One warning; then the row as before this change for the session: from where the game's own row begins, at most the
+        // game's seven a page, the wheel on the buttons only. The pages stay.
+        private void RoomFailed(string what, Exception e)
+        {
+            _roomOff = true;
+            _measuredFor = float.NaN;   // the next count is the old one
+            if (_wheel != null)
+            {
+                _wheel.enabled = false;
+            }
+            Logger?.Warn("Game UI: the full menu's row could not " + what + " (" + e.GetType().Name + ": " + e.Message + "); for this session it pages as before:"
+                         + " from where the game's own row begins, at most the game's " + PagerRules.StripTiles(_gameApps) + " a page, the wheel on the buttons only.");
         }
 
         // Where the title's widest name ends in the row's space; the last measured while it does not show, NaN without it.
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private float TitleEnd(RectTransform strip)
         {
             if (_title == null || !_title.isActiveAndEnabled || !Measurer())
@@ -123,6 +238,7 @@ namespace RealLifeOverhaul.GameUi
             if (_measure == null)
             {
                 var made = new GameObject(MeasureName, typeof(RectTransform));
+                made.layer = _title.gameObject.layer;
                 made.transform.SetParent(_title.transform.parent, false);
                 made.transform.SetAsFirstSibling();
                 _measure = made.AddComponent<TextMeshProUGUI>();
@@ -152,6 +268,7 @@ namespace RealLifeOverhaul.GameUi
 
         // The wheel's target: the room from the row's start to the money's box, as high as a button, behind the row so
         // the buttons keep their clicks; only while there are pages.
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private void Catch(RectTransform strip, float left, float right, bool on)
         {
             on &= !_aside && !float.IsNaN(left) && right > left && right < float.MaxValue;
@@ -162,11 +279,13 @@ namespace RealLifeOverhaul.GameUi
                     return;
                 }
                 var made = new GameObject(WheelName, typeof(RectTransform));
+                made.layer = strip.gameObject.layer;
                 made.transform.SetParent(strip.parent, false);
                 _wheel = made.AddComponent<Image>();
                 _wheel.color = Color.clear;   // drawn as nothing, still hit by the pointer
                 _wheel.canvasRenderer.cullTransparentMesh = true;
                 made.AddComponent<RowWheel>().Pager = this;
+                RealLifeOverhaul.Ui.UiShell.Conceal(made.transform);   // made while the RLO frame has the bar: hidden with it
             }
             if (_wheel.enabled != on)
             {

@@ -354,13 +354,15 @@ internal static partial class Program
         return sum;
     }
 
-    // The pager's source: PhoneGridPager.cs and its parts, or null if any is missing.
+    // The pager's source: PhoneGridPager.cs, its parts and its marks, or null if any is missing.
     private static string PagerSource(string scripts)
     {
         string all = string.Empty;
-        foreach (string part in new[] { "", ".View", ".Layout", ".More", ".Aside", ".Room" })
+        string[] parts = { "PhoneGridPager", "PhoneGridPager.View", "PhoneGridPager.Layout", "PhoneGridPager.More", "PhoneGridPager.Aside",
+            "PhoneGridPager.Room", "PhoneGridPager.Turn", "PhoneGridPager.Checks", "PageMark" };
+        foreach (string part in parts)
         {
-            string text = Read(scripts, "Core/GameUi/PhoneGridPager" + part + ".cs");
+            string text = Read(scripts, "Core/GameUi/" + part + ".cs");
             if (text == null)
             {
                 return null;
@@ -381,7 +383,7 @@ internal static partial class Program
         // The count reads the money's box, never its words, and only when the bar's width has changed.
         string pages = Body(pager, "private void StripRoom(RectTransform strip)");
         Check(pages != null && Regex.IsMatch(pages, @"if \(\(PagerRules\.Remeasure\(barWidth, _measuredFor\) \|\| PagerRules\.Remeasure\(rowStart, _startFor\)\) && shows\)\s*\{[^}]*"
-                                                    + @"_room = DataLeft\(strip\) - rowStart;\s*_tiles = PagerRules\.StripTiles\(_room, pitch, layout\.spacing\);\s*_measuredFor = barWidth;")
+                                                    + @"_room = DataLeft\(strip\) - rowStart;\s*_tiles = PagerRules\.StripTiles\(_room, pitch, layout\.spacing, [^;]*\);[^\n]*\s*_measuredFor = barWidth;")
               && pages.Contains("_pagesLeft = PagerRules.PageStart(start, _room, Tiles, pitch, layout.spacing);")
               && pages.Contains("float barWidth = strip.parent is RectTransform bar ? bar.rect.width : 0f;") && pages.Contains("bool shows = strip.gameObject.activeInHierarchy;")
               && pages.Contains("Pages = PagerRules.Pages(count, ItemTiles)") && !pages.Contains("RightLimit(") && !pages.Contains("_rightData"),

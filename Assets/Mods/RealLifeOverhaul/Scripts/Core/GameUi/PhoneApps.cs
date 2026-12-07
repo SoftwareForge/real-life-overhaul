@@ -382,7 +382,7 @@ namespace RealLifeOverhaul.GameUi
                 _pager = PhoneGridPager.On(hudTemplate.parent, hudTemplate);
                 // The full menu's row begins after the app's name on the bar and ends at the money, the date and the time ("RightData").
                 Transform bar = menuTemplate.parent.parent;
-                TMP_Text title = menu.appNameLabel != null ? menu.appNameLabel.GetComponent<TMP_Text>() : null;
+                TMP_Text title = PhoneGridPager.TitleOf(menu);   // guarded: a game without it only keeps the old row start
                 _strip = PhoneGridPager.OnStrip(menuTemplate.parent, menuTemplate, bar != null ? bar.Find("RightData") as RectTransform : null, title);
 
                 if (Meta.Dev.Verbose)

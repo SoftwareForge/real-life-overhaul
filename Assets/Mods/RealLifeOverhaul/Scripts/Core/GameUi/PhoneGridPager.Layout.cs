@@ -12,7 +12,12 @@ namespace RealLifeOverhaul.GameUi
             var strip = (RectTransform)transform;
             StripRoom(strip);
             float start = float.IsNaN(_startFor) ? _gameStart : _startFor;
-            Catch(strip, start, start + _room, Pages > 1 && !_own);
+            bool measured = !_roomOff;
+            PlaceWheel(strip, start, start + _room, Pages > 1 && !_own);
+            if (measured && _roomOff)
+            {
+                StripRoom(strip);   // the wheel failed: the row as before at once
+            }
         }
 
         // The row's pages, from after the title's widest name (where the game's own row begins without it) to the money's box.
@@ -43,12 +48,12 @@ namespace RealLifeOverhaul.GameUi
             _gameStart = strip.rect.xMin + built.Left + (inner - gameRow) * ((int)built.Alignment % 3) * 0.5f;   // where the game's own row begins
             float barWidth = strip.parent is RectTransform bar ? bar.rect.width : 0f;
             bool shows = strip.gameObject.activeInHierarchy;
-            float rowStart = shows ? PagerRules.RowStart(TitleEnd(strip), _gameStart) : _startFor;
+            float rowStart = shows ? RoomStart(strip) : _startFor;
             if ((PagerRules.Remeasure(barWidth, _measuredFor) || PagerRules.Remeasure(rowStart, _startFor)) && shows)
             {
                 // Once for each screen and each end of the title: the room to the money's box, never its words.
                 _room = DataLeft(strip) - rowStart;
-                _tiles = PagerRules.StripTiles(_room, pitch, layout.spacing);
+                _tiles = PagerRules.StripTiles(_room, pitch, layout.spacing, _roomOff ? PagerRules.StripTiles(_gameApps) : int.MaxValue);   // the old cap only after a failure
                 _measuredFor = barWidth;
                 _startFor = rowStart;
             }
