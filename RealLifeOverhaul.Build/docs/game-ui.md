@@ -1406,6 +1406,12 @@ prices and opens the game's list window with the chosen plan's strategy, as `Tri
   the six strategy rows (a switch on a click, or a page of choices with a Back row; the rows the reprice applies greyed
   while it is held) and Reset to yesterday (greyed with no yesterday; the game's question box, then `ResetPlan`, then the
   list again). Every change is `SetPlanStrategy`. It closes when the page goes, another plan is chosen or the city unloads.
+- **Compact.** The owner found the rows tall and the scrollbar needless, so this window alone (`DeskList { OneLine, InfoHeight }`)
+  writes an entry's smaller line beside its name (`TravelList.OneLine`), cuts the room under the headline to one line and
+  starts the entries under it (`TravelList.InfoRoom`: the scroll view's top edge measured from `Top Controls`), uses rows of 76
+  (46 for a fact, two lines for a long one; the shops' names cut after 80 characters with an ellipsis) and is as tall as its
+  rows within the canvas (`TravelList.FitHeight`, after it stands on the menu's canvas), 1100 wide. Every other list keeps its
+  look. Inferred: that the scroll view grows with the window and the entry's button fits a row of 76.
 
 Proven: every member named, from the game's assembly (`BigAmbitions.dll` metadata). Inferred: where Apply stands on its
 parent and so which place the button takes, and that the list over the menu takes the pointer before the page under it.

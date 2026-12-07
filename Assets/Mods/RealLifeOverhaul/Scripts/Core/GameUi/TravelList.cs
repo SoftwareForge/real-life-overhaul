@@ -15,7 +15,7 @@ namespace RealLifeOverhaul.GameUi
     /// text where the game has its search field; entries are made once and reused. Costs nothing while closed; while open,
     /// one look at the cancel key a frame.
     /// </summary>
-    public sealed class TravelList
+    public sealed partial class TravelList
     {
         public static IModLogger Logger;
 
@@ -47,6 +47,7 @@ namespace RealLifeOverhaul.GameUi
             public bool Enabled;
             public string Figure;    // a face's: the figure at its right ("$500"), and why it is greyed ("You are fine"), see Mark
             public string Reason;
+            public bool OneLine;     // the smaller line beside the name (the list's OneLine when the entry was written)
         }
 
         private readonly List<Row> _rows = new List<Row>(48);
@@ -54,6 +55,7 @@ namespace RealLifeOverhaul.GameUi
         private GameObject _template;
         private Component _title;
         private Component _info;
+        private Transform _top;        // where the game has its search field, holding _info
         private TextLocalizationComponent _cancel;
         private GameObject _cancelButton;
         private Transform _home;
@@ -243,6 +245,7 @@ namespace RealLifeOverhaul.GameUi
                 }
                 info.SetActive(true);
                 list._info = info.transform;
+                list._top = top;
                 list._title = header;
 
                 UiClone.Rewire(cancel, list.Close);
@@ -429,6 +432,7 @@ namespace RealLifeOverhaul.GameUi
             row.Detail = detail;
             row.Figure = null;
             row.Reason = null;
+            row.OneLine = OneLine;
             row.Enabled = enabled && !note;
             Version++;
             Words(row);
@@ -470,7 +474,7 @@ namespace RealLifeOverhaul.GameUi
             }
             UiClone.Words(row.Label, string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(detail) ? detail
                 : string.IsNullOrEmpty(detail) ? "<uppercase>" + name + "</uppercase>"
-                : "<uppercase>" + name + "</uppercase>\n<size=80%><color=#C9CED3>" + detail + "</color></size>");
+                : "<uppercase>" + name + "</uppercase>" + (row.OneLine ? "   <size=90%>" : "\n<size=80%>") + "<color=#C9CED3>" + detail + "</color></size>");
         }
 
         /// <summary>Shows what was filled in. A click calls <paramref name="onPick"/> with the entry's id; it stays open until <see cref="Close"/>.</summary>

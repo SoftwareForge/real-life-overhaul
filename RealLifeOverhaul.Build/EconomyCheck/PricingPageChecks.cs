@@ -33,6 +33,15 @@ internal static partial class Program
             "pricing page: the strategy's list is a window of its own, put on the full menu's canvas before it opens and back on the HUD's when it closes");
         Check(!ListStandsOnMenu(list.Replace("Stood.Stand(list);", "list.ScrollToTop();"), stand), "pricing page: a list opened without standing on the menu's canvas is found");
         Check(!ListStandsOnMenu(list.Replace("Stood.PutBack();", ""), stand), "pricing page: a list that is not put back on the HUD's canvas when it closes is found");
+        // Compact for its many short lines (the owner: tall rows and a scrollbar not needed), the departures' window as it was.
+        string travel = ModSource(@"Core\GameUi\TravelList.cs"), compact = ModSource(@"Core\GameUi\TravelList.Compact.cs"), desk = ModSource(@"Core\GameUi\DeskList.cs");
+        Check(CompactWindow(list, trips, travel, compact, desk),
+            "pricing page: its window has one-line rows, one line of room under the headline and fits its height to its rows; the departures' window keeps its look");
+        Check(!CompactWindow(list.Replace("list.FitHeight(Least, Margin);", ""), trips, travel, compact, desk), "pricing page: a window not fitted to its rows is found");
+        Check(!CompactWindow(list.Replace("{ OneLine = true, InfoHeight = 44f }", ""), trips, travel, compact, desk), "pricing page: a window with the tall rows is found");
+        Check(!CompactWindow(list, trips.Replace("124f);", "124f) { OneLine = true };"), travel, compact, desk), "pricing page: a departures' window made compact too is found");
+        Check(!CompactWindow(list, trips, travel.Replace("row.OneLine ? ", "true ? "), compact, desk), "pricing page: rows written on one line for every list are found");
+        Check(!CompactWindow(list.Replace("f.ShopsLine(ShopNames)", "f.ShopsWords"), trips, travel, compact, desk), "pricing page: a shops' fact with every name is found");
         // Every change through the director, as the kit's.
         Check(StrategySet(list), "pricing page: every row sets the strategy through the director's SetPlanStrategy, and Reset to yesterday asks first, then runs ResetPlan");
         Check(!StrategySet(list.Replace("director.SetPlanStrategy(plan, s);", "")), "pricing page: a change that does not reach the director is found");
@@ -68,6 +77,19 @@ internal static partial class Program
         return keep.Contains("wanted && global::UI.Smartphone.FullMenu.IsOpen && Placed() ? Chosen() : null;") && keep.Contains("(!show || chosen.id != _plan)") && keep.Contains("Window.Close();")
             && chosen.Contains("CompanyDirector.PlanMine(plan)") && director.Contains("PricingStrategyPage.Keep(PricePlansOn && !Ui.BizManKit.Showing)")
             && director.Contains("PricingStrategyPage.Keep(false)") && director.Contains("PricingStrategyPage.Begin();") && director.Contains("PricingStrategyPage.End();");
+    }
+
+    private static bool CompactWindow(string list, string trips, string travel, string compact, string desk)
+    {
+        string fill = MemberText(list, "private static void Fill(");
+        int stand = fill.IndexOf("Stood.Stand(list);", StringComparison.Ordinal), fit = fill.IndexOf("list.FitHeight(Least, Margin);", StringComparison.Ordinal);
+        int open = fill.IndexOf("list.Open(OnPick, OnClosed);", StringComparison.Ordinal);
+        return list.Contains("new DeskList(\"RealLife Pricing Strategy\", 1100f, RowHeight) { OneLine = true, InfoHeight = 44f };")
+            && stand >= 0 && fit > stand && open > fit && list.Contains("f.ShopsLine(ShopNames)")
+            && trips.Contains("new DeskList(\"RealLife Departures\", 1000f, 124f);")
+            && travel.Contains("(row.OneLine ? \"   <size=90%>\" : \"\\n<size=80%>\")") && travel.Contains("row.OneLine = OneLine;")
+            && compact.Contains("public void InfoRoom(float height)") && compact.Contains("public void FitHeight(float least, float margin)")
+            && desk.Contains("_list.OneLine = OneLine;") && desk.Contains("if (InfoHeight >= 0f)");
     }
 
     private static bool ShowsWithPage(string button)

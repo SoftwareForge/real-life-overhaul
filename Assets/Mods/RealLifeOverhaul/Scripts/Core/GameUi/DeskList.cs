@@ -29,6 +29,12 @@ namespace RealLifeOverhaul.GameUi
 
         public bool IsOpen => _list != null && _list.IsOpen;
 
+        /// <summary>Entries with their smaller line beside the name (<see cref="TravelList.OneLine"/>); set before the first Take.</summary>
+        public bool OneLine { get; set; }
+
+        /// <summary>The room under the headline (<see cref="TravelList.InfoRoom"/>); below 0, the window's own. Set before the first Take.</summary>
+        public float InfoHeight { get; set; } = -1f;
+
         /// <summary>The window is open with this owner's screen in it.</summary>
         public bool OpenFor(object owner)
         {
@@ -56,6 +62,11 @@ namespace RealLifeOverhaul.GameUi
                 RectTransform window = _list.Window;
                 window.sizeDelta = new Vector2(_width, window.sizeDelta.y);
                 _list.EntryShape(_entry, true);
+                _list.OneLine = OneLine;
+                if (InfoHeight >= 0f)
+                {
+                    _list.InfoRoom(InfoHeight);
+                }
             }
             if (_list.IsOpen && !ReferenceEquals(_owner, owner))
             {

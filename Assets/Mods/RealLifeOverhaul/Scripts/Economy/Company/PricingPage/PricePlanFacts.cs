@@ -124,8 +124,21 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The shops lost money yesterday: the kit shows it in the danger's colour.</summary>
         public bool Loss => HasYesterday && ProfitYesterday < 0f;
 
-        public string ShopsWords => Shops == 0 ? UiText.T("reallife_ui_bizops_shops_none")
-            : UiText.Fill(Shops == 1 ? "reallife_ui_bizops_shops_one" : "reallife_ui_bizops_shops_line", "count", UiText.Whole(Shops), "names", Names);
+        public string ShopsWords => ShopsLine(int.MaxValue);
+
+        /// <summary>The shops' line with their names cut after <paramref name="most"/> characters, at a name's end, with an ellipsis.</summary>
+        public string ShopsLine(int most) => Shops == 0 ? UiText.T("reallife_ui_bizops_shops_none")
+            : UiText.Fill(Shops == 1 ? "reallife_ui_bizops_shops_one" : "reallife_ui_bizops_shops_line", "count", UiText.Whole(Shops), "names", Cut(Names, most));
+
+        private static string Cut(string names, int most)
+        {
+            if (names == null || names.Length <= most)
+            {
+                return names;
+            }
+            int end = names.LastIndexOf(", ", Math.Max(0, most - 1), StringComparison.Ordinal);
+            return (end > 0 ? names.Substring(0, end) : names.Substring(0, Math.Max(1, most))) + "\u2026";
+        }
 
         public string RepriceWords => Held ? UiText.T("reallife_ui_bizops_reprice_held") : Unmanned ? UiText.T("reallife_ui_bizops_reprice_none") : When(NextDay, NextHour);
 

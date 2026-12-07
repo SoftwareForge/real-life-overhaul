@@ -15,7 +15,14 @@ namespace RealLifeOverhaul.Economy
         private const int PageMenu = 0, PageStance = 1, PageMargin = 2, PageStep = 3;
         private const int RowFollow = 1, RowStance = 2, RowMargin = 3, RowNinety = 4, RowCost = 5, RowStep = 6, RowReset = 7, RowBack = -1;
 
-        private static readonly DeskList Window = new DeskList("RealLife Pricing Strategy", 1000f, 104f);
+        // Compact: every row one line where it fits (the facts' value beside its label), one line of room under the headline, and the
+        // window as tall as its rows, so the plan's facts and strategy show without a scrollbar. The departures' window keeps its own look.
+        private static readonly DeskList Window = new DeskList("RealLife Pricing Strategy", 1100f, RowHeight) { OneLine = true, InfoHeight = 44f };
+        private const float RowHeight = 76f;      // a row with its button
+        private const float FactHeight = 46f;     // a fact's line; the shops' may take two
+        private const int ShopNames = 80;         // the shops' names, at most, before an ellipsis (two lines)
+        private const int FactLine = 64;          // characters of a fact's label and value on one line
+        private const float Least = 700f, Margin = 60f;   // the window's least height, and its room from the canvas's edges
         private static readonly object Owner = new object();
         private static readonly MenuStand Stood = new MenuStand();
         private static readonly Action<int> OnPick = Picked;
@@ -98,6 +105,7 @@ namespace RealLifeOverhaul.Economy
                 list.ScrollToTop();
             }
             Stood.Stand(list);
+            list.FitHeight(Least, Margin);   // on the canvas it stands on
             list.Open(OnPick, OnClosed);
             if (Meta.Dev.Verbose)
             {
@@ -113,7 +121,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return;
             }
-            Fact(list, "reallife_ui_bizops_shops", f.ShopsWords);
+            Fact(list, "reallife_ui_bizops_shops", f.ShopsLine(ShopNames));
             Fact(list, "reallife_ui_bizops_next_reprice", f.RepriceWords);
             Fact(list, "reallife_ui_bizops_average_margin", f.MarginWords);
             Fact(list, "reallife_ui_bizops_against_rivals", f.RivalsWords);
@@ -123,7 +131,9 @@ namespace RealLifeOverhaul.Economy
 
         private static void Fact(TravelList list, string labelKey, string value)
         {
-            list.AddNote(UiText.T(labelKey), value, list.HeightFor(value != null ? value.Length : 0, false));
+            string label = UiText.T(labelKey);
+            int length = label.Length + (value != null ? value.Length : 0);
+            list.AddNote(label, value, length > FactLine ? FactHeight * 2f - 10f : FactHeight);
         }
 
         private static void Picked(int id)
