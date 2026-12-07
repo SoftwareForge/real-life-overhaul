@@ -12,8 +12,8 @@ using RealLifeOverhaul.GameUi;
 // The pages of the phone's apps (Core/GameUi/PagerRules.cs, PhoneGridPager.cs). The full menu's row of apps measured its
 // room from the left edge of the money each time the menu opened, so the number of apps on a page, the number of pages
 // and the row's length changed with the money and the date, and its pages were turned with small dots. The rules: a
-// page is a set number of tiles, the HUD phone's eight and the full menu's as many as fit before the money's fixed box,
-// worked out once for each screen (between two and the game's own seven); the game's own apps come first in their order;
+// page is a set number of tiles, the HUD phone's eight and the full menu's as many as fit from the title to the money's
+// fixed box, worked out once for each screen and title (PagerRoomChecks.cs); the game's own apps come first in their order;
 // the pages fill in order and only the last is shorter; the last tile of every page is the "More apps" button, which
 // shows the page ("2 / 3"), goes to the next and from the last to the first, and is not there when there is one page. And
 // the sources: the count reads only the money's box and only when the bar's width changes, the game's apps are put first,
@@ -27,104 +27,16 @@ internal static partial class Program
     private static void PagerChecks(string scripts, string locales)
     {
         Section("the phone's pages: a set number of apps a page and the More apps button (Core/GameUi/PagerRules)");
-        PagerCount();
-        PagerOnce();
-        PagerCentre();
         PagerGameFirst();
         PagerModOrder();
         PagerFilling();
         PagerButton();
         PagerEdges();
         PagerTiming();
+        PagerRoomChecks();
         Section("the phone's pages: the pager follows the rules, in " + scripts);
         PagerSources(scripts, locales);
         PagerAside(scripts);
-    }
-
-    // The full menu's row on every screen the game allows: 4:3, 16:10 and 16:9 (its resolutions are at least 1280 by 720),
-    // the interface at 50% to 200% (Options.cs: minUIZooming 0.5, maxUIZooming 2; UIs.SetUIZooming sets the reference
-    // to 3840 by 2160 over the zoom, matched to the height, so the canvas is 2160 / zoom * aspect wide). The row is
-    // anchored to the bar's left edge and the money, the date and the time (RightData) to its right: a box 1350 wide
-    // ending 100 from the edge, as wide as they can ever be. A full page and its button stay on the screen and end clear
-    // of that box, whatever the money, the date or the language.
-    private static void PagerCount()
-    {
-        Check(PagerRules.StripTiles(7) == 7 && PagerRules.StripTiles(0) == PagerRules.GameRowApps, "the most a page of the full menu's row has is the game's own row (7)");
-        float gameWidth = PagerRules.RowWidth(7, RowPitch, RowSpacing);
-        Check(gameWidth == 1660f && PagerRules.Fit(gameWidth, RowPitch, RowSpacing) == 7 && PagerRules.Fit(gameWidth - 0.5f, RowPitch, RowSpacing) == 6,
-            "the game's own row is 1660 wide and holds its seven, half a pixel less holds six");
-        float begin = RowCentre - gameWidth * 0.5f;   // where the game's own row begins, and every page with it
-        float[] aspects = { 4f / 3f, 16f / 10f, 16f / 9f };
-        string[] named = { "4:3", "16:10", "16:9" };
-        float[] zooms = { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f };
-        int cases = 0, off = 0, under = 0, least = 0;
-        string first = null;
-        var atFull = new int[aspects.Length];
-        for (int a = 0; a < aspects.Length; a++)
-        {
-            foreach (float zoom in zooms)
-            {
-                cases++;
-                float canvas = 2160f / zoom * aspects[a];
-                float data = canvas - DataRight - DataBox;   // the money's box: as wide as the money, the date and the time can ever be
-                int tiles = PagerRules.StripTiles(data - begin, RowPitch, RowSpacing, 7);
-                if (zoom == 1f)
-                {
-                    atFull[a] = tiles;
-                }
-                float end = begin + PagerRules.RowWidth(tiles, RowPitch, RowSpacing);   // a full page and its button
-                bool fits = PagerRules.Fit(data - begin, RowPitch, RowSpacing) >= PagerRules.LeastTiles;
-                bool onScreen = end <= canvas, clear = end <= data || !fits && tiles == PagerRules.LeastTiles;
-                off += onScreen ? 0 : 1;
-                under += clear ? 0 : 1;
-                least += fits ? 0 : 1;
-                if ((!onScreen || !clear) && first == null)
-                {
-                    first = named[a] + " at " + (zoom * 100f).ToString("0") + "%: " + tiles + " tiles end at " + end.ToString("0") + ", the canvas is " + canvas.ToString("0")
-                            + " wide and the money's box begins at " + data.ToString("0");
-                }
-            }
-        }
-        Check(off == 0 && under == 0, "on every screen the game allows a full page and its button stay on the screen and clear of the money's box (the least page of two where the screen leaves no room for it): "
-                                      + off + " off the screen, " + under + " under the box, of " + cases + (first != null ? " (first: " + first + ")" : string.Empty));
-        Check(atFull[2] == 6 && atFull[1] == 5 && atFull[0] == 2, "at 100% a page is 6 tiles on 16:9 (5 apps and the button), 5 on 16:10, 2 on 4:3 ("
-                                                                   + atFull[2] + ", " + atFull[1] + ", " + atFull[0] + ")");
-        Check(PagerRules.StripTiles(1e9f, RowPitch, RowSpacing, 7) == 7 && PagerRules.StripTiles(-500f, RowPitch, RowSpacing, 7) == 2 && PagerRules.StripTiles(float.NaN, RowPitch, RowSpacing, 7) == 2,
-            "a room with no end is the game's own row, no room the least page of two");
-        Console.WriteLine("   " + cases + " screens (4:3, 16:10, 16:9 at 50% to 200%): " + off + " with the button off the screen, " + under + " under the money's box, "
-                          + least + " with room for less than two (the least page); at 100% 16:9 " + atFull[2] + ", 16:10 " + atFull[1] + ", 4:3 " + atFull[0] + " tiles.");
-    }
-
-    // The count is worked out for a bar's width and kept: every opening on the same screen, with any money, date and
-    // language, keeps it; only another width works it out again. As the pager does: measure when Remeasure says so.
-    private static void PagerOnce()
-    {
-        Check(PagerRules.Remeasure(3840f, float.NaN) && !PagerRules.Remeasure(3840f, 3840f) && !PagerRules.Remeasure(3840.3f, 3840f) && PagerRules.Remeasure(3456f, 3840f),
-            "the row's tiles are worked out at the first opening and again only when the bar's width changes");
-        float begin = RowCentre - PagerRules.RowWidth(7, RowPitch, RowSpacing) * 0.5f;
-        float[] widths = { 3840f, 3840f, 3840f, 3456f, 3456f, 2880f, 3840f };
-        float measuredFor = float.NaN;
-        int tiles = 0, measured = 0, changed = 0, wrong = 0;
-        var random = new Random(20261015);
-        foreach (float width in widths)
-        {
-            for (int opening = 0; opening < 50; opening++)
-            {
-                // The money (0 to 760 wide), the date (any language, 260 to 700) and the time change at every opening; the box does not.
-                float moneyWords = (float)random.NextDouble() * 760f, dateWords = 260f + (float)random.NextDouble() * 440f;
-                float box = width - DataRight - DataBox;
-                int before = tiles;
-                if (PagerRules.Remeasure(width, measuredFor))
-                {
-                    tiles = PagerRules.StripTiles(box - begin, RowPitch, RowSpacing, 7);
-                    measuredFor = width;
-                    measured++;
-                }
-                changed += opening > 0 && tiles != before ? 1 : 0;
-                wrong += moneyWords + dateWords < 0f ? 1 : 0;
-            }
-        }
-        Check(measured == 4 && changed == 0 && wrong == 0, "350 openings on four changes of screen: the count is worked out 4 times, and never changes between openings on one screen (" + measured + " times, " + changed + " changes)");
     }
 
     // The money, the date and the time as the game draws them (Topbar/RightData, level4): the money's figure in 36 after
@@ -182,97 +94,6 @@ internal static partial class Program
             }
         }
         return MoneyFixed + Drawn("$9,999.99M", BigWords) + Drawn("-$999.99K", SmallWords) + date + Drawn("23:59", BigWords);
-    }
-
-    // A full page and its button stand centred in the room from where the game's own row begins to the money's box, at
-    // 16:9, 16:10 and 4:3; the button in the same place on every page, a short last page from the same left edge; and the
-    // row never reaches the money, the date and the time drawn at their widest, on any screen the game allows.
-    private static void PagerCentre()
-    {
-        float begin = RowCentre - PagerRules.RowWidth(7, RowPitch, RowSpacing) * 0.5f;
-        float[] aspects = { 16f / 9f, 16f / 10f, 4f / 3f };
-        string[] named = { "16:9", "16:10", "4:3" };
-        var said = new List<string>();
-        bool centred = true;
-        for (int a = 0; a < aspects.Length; a++)
-        {
-            float canvas = 2160f * aspects[a];
-            float room = canvas - DataRight - DataBox - begin;
-            int tiles = PagerRules.StripTiles(room, RowPitch, RowSpacing, 7);
-            float start = PagerRules.PageStart(begin, room, tiles, RowPitch, RowSpacing);
-            float left = start - begin, right = begin + room - (start + PagerRules.RowWidth(tiles, RowPitch, RowSpacing));
-            centred &= Math.Abs(left - right) <= 2f && left >= 0f && right >= 0f;
-            said.Add(named[a] + " " + tiles + " tiles, " + left.ToString("0") + " left and " + right.ToString("0") + " right");
-        }
-        Check(centred, "at 100% a full page and its button stand centred in the room between the game's row's start and the money's box (" + string.Join("; ", said) + ")");
-        Console.WriteLine("   centred at 100%: " + string.Join("; ", said) + ".");
-        Check(PagerRules.PageStart(820f, 300f, 2, RowPitch, RowSpacing) == 820f && PagerRules.PageStart(820f, float.NaN, 6, RowPitch, RowSpacing) == 820f
-              && PagerRules.PageStart(820f, 1420f, 6, RowPitch, RowSpacing) == 820f,
-            "a page as wide as its room or wider, or a room not measured yet, starts where the game's own row starts");
-
-        // The button in one place on every page of 21 apps, the apps from the page's left edge, at each screen's count.
-        bool still = true;
-        foreach (float aspect in aspects)
-        {
-            float room = 2160f * aspect - DataRight - DataBox - begin;
-            int tiles = PagerRules.StripTiles(room, RowPitch, RowSpacing, 7);
-            float start = PagerRules.PageStart(begin, room, tiles, RowPitch, RowSpacing);
-            float button = float.NaN;
-            for (int page = 0; page < PagerRules.Pages(21, tiles); page++)
-            {
-                float here = start + PagerRules.ButtonTile(tiles) * RowPitch;   // the button's place: no part of it is the page
-                float firstApp = float.NaN, lastApp = float.NaN;
-                for (int i = 0; i < 21; i++)
-                {
-                    if (PagerRules.PageOf(i, 21, tiles) == page)
-                    {
-                        float x = start + PagerRules.TileOf(i, 21, tiles) * RowPitch;
-                        firstApp = float.IsNaN(firstApp) ? x : firstApp;
-                        lastApp = x;
-                    }
-                }
-                still &= (float.IsNaN(button) || here == button) && firstApp == start && lastApp < here;
-                button = here;
-            }
-        }
-        Check(still, "the More apps button stands in the same place on every page, and every page, the short last one too, begins at the full page's left edge");
-
-        // Never over the money, the date and the time at their widest.
-        float widest = WidestData(out string widestDate);
-        if (float.IsNaN(widest))
-        {
-            Check(false, "the game's own words for the date are not in its StreamingAssets/locale");
-            return;
-        }
-        Check(widest <= DataBox, "the money, the date and the time at their widest (" + widest.ToString("0") + ", the date \"" + widestDate + "\") fit the box the game keeps for them (" + DataBox + ")");
-        int screens = 0, over = 0;
-        string first = null;
-        foreach (float aspect in new[] { 4f / 3f, 16f / 10f, 16f / 9f })
-        {
-            foreach (float zoom in new[] { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f })
-            {
-                float canvas = 2160f / zoom * aspect;
-                float room = canvas - DataRight - DataBox - begin;
-                if (PagerRules.Fit(room, RowPitch, RowSpacing) < PagerRules.LeastTiles)
-                {
-                    continue;   // (no room for the least page: the game's own row is over the money there too)
-                }
-                screens++;
-                int tiles = PagerRules.StripTiles(room, RowPitch, RowSpacing, 7);
-                float end = PagerRules.PageStart(begin, room, tiles, RowPitch, RowSpacing) + PagerRules.RowWidth(tiles, RowPitch, RowSpacing);
-                float money = canvas - DataRight - widest;
-                if (end > money)
-                {
-                    over++;
-                    first = first ?? aspect.ToString("0.00") + " at " + zoom + "x: the row ends at " + end.ToString("0") + ", the money begins at " + money.ToString("0");
-                }
-            }
-        }
-        Check(over == 0, "on every screen with room for a page the row ends before the money, the date and the time at their widest: " + over + " of " + screens + " over"
-                         + (first != null ? " (first: " + first + ")" : string.Empty));
-        float atFull = 3840f - DataRight - widest - (PagerRules.PageStart(begin, 3840f - DataRight - DataBox - begin, 6, RowPitch, RowSpacing) + PagerRules.RowWidth(6, RowPitch, RowSpacing));
-        Console.WriteLine("   the money, date and time at their widest: " + widest.ToString("0") + " (\"" + widestDate + "\"); at 16:9 100% the row ends " + atFull.ToString("0")
-                          + " before them; a seventh tile would need " + (RowPitch - atFull).ToString("0") + " more.");
     }
 
     // The mod's apps in one fixed order on both phones, whatever order their features put them on in; the game's first,
@@ -395,10 +216,10 @@ internal static partial class Program
         Check(Sizes(31, 8).SequenceEqual(new[] { 7, 7, 7, 7, 3 }) && Sizes(14, 7).SequenceEqual(new[] { 6, 6, 2 }) && Sizes(13, 7).SequenceEqual(new[] { 6, 6, 1 }),
             "31 on the phone are 7, 7, 7, 7 and 3; 14 on the row 6, 6 and 2; 13 are 6, 6 and 1");
 
-        // Every count from none to 200 on pages of 2 to 12 tiles: as few pages as hold them, all full but the last, in order.
+        // Every count from none to 200 on pages of 2 to 16 tiles (the row has no cap): as few pages as hold them, all full but the last, in order.
         int cases = 0, faults = 0;
         string first = null;
-        for (int tiles = 2; tiles <= 12; tiles++)
+        for (int tiles = 2; tiles <= 16; tiles++)
         {
             for (int count = 0; count <= 200; count++)
             {
@@ -411,7 +232,7 @@ internal static partial class Program
                 }
             }
         }
-        Check(faults == 0, "0 to 200 apps on pages of 2 to 12 tiles: " + faults + " of " + cases + " filled wrong" + (first != null ? " (first: " + first + ")" : string.Empty));
+        Check(faults == 0, "0 to 200 apps on pages of 2 to 16 tiles: " + faults + " of " + cases + " filled wrong" + (first != null ? " (first: " + first + ")" : string.Empty));
     }
 
     private static int[] Sizes(int count, int tiles)
@@ -537,7 +358,7 @@ internal static partial class Program
     private static string PagerSource(string scripts)
     {
         string all = string.Empty;
-        foreach (string part in new[] { "", ".View", ".Layout", ".More", ".Aside" })
+        foreach (string part in new[] { "", ".View", ".Layout", ".More", ".Aside", ".Room" })
         {
             string text = Read(scripts, "Core/GameUi/PhoneGridPager" + part + ".cs");
             if (text == null)
@@ -558,15 +379,17 @@ internal static partial class Program
             return;
         }
         // The count reads the money's box, never its words, and only when the bar's width has changed.
-        string pages = Body(pager, "private void StripPages()");
-        Check(pages != null && Regex.IsMatch(pages, @"if \(PagerRules\.Remeasure\(barWidth, _measuredFor\) && strip\.gameObject\.activeInHierarchy\)\s*\{[^}]*_room = DataLeft\(strip\) - rowStart;\s*_tiles = PagerRules\.StripTiles\(_room, pitch, layout\.spacing, _gameApps\);\s*_measuredFor = barWidth;")
-              && pages.Contains("_pagesLeft = PagerRules.PageStart(rowStart, _room, Tiles, pitch, layout.spacing);")
-              && pages.Contains("float barWidth = strip.parent is RectTransform bar ? bar.rect.width : 0f;")
+        string pages = Body(pager, "private void StripRoom(RectTransform strip)");
+        Check(pages != null && Regex.IsMatch(pages, @"if \(\(PagerRules\.Remeasure\(barWidth, _measuredFor\) \|\| PagerRules\.Remeasure\(rowStart, _startFor\)\) && shows\)\s*\{[^}]*"
+                                                    + @"_room = DataLeft\(strip\) - rowStart;\s*_tiles = PagerRules\.StripTiles\(_room, pitch, layout\.spacing\);\s*_measuredFor = barWidth;")
+              && pages.Contains("_pagesLeft = PagerRules.PageStart(start, _room, Tiles, pitch, layout.spacing);")
+              && pages.Contains("float barWidth = strip.parent is RectTransform bar ? bar.rect.width : 0f;") && pages.Contains("bool shows = strip.gameObject.activeInHierarchy;")
               && pages.Contains("Pages = PagerRules.Pages(count, ItemTiles)") && !pages.Contains("RightLimit(") && !pages.Contains("_rightData"),
-            "the full menu's row works out its tiles from the money's box only when the bar's width has changed, never from the money or the date");
+            "the full menu's row works out its tiles from the money's box only when the bar's width or the row's start has changed, never from the money or the date");
         string box = Body(pager, "private float DataLeft(RectTransform strip)");
         Check(box != null && box.Contains("_rightData.GetWorldCorners(Corners)") && !box.Contains("GetChild") && !box.Contains("InChildren") && !box.Contains("ForceRebuild"),
             "the money's box is read as the box itself, never the money's or the date's words");
+        PagerRoomSources(pager, scripts);
         string settle = Body(pager, "private System.Collections.IEnumerator Settle()");
         Check(pager.Contains("public sealed class RowBarWatch") && pager.Contains("Pager.BarChanged();") && pager.Contains("watch.Pager = pager;")
               && Body(pager, "internal void BarChanged()")?.Contains("StartCoroutine(Guard.Routine(Settle()))") == true

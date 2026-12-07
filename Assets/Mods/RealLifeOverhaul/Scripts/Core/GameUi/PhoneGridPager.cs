@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using BAModAPI;
 using Localizor.LanguageChangeEvent;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -203,8 +204,11 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        /// <summary>Pages for the full menu's row, whose room ends at <paramref name="rightData"/>, the box of the money, date and time.</summary>
-        public static PhoneGridPager OnStrip(Transform strip, Transform template, RectTransform rightData)
+        /// <summary>
+        /// Pages for the full menu's row, whose room begins after the <paramref name="title"/>'s widest name (the bar's app name)
+        /// and ends at <paramref name="rightData"/>, the box of the money, date and time.
+        /// </summary>
+        public static PhoneGridPager OnStrip(Transform strip, Transform template, RectTransform rightData, TMP_Text title)
         {
             if (strip == null || !(strip is RectTransform) || strip.GetComponent<HorizontalLayoutGroup>() == null)
             {
@@ -217,6 +221,7 @@ namespace RealLifeOverhaul.GameUi
             }
             pager._strip = true;
             pager._rightData = rightData;
+            pager.HearTitle(title);
             if (strip.parent is RectTransform bar)
             {
                 RowBarWatch watch = bar.GetComponent<RowBarWatch>() ?? bar.gameObject.AddComponent<RowBarWatch>();
@@ -572,6 +577,7 @@ namespace RealLifeOverhaul.GameUi
                 }
                 _onBadge = null;
             }
+            ForgetTitle();
             if (GameManager.isCitySceneBeingUnloaded)
             {
                 return;   // the interface goes with the city
@@ -579,6 +585,7 @@ namespace RealLifeOverhaul.GameUi
             ShowAll();
             RestoreRow();
             DropTiles();
+            DropRoom();
             DropFolders();
         }
 

@@ -6,10 +6,18 @@ namespace RealLifeOverhaul.GameUi
     /// <summary>The pager's layout: where the page of the full menu's row and of the HUD phone's grid stands.</summary>
     public sealed partial class PhoneGridPager
     {
-        // How many pages the row needs and where they stand, from where the game's own row begins in the row's space.
+        // How many pages the row needs and where they stand; the wheel's target over the room while there are pages.
         private void StripPages()
         {
             var strip = (RectTransform)transform;
+            StripRoom(strip);
+            float start = float.IsNaN(_startFor) ? _gameStart : _startFor;
+            Catch(strip, start, start + _room, Pages > 1 && !_own);
+        }
+
+        // The row's pages, from after the title's widest name (where the game's own row begins without it) to the money's box.
+        private void StripRoom(RectTransform strip)
+        {
             var layout = GetComponent<HorizontalLayoutGroup>();
             var cell = _template as RectTransform;
             int count = _items.Count;
@@ -32,16 +40,20 @@ namespace RealLifeOverhaul.GameUi
             }
             float inner = strip.rect.width - built.Left - layout.padding.right;
             float gameRow = PagerRules.RowWidth(PagerRules.StripTiles(_gameApps), pitch, layout.spacing);
-            float rowStart = strip.rect.xMin + built.Left + (inner - gameRow) * ((int)built.Alignment % 3) * 0.5f;   // where the game's own row begins
+            _gameStart = strip.rect.xMin + built.Left + (inner - gameRow) * ((int)built.Alignment % 3) * 0.5f;   // where the game's own row begins
             float barWidth = strip.parent is RectTransform bar ? bar.rect.width : 0f;
-            if (PagerRules.Remeasure(barWidth, _measuredFor) && strip.gameObject.activeInHierarchy)
+            bool shows = strip.gameObject.activeInHierarchy;
+            float rowStart = shows ? PagerRules.RowStart(TitleEnd(strip), _gameStart) : _startFor;
+            if ((PagerRules.Remeasure(barWidth, _measuredFor) || PagerRules.Remeasure(rowStart, _startFor)) && shows)
             {
-                // Once for each screen: the room to the money's box, never its words.
+                // Once for each screen and each end of the title: the room to the money's box, never its words.
                 _room = DataLeft(strip) - rowStart;
-                _tiles = PagerRules.StripTiles(_room, pitch, layout.spacing, _gameApps);
+                _tiles = PagerRules.StripTiles(_room, pitch, layout.spacing);
                 _measuredFor = barWidth;
+                _startFor = rowStart;
             }
-            _pagesLeft = PagerRules.PageStart(rowStart, _room, Tiles, pitch, layout.spacing);   // a full page centred in the room: the button stands still
+            float start = float.IsNaN(_startFor) ? _gameStart : _startFor;
+            _pagesLeft = PagerRules.PageStart(start, _room, Tiles, pitch, layout.spacing);   // a full page centred in the room: the button stands still
             Pages = PagerRules.Pages(count, ItemTiles);
         }
 
@@ -195,16 +207,21 @@ namespace RealLifeOverhaul.GameUi
             LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
         }
 
-        // The left edge of the money's box (RightData, 1350 wide) in the row's space: the box, never its words. No limit
-        // without it.
+        // The left edge of the money's box (RightData, 1350 wide) in the row's space: the box, never its words. Without it
+        // the bar's right edge.
         private float DataLeft(RectTransform strip)
         {
-            if (_rightData == null)
+            if (_rightData != null)
             {
-                return float.MaxValue;
+                _rightData.GetWorldCorners(Corners);
+                return strip.InverseTransformPoint(Corners[0]).x;
             }
-            _rightData.GetWorldCorners(Corners);
-            return strip.InverseTransformPoint(Corners[0]).x;
+            if (strip.parent is RectTransform bar)
+            {
+                bar.GetWorldCorners(Corners);
+                return strip.InverseTransformPoint(Corners[2]).x;
+            }
+            return float.MaxValue;
         }
 
         // Diagnostics, once each time the menu opens: where a full page ends against where the money begins.

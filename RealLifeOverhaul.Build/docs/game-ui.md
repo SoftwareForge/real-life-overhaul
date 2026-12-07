@@ -67,27 +67,48 @@ The full menu's row of app buttons (`Topbar/AppButtons`, a HorizontalLayoutGroup
 box 1400 wide at x 1650 of the 3840 canvas) is centred for the game's own seven apps, which already run a little past
 both ends of the box. Every further button grew it both ways, under the money, the date and the time
 (`Topbar/RightData`) and off the screen. The same pager pages that row. A page has a set number of tiles
-(`Core/GameUi/PagerRules`): as many as fit from where the game's own row begins (x 820) to the left edge of RightData's
-own box (1350 wide, ending 100 from the bar's right edge: as wide as the money, the date and the time can ever be),
-between two and the game's own seven. It is worked out at the first opening and again only when the bar's width
-changes (`RowBarWatch` on `Topbar`): 6 tiles on 16:9 at 100%, 5 on 16:10, 2 on 4:3. (Until 0.26.x the room was
-measured to the money's words at every opening, so the count and the row's length changed.) The game's own apps come
-first in the game's order, then the mod's in one fixed order (`PagerRules.ModOrder`: the day, work and study, money,
-business, then the Guide and the options; one Banks app for the three banks), then other mods' in the order
-they stand (`PagerRules.Arrange`; buttons standing among the game's, or the mod's out of their order, are moved after
-them in it). Each feature puts its app on when it is ready, so the mod's apps once stood in a different order after
-each load; ContractCheck fails if an app of the mod's has no place in the table. A full page stands centred in that room (`PagerRules.PageStart`, worked out with the
-count): 75 either side at 16:9, 3 at 16:10, 75 at 4:3. The pages fill in order, the apps and the More apps button on the last tile, only the
-last page shorter; every page starts where the game's own row starts (the row's left padding, alignment upper left), so
-the button never moves. The button is a copy of the template app button with the game's scripts that make it an app taken off (only
-`ButtonEffects` and the badge kept), a light grey tile painted by `AppIconPainter` with the game's `Icon-Arrows` in dark ink
-(a code-drawn double chevron if that sprite is not in memory), the name "More apps" and the page "2 / 3" under the
-picture; it is a tile of the row itself (a `PhoneTile` on it, so no pager counts it as an app), put after the page's
-apps and the empty tiles that fill a short page, so the row's own layout puts it on the last tile. It goes to the next page and from the last to the first; the wheel over the row or the button turns
-the page and stops at the ends; opening an app shows its page. With one page it is hidden. The row's alignment and
-padding are put back when only the game's own apps are left, when the pager goes or steps aside. With Developer
-diagnostics on, each opening writes one line: where the row ends against where the money begins. Checked offline
-(ContractCheck, PagerChecks); not seen in the game yet.
+(`Core/GameUi/PagerRules`): as many as fit, no cap, from 20 (`PagerRules.TitleGap`, the row's own spacing) after
+where the app's name on the bar ends at its widest to the left edge of RightData's own box (1350 wide, ending 100 from
+the bar's right edge: as wide as the money, the date and the time can ever be); at least two. The name is
+`FullMenu.appNameLabel` (`Topbar/AppName`, level4: TMP Rubik Medium 68.57, left-aligned, at x 100 in a box 850 wide
+that it wraps in, so it never ends past 950). Its widest is the widest of the label's own text and every app button's
+name (`Title`), each measured once in the label's font with an unseen text of the mod's beside it
+(`PhoneGridPager.Room`, `RealLife Title Measure`; the label itself is never measured, as `GetPreferredValues` would
+overwrite its text), so the row does not move when another app opens. Without the label the row begins where the
+game's own row begins (x 820). It is worked out at the first opening and again only when the bar's width changes
+(`RowBarWatch` on `Topbar`) or that end moves: the label's text is heard through `TMP_Text.OnPreRenderText` (only
+when the label rebuilds its text, never a frame) and a new text asks one pass, so a title wider than every name (a
+bank's long name) moves the row and gives a tile back when it goes. At 100% with the game's names (MarketInsider,
+458, the widest): 7 tiles on 16:9 (6 before), 6 on 16:10 (5), 3 on 4:3 (2), 13 at 3840 by 1600 (7, the old cap): the
+owner's 14 apps there are 12 and the More apps button, then 2. The label's box ends where 16:9 still holds 6, so 16:9
+never has fewer than before; 16:10 keeps its 5 for names up to 706 wide and has 4 with a longer one (in Spanish,
+French, Dutch and Polish the car showroom's or the staff app's name, which the old row ran over). With every app
+fitting there is one page and no button. (Until 0.26.x the room was measured to the money's words at every opening,
+so the count and the row's length changed; until 7 Dec 2026 it began at x 820 and held at most the game's seven.)
+The game's own apps come first in the game's order, then the mod's in one fixed order (`PagerRules.ModOrder`: the
+day, work and study, money, business, then the Guide and the options; one Banks app for the three banks), then other
+mods' in the order they stand (`PagerRules.Arrange`; buttons standing among the game's, or the mod's out of their
+order, are moved after them in it). Each feature puts its app on when it is ready, so the mod's apps once stood in a
+different order after each load; ContractCheck fails if an app of the mod's has no place in the table. A full page
+stands centred in that room (`PagerRules.PageStart`, worked out with the count): with the game's names 76 either side
+at 16:9, 4 at 16:10, 76 at 4:3, 28 at 3840 by 1600. The pages fill in order, the apps and the More apps button on the
+last tile, only the last page shorter; every page starts where a full page starts (the row's left padding, alignment
+upper left), so the button never moves. The button is a copy of the template app button with the game's scripts that
+make it an app taken off (only `ButtonEffects` and the badge kept), a light grey tile painted by `AppIconPainter` with
+the game's `Icon-Arrows` in dark ink (a code-drawn double chevron if that sprite is not in memory), the name "More
+apps" and the page "2 / 3" under the picture; it is a tile of the row itself (a `PhoneTile` on it, so no pager counts
+it as an app), put after the page's apps and the empty tiles that fill a short page, so the row's own layout puts it
+on the last tile. It goes to the next page and from the last to the first; opening an app shows its page. With one
+page it is hidden. The wheel turns the page and stops at the ends anywhere over the room, gaps included: over a
+button it reaches the row's own handler, elsewhere a clear `Image` (`RealLife Row Wheel`, a child of `Topbar` just
+before the row, as wide as the room and as high as a button, `RowWheel` behind its own guard) takes it; it stands
+behind the row, so the buttons keep their clicks, starts after the title, so the title is never covered, and is on
+only while there are pages. The RLO interface's frame hides it with the rest of the bar (`UiShell.Take`: the bar's
+children named `RealLife`). The row's alignment and padding are put back, and the wheel's target switched off, when
+only the game's own apps are left; both it and the measuring text go when the pager goes or steps aside. With
+Developer diagnostics on, each opening writes one line: where the row ends against where the money begins. Checked
+offline (ContractCheck: PagerChecks, PagerRoomChecks: every screen shape including 21:9, 50% to 200%, titles from
+none to wider than the box, a title changing while open); not seen in the game yet.
 
 ### Pages on the HUD phone (`GameUi.PhoneGridPager`)
 

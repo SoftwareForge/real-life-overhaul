@@ -265,7 +265,7 @@ internal static partial class Program
         string first = null;
         foreach (bool strip in new[] { false, true })
         {
-            foreach (int tiles in strip ? new[] { 3, 4, 5, 6, 7 } : new[] { PagerRules.PhoneTiles })
+            foreach (int tiles in strip ? new[] { 3, 4, 5, 6, 7, 9, 13, 16 } : new[] { PagerRules.PhoneTiles })   // the row has no cap: wide screens too
             {
                 int more = PhoneLayoutRules.MoreTile(strip, tiles);
                 foreach (bool folder in new[] { false, true })

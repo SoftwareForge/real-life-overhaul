@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using BAModAPI;
 using Localizor;
 using Localizor.LanguageChangeEvent;
+using TMPro;
 using UI;
 using UI.Notification;
 using UI.Smartphone;
@@ -379,9 +380,10 @@ namespace RealLifeOverhaul.GameUi
                 Made.Add(new Arrival { Button = inMenu.gameObject, Grid = menuTemplate.parent });
 
                 _pager = PhoneGridPager.On(hudTemplate.parent, hudTemplate);
-                // The full menu's row ends at the money, the date and the time ("RightData").
+                // The full menu's row begins after the app's name on the bar and ends at the money, the date and the time ("RightData").
                 Transform bar = menuTemplate.parent.parent;
-                _strip = PhoneGridPager.OnStrip(menuTemplate.parent, menuTemplate, bar != null ? bar.Find("RightData") as RectTransform : null);
+                TMP_Text title = menu.appNameLabel != null ? menu.appNameLabel.GetComponent<TMP_Text>() : null;
+                _strip = PhoneGridPager.OnStrip(menuTemplate.parent, menuTemplate, bar != null ? bar.Find("RightData") as RectTransform : null, title);
 
                 if (Meta.Dev.Verbose)
                 {

@@ -127,7 +127,7 @@ namespace RealLifeOverhaul.Ui
             Row("The notifications' pictures", SweepState.Follows, "notice_cards", "the cards read the picture the mod gave", "Core/GameUi/NoticeLook.cs"),
             Row("The font of the game", SweepState.NotScreen, null, "a font lookup", "Core/GameUi/GameFont.cs"),
             Row("The phone's apps, folders and pages", SweepState.Follows, "phone", "the kit's phone and All apps draw the tiles",
-                "Core/GameUi/PhoneApps.cs", "Core/GameUi/PhoneFolders.cs", "Core/GameUi/PhoneGridPager.More.cs"),
+                "Core/GameUi/PhoneApps.cs", "Core/GameUi/PhoneFolders.cs", "Core/GameUi/PhoneGridPager.More.cs", "Core/GameUi/PhoneGridPager.Room.cs"),
 
             // ------------------------------------------------------------------------------------------------ the mechanisms: every user of one is drawn by its screen
             Row("Prompts over a door, a desk, a lift or a kiosk (WorldPanel, DoorPanel, JobPanel)", SweepState.Follows, "world_prompt", "the box the game's overlay system shows is read and drawn"),

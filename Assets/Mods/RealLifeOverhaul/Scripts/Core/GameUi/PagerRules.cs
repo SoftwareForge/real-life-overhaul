@@ -2,9 +2,9 @@ namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
     /// Which app stands on which page of the phone's apps, and where the More apps button stands: eight tiles a page on
-    /// the HUD phone, on the full menu's row as many as fit before the money's box (worked out again only when the bar's
-    /// width changes), the button on every page's last tile so it never moves. Game-free; checked offline
-    /// (ContractCheck PagerChecks).
+    /// the HUD phone, on the full menu's row as many as fit from the title's widest name to the money's box (worked out
+    /// again only when the bar's width or where that name ends changes), the button on every page's last tile so it never
+    /// moves. Game-free; checked offline (ContractCheck PagerChecks).
     /// </summary>
     public static class PagerRules
     {
@@ -12,20 +12,39 @@ namespace RealLifeOverhaul.GameUi
         public const int GameRowApps = 7;    // the full menu's row when the game's own apps cannot be counted: the game's seven (Build 3682)
         public const int LeastTiles = 2;     // one app and the button: the fewest a page can have
 
-        /// <summary>The tiles on a page of the full menu's row: the game's own apps there; seven when fewer than <see cref="LeastTiles"/> were counted.</summary>
+        /// <summary>The game's own row on the full menu (its width, and a page until measured): its own apps; seven when fewer than <see cref="LeastTiles"/> were counted.</summary>
         public static int StripTiles(int ownApps)
         {
             return ownApps >= LeastTiles ? ownApps : GameRowApps;
         }
 
         public const float WidthTolerance = 0.5f;   // canvas pixels: a smaller change of the bar's width is no change of screen
+        public const float TitleGap = 20f;          // canvas pixels from the title's widest name to the row: the row's own spacing
 
-        /// <summary>The tiles that fit this room, between <see cref="LeastTiles"/> and the game's own row.</summary>
-        public static int StripTiles(float room, float pitch, float spacing, int ownApps)
+        /// <summary>The tiles that fit this room, at least <see cref="LeastTiles"/>; no cap: the row uses the width there is.</summary>
+        public static int StripTiles(float room, float pitch, float spacing)
         {
-            int most = StripTiles(ownApps);
             int fit = Fit(room, pitch, spacing);
-            return fit < LeastTiles ? LeastTiles : fit > most ? most : fit;
+            return fit < LeastTiles ? LeastTiles : fit;
+        }
+
+        /// <summary>
+        /// Where the title's widest name ends: its left edge plus that name, no further than its box (the game's label
+        /// wraps there); NaN while either is not known.
+        /// </summary>
+        public static float TitleEnd(float left, float widest, float box)
+        {
+            if (float.IsNaN(left) || float.IsInfinity(left) || !(widest >= 0f) || float.IsInfinity(widest))
+            {
+                return float.NaN;
+            }
+            return left + (box > 0f && widest > box ? box : widest);
+        }
+
+        /// <summary>Where the row's pages may begin: <see cref="TitleGap"/> after the title; where the game's own row begins without one.</summary>
+        public static float RowStart(float titleEnd, float gameStart)
+        {
+            return float.IsNaN(titleEnd) ? gameStart : titleEnd + TitleGap;
         }
 
         /// <summary>Where every page begins: a full page centred in the room, or the room's start when it does not fit or is not known.</summary>
