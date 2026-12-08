@@ -30,7 +30,7 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - (nichts)
 
 ## Als Nächstes
-- **LLM-Texte Stufe 3** (Owner-Wahl 2026-12-08, als Nächstes): siehe Später-Eintrag unten.
+- **LLM-Texte Stufe 3** (Owner-Wahl 2026-12-08): Weg 1 – mehr Inhalt nur in den Karten der eigenen KI, Pack-Karten (v6) unverändert.
 - **Wochenübersicht verkaufte Produkte** (Owner-Idee 2026-12-08): alle in einer Woche verkauften Produkte über alle Geschäfte auf einen Blick, um den Rohstoffeinkauf der Fabriken zu planen. Bisher behelfsweise über Purchasing agents (zeigt Gesamtverkäufe, aber nur importierbare Produkte; z. B. 4 von 6 Elektronikartikeln fehlen) und mühsames Durchklicken.
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
@@ -49,6 +49,8 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
   noch viele Texte werden mit „…“ gekürzt. Für die Rota-Seite gelöst (kurze Zellen, ganze Texte in der Box); andere Tabellen nach demselben Muster später. Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
 
 ## Geparkt
+
+- **Eigenes Pack trainieren** (Owner 2026-12-08: eigenes, größeres Projekt, auch um den Trainingsprozess kennenzulernen): Trainingsdaten per KI erzeugen (Vertrag v7, ohne Platzhalter), kleines Modell auf GPU nachtrainieren, als Pack verteilen. Trainingsseite des Upstreams (AdultCudi) ist nicht öffentlich.
 
 - FB4: normale Zahlen-Eingabefelder im RLO-Kit.
 - Karten-Umbau der RLO-Oberfläche (`feature/ui-cards`), Phase 2–3.
