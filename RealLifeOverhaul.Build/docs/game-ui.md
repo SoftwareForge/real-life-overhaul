@@ -186,7 +186,7 @@ other dark grey (`GlobalReferences.colors`).
 (`UiClone.Dormant`) runs no `Awake` or `OnEnable`, so a script can be destroyed before it has done anything. A
 script another script on the same object requires (`[RequireComponent]`) is destroyed after it.
 
-### The box's selector: the game's drop-down (`InfoBox.Selector.cs`, `SelectorDrop`, `SelectorRules`)
+### The box's selector: the game's drop-down (`InfoBox.Selector.cs`, `SelectorDrop`, `SelectorList`, `SelectorRules`)
 
 `InfoBox.Selector(count, index, text, changed)` is a copy of `AssignedAddress`, MyEmployees' `UI.Elements.Dropdown`,
 with its scripts (the white box's copies keep them: `InfoBox.Keeps` in `AppShell.Make`, `InteriorTab` and `LoyaltyTab`).
@@ -219,12 +219,20 @@ The mod's use (`SelectorDrop`, on each copy; every call into the game's class in
 - **Written a page** (`Set`): the options once, `text(i)` for every `i` (`SelectorRules.Options`, not localized), a
   new `onOptionSelected` and `onMiddleBoxClicked` with the mod's listener, `SetOptions(options, false, at)`, then the
   arrows made the mod's again (`InfoBox.Hook` on both buttons of each arrow).
-- **An arrow**: `SelectorRules.Step` (no wrap), `SetOptions` with the new choice (header and list marked), the
-  arrows the mod's again, grey at either end, then `changed`. **A pick**: the arrows the mod's again first, then
-  `changed` only for another option (`SelectorRules.Changes`).
+- **An arrow**: the list closed first (`Close`, below), `SelectorRules.Step` (no wrap), `SetOptions` with the new
+  choice (header and list marked), the arrows the mod's again, grey at either end, then `changed`. **A pick**: the
+  arrows the mod's again first, then `changed` only for another option (`SelectorRules.Changes`).
+- **A search left behind**: typed, then a click elsewhere, the game hides the list but keeps the words in the field
+  (and its filter; the header shows them). `SetOptions` empties the field, and the game, which listens to it, then
+  shows the list again (`UpdateSearchInput("")` -> `ShowOptions`) and a frame later selects the field, taking the keys.
+  So `Close` empties a typed search first (`ResetSearch`) and stops the showing it starts (`StopAllCoroutines` on the
+  game's drop-down), lets go of the selection, and sets the header back to the page's choice if the game picked what
+  was typed. `Close` runs before every `SetOptions` of the mod's: a new page (`Set`), an arrow (`Step`).
 - **Closing**: a page laid aside closes its open list first (`InfoBox.Restore` -> `SelectorDrop.Close`, while still
   awake). A selector switched off with its app lets go of `currentDropdown` and hides the list's canvas; nothing is
-  switched off while the engine switches the app off, so the list is closed the frame the app shows again.
+  switched off while the engine switches the app off, so the list is closed the frame the app shows again. While the
+  list is open, the `ScrollRect` the selector stands in is watched (`onValueChanged`, added as the list comes on and
+  taken off as it goes): a scroll that moves the card's body closes the list, so it never floats over the head or foot.
 - **Fallback**: a template that does not fit, or a call that throws, is said once (`Game UI: the game's selector ...,
   so choices have arrows only`) and every selector after it is the arrow-only one the box had before
   (`InfoBox.ArrowsOnly`: the scripts, search field, list, drop arrow, hover and middle button taken off; the arrows
@@ -865,7 +873,7 @@ Proven: the bar's structure and both sprites. Inferred: how a tab without a spri
 `UIs.textInputUi.Show` (section 5) is a line of text: it has no mode for numbers, and its field is private. The game's
 own amount fields (`UI.Components.InputField` with an integer content type, as in the bank's dialogue and on a loan's
 row in EconoView) are parts of those screens, each wired to its screen's script. The Finance app therefore offers a
-previous/next selector over round amounts (section 2's selector) and, for any other amount, the game's text box, with
+selector over round amounts (section 2's selector: arrows, and the list of them all behind its middle) and, for any other amount, the game's text box, with
 what was typed read as digits and checked against the least and the most.
 
 ## 24. Lists in the table, one page in the box (the Finance app's Accounts and Borrow)
