@@ -11,7 +11,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Obere Leiste im Vollmenü (Platz und Mausrad): in main, getestet.
 - Fondsrendite in EconoView › Investments: in main, getestet.
 - Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
-- Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): in main, Test offen.
+- Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): getestet 2026-12-08.
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, Test offen.
 
 ## In Arbeit
