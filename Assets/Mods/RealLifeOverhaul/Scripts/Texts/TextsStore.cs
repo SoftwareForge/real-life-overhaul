@@ -15,11 +15,12 @@ namespace RealLifeOverhaul.Texts
         public bool Shared;       // the host's words for the session's shared feed or paper, which go to guests
         public bool Received;     // ...sent by the host of a session to this guest: shown, never saved and never sent on
         public string Lang;       // data v6: the language the words are in; null: English, as every pack before wrote
+        public string About;      // a mark of the text the words answer (a Flare comment's post, FlareCommentRules.About); null: none kept
     }
 
     /// <summary>
     /// What RLO Texts keeps in a save, the words of what is worded again each time it is shown, so a load shows the same:
-    /// v=1^w=key|day|intent|shared|words[|lang]^... A line that cannot be read is kept as it was. Game-free.
+    /// v=1^w=key|day|intent|shared|words[|lang[|about]]^... A line that cannot be read is kept as it was. Game-free.
     /// COST: nothing unless a save is loaded or written, or words come back.
     /// </summary>
     public sealed class TextsStore
@@ -95,7 +96,31 @@ namespace RealLifeOverhaul.Texts
             }
             _byKey.Remove(from);
             _order.Remove(k);
-            Keep(to, k.Day, k.Intent, k.Words, k.Shared, k.Received, k.Lang);
+            Keep(to, k.Day, k.Intent, k.Words, k.Shared, k.Received, k.Lang).About = k.About;
+            return true;
+        }
+
+        /// <summary>Marks the words under a key with the text they answer; false with nothing under it.</summary>
+        public bool Tag(string key, string about)
+        {
+            TextKept k = Get(key);
+            if (k == null)
+            {
+                return false;
+            }
+            k.About = about;
+            return true;
+        }
+
+        /// <summary>Lets go of the words under a key (they answer a text the game no longer shows); false with none.</summary>
+        public bool Forget(string key)
+        {
+            if (key == null || !_byKey.TryGetValue(key, out TextKept k))
+            {
+                return false;
+            }
+            _byKey.Remove(key);
+            _order.Remove(k);
             return true;
         }
 
@@ -153,10 +178,15 @@ namespace RealLifeOverhaul.Texts
                 Escape(k.Intent ?? string.Empty, t);
                 t.Append('|').Append(k.Shared ? '1' : '0').Append('|');
                 Escape(k.Words, t);
-                if (k.Lang != null)
+                if (k.Lang != null || k.About != null)
                 {
                     t.Append('|');
-                    Escape(k.Lang, t);   // at the record's end: an older RLO reads the five fields before it
+                    Escape(k.Lang ?? string.Empty, t);   // at the record's end: an older RLO reads the five fields before it
+                }
+                if (k.About != null)
+                {
+                    t.Append('|');
+                    Escape(k.About, t);   // after the language, empty when there is none: an older RLO reads neither
                 }
             }
             return t.ToString();
@@ -194,8 +224,12 @@ namespace RealLifeOverhaul.Texts
                     return false;
                 }
                 string intent = Unescape(f[2]);
-                string lang = f.Length > 5 ? Unescape(f[5]) : null;
-                Keep(Unescape(f[0]), day, intent.Length > 0 ? intent : null, Unescape(f[4]), f[3] == "1", false, string.IsNullOrEmpty(lang) ? null : lang);
+                string lang = f.Length > 5 ? Unescape(f[5]) : null, about = f.Length > 6 ? Unescape(f[6]) : null;
+                TextKept k = Keep(Unescape(f[0]), day, intent.Length > 0 ? intent : null, Unescape(f[4]), f[3] == "1", false, string.IsNullOrEmpty(lang) ? null : lang);
+                if (k != null)
+                {
+                    k.About = string.IsNullOrEmpty(about) ? null : about;
+                }
             }
             return true;
         }

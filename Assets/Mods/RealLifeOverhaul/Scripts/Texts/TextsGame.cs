@@ -73,6 +73,18 @@ namespace RealLifeOverhaul.Texts
             return TextWords.When(weekday, save.Hour, Mathf.FloorToInt(save.Minute) % 60);
         }
 
+        /// <summary>A game minute (day * 1440 + hour * 60 + minute, as Flare counts) as a card's when line; null without a save.</summary>
+        public static string WhenAt(long minute)
+        {
+            if (SaveGameManager.Current == null || minute < 0)
+            {
+                return When();
+            }
+            int day = (int)(minute / 1440);
+            int weekday = (int)TimeHelper.GetDayOfWeek(Mathf.Max(1, day)) - (int)DayOfWeekOrdered.Monday;
+            return TextWords.When(weekday, (int)(minute / 60 % 24), (int)(minute % 60));
+        }
+
         /// <summary>The weekday (0 Monday) and hour of the card's when line; false without a save.</summary>
         public static bool Clock(out int weekday, out int hour)
         {

@@ -10,6 +10,8 @@ RLO Texts: optional packs that word the city's messages on the player's own PC, 
 - `TextPacks.cs`: where a pack is found.
 - `TextsDirector.Service.cs` and `TextService.cs`: Your own AI, the same cards sent to an AI service the player chooses (off unless chosen), with the pack and the written lines behind it.
 - `TextProviders.cs`, `TextServiceRules.cs`: the services, each request and answer, the faults and rests.
+- `TextRequest.cs`: what a feature asks. `ServiceHistory` holds lines that only Your own AI's card carries, at the head of its history: a Flare comment's post where the pack's trained card names only its kind. The pack never sees them.
+- `TextsStore.cs`: the words kept in the save. `TextKept.About` marks the post text a Flare comment was written to, so a comment written to another text of its post is asked again.
 - `TextChatGpt.cs`, `TextSignIn.cs`, `TextKeys.cs`: Sign in with ChatGPT, and the keys and tokens sealed for the Windows user.
 - `TextPlayer2.cs`: Player2, signed in through the Player2 App on this PC (the key held in memory only), its health call, the status look and the Test in Options > Tests.
 

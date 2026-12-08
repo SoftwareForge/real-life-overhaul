@@ -209,6 +209,7 @@ namespace RealLifeOverhaul.Flare
             r.Use = TextUse.Replies;
             r.Slots.Clear();
             r.History.Clear();
+            r.ServiceHistory.Clear();
             if (AnswersComments(intent))
             {
                 return CommentCardV3(r, intent.Substring("citizen.comment.".Length), post);
@@ -230,6 +231,7 @@ namespace RealLifeOverhaul.Flare
                 Optional(r.Slots, "home", post.Home);
                 Optional(r.Slots, "tycoon", post.Tycoon);
                 Optional(r.Slots, "company", post.Company);
+                Seen(r, post);
                 return true;
             }
             if (intent.StartsWith("citizen.reply.", StringComparison.Ordinal))
@@ -287,12 +289,24 @@ namespace RealLifeOverhaul.Flare
                 Optional(r.Slots, "company", post.Company);
                 Optional(r.Slots, "player", post.Player);
                 Optional(r.Slots, "district", post.District);
+                Seen(r, post);
             }
             if (earlier)
             {
                 r.History.Add(new TextSaid(post.EarlierHandle, post.EarlierWords));
             }
             return true;
+        }
+
+        // A kind whose trained card names only what the post is about: the post as the player sees it, for the AI service's
+        // card only (TextRequest.ServiceHistory); the pack keeps the card it was trained on.
+        private static void Seen(TextRequest r, FlareCommentPost post)
+        {
+            string who = post.Handle ?? post.First;
+            if (!string.IsNullOrEmpty(who) && !string.IsNullOrEmpty(post.Words))
+            {
+                r.ServiceHistory.Add(new TextSaid(who, post.Words));
+            }
         }
 
         private static void Optional(TextSlots slots, string name, string value)

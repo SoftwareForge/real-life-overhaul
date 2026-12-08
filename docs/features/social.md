@@ -478,6 +478,18 @@ A reply to a person's text from their thread, rather than a call, would take:
 - The player's words in the thread as the player's (`TextMessage.isFromPlayer`), their answer a few game minutes later as theirs (in the morning if they are asleep), counted in the day's texts as every text of theirs but sent at the cap too, since the player asked. Worth what a topic's answer on a call is (`SocialTalk.Answer`: the day's chat once), never money.
 - Each player's own thread: nothing sent in a Going Public session.
 
+### Flare's replies and comments with RLO Texts (the post the player sees)
+
+A reply or comment that RLO Texts words is written to the post text the player sees, which is not always the post's written line:
+
+- An account's answer under a post (a business thanking for a review, an official account, a rival) carries the post's words as the feed shows them: the model's words when it has them, else the written line (`FlareDirector.AnswerRequest`, through `WordsFor`, as an author's answer to the player's reply always did).
+- A post's comments are not asked while the post's own words are asked and may still come before it goes up, or while it is held for them (`FlareDirector.PostPending`). When its words come back, the comments are asked on the next second.
+- A comment's words are kept with a mark of the post text they were written to (`FlareCommentRules.About`, FNV-1a, saved after the language in `reallife:texts` as `TextKept.About`). When its post shows another text, for example because the model's words came after the comment was asked, the kept words are dropped and the comment is asked again through the usual comment queue (`FlareDirector.CommentStale`, `FlareCommentAsks.Reopen`). Words from a save made before this have no mark. They load and stay as they were.
+- A comment's card says the time the comment comes in, not the time it was asked (`TextsGame.WhenAt`).
+- Some comment kinds' trained cards name only what the post is about, not the post itself: the city's news (`citizen.react.*`), the news kinds (`citizen.comment.biz_*`, `review_*`, `results_*`, `official_*`, `tycoon_*`), and the comments on the player's own posts with no reaction (`citizen.comment.mine_*`). For these kinds the post as the player sees it is added for Your own AI only (`TextRequest.ServiceHistory`, put at the head of the card's history in `TextsHub.ToService`). The pack's card stays the one it was trained on, byte for byte.
+
+EconomyCheck `--flare-seen` checks all of this (FlareSeenPostChecks.cs).
+
 ## The City Ledger (`News`)
 
 `News.Report(NewsKind kind, Vector3 where, string detail = null, int amount = 0)` from any feature: a slot in a fixed array of 48, no allocation, no lookup, a return at once when neither the paper nor the social life is on.

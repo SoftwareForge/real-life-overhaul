@@ -109,9 +109,9 @@ namespace RealLifeOverhaul.Flare
                 return;   // a guest's copy of a shared post: the host's words come
             }
             bool shared = GoingPublic.InSession && FlareNetShare.IsShared(_file, p, Settings.FlareSharePosts);
-            if (FlareBridges.TextWants != null && !FlareBridges.TextWants(TextUse.Replies, shared))
+            if ((FlareBridges.TextWants != null && !FlareBridges.TextWants(TextUse.Replies, shared)) || PostPending(p, now))
             {
-                return;
+                return;   // (a post whose own words may still come: its comments answer what the player will see)
             }
             string intent = CommentIntent(p);
             if (intent == null || CommentsOf(p, _commentPlan) == 0)
@@ -119,6 +119,7 @@ namespace RealLifeOverhaul.Flare
                 return;
             }
             int citySeed = FlareLiveRules.CitySeed(_file);
+            string shown = null;   // the post's visible text, once a kept comment is looked at
             for (int i = 0; i < _commentPlan.Count && (urgent || _commentAsks.Background < CommentsWaitingMost); i++)
             {
                 FlareComment c = _commentPlan[i];
@@ -128,7 +129,7 @@ namespace RealLifeOverhaul.Flare
                     continue;
                 }
                 string key = FlareCommentRules.Key(p, c), earlier = null;
-                if (FlareBridges.TextKept != null && FlareBridges.TextKept(key) != null)
+                if (FlareBridges.TextKept != null && FlareBridges.TextKept(key) != null && !CommentStale(p, key, ref shown))
                 {
                     _commentAsks.Kept(asked);   // kept from before a load, or sent by the host
                     continue;
@@ -167,6 +168,7 @@ namespace RealLifeOverhaul.Flare
                 return null;
             }
             r.Speaker = c.Kind + ":" + c.Who;
+            r.Who.When = WhenAt(c.At);   // the comment's own time, not the ask's
             FlareCommentPost post = Poster(p);
             post.Home = home;
             var them = earlier != null ? new TextWho() : null;
@@ -185,9 +187,14 @@ namespace RealLifeOverhaul.Flare
             FlarePost parent = p;
             r.Wanted = () => _file != null && _file.Post(parent.Id) == parent;
             long at = c.At;
+            string about = FlareCommentRules.About(post.Words);
             r.Done = words =>
             {
                 _commentAsks.Ended(asked, words != null);   // none: free to be asked again
+                if (words != null)
+                {
+                    FlareBridges.TextTag?.Invoke(r.Key, about);   // the post's text it was written to, kept beside it
+                }
                 _commentsFreed = true;
                 if (words != null && at <= Now)
                 {
@@ -250,38 +257,8 @@ namespace RealLifeOverhaul.Flare
         private FlareCommentPost Poster(FlarePost p)
         {
             var post = new FlareCommentPost();
-            switch (p.Author)
-            {
-                case FlareAuthor.Citizen:
-                    if (p.Who >= 0 && p.Who < _citizens.Count)
-                    {
-                        post.First = _citizens[p.Who].First;
-                        post.Handle = _citizens[p.Who].Handle;
-                    }
-                    break;
-                case FlareAuthor.Friend:
-                    post.First = PersonName(p.Who);
-                    post.Handle = post.First != null ? FlareText.HandleOf(post.First) : null;
-                    break;
-                case FlareAuthor.Influencer:
-                    FlareInfluencer inf = _file.Influencer(p.Who);
-                    post.First = inf != null ? InfluencerName(inf) : null;
-                    post.Handle = inf?.Handle;
-                    break;
-                case FlareAuthor.Network:
-                    post.First = p.AuthorName;
-                    post.Handle = FlareText.HandleOf(p.AuthorId);
-                    break;
-                case FlareAuthor.Official:
-                    post.First = FlareText.OfficialName(p.Who);
-                    post.Handle = FlareText.OfficialHandle(p.Who);
-                    break;
-                default:
-                    post.First = p.Name;
-                    post.Handle = p.Name != null ? FlareText.HandleOf(p.Name) : null;
-                    break;
-            }
-            post.Words = p.Text ?? WordsFor(p, post.First);   // what was typed, else the built line: what the reader sees first
+            post.First = PosterNames(p, out post.Handle);
+            post.Words = p.Text ?? WordsFor(p, post.First);   // what was typed, else the model's words, else the built line: what the reader sees
             post.District = string.IsNullOrEmpty(p.District) ? null : FlareGame.DistrictName(p.District);
             post.Player = MyName;
             if (p.Author == FlareAuthor.Business || p.Author == FlareAuthor.Brand || p.Source == FlareSource.Review)

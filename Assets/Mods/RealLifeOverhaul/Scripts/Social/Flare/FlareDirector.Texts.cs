@@ -18,6 +18,18 @@ namespace RealLifeOverhaul.Flare
         /// <summary>The day and time as a card writes them ("Monday 14:05").</summary>
         public static Func<string> TextWhen;
 
+        /// <summary>A game minute (FlareDirector.Now's count) as a card writes it: a comment's own time.</summary>
+        public static Func<long, string> TextWhenAt;
+
+        /// <summary>The mark of the text kept words answer (TextKept.About), or null.</summary>
+        public static Func<string, string> TextAbout;
+
+        /// <summary>Marks the words kept under a key with the text they answer.</summary>
+        public static Action<string, string> TextTag;
+
+        /// <summary>Lets go of the words kept under a key: they answer a text the post no longer shows.</summary>
+        public static Action<string> TextForget;
+
         /// <summary>Real seconds until something so many game minutes away.</summary>
         public static Func<double, double> TextSeconds;
 
@@ -227,6 +239,11 @@ namespace RealLifeOverhaul.Flare
             {
                 _textAsked.Ended(id, words != null);   // kept by the hub under the post's key; none: asked again on the next event, or by the hold
                 HoldEnded(key, words != null, r.Shown);
+                if (words != null)
+                {
+                    _commentAsks.Reopen(id);   // comments written to its line before are looked at again (FlareDirector.CommentsSeen)
+                }
+                _commentsFreed = true;   // its comments no longer wait for its words
             };
             bool asked = FlareBridges.TextAsk(r);
             if (asked)
@@ -395,6 +412,7 @@ namespace RealLifeOverhaul.Flare
                     else
                     {
                         FlareTextsMap.MineSlots(r.Slots, parent, MyName, string.IsNullOrEmpty(parent.District) ? null : FlareGame.DistrictName(parent.District));
+                        r.ServiceHistory.Add(new TextSaid(MyName, PostWords(parent)));   // the post itself: the service's card only, the pack's is trained without it
                     }
                     return Use(r, shared);
                 case FlareSource.CityTalk:
@@ -482,8 +500,7 @@ namespace RealLifeOverhaul.Flare
                 return null;
             }
             string author = AuthorName(parent);
-            string said = parent.Text ?? FlareText.Built(parent, author) ?? PostWords(parent);
-            r.History.Add(new TextSaid(author, said));
+            r.History.Add(new TextSaid(author, parent.Text ?? WordsFor(parent, author)));   // the post as the reader sees it: the model's words if it has them
             switch (p.Author)
             {
                 case FlareAuthor.Official:

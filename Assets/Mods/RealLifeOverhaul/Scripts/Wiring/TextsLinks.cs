@@ -28,6 +28,10 @@ namespace RealLifeOverhaul
                 FlareBridges.TextKept = key => TextsDirector.Words.Store.Words(key, TextsDirector.Words.Language);   // data v6's words only in their own language
                 FlareBridges.TextWants = (use, shared) => TextsDirector.Words.Wants(use, shared);
                 FlareBridges.TextWhen = TextsGame.When;
+                FlareBridges.TextWhenAt = TextsGame.WhenAt;
+                FlareBridges.TextAbout = key => TextsDirector.Words.Store.Get(key)?.About;
+                FlareBridges.TextTag = (key, about) => TextsDirector.Words.Store.Tag(key, about);
+                FlareBridges.TextForget = key => TextsDirector.Words.Store.Forget(key);
                 FlareBridges.TextSeconds = TextsGame.SecondsFor;
                 FlareBridges.TextData = () => TextsDirector.Words.Data;
                 FlareBridges.TextFriend = TextsPhone.FlareFriend;
@@ -54,6 +58,10 @@ namespace RealLifeOverhaul
                 FlareBridges.TextKept = null;
                 FlareBridges.TextWants = null;
                 FlareBridges.TextWhen = null;
+                FlareBridges.TextWhenAt = null;
+                FlareBridges.TextAbout = null;
+                FlareBridges.TextTag = null;
+                FlareBridges.TextForget = null;
                 FlareBridges.TextSeconds = null;
                 FlareBridges.TextData = null;
                 FlareBridges.TextFriend = null;
