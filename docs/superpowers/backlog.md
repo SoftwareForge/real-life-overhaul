@@ -10,26 +10,28 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Tabellenbreite der RLO-Apps (21:9): in main, getestet („viel besser“).
 - Obere Leiste im Vollmenü (Platz und Mausrad): in main, getestet.
 - Fondsrendite in EconoView › Investments: in main, getestet.
-- Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
-- LLM-Texte Stufe 1 und 2 (Antworten sehen den sichtbaren Post; eigene KI: kein Denkmodus, angleichen statt verwerfen, eigener Prompt, Stunden-Logzeile): in main, Test offen.
-- Apps anheften und anordnen (Rechtsklick: Pin/Move/Unpin, Spiel-Apps in Ordner, Back auf Seite 1; nur mit „App folders“): in main, Test offen.
+- Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, getestet 2026-12-08.
+- LLM-Texte Stufe 1 und 2 (Antworten sehen den sichtbaren Post; eigene KI: kein Denkmodus, angleichen statt verwerfen, eigener Prompt, Stunden-Logzeile): in main, getestet 2026-12-08.
+- Apps anheften und anordnen (Rechtsklick: Pin/Move/Unpin, Spiel-Apps in Ordner, Back auf Seite 1; nur mit „App folders“): in main, getestet 2026-12-08.
 - Rota-Übersicht (Liste mit farbigem Status Optimal/Better plan/Surplus/Hire/Uncovered; Seite mit Kurzfassung Missing/Not needed/Plan, anklickbare Personen mit Details und Link in MyEmployees, kurze Zellen): in main, getestet 2026-12-08.
 - Rota-Seite meldete beim Öffnen/History back manchmal „planner switched off“ (kleines Geschäft war schon im ersten Schritt fertig, die Seite übersah es): behoben, getestet 2026-12-08.
 - Rota-Kurzfassung: eigene Zeile „No hours“ für Leute, deren Wunschstunden in keine Öffnungszeit passen (z. B. Neil Bruno); Liste zählt sie als Surplus: in main, getestet 2026-12-08.
 - Rota „Goods that run out“: wahrer Grund in kurzen Texten (Lager leer / Ziel zu niedrig / kein Platz / Vertrag), Lieferung zu den Abfahrtszeiten der Route (+Fahrzeit), Importe als Lagernachschub, Lager nach Zielen auf Geschäfte aufgeteilt, Waren aus eigenen Routen nie „leer“: in main, getestet 2026-12-08.
 - Eigene KI: Satzanfänge großgeschrieben statt Ablehnung „Capital“: in main, getestet 2026-12-08 („sooo viel besser“).
 - Rota-Kurzfassung ohne Warnfarbe, wenn nach Plan: Best-Plan zeigt bei Missing „Nobody“ (Hinweis, falls ein Einstellungsplan mehr bringt), Einstellungsplan zeigt „To hire“ neutral, nur „As it is“ warnt: in main, getestet 2026-12-08.
-- Eigene KI: stoppt nach einer Zeile, Beispiele als Gesprächsrunden (kein „Squinting“ mehr), Herkunfts-Kürzel „AI/Pack/Written“ in Flare mit Developer diagnostics: in main, Test offen.
-- Rota-Beruf je Geschäftsart (Büros: Hauptberuf zuerst, sonst jeder Skill, den das Geschäft beschäftigt; kein „Lawyer short“ mehr bei Design/Reisebüro; Lohn einer Einstellung nach diesem Beruf): in main, Test offen.
-- Reinigung außerhalb der Öffnungszeiten (Rota legt Reinigung an offenen Tagen auch vor/nach die Öffnung; Hinweis auf HR-Auto-Fill): in main, Test offen.
+- Eigene KI: stoppt nach einer Zeile, Beispiele als Gesprächsrunden (kein „Squinting“ mehr), Herkunfts-Kürzel „AI/Pack/Written“ in Flare mit Developer diagnostics: in main, getestet 2026-12-08.
+- Rota-Beruf je Geschäftsart (Büros: Hauptberuf zuerst, sonst jeder Skill, den das Geschäft beschäftigt; kein „Lawyer short“ mehr bei Design/Reisebüro; Lohn einer Einstellung nach diesem Beruf): in main, getestet 2026-12-08.
+- Reinigung außerhalb der Öffnungszeiten (Rota legt Reinigung an offenen Tagen auch vor/nach die Öffnung; Hinweis auf HR-Auto-Fill): in main, getestet 2026-12-08.
 - Rota ohne unbesetzte Stunden (jede Stufe außer „As it is“ schließt Stunden ohne Kasse): in main, Test offen.
 - Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): getestet 2026-12-08.
-- Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, Test offen.
+- Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, getestet 2026-12-08.
 
 ## In Arbeit
 - (nichts)
 
 ## Als Nächstes
+- **LLM-Texte Stufe 3** (Owner-Wahl 2026-12-08, als Nächstes): siehe Später-Eintrag unten.
+- **Wochenübersicht verkaufte Produkte** (Owner-Idee 2026-12-08): alle in einer Woche verkauften Produkte über alle Geschäfte auf einen Blick, um den Rohstoffeinkauf der Fabriken zu planen. Bisher behelfsweise über Purchasing agents (zeigt Gesamtverkäufe, aber nur importierbare Produkte; z. B. 4 von 6 Elektronikartikeln fehlen) und mühsames Durchklicken.
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
 
