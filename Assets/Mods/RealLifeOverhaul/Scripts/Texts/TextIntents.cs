@@ -533,6 +533,7 @@ namespace RealLifeOverhaul.Texts
             V4();   // street talk
             V5();   // ...and its answers to what was said
             V6();   // every intent again, in every language, and the city's new talk
+            ServiceOnlyCards();   // ...and the cards only Your own AI is asked (never in the list the pack and the spec see)
         }
 
         private static void Mom(string key, string news, string[] facts, string write, string[] must = null)

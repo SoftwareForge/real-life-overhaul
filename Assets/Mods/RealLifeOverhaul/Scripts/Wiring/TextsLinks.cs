@@ -41,6 +41,7 @@ namespace RealLifeOverhaul
                 FlareBridges.TextMove = (from, to) => TextsDirector.Words.Store.Move(from, to);
                 FlareBridges.TextWritten = (intent, why) => TextsDirector.Words.CountWritten(intent, why);
                 FlareBridges.TextWhyNot = use => TextsDirector.Words.WhyNotWanted(use, false);
+                FlareBridges.TextWantsService = use => TextsDirector.Words.WantsService(use, false);
                 LedgerBridges.TextsEdition = Edition;
                 LedgerBridges.TextsBody = Body;
                 TextsDirector.StillThere = StillThere;
@@ -72,6 +73,7 @@ namespace RealLifeOverhaul
                 FlareBridges.TextMove = null;
                 FlareBridges.TextWritten = null;
                 FlareBridges.TextWhyNot = null;
+                FlareBridges.TextWantsService = null;
                 LedgerBridges.TextsEdition = null;
                 LedgerBridges.TextsBody = null;
                 TextsDirector.StillThere = null;

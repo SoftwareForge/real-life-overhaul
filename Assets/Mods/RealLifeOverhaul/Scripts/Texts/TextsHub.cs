@@ -157,6 +157,12 @@ namespace RealLifeOverhaul.Texts
             return ((PackUp && WritesLanguage) || (ServiceUp && !shared && ServiceWrites)) && (Allowed == null || Allowed(use, shared));
         }
 
+        /// <summary>True when Your own AI alone could word a request of this use now: a service-only intent is asked only then.</summary>
+        public bool WantsService(TextUse use, bool shared)
+        {
+            return ServiceUp && !shared && ServiceWrites && (Allowed == null || Allowed(use, shared));
+        }
+
         /// <summary>Counts a line the asker shows with its written words without asking, after <see cref="Wants"/> said no.</summary>
         public void NotAsked(TextUse use, bool shared, string intent)
         {
@@ -208,6 +214,10 @@ namespace RealLifeOverhaul.Texts
             r.ServiceMiss = null;
             r.Shown = TextShownWhy.Model;
             r.Waits = r.Seconds;
+            if (TextIntents.IsServiceOnly(r.Intent))
+            {
+                r.ServiceOnly = true;   // the pack has no card for it: never asked of the pack, the written line otherwise
+            }
             string service = ServiceWhy(r.Use, r.Shared, r.Intent, r.Branch);
             if (service == null && ToService(r, now))
             {
@@ -266,7 +276,7 @@ namespace RealLifeOverhaul.Texts
         // spoken line waits for the service, the end of the wait kept for the pack.
         private bool ToService(TextRequest r, double now)
         {
-            TextIntent intent = TextIntents.Find(r.Intent, r.Branch, Newest);
+            TextIntent intent = TextIntents.FindService(r.Intent, r.Branch, Newest);
             var sheet = new TextSheet();
             bool built = BuildService(intent, r, sheet);
             if (!built)
@@ -505,7 +515,7 @@ namespace RealLifeOverhaul.Texts
             {
                 return "your own AI service is " + (Service.State == TextServerState.Failed ? "stopped" : Service.Resting ? "resting after a fault" : "not ready yet");
             }
-            TextIntent card = TextIntents.Find(intent, branch, Newest);
+            TextIntent card = TextIntents.FindService(intent, branch, Newest);
             if (card == null)
             {
                 return "no card " + intent;

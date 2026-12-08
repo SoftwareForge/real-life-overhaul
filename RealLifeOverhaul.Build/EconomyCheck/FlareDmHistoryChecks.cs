@@ -118,14 +118,18 @@ internal static partial class Program
         Check(p1 != null && p2 != null && p1.Prompt == p2.Prompt && !p2.Prompt.Contains("Morning, Alex"), "flare dm history: the pack's prompt is byte for byte the same with the history set");
     }
 
+    private static bool DmRequestGuard(string request)
+    {
+        int call = request.IndexOf("DmHistory(answer, asked, r);", System.StringComparison.Ordinal);
+        int typed = request.IndexOf("r.History.Add(new TextSaid(MyName, asked.Text))", System.StringComparison.Ordinal);
+        return request.Length > 0 && call > 0 && typed > call && !request.Contains("TextKept") && !request.Contains(".About");
+    }
+
     private static void DmHistorySources()
     {
         string texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), hold = TextsSource("Social/Flare/FlareDirector.Hold.cs"), map = TextsSource("Social/Flare/FlareTextsMap.History.cs");
         string request = FlareMethod(texts, "private TextRequest DmRequest("), history = FlareMethod(texts, "private void DmHistory(");
-        int call = request.IndexOf("DmHistory(answer, asked, r);", System.StringComparison.Ordinal);
-        int typed = request.IndexOf("r.History.Add(new TextSaid(MyName, asked.Text))", System.StringComparison.Ordinal);
-        Check(request.Length > 0 && call > 0 && typed > call && !request.Contains("TextKept") && !request.Contains(".About"),
-            "flare dm history sources: the answer's card gets the earlier lines before the typed one, which stays last");
+        Check(DmRequestGuard(request), "flare dm history sources: the answer's card gets the earlier lines before the typed one, which stays last");
         int earlier = history.IndexOf("FlareTextsMap.DmEarlier(_file.Net.Dms, asked, _dmEarlier)", System.StringComparison.Ordinal);
         int line = history.IndexOf("FlareTextsMap.DmHistoryLine(r, m.Mine ? MyName : speaker, DmLine(m))", System.StringComparison.Ordinal);
         Check(history.Length > 0 && earlier > 0 && line > earlier && history.IndexOf("DmEarlier(", earlier + 30, System.StringComparison.Ordinal) < 0 && !history.Contains(".About") && !history.Contains("TextKept") && !history.Contains("Linq"),
@@ -142,9 +146,11 @@ internal static partial class Program
             "flare dm history sources: the message the player just sent is the asked one for its answer");
         Check(!map.Contains("UnityEngine") && !map.Contains("Localizor") && !map.Contains("FlareBridges") && !map.Contains("using System.Linq") && !map.Contains("FlareText.") && map.Contains("namespace RealLifeOverhaul.Flare"),
             "flare dm history sources: the thread's pick is game-free, no LINQ");
-        // the guards fail on a breaking variant
-        string broken = request.Replace("DmHistory(answer, asked, r);", "");
-        Check(!(broken.IndexOf("DmHistory(answer, asked, r);", System.StringComparison.Ordinal) > 0) && (request + ".About").Contains(".About"),
-            "flare dm history sources: the guards catch a card with no history lines, or history in the kept words");
+        // the guards fail on a breaking variant of the real source
+        string noCall = request.Replace("DmHistory(answer, asked, r);", string.Empty);
+        string afterTyped = request.Replace("DmHistory(answer, asked, r);", string.Empty).Replace("r.History.Add(new TextSaid(MyName, asked.Text));", "r.History.Add(new TextSaid(MyName, asked.Text)); DmHistory(answer, asked, r);");
+        string inKept = request.Replace("DmHistory(answer, asked, r);", "DmHistory(answer, asked, r); FlareBridges.TextKept(\"x\");");
+        Check(!DmRequestGuard(noCall) && !DmRequestGuard(afterTyped) && !DmRequestGuard(inKept),
+            "flare dm history sources: the guard fails on the real source with no history lines, with them after the typed one, or with the kept words read");
     }
 }

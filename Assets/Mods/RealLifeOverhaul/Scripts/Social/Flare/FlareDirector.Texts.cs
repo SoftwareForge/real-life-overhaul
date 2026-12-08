@@ -59,6 +59,9 @@ namespace RealLifeOverhaul.Flare
 
         /// <summary>Why a use cannot go to a model now; Model when it can (TextsHub.WhyNotWanted).</summary>
         public static Func<TextUse, TextShownWhy> TextWhyNot;
+
+        /// <summary>Whether Your own AI alone could word a use now (TextsHub.WantsService): the city posts only it words are asked only then.</summary>
+        public static Func<TextUse, bool> TextWantsService;
     }
 
     /// <summary>Fills a card's speaker from a person of the social life by their number; false if there is none.</summary>
@@ -392,7 +395,7 @@ namespace RealLifeOverhaul.Flare
                     r.Intent = FlareTextsMap.Talk(p.Arg / 10);
                     r.Slots.Set("district", r.Who.District);
                     FlareTextsMap.PostFacts(p, r, FlareTextsMap.NamesEvent(p) && !string.IsNullOrEmpty(p.Name) ? FlareText.Named(p.Name) : null);   // the service's card only
-                    return r.Intent != null ? Use(r, shared) : null;
+                    return r.Intent != null ? Use(r, shared) : ServiceTalkRequest(p, r, shared);
                 case FlareSource.Review:
                     if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, p.At) || string.IsNullOrEmpty(p.Name))
                     {
@@ -451,6 +454,23 @@ namespace RealLifeOverhaul.Flare
                 default:
                     return null;
             }
+        }
+
+        // An accident, the market, a policy, a fire or a visit: worded by Your own AI alone, never the pack, never a shared feed. Null when it
+        // is not up (or not that kind of post): the written line, held for nothing.
+        private TextRequest ServiceTalkRequest(FlarePost p, TextRequest r, bool shared)
+        {
+            r.Intent = FlareTextsMap.ServiceTalk(p.Arg / 10);
+            if (r.Intent == null || shared || FlareBridges.TextWantsService == null || !FlareBridges.TextWantsService(r.Use))
+            {
+                return null;
+            }
+            if (!string.IsNullOrEmpty(p.District))
+            {
+                r.Slots.Set("district", FlareGame.DistrictName(p.District));   // where it happened or the business is, not the poster's home
+            }
+            FlareTextsMap.ServiceFacts(p, r, string.IsNullOrEmpty(p.Name) ? null : FlareText.Named(p.Name));
+            return r;
         }
 
         // The request if its use may ask now; null otherwise.
