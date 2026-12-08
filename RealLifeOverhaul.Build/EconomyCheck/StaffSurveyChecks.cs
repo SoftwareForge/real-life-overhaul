@@ -112,11 +112,13 @@ internal static partial class Program
         var names = new[] { "Anna", "Ben", "Cleo", "Dan", "Eve", "Finn", "Gus" };
         var fixedOf = new[] { false, false, false, false, true, false, false };
         StaffSurvey s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, fixedOf);
-        Check(s.Surplus.Length == 3 && s.Surplus[0] == "Anna" && s.Surplus[1] == "Ben" && s.Surplus[2] == "Dan" && s.SurplusSort == 3,
-            "staff survey: surplus is left out for Shared or Service, or no hours in the best week; never their own Hours, a fixed desk or someone with hours");
+        Check(s.Surplus.Length == 4 && s.Surplus[0] == "Anna" && s.Surplus[1] == "Ben" && s.Surplus[2] == "Cleo" && s.Surplus[3] == "Dan" && s.SurplusSort == 4,
+            "staff survey: surplus is the page's Not needed and No hours: left out for Shared, Service or their own Hours, or no hours in the best week; never a fixed desk or someone with hours");
+        var cleoFixed = new[] { false, false, true, false, true, false, false };
+        Check(StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, cleoFixed).Surplus.Length == 3, "staff survey: a fixed desk left out for their own Hours is no surplus");
         names[3] = null;
-        Check(StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, null).Surplus[2] == "?"
-              && StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, new bool[1]).Surplus.Length == 4,
+        Check(StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, null).Surplus[3] == "?"
+              && StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, new bool[1]).Surplus.Length == 5,
             "staff survey: a missing name is a question mark; without the fixed list the desk counts too");
         l.Count = 1;
         Check(StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, fixedOf).Surplus.Length == 0, "staff survey: no best week, no surplus");

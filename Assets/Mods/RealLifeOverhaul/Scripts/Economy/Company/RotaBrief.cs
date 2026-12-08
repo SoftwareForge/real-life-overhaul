@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Economy
     }
 
     /// <summary>
-    /// The Rota page's summary of one rung (Missing, Not needed, Plan), the short forms of a person's cells, a person's hours by
+    /// The Rota page's summary of one rung (Missing, Not needed, No hours, Plan), the short forms of a person's cells, a person's hours by
     /// day, and the picks that open a person in the box. Game-free; the words are the app's (CompanyApp.RotaBrief.cs).
     /// </summary>
     public static class RotaBrief
@@ -116,7 +116,7 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// True when a rung has no use for worker <paramref name="w"/>: left out for Shared, Service or Closed, or given no hours
-        /// without being fixed; left out for their own Hours is not (they are wanted, the hours do not fit). StaffSurvey's Surplus.
+        /// without being fixed; left out for their own Hours is not (they are wanted, the hours do not fit: NoHours). StaffSurvey's Surplus.
         /// </summary>
         public static bool NotNeeded(RotaRung r, int w, bool[] fixedOf)
         {
@@ -129,6 +129,17 @@ namespace RealLifeOverhaul.Economy
             bool fixedHere = fixedOf != null && w < fixedOf.Length && fixedOf[w];
             bool idle = w < r.Workers && w < r.HoursOf.Length && r.HoursOf[w] == 0 && !fixedHere;
             return why == RotaClash.Shared || why == RotaClash.Service || why == RotaClash.Closed || (why != RotaClash.Hours && idle);
+        }
+
+        /// <summary>
+        /// True when a rung leaves worker <paramref name="w"/> without hours for their own Hours (wanted, but what they ask fits
+        /// no open hour) and their rota is not fixed; never when Not needed. The summary's No hours; StaffSurvey's Surplus too.
+        /// </summary>
+        public static bool NoHours(RotaRung r, int w, bool[] fixedOf)
+        {
+            int left = LeftOf(r, w);
+            bool fixedHere = fixedOf != null && w >= 0 && w < fixedOf.Length && fixedOf[w];
+            return left >= 0 && r.Left[left].Why == RotaClash.Hours && !fixedHere && !NotNeeded(r, w, fixedOf);
         }
 
         /// <summary>The worker's entry in the rung's left-out list; -1 when not left out.</summary>

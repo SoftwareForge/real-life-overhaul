@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using RealLifeOverhaul.Economy;
 
-// The Rota page's summary of a plan (RotaBrief: Missing, Not needed, Plan), the short cells of the people rows, a person picked
+// The Rota page's summary of a plan (RotaBrief: Missing, Not needed, No hours, Plan), the short cells of the people rows, a person picked
 // and Back, and the link to the person (the game's MyEmployees, else the mod's Staff page). The game-free part is run; the
 // app's side (CompanyApp.Rota*.cs) is read as source, each rule with a variant that breaks it.
 internal static partial class Program
@@ -103,6 +103,11 @@ internal static partial class Program
         Check(RotaBrief.NotNeeded(r, 0, fixedOf) && !RotaBrief.NotNeeded(r, 1, fixedOf) && RotaBrief.NotNeeded(r, 2, fixedOf) && !RotaBrief.NotNeeded(r, 3, fixedOf)
               && !RotaBrief.NotNeeded(r, 4, fixedOf) && !RotaBrief.NotNeeded(null, 0, null),
             "rota brief: Not needed is left out as shared (or service, closed), or no hours without a fixed rota; left out for their own hours is not");
+        Check(RotaBrief.NoHours(r, 1, fixedOf) && !RotaBrief.NoHours(r, 0, fixedOf) && !RotaBrief.NoHours(r, 2, fixedOf) && !RotaBrief.NoHours(r, 4, fixedOf)
+              && !RotaBrief.NoHours(null, 1, fixedOf) && !RotaBrief.NoHours(r, -1, fixedOf),
+            "rota brief: No hours is left out for their own hours only (Neil at Coffeehut), never Not needed too");
+        bool[] neilFixed = { false, true, false, true, false };
+        Check(!RotaBrief.NoHours(r, 1, neilFixed) && !RotaBrief.NotNeeded(r, 1, neilFixed), "rota brief: a fixed rota left out for their own hours is in neither row");
         RotaLadderResult l = SurveyLadder(1, RotaEnd.TooLittle, 0);
         BriefSize(l.Rungs[0], 2);
         l.Rungs[0].HoursOf[0] = l.Rungs[0].HoursOf[1] = 20;
@@ -192,7 +197,7 @@ internal static partial class Program
     // Over generated businesses: every rung's summary agrees with its ladder and with the list's Surplus.
     private static void RotaBriefGenerated()
     {
-        int rungs = 0, hireRungs = 0, wrongHires = 0, wrongHours = 0, wrongSurplus = 0, wrongDoes = 0, wrongRange = 0;
+        int rungs = 0, hireRungs = 0, wrongHires = 0, wrongHours = 0, wrongSurplus = 0, wrongDoes = 0, wrongRange = 0, noHours = 0;
         var into = new List<RotaShortage>();
         for (int seed = 1; seed <= 40; seed++)
         {
@@ -228,6 +233,9 @@ internal static partial class Program
                 {
                     int kind = RotaBrief.Range(r, c.Problem.Worker[w], w, null, out _, out _, out _);
                     wrongRange += (kind == RotaBrief.RangeUnneeded) == RotaBrief.NotNeeded(r, w, null) ? 0 : 1;
+                    wrongRange += (kind == RotaBrief.RangeNoRoom) == RotaBrief.NoHours(r, w, null) ? 0 : 1;
+                    wrongRange += RotaBrief.NotNeeded(r, w, null) && RotaBrief.NoHours(r, w, null) ? 1 : 0;
+                    noHours += RotaBrief.NoHours(r, w, null) ? 1 : 0;
                 }
                 if (r.Kind == RotaRungKind.Best)
                 {
@@ -235,7 +243,7 @@ internal static partial class Program
                     var listed = new List<string>();
                     for (int w = 0; w < staff; w++)
                     {
-                        if (RotaBrief.NotNeeded(r, w, null))
+                        if (RotaBrief.NotNeeded(r, w, null) || RotaBrief.NoHours(r, w, null))
                         {
                             listed.Add(names[w]);
                         }
@@ -246,8 +254,8 @@ internal static partial class Program
         }
         Check(hireRungs > 0 && wrongHires == 0 && wrongHours == 0, "rota brief: over " + rungs + " generated rungs (" + hireRungs
               + " with hires) Missing counts every hire and their hours (" + wrongHires + ", " + wrongHours + " wrong)");
-        Check(wrongSurplus == 0, "rota brief: the best plan's Not needed is the list's Surplus (" + wrongSurplus + " differ)");
-        Check(wrongDoes == 0 && wrongRange == 0, "rota brief: every rung says what writes it, and Not needed in a row is Not needed in the summary ("
-              + wrongDoes + ", " + wrongRange + " wrong)");
+        Check(wrongSurplus == 0, "rota brief: the best plan's Not needed and No hours are the list's Surplus (" + wrongSurplus + " differ)");
+        Check(wrongDoes == 0 && wrongRange == 0, "rota brief: every rung says what writes it, and Not needed or Too few hours open in a row is Not needed or No hours in the summary, never both ("
+              + wrongDoes + ", " + wrongRange + " wrong, " + noHours + " with no hours)");
     }
 }

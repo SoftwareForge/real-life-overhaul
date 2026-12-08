@@ -53,9 +53,21 @@ internal static partial class Program
                      "RotaBrief.DayMask(r.Plan, w, d)", "bool employed = RotaEmployed(id) != null;", "if (employed)", "() => RotaOpenPerson(id)"),
             "if (employed)", "if (true)");
         BriefRule("the summary's names open the person, on the page it is written on", brief,
-            c => MemberText(c, "private void RotaSummary(").Contains("string pick = onPlan ? RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w)) : RotaBrief.Person(place, RotaIdOf(sheet, w));")
-                 && MemberText(c, "private void RotaSummary(").Contains("() => RotaGo(pick)"),
+            c => MemberText(c, "private void RotaNames(").Contains("string pick = onPlan ? RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w)) : RotaBrief.Person(place, RotaIdOf(sheet, w));")
+                 && MemberText(c, "private void RotaNames(").Contains("() => RotaGo(pick)"),
             "() => RotaGo(pick)", "() => RotaGo(null)");
+        BriefRule("the summary's rows are Missing, Not needed, No hours, Plan, Not needed's and No hours' people a button each", brief,
+            c => SurveyOrder(MemberText(c, "private void RotaSummary("), "\"reallife_rota_brief_missing\"", "\"reallife_rota_brief_unneeded\"",
+                "RotaNames(box, card, sheet, _rotaUnneeded, index, onPlan);", "string noHours = RotaNoHoursWords(sheet, r);", "\"reallife_rota_brief_nohours\"",
+                "RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);", "\"reallife_rota_brief_plan\""),
+            "RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);", string.Empty);
+        BriefRule("No hours is a row only when somebody has none, never a Nobody", brief,
+            c => MemberText(c, "private void RotaSummary(").Contains("if (noHours != null)") && !MemberText(c, "private void RotaSummary(").Contains("noHours ?? nobody"),
+            "if (noHours != null)", "if (true)");
+        BriefRule("No hours names those left out for their own hours (RotaBrief.NoHours), with the reason", brief,
+            c => SurveyOrder(MemberText(c, "private string RotaNoHoursWords("), "_rotaNoHours.Clear();", "if (!RotaBrief.NoHours(r, w, sheet.Fixed))",
+                "_rotaNoHours.Add(w);", "\"reallife_rota_brief_nohours_person\"", "\"reallife_rota_brief_nohours_any\""),
+            "RotaBrief.NoHours(r, w, sheet.Fixed)", "RotaBrief.NotNeeded(r, w, sheet.Fixed)");
         BriefRule("the link opens MyEmployees as the game's own notification does, only for somebody still employed and not in a time skip", link,
             c => SurveyOrder(MemberText(c, "internal static bool RotaShowEmployee("), "EmployeeInstance person = RotaEmployed(id);",
                      "person == null ||", "RotaTimeSkip(uis)", "BizManUnsaved.Nameless(menu)", "return false;", "menu.ShowApp(AppName.MyEmployees);", "if (menu.myEmployees.isActiveAndEnabled)",
@@ -76,9 +88,9 @@ internal static partial class Program
                 "RotaBrief.MergeByName(_rotaShort, g => RotaGame.GroupSkill(sheet, g));", "for (int i = 0; i < _rotaShort.Count; i++)"),
             "RotaBrief.MergeByName(_rotaShort, g => RotaGame.GroupSkill(sheet, g));", string.Empty);
         BriefRule("past the summary's buttons the rest are said, not dropped", brief,
-            c => SurveyOrder(MemberText(c, "private void RotaSummary("), "i < _rotaUnneeded.Count && i < RotaBriefNames", "if (_rotaUnneeded.Count > RotaBriefNames)",
+            c => SurveyOrder(MemberText(c, "private void RotaNames("), "i < who.Count && i < RotaBriefNames", "if (who.Count > RotaBriefNames)",
                 "\"reallife_rota_brief_more\""),
-            "if (_rotaUnneeded.Count > RotaBriefNames)", "if (false)");
+            "if (who.Count > RotaBriefNames)", "if (false)");
         BriefRule("the link falls back to the mod's Staff page", link,
             c => MemberText(c, "private void RotaOpenPerson(").Contains("if (!RotaShowEmployee(id))") && MemberText(c, "private void RotaOpenPerson(").Contains("OpenStaff(\"emp:\" + id);"),
             "OpenStaff(\"emp:\" + id);", string.Empty);
@@ -102,7 +114,8 @@ internal static partial class Program
         "reallife_rota_brief_do_use", "reallife_rota_brief_do_hours", "reallife_rota_brief_do_hire", "reallife_rota_brief_do_none", "reallife_rota_brief_sec_person",
         "reallife_rota_brief_skills", "reallife_rota_brief_wage", "reallife_rota_brief_asks", "reallife_rota_brief_hours", "reallife_rota_brief_sec_why",
         "reallife_rota_brief_unneeded_line", "reallife_rota_brief_sec_days", "reallife_rota_brief_day_off", "reallife_rota_brief_day", "reallife_rota_brief_gone",
-        "reallife_rota_brief_open_person", "reallife_rota_brief_more"
+        "reallife_rota_brief_open_person", "reallife_rota_brief_more", "reallife_rota_brief_nohours", "reallife_rota_brief_nohours_person",
+        "reallife_rota_brief_nohours_any"
     };
 
     private static readonly string[] ShortKeys =
@@ -139,6 +152,9 @@ internal static partial class Program
         var en = LocaleFile("en");
         string cell = en["reallife_rota_short_range"].Replace("{hours}", "6").Replace("{asks}", en["reallife_rota_short_ask_range"].Replace("{least}", "10").Replace("{most}", "30"));
         string person = en["reallife_rota_brief_person"].Replace("{name}", "Neil Bruno").Replace("{hours}", "0").Replace("{asks}", "10-30 h");
+        string noHours = en["reallife_rota_brief_nohours_person"].Replace("{name}", "Neil Bruno").Replace("{hours}", "0").Replace("{asks}", "10-30 h");
+        Check(en["reallife_rota_brief_nohours"] == "No hours" && noHours == "Neil Bruno: 0 of 10-30 h, their hours don't fit the opening",
+            "rota brief: No hours says the hours against the ask and why (" + noHours + ")");
         Check(cell == "6 of 10-30 h" && person == "Neil Bruno: 0 h, asks 10-30 h" && en["reallife_rota_short_not_needed"] == "Not needed"
               && en["reallife_rota_short_unmet_short"] == "Not enough work" && en["reallife_rota_brief_do_fill"] == "Fill the rota writes it.",
             "rota brief: the spec's own examples read as written (" + cell + "; " + person + ")");

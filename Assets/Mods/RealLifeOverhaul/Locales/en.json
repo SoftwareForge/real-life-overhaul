@@ -41330,5 +41330,8 @@
   "reallife_rota_short_needs_hire": "Hire 1 {who}",
   "reallife_rota_short_left": "{count} without hours",
   "reallife_rota_short_outside": "{count} outside their hours",
-  "reallife_rota_brief_more": "+{count} more: pick them in the table."
+  "reallife_rota_brief_more": "+{count} more: pick them in the table.",
+  "reallife_rota_brief_nohours": "No hours",
+  "reallife_rota_brief_nohours_person": "{name}: {hours} of {asks}, their hours don't fit the opening",
+  "reallife_rota_brief_nohours_any": "{name}: {hours} h, their hours don't fit the opening"
 }

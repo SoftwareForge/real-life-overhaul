@@ -6,12 +6,12 @@ using UnityEngine;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The Rota page's summary of a plan at the head of the box (Missing, Not needed, Plan; RotaBrief), the people's rows in
+    /// The Rota page's summary of a plan at the head of the box (Missing, Not needed, No hours, Plan; RotaBrief), the people's rows in
     /// short cells, and a person picked: their details in the box instead, with a link to them (.RotaLink).
     /// </summary>
     public sealed partial class CompanyApp
     {
-        private const int RotaBriefNames = 6;   // not needed people given a button each in the summary
+        private const int RotaBriefNames = 6;   // people of a summary row given a button each
         private static readonly string[] RotaDoKeys =   // by RotaBrief.Does
         {
             "reallife_rota_brief_do_now", "reallife_rota_brief_do_same", "reallife_rota_brief_do_fill", "reallife_rota_brief_do_use",
@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Economy
         };
         private readonly List<RotaShortage> _rotaShort = new List<RotaShortage>(4);
         private readonly List<int> _rotaUnneeded = new List<int>(4);
+        private readonly List<int> _rotaNoHours = new List<int>(4);
 
         // The summary of rung `index`; its names open the person on the page it is written on (a plan's, or the business's).
         private void RotaSummary(InfoBox box, RotaSheet sheet, int index, bool onPlan)
@@ -29,30 +30,44 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             RotaRung r = l.Rungs[index];
-            string place = sheet.Place.Place, nobody = CompanyText.T("reallife_rota_brief_nobody");
+            string nobody = CompanyText.T("reallife_rota_brief_nobody");
             Transform card = box.Section("reallife_rota_brief_sec");
             string missing = RotaMissingWords(sheet, r);
             box.Row("reallife_rota_brief_missing", missing ?? nobody, missing != null ? CellTone.Yellow : CellTone.Green);
             string unneeded = RotaUnneededWords(sheet, r);
             box.Row("reallife_rota_brief_unneeded", unneeded ?? nobody, unneeded != null ? CellTone.Yellow : CellTone.Green);
-            if (_rotaUnneeded.Count > 0)
+            RotaNames(box, card, sheet, _rotaUnneeded, index, onPlan);
+            string noHours = RotaNoHoursWords(sheet, r);
+            if (noHours != null)   // no Nobody row: only when somebody's hours fit no open hour
             {
-                Transform names = box.ButtonRow(card);
-                for (int i = 0; i < _rotaUnneeded.Count && i < RotaBriefNames; i++)
-                {
-                    int w = _rotaUnneeded[i];
-                    string pick = onPlan ? RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w)) : RotaBrief.Person(place, RotaIdOf(sheet, w));
-                    InfoBox.Button(names, InfoBox.Additional, RotaGame.WorkerName(sheet.Workers[w]), () => RotaGo(pick));
-                }
-                if (_rotaUnneeded.Count > RotaBriefNames)
-                {
-                    box.Note(CompanyText.T("reallife_rota_brief_more", "count", (_rotaUnneeded.Count - RotaBriefNames).ToString()));   // the rest from the table's rows
-                }
+                box.Row("reallife_rota_brief_nohours", noHours, CellTone.Yellow);
+                RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);
             }
             string does = CompanyText.T(RotaDoKeys[RotaBrief.Does(r, sheet.Workers.Count)]);
             box.Row("reallife_rota_brief_plan", CompanyText.T("reallife_rota_brief_covered", "covered", r.Plan.CoveredHours.ToString(),
                 "wanted", r.Plan.WantedHours.ToString(), "does", does));
             box.Note(RotaNeedsLine(sheet, r));
+        }
+
+        // A row's people, a button each that opens them on the page the summary is written on; past six the rest are said.
+        private void RotaNames(InfoBox box, Transform card, RotaSheet sheet, List<int> who, int index, bool onPlan)
+        {
+            if (who.Count == 0)
+            {
+                return;
+            }
+            string place = sheet.Place.Place;
+            Transform names = box.ButtonRow(card);
+            for (int i = 0; i < who.Count && i < RotaBriefNames; i++)
+            {
+                int w = who[i];
+                string pick = onPlan ? RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w)) : RotaBrief.Person(place, RotaIdOf(sheet, w));
+                InfoBox.Button(names, InfoBox.Additional, RotaGame.WorkerName(sheet.Workers[w]), () => RotaGo(pick));
+            }
+            if (who.Count > RotaBriefNames)
+            {
+                box.Note(CompanyText.T("reallife_rota_brief_more", "count", (who.Count - RotaBriefNames).ToString()));   // the rest from the table's rows
+            }
         }
 
         private void RotaGo(string pick)
@@ -100,6 +115,26 @@ namespace RealLifeOverhaul.Economy
                 string asks = RotaAsksHours(least, most), name = RotaGame.WorkerName(sheet.Workers[w]), hours = RotaBrief.HoursOf(r, w).ToString();
                 words = RotaJoin(words, asks != null ? CompanyText.T("reallife_rota_brief_person", "name", name, "hours", hours, "asks", asks)
                     : CompanyText.T("reallife_rota_brief_person_any", "name", name, "hours", hours));
+            }
+            return words;
+        }
+
+        // "Neil Bruno: 0 of 10-30 h, their hours don't fit the opening"; null for nobody. Keeps who they are for the buttons.
+        private string RotaNoHoursWords(RotaSheet sheet, RotaRung r)
+        {
+            _rotaNoHours.Clear();
+            string words = null;
+            for (int w = 0; w < sheet.Workers.Count && w < sheet.Problem.Workers; w++)
+            {
+                if (!RotaBrief.NoHours(r, w, sheet.Fixed))
+                {
+                    continue;
+                }
+                _rotaNoHours.Add(w);
+                RotaFit.Range(sheet.Problem.Worker[w], out int least, out int most);
+                string asks = RotaAsksHours(least, most), name = RotaGame.WorkerName(sheet.Workers[w]), hours = RotaBrief.HoursOf(r, w).ToString();
+                words = RotaJoin(words, asks != null ? CompanyText.T("reallife_rota_brief_nohours_person", "name", name, "hours", hours, "asks", asks)
+                    : CompanyText.T("reallife_rota_brief_nohours_any", "name", name, "hours", hours));
             }
             return words;
         }

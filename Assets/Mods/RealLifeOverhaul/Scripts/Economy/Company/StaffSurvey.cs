@@ -27,7 +27,7 @@ namespace RealLifeOverhaul.Economy
         public long AsItIs;             // what the week as it is comes to, hundredths
         public long BestGain;           // what the best week with the people there are adds to it; 0 without either
         public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role (ShortOf)
-        public string[] Surplus = NoNames;                      // names of those the best week has no use for
+        public string[] Surplus = NoNames;                      // names of those the best week gives no hours (Not needed, No hours)
 
         /// <summary>Sort key of the hire column: "4+" above 4.</summary>
         public int HireSort => HireCount * 2 + (HireMore ? 1 : 0);
@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Economy
         /// The summary of a finished sheet. <paramref name="groupNames"/> is each station group's role, <paramref name="shortOf"/>
         /// the heads each group is short, <paramref name="workers"/> the people in the sheet's order and <paramref name="fixedOf"/>
         /// those left as they are (sheet.Fixed). Surplus: left out for Shared or Service, or no hours in the best week without
-        /// being fixed, or left out because the plan closes the hours they need (Closed); left out for their own Hours is not.
+        /// being fixed, or left out because the plan closes the hours they need (Closed), or for their own Hours (the page's No hours).
         /// </summary>
         public static StaffSurvey Summarize(string place, int day, int roster, RotaLadderResult ladder, int[] shortOf,
             string[] groupNames, string[] workers, bool[] fixedOf)
@@ -207,7 +207,7 @@ namespace RealLifeOverhaul.Economy
             var into = new List<string>(2);
             for (int w = 0; w < workers.Length; w++)
             {
-                if (RotaBrief.NotNeeded(best, w, fixedOf))   // the page's Not needed, for the best week
+                if (RotaBrief.NotNeeded(best, w, fixedOf) || RotaBrief.NoHours(best, w, fixedOf))   // the page's Not needed and No hours, for the best week
                 {
                     into.Add(workers[w] ?? "?");
                 }

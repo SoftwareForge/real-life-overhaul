@@ -41330,5 +41330,8 @@
   "reallife_rota_short_needs_hire": "招聘 1 名{who}",
   "reallife_rota_short_left": "{count} 人没有工时",
   "reallife_rota_short_outside": "{count} 人超出其要求的工时",
-  "reallife_rota_brief_more": "另有 {count} 人：请在表格中选择。"
+  "reallife_rota_brief_more": "另有 {count} 人：请在表格中选择。",
+  "reallife_rota_brief_nohours": "无工时",
+  "reallife_rota_brief_nohours_person": "{name}：{hours}（要求 {asks}），其工时与营业时间不符",
+  "reallife_rota_brief_nohours_any": "{name}：{hours} 小时，其工时与营业时间不符"
 }
