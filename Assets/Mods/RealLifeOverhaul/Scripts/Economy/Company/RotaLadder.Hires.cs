@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Economy
             if (_hires >= HiresMost || _base.Workers + _hires + 1 > RotaCatalogue.WorkersMost)
             {
                 r.Stop = RotaEnd.Most;
-                _seq = SeqDone;
+                Replacing();
                 return;
             }
             // Who the hours worth opening still lack (Valued): the head count first, then the paying hours left uncovered.
@@ -40,7 +40,7 @@ namespace RealLifeOverhaul.Economy
             if (_tryCount == 0)
             {
                 r.Stop = RotaEnd.Covered;
-                _seq = SeqDone;
+                Replacing();
                 return;
             }
             _tryAt = 0;
@@ -75,7 +75,7 @@ namespace RealLifeOverhaul.Economy
                 r.StopGroup = _hireGroup;
                 r.StopGain = gain;
                 r.StopNeed = need;
-                _seq = SeqDone;
+                Replacing();
                 return;
             }
             RotaRung rung = r.Rungs[r.Count];

@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.Economy
     public sealed partial class RotaLadder
     {
         private const int PhaseIdle = 0, PhaseGrid = 1, PhaseClean = 2, PhaseLay = 3, PhaseSolve = 4, PhaseCut = 5, PhaseSum = 6, PhaseFit = 7;
-        private const int SeqStart = 0, SeqLean = 1, SeqStaff = 2, SeqCut = 3, SeqAdvised = 4, SeqHire = 5, SeqDone = 6, SeqExtend = 7;
+        private const int SeqStart = 0, SeqLean = 1, SeqStaff = 2, SeqCut = 3, SeqAdvised = 4, SeqHire = 5, SeqDone = 6, SeqExtend = 7, SeqReplace = 8;
         private const int CutNone = 0, CutPlain = 1, CutBlocks = 2;
 
         private RotaShop _shop;
@@ -58,6 +58,8 @@ namespace RealLifeOverhaul.Economy
             _seq = SeqStart;
             _phase = PhaseIdle;
             _hires = 0;
+            _without = -1;
+            into.SwapCount = into.SwapTried = 0;
             into.Count = 0;
             into.Steps = 0;
         }
@@ -243,6 +245,9 @@ namespace RealLifeOverhaul.Economy
                     Consider(3);
                     BestDone();
                     break;
+                case SeqReplace:
+                    Replaced();
+                    break;
                 default:
                     Passing();
                     if (!_hireAny || Better(_cand, _hireBest))
@@ -341,7 +346,7 @@ namespace RealLifeOverhaul.Economy
             if (!Advised)
             {
                 r.Stop = RotaEnd.NoAdvice;
-                _seq = SeqDone;
+                Replacing();
                 return;
             }
             NextHire();
@@ -387,6 +392,7 @@ namespace RealLifeOverhaul.Economy
                     to.Can[w * stations + s] = 0;
                 }
             }
+            Without(to, stations);
             for (int v = real; v < all; v++)
             {
                 int group = v - real < hires ? _hired[v - real] : extra;

@@ -50,7 +50,7 @@ namespace RealLifeOverhaul.Economy
             for (int w = 0; w < _base.Workers; w++)
             {
                 int home = Home(_base, w);
-                _cleanTarget += !_benched[w] && home >= 0 && shop.GroupKind[home] == RotaGroupKind.Cleaning ? Least(_base.Worker[w]) : 0;
+                _cleanTarget += !_benched[w] && w != _without && home >= 0 && shop.GroupKind[home] == RotaGroupKind.Cleaning ? Least(_base.Worker[w]) : 0;
             }
             _phase = PhaseClean;
         }
@@ -98,7 +98,7 @@ namespace RealLifeOverhaul.Economy
                 int asked = 0, wanted = 0;
                 for (int w = 0; w < _base.Workers; w++)
                 {
-                    asked += Home(_base, w) == g && !_benched[w] ? Least(_base.Worker[w]) : 0;
+                    asked += Home(_base, w) == g && !_benched[w] && w != _without ? Least(_base.Worker[w]) : 0;
                 }
                 for (int i = 0; asked > 0 && i < Cells * stations; i++)
                 {
@@ -173,7 +173,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     _work.Can[w * stations + s] = _base.Can[w * stations + s];
                 }
-                tried |= _fit.HoursOf(w) == 0;
+                tried |= w != _without && _fit.HoursOf(w) == 0;
             }
             if (tried)
             {

@@ -126,7 +126,7 @@ namespace RealLifeOverhaul.Economy
     }
 
     /// <summary>The ladder of one business, from the week as it is to the last person worth hiring.</summary>
-    public sealed class RotaLadderResult
+    public sealed partial class RotaLadderResult
     {
         public readonly RotaRung[] Rungs = new RotaRung[RotaLadder.RungsMost];
         public int Count;

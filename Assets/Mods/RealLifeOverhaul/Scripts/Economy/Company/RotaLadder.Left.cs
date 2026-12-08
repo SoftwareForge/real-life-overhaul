@@ -29,7 +29,7 @@ namespace RealLifeOverhaul.Economy
             {
                 int least, most, home = Home(_base, w);
                 RotaFit.Range(_base.Worker[w], out least, out most);
-                if (least <= 0 || rung.HoursOf[w] > 0 || home < 0)
+                if (least <= 0 || rung.HoursOf[w] > 0 || home < 0 || w == _without)
                 {
                     continue;
                 }
@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Economy
                     for (int v = 0; v < _base.Workers; v++)
                     {
                         int group = Home(_base, v);
-                        _groupAsked[group < 0 ? 0 : group] += group < 0 ? 0 : Least(_base.Worker[v]);
+                        _groupAsked[group < 0 ? 0 : group] += group < 0 || v == _without ? 0 : Least(_base.Worker[v]);
                     }
                 }
                 var left = new RotaLeft { Worker = w, Least = least, Room = RotaFit.Room(shop, _base, open, w, !CleanInHours), Why = RotaClash.Hours };
@@ -94,7 +94,7 @@ namespace RealLifeOverhaul.Economy
             }
             for (int w = 0; clean && w < _base.Workers; w++)
             {
-                _heldIn[w] = who < 0 ? Home(_base, w) == group : w == who;
+                _heldIn[w] = who < 0 ? Home(_base, w) == group && w != _without : w == who;
             }
             for (int d = 0; d < Days; d++)
             {
