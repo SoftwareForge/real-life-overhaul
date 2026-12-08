@@ -146,6 +146,13 @@ namespace RealLifeOverhaul.Economy
                     return _rotaSheet;
                 }
                 RotaAsk(place.Place, JobShow, false);
+                if (RotaFresh(place))
+                {
+                    // StartCoroutine runs the first slice at once: a small business is worked out before RotaAsk returns,
+                    // and the page being written ignores the job's own Changed()
+                    _rotaSheet.Place = place;
+                    return _rotaSheet;
+                }
             }
             catch (Exception e)
             {
