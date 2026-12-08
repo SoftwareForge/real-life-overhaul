@@ -31,7 +31,18 @@ namespace RealLifeOverhaul.Economy
                     return;
                 }
             }
-            _rotaJobs.Add(new RotaJob { Place = place, Kind = kind, Test = test, Rung = rung, Stamp = stamp });
+            if (kind == JobShow && _rotaJobs.Count > 0 && _rotaJobs[0].Kind == JobSurvey && !_rotaStepping)
+            {
+                _rotaJobs.Add(_rotaJobs[0]);   // the player's click goes first: a survey under way starts again later
+                _rotaJobs.RemoveAt(0);
+                RotaBegin();
+            }
+            int at = _rotaJobs.Count;
+            for (int i = _rotaJobs.Count - 1; kind != JobSurvey && i >= 1; i--)
+            {
+                at = _rotaJobs[i].Kind == JobSurvey ? i : at;   // every other job waits before the surveys
+            }
+            _rotaJobs.Insert(at, new RotaJob { Place = place, Kind = kind, Test = test, Rung = rung, Stamp = stamp });
             if (!_rotaWorking)
             {
                 _rotaWorking = true;
@@ -73,6 +84,7 @@ namespace RealLifeOverhaul.Economy
             RotaJob job = _rotaJobs[0];
             bool done;
             _rotaClock.Restart();
+            _rotaStepping = true;
             try
             {
                 do
@@ -85,7 +97,11 @@ namespace RealLifeOverhaul.Economy
             {
                 done = true;
                 RotaPlace at = RotaPlaceAt(job.Place);
-                if (_rotaStage == StageWrite || at == null)
+                if (job.Kind == JobSurvey && (_rotaStage == StageWrite || at == null))
+                {
+                    SurveyFault("working out " + job.Place, e);   // never the planner's switch: the Rota tab goes on as before
+                }
+                else if (_rotaStage == StageWrite || at == null)
                 {
                     RotaFault("a rota for " + (at != null ? at.Name : job.Place), e);
                     if (_rotaWriting == job.Place)
@@ -102,6 +118,7 @@ namespace RealLifeOverhaul.Economy
                     RotaPlannerFailed(at, e);
                 }
             }
+            _rotaStepping = false;
             double took = _rotaClock.Elapsed.TotalMilliseconds;
             _rotaFrames++;
             _rotaSpent += took;
@@ -113,11 +130,11 @@ namespace RealLifeOverhaul.Economy
                     _rotaJobs.RemoveAt(0);
                 }
                 RotaBegin();
-                if (job.Kind != JobTell)
+                if (job.Kind != JobTell && job.Kind != JobSurvey)
                 {
                     RealLifeOverhaul.Ui.CompanyLive.Touch();   // the kit's face reads the finished week again, once
                 }
-                if (_view != null && job.Kind != JobTell)
+                if (_view != null && job.Kind != JobTell && (job.Kind != JobSurvey || _view.ShowsRotaList))
                 {
                     try
                     {
@@ -146,15 +163,24 @@ namespace RealLifeOverhaul.Economy
                 return true;
             }
             RotaPlace place = RotaPlaceAt(job.Place);
-            RotaSheet sheet = _rotaSheet;
+            bool survey = job.Kind == JobSurvey;
+            RotaSheet sheet = survey ? SurveySheet() : _rotaSheet;   // a survey never takes the sheet the player looks at
             if (place == null || _rotaUnread.Contains(job.Place))
             {
+                if (survey && place != null)
+                {
+                    SurveyNone(place);
+                }
                 return true;   // no longer the player's, or unreadable
             }
             switch (_rotaStage)
             {
                 case StageRead:
-                    if (RotaFresh(place))
+                    if (survey && SurveyFound(place))
+                    {
+                        return true;   // worked out already, or taken from the player's sheet
+                    }
+                    if (!survey && RotaFresh(place))
                     {
                         sheet.Place = place;
                         _rotaStage = StageWrite;
@@ -162,9 +188,16 @@ namespace RealLifeOverhaul.Economy
                     }
                     if (RotaFailed(place))
                     {
+                        if (survey)
+                        {
+                            SurveyNone(place);
+                        }
                         return true;   // it failed as it stands: waits for a change
                     }
-                    _rotaSheetGood = false;
+                    if (!survey)
+                    {
+                        _rotaSheetGood = false;
+                    }
                     _rotaRaise = _rotaRaise ?? RaiseOf;
                     int days = RotaDays(place);
                     RotaGame.Plan = RotaPlanFor(place.Place, RotaPlanDay());   // the plan in use for the week this rota is for
@@ -179,6 +212,11 @@ namespace RealLifeOverhaul.Economy
                     RotaGame.ReadDeep(sheet, RotaMarket(place));
                     sheet.Stamp = RotaGame.Stamp(place, days);
                     sheet.Permit = (days & 2) != 0;
+                    if (survey && sheet.TooLarge)
+                    {
+                        SurveyNone(place);
+                        return true;   // refused by the planner as on its page: nothing to sum up
+                    }
                     if (!sheet.Permit)
                     {
                         RotaAdvisor.LateHours(_rotaBarred);
@@ -207,9 +245,16 @@ namespace RealLifeOverhaul.Economy
                     }
                     sheet.Late = !sheet.Permit && RotaLate(sheet.Shop.Open);
                     sheet.Shown = _rotaMade == place.Place && _rotaMadeStamp == sheet.Stamp ? sheet.Now : null;
+                    if (survey)
+                    {
+                        RotaCheck(place, sheet);
+                        SurveyKeep(place, sheet);
+                        return true;   // a survey writes nothing
+                    }
                     _rotaSheetGood = true;
                     RotaCheck(place, sheet);
                     RotaPlansLog(place, sheet, false);
+                    SurveyKeep(place, sheet);   // any full ladder is the overview's row too
                     _rotaStage = StageWrite;
                     return RotaToFill(job, sheet);
                 default:
@@ -292,11 +337,18 @@ namespace RealLifeOverhaul.Economy
 
         private bool RotaAgain(RotaJob job, RotaPlace place)
         {
-            _rotaSheetGood = false;
+            if (job.Kind != JobSurvey)
+            {
+                _rotaSheetGood = false;   // a survey's own sheet changed, not the player's
+            }
             _rotaStage = StageRead;
             if (++_rotaRestarts <= RotaRestartsMost)
             {
                 return false;
+            }
+            if (job.Kind == JobSurvey)
+            {
+                return true;   // the overview keeps its older row; tried again when the places are next read
             }
             Logger?.Warn("Company: " + place.Name + " kept changing while its rota was worked out (" + _rotaRestarts + " readings); nothing was written.");
             if (job.Kind == JobManager)

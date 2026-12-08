@@ -63,6 +63,9 @@ namespace RealLifeOverhaul.Economy
 
         private bool Showing => _shell != null && _shell.Root != null && _shell.Root.activeInHierarchy;
 
+        /// <summary>True while the Rota tab's list of businesses is on screen: a finished survey changes it.</summary>
+        internal bool ShowsRotaList => Showing && _ready && _tab == CompanyDirector.TabRota && _pick == null;
+
         /// <summary>The tab to show the next time the app opens, and what is picked on it: a notification was clicked.</summary>
         public void Want(int tab, string pick)
         {

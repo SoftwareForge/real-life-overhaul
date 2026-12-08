@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+
+namespace RealLifeOverhaul.Economy
+{
+    /// <summary>
+    /// One business's staffing at a glance, for the Company app's Rota list: the hires worth making, the heads short of full
+    /// cover and who is surplus. Made from a finished rota sheet (ladder, advisor roles, those left out); game-free.
+    /// </summary>
+    public sealed class StaffSurvey
+    {
+        private static readonly string[] NoNames = new string[0];
+        private static readonly (string role, int count)[] NoShort = new (string role, int count)[0];
+
+        public string Place = string.Empty;
+        public int Day;                 // the game day it was worked out on
+        public int Roster;              // who worked there then (RosterAdd over their ids)
+        public bool Ready;              // the figures were worked out; false: the planner cannot plan it (too large, unread, failed)
+        public bool Stale;              // set when asked for: an older day or other staff since; it is worked out again
+        public int HireCount;           // hire rungs of the ladder
+        public bool HireMore;           // the ladder stopped at its limit with hires: shown as "4+"
+        public string[] HireGroups = NoNames;                   // the roles of those hires, each once
+        public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role
+        public string[] Surplus = NoNames;                      // names of those the best week has no use for
+
+        /// <summary>Sort key of the hire column: "4+" above 4.</summary>
+        public int HireSort => HireCount * 2 + (HireMore ? 1 : 0);
+
+        /// <summary>Sort key of the short column: the heads summed.</summary>
+        public int ShortSort
+        {
+            get
+            {
+                int sum = 0;
+                for (int i = 0; i < Short.Length; i++)
+                {
+                    sum += Short[i].count;
+                }
+                return sum;
+            }
+        }
+
+        public int SurplusSort => Surplus.Length;
+
+        /// <summary>A business the planner cannot plan: nothing but its day and roster.</summary>
+        public static StaffSurvey None(string place, int day, int roster)
+        {
+            return new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster };
+        }
+
+        /// <summary>True when a summary no longer stands: another day, or other people at the business.</summary>
+        public static bool IsStale(int day, int roster, int today, int rosterNow) => day != today || roster != rosterNow;
+
+        /// <summary>A roster with one more person: the same people in any order give the same number.</summary>
+        public static int RosterAdd(int roster, string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return roster;
+            }
+            uint hash = 2166136261;   // FNV-1a: the same in every runtime, unlike string.GetHashCode
+            for (int i = 0; i < id.Length; i++)
+            {
+                hash = unchecked((hash ^ id[i]) * 16777619);
+            }
+            return unchecked(roster + (int)(hash | 1));
+        }
+
+        /// <summary>
+        /// The summary of a finished sheet. <paramref name="groupNames"/> is each station group's role, <paramref name="shortOf"/>
+        /// the heads each group is short, <paramref name="workers"/> the people in the sheet's order and <paramref name="fixedOf"/>
+        /// those left as they are (sheet.Fixed). Surplus: left out for Shared or Service, or no hours in the best week without
+        /// being fixed; left out for their own Hours is not.
+        /// </summary>
+        public static StaffSurvey Summarize(string place, int day, int roster, RotaLadderResult ladder, int[] shortOf,
+            string[] groupNames, string[] workers, bool[] fixedOf)
+        {
+            var s = new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster, Ready = true };
+            RotaRung last = null, best = null;
+            int count = ladder != null ? Math.Min(ladder.Count, ladder.Rungs.Length) : 0;
+            for (int i = 0; i < count; i++)
+            {
+                RotaRung r = ladder.Rungs[i];
+                last = r.Kind == RotaRungKind.Hire ? r : last;
+                best = r.Kind == RotaRungKind.Best && best == null ? r : best;
+            }
+            if (last != null && last.Hires > 0)
+            {
+                s.HireCount = Math.Min(last.Hires, last.Hire.Length);
+                var names = new List<string>(s.HireCount);
+                for (int i = 0; i < s.HireCount; i++)
+                {
+                    string role = Role(groupNames, last.Hire[i]);
+                    if (!names.Contains(role))
+                    {
+                        names.Add(role);
+                    }
+                }
+                s.HireGroups = names.ToArray();
+            }
+            s.HireMore = s.HireCount > 0 && ladder.Stop == RotaEnd.Most;
+            s.Short = Shorts(shortOf, groupNames);
+            s.Surplus = SurplusOf(best, workers, fixedOf);
+            return s;
+        }
+
+        private static (string role, int count)[] Shorts(int[] shortOf, string[] groupNames)
+        {
+            var into = new List<(string role, int count)>(4);
+            for (int g = 0; shortOf != null && g < shortOf.Length; g++)
+            {
+                if (shortOf[g] <= 0)
+                {
+                    continue;
+                }
+                string role = Role(groupNames, g);
+                int at = -1;
+                for (int k = 0; k < into.Count && at < 0; k++)
+                {
+                    at = into[k].role == role ? k : -1;
+                }
+                if (at >= 0)
+                {
+                    into[at] = (role, into[at].count + shortOf[g]);   // two groups of the same role are one line
+                }
+                else
+                {
+                    into.Add((role, shortOf[g]));
+                }
+            }
+            return into.Count > 0 ? into.ToArray() : NoShort;
+        }
+
+        private static string[] SurplusOf(RotaRung best, string[] workers, bool[] fixedOf)
+        {
+            if (best == null || workers == null)
+            {
+                return NoNames;
+            }
+            var into = new List<string>(2);
+            for (int w = 0; w < workers.Length; w++)
+            {
+                int why = -1;
+                for (int i = 0; i < best.Left.Count && why < 0; i++)
+                {
+                    why = best.Left[i].Worker == w ? best.Left[i].Why : -1;
+                }
+                bool fixedHere = fixedOf != null && w < fixedOf.Length && fixedOf[w];
+                bool idle = w < best.Workers && w < best.HoursOf.Length && best.HoursOf[w] == 0 && !fixedHere;
+                bool surplus = why == RotaClash.Shared || why == RotaClash.Service || (why != RotaClash.Hours && idle);
+                if (surplus)
+                {
+                    into.Add(workers[w] ?? "?");
+                }
+            }
+            return into.Count > 0 ? into.ToArray() : NoNames;
+        }
+
+        private static string Role(string[] groupNames, int group)
+        {
+            string name = groupNames != null && group >= 0 && group < groupNames.Length ? groupNames[group] : null;
+            return string.IsNullOrEmpty(name) ? "?" : name;
+        }
+    }
+}

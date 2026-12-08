@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Economy
         private const int RotaStepsAtOnce = 2;      // steps between two looks at the clock, each a fraction of a millisecond
         private const int RotaRestartsMost = 3;     // times a job starts again because its business changed under it
         private const int JobShow = 0, JobFill = 1, JobFillHours = 2, JobTell = 3, JobManager = 4;   // JobManager: a fill a place's manager asked for (CompanyDirector.ManagerDecisions)
+        private const int JobSurvey = 5;            // the staff overview's row, worked out in the background (CompanyDirector.Survey)
         private const int StageRead = 0, StageAdvise = 1, StageRate = 2, StageWrite = 4, StageLadder = 5;
 
         private readonly List<RotaPlace> _rotaPlaces = new List<RotaPlace>(16), _rotaPool = new List<RotaPlace>(16);
@@ -34,7 +35,7 @@ namespace RealLifeOverhaul.Economy
         private readonly bool[] _rotaBarred = new bool[RotaCatalogue.Cells];
         private readonly Stopwatch _rotaClock = new Stopwatch();
         private Func<string, int> _rotaRaise;
-        private bool _rotaBroken, _rotaSheetGood, _rotaWorking;
+        private bool _rotaBroken, _rotaSheetGood, _rotaWorking, _rotaStepping;   // _rotaStepping: inside a job's step, where no job is moved
         private int _rotaStage, _rotaRestarts, _rotaFrames, _rotaTestFilled, _rotaTestShifts;
         private double _rotaSpent, _rotaLongest;
         private BuildingRegistration _rotaOwnOf;    // the business whose own promotion figure was last asked for...
@@ -71,7 +72,9 @@ namespace RealLifeOverhaul.Economy
             catch (Exception e)
             {
                 RotaFault("reading the places", e);
+                return;
             }
+            SurveyRead();
         }
 
         partial void RotaStop()
@@ -86,6 +89,7 @@ namespace RealLifeOverhaul.Economy
             _rotaSheet.Reg = null;
             _rotaOwnOf = null;
             _rotaMade = null;
+            SurveyStop();
         }
 
         internal IReadOnlyList<RotaPlace> RotaPlaces => _rotaPlaces;
@@ -149,12 +153,12 @@ namespace RealLifeOverhaul.Economy
             return null;
         }
 
-        /// <summary>True while a job for a business waits or runs.</summary>
+        /// <summary>True while a job for a business waits or runs; the overview's own job is not one for its page.</summary>
         internal bool RotaWorking(string place)
         {
             for (int i = 0; i < _rotaJobs.Count; i++)
             {
-                if (_rotaJobs[i].Place == place)
+                if (_rotaJobs[i].Place == place && _rotaJobs[i].Kind != JobSurvey)
                 {
                     return true;
                 }

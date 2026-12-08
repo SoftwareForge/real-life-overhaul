@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Economy
         public string Place = string.Empty, Name = string.Empty;
         public RotaType Type;
         public int Staff;           // employees assigned there
+        public int Roster;          // who they are (StaffSurvey.RosterAdd): changes with a hire, a firing or a transfer
         public int OpenHours;       // in the week
         public int GapHours;        // open hours with nobody on a work shift
         public bool Shut;           // the game has it temporarily closed
@@ -158,7 +159,7 @@ namespace RealLifeOverhaul.Economy
                 place.Name = reg.BusinessName;
                 place.Type = TypeOf(reg);
                 place.Shut = reg.temporarilyClosed;
-                place.Staff = 0;
+                place.Staff = place.Roster = 0;
                 Week(reg, out place.OpenHours, out place.GapHours);
                 into.Add(place);
             }
@@ -183,6 +184,7 @@ namespace RealLifeOverhaul.Economy
                 if (PlaceAt.TryGetValue((e.assignedAddress.streetName, e.assignedAddress.streetNumber), out RotaPlace place))
                 {
                     place.Staff++;
+                    place.Roster = StaffSurvey.RosterAdd(place.Roster, e.id);
                 }
             }
             PlaceAt.Clear();
