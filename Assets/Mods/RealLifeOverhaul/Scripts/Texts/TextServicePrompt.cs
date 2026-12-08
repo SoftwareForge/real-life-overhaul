@@ -1,12 +1,14 @@
 using System;
+using System.Text;
 
 namespace RealLifeOverhaul.Texts
 {
     /// <summary>
-    /// The system turn Your own AI is sent with a card of data v6: what each line of the card means, to answer the history's
-    /// last line, the freedom and the limits, and two short examples of the kind of message asked. Only the service reads it:
-    /// the pack keeps the turn it was trained on (TextCard.SystemSix). Free of "!" and dashes, as the replies must be.
-    /// Game-free. COST: a string made once for each kind and language.
+    /// What Your own AI is sent with a card of data v6: a system turn of rules only (what each line of the card means, to answer
+    /// the history's last line, the freedom and the limits), and two short examples of the kind of message asked, sent as turns
+    /// of their own before the card (TextServiceRules.Build), so the model answers a card instead of writing the pattern on.
+    /// Only the service reads them: the pack keeps the turn it was trained on (TextCard.SystemSix). Free of "!" and dashes, as
+    /// the replies must be. Game-free. COST: a string made once for each language.
     /// </summary>
     public static class TextServicePrompt
     {
@@ -17,7 +19,7 @@ namespace RealLifeOverhaul.Texts
             Message    // a text, a direct message, a spoken line
         }
 
-        /// <summary>The card's lines explained and the rules; the examples and the language follow.</summary>
+        /// <summary>The card's lines explained and the rules; the language follows.</summary>
         public const string Rules =
             "You write one message for a character in the game Big Ambitions, a life and business game in a big modern city. "
             + "You get a card, one field per line:\n"
@@ -35,38 +37,50 @@ namespace RealLifeOverhaul.Texts
             + "Never add amounts, prices, numbers, times, dates, appointments, promises or events that are not on the card.\n"
             + "Write in the language the lang line names; English in plain British English.\n"
             + "No dashes and no exclamation marks. One short message on one line and nothing else: no quotes around it, no name in front, no notes.\n"
+            + CopyRule + "\n"
             + "Stay in character and never say you are an AI.";
 
-        public const string PostExamples =
-            "Examples:\n"
-            + "Card:\nwho: Nora (@nora_eats), 31, lives in Midtown\nrole: a city resident on Flare\nstyle: dry\nwhen: Saturday 19:10\n"
-            + "news: people in Midtown are talking about food\nfacts: topic: food; district: Midtown\nwrite: flare post\nlang: en\n"
-            + "Message: The new noodle place by my office is worth the queue, which I never say about anything.\n"
-            + "Card:\nwho: Sam (@sam_city), 44, lives in Hell's Kitchen\nrole: a city resident on Flare\nstyle: grumpy, lowercase\nwhen: Monday 08:20\n"
-            + "news: people in Hell's Kitchen are talking about the weather\nfacts: topic: weather; district: Hell's Kitchen\nwrite: flare post\nlang: en\n"
-            + "Message: rain again and my umbrella gave up halfway down the block. very on brand for this street.";
+        /// <summary>The rule against the examples' wording: a small model copied the opening of one into nearly every reply.</summary>
+        public const string CopyRule =
+            "The cards and messages before the last card are only examples of the form: never reuse their phrases, and never start with the same word as any of them.";
 
-        public const string ReplyExamples =
-            "Examples:\n"
-            + "Card:\nwho: Kofi (@kofi), 20, lives in Midtown\nrole: a city resident on Flare\nstyle: cheerful\nwhen: Thursday 13:30\n"
+        // The examples of each kind, a card and its message in turn: sent as user and assistant turns. Their first words differ
+        // from each other and are plain, since a model tends to begin as they do.
+        private static readonly string[] Posts =
+        {
+            "who: Nora (@nora_eats), 31, lives in Midtown\nrole: a city resident on Flare\nstyle: dry\nwhen: Saturday 19:10\n"
+            + "news: people in Midtown are talking about food\nfacts: topic: food; district: Midtown\nwrite: flare post\nlang: en",
+            "Finally tried the noodle place by my office, and it is worth the queue, which I never say about anything.",
+            "who: Sam (@sam_city), 44, lives in Hell's Kitchen\nrole: a city resident on Flare\nstyle: grumpy, lowercase\nwhen: Monday 08:20\n"
+            + "news: people in Hell's Kitchen are talking about the weather\nfacts: topic: weather; district: Hell's Kitchen\nwrite: flare post\nlang: en",
+            "rain again and my umbrella gave up halfway down the block. very on brand for this street."
+        };
+
+        private static readonly string[] Replies =
+        {
+            "who: Kofi (@kofi), 20, lives in Midtown\nrole: a city resident on Flare\nstyle: cheerful\nwhen: Thursday 13:30\n"
             + "news: Kofi replies to a post by Imani about weather\nfacts: topic: weather\nhistory:\n  @imani_city: Sunny all morning and I left my sunglasses at home. Classic.\n"
-            + "write: flare reply\nlang: en\n"
-            + "Message: Squinting in solidarity, the glare off the shop windows on my street is brutal today.\n"
-            + "Card:\nwho: Green Leaf Grocers (@greenleaf), a shop in Murray Hill\nrole: a business on Flare\nstyle: warm\n"
-            + "news: Green Leaf Grocers answers a review\nhistory:\n  @tasha: Lovely fresh herbs but the queue at the till took ages.\nwrite: flare reply\nlang: en\n"
-            + "Message: Thank you, so glad the herbs were a hit. Sorry about the wait at the till, that is not how we want a visit to feel.";
+            + "write: flare reply\nlang: en",
+            "Left mine at home too, and the glare off the shop windows on my street is brutal today.",
+            "who: Green Leaf Grocers (@greenleaf), a shop in Murray Hill\nrole: a business on Flare\nstyle: warm\n"
+            + "news: Green Leaf Grocers answers a review\nhistory:\n  @tasha: Lovely fresh herbs but the queue at the till took ages.\nwrite: flare reply\nlang: en",
+            "Glad the herbs were a hit. Sorry about the wait at the till, that is not how we want a visit to feel."
+        };
 
-        public const string MessageExamples =
-            "Examples:\n"
-            + "Card:\nwho: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: having a great day\nstyle: dry\nplayer: Noor\n"
-            + "when: Friday 16:05\nhistory:\n  Noor: Survived my first week running the shop. My feet are destroyed.\nwrite: flare dm reply\nlang: en\n"
-            + "Message: Destroyed feet mean the shop is busy, so I call that a good week. Proud of you, Noor.\n"
-            + "Card:\nwho: Marcus Shah, 40, barista, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: warm\nplayer: Noor\n"
-            + "when: Thursday 17:40\nnews: Marcus rang you and you did not answer\nwrite: text: missed call\nlang: en\n"
-            + "Message: Tried to call you, no worries if you are swamped. Ring me back when the shop lets you breathe.";
+        private static readonly string[] Messages =
+        {
+            "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: having a great day\nstyle: dry\nplayer: Noor\n"
+            + "when: Friday 16:05\nhistory:\n  Noor: Survived my first week running the shop. My feet are destroyed.\nwrite: flare dm reply\nlang: en",
+            "Sore feet mean the shop is busy, so I call that a good week. Proud of you, Noor.",
+            "who: Marcus Shah, 40, barista, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: warm\nplayer: Noor\n"
+            + "when: Thursday 17:40\nnews: Marcus rang you and you did not answer\nwrite: text: missed call\nlang: en",
+            "Tried to call you, no worries if you are swamped. Ring me back when the shop lets you breathe."
+        };
 
-        // Made the first time each is asked: a kind's row, a language in TextLanguages.All's order (English for any other code).
-        private static readonly string[][] Made = { new string[TextLanguages.All.Length], new string[TextLanguages.All.Length], new string[TextLanguages.All.Length] };
+        private const string EnglishExamples = "\n\nThe examples are in English only to show the form: write yours in the language of the lang line.";
+
+        // Made the first time each is asked: a language in TextLanguages.All's order (English for any other code).
+        private static readonly string[] Made = new string[TextLanguages.All.Length];
 
         /// <summary>The kind of example a card's shape asks for (TextIntents.ShapeOf).</summary>
         public static Kind KindOf(string shape)
@@ -84,6 +98,43 @@ namespace RealLifeOverhaul.Texts
             }
         }
 
+        /// <summary>A kind's examples, a card and its message in turn. Never written to.</summary>
+        public static string[] Examples(Kind kind) => kind == Kind.Post ? Posts : kind == Kind.Reply ? Replies : Messages;
+
+        /// <summary>The example turns sent before an intent's card; null before data v6, whose service keeps the pack's turn alone.</summary>
+        public static string[] ExamplesFor(TextIntent intent)
+        {
+            return intent == null || intent.Data < TextIntents.DataV6 ? null : Examples(KindOf(intent.Shape));
+        }
+
+        /// <summary>Appends the examples as JSON turns, each with a comma after it: a card as the user's, its message as the assistant's.</summary>
+        public static void Turns(string[] examples, StringBuilder t)
+        {
+            if (examples == null)
+            {
+                return;
+            }
+            for (int i = 0; i + 1 < examples.Length; i += 2)
+            {
+                t.Append("{\"role\":\"user\",\"content\":");
+                TextJson.Quote(examples[i], t);
+                t.Append("},{\"role\":\"assistant\",\"content\":");
+                TextJson.Quote(examples[i + 1], t);
+                t.Append("},");
+            }
+        }
+
+        /// <summary>The characters of the examples, to size a request's builder.</summary>
+        public static int Length(string[] examples)
+        {
+            int n = 0;
+            for (int i = 0; examples != null && i < examples.Length; i++)
+            {
+                n += examples[i].Length + 48;
+            }
+            return n;
+        }
+
         /// <summary>The system turn for an intent in a language; before data v6 the pack's own (TextCard.ServiceSystem).</summary>
         public static string For(TextIntent intent, string lang)
         {
@@ -91,17 +142,15 @@ namespace RealLifeOverhaul.Texts
             {
                 return TextCard.ServiceSystem(intent != null ? intent.Data : TextIntents.DataV6, lang);
             }
-            int kind = (int)KindOf(intent.Shape);
             int at = Math.Max(0, Array.IndexOf(TextLanguages.All, lang));
-            return Made[kind][at] ?? (Made[kind][at] = Of((Kind)kind, at > 0 ? lang : TextLanguages.English));
+            return Made[at] ?? (Made[at] = Of(at > 0 ? lang : TextLanguages.English));
         }
 
-        /// <summary>The whole turn of a kind in a language: rules, examples, and in another language the sentence that names it.</summary>
-        public static string Of(Kind kind, string lang)
+        /// <summary>The whole system turn in a language: the rules, and in another language the sentence that names it.</summary>
+        public static string Of(string lang)
         {
-            string examples = kind == Kind.Post ? PostExamples : kind == Kind.Reply ? ReplyExamples : MessageExamples;
             string native = TextCard.ServiceSystem(TextIntents.DataV6, lang).Substring(TextCard.SystemSix.Length);   // empty in English
-            return Rules + native + "\n\n" + examples + (native.Length > 0 ? "\n\nThe examples are in English only to show the form: write yours in the language of the lang line." : string.Empty);
+            return Rules + native + (native.Length > 0 ? EnglishExamples : string.Empty);
         }
     }
 }

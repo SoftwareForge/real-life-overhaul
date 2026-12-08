@@ -286,7 +286,8 @@ namespace RealLifeOverhaul.Texts
                 Six(r, intent, sheet, w, Language);
             }
             job.Card = w.Card = TextCard.Card(sheet);
-            job.System = TextServicePrompt.For(intent, Language);   // the service's own turn: the card explained, with examples
+            job.System = TextServicePrompt.For(intent, Language);   // the service's own turn: the card explained
+            job.Examples = TextServicePrompt.ExamplesFor(intent);   // ...and the examples, as turns of their own before the card
             GiveWay(r.Key);
             if (!_serviceQueue.Add(job, now))
             {

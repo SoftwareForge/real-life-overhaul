@@ -315,7 +315,9 @@ namespace RealLifeOverhaul.Texts
                 After(fault, why, 0);
                 return;
             }
-            TextWebRequest request = TextServiceRules.Build(_start.Provider, _start.Base, _model, job.System ?? TextCard.System, job.Card, secret, _noReasoning, _noTemperature, _gate.ThinksAnyway);
+            bool thinksAnyway = _gate.ThinksAnyway;
+            TextWebRequest request = TextServiceRules.Build(_start.Provider, _start.Base, _model, job.System ?? TextCard.System, job.Card, secret, _noReasoning, _noTemperature, thinksAnyway,
+                job.Examples);
             if (_start.Provider.Api == TextApi.Responses)
             {
                 var read = new TextStreamRead { OnBegun = () => job.Speaking = true };   // streamed: the first words tell the hub, the read ends at the last word
@@ -326,9 +328,11 @@ namespace RealLifeOverhaul.Texts
             TextServiceResult result = TextServiceRules.Read(_start.Provider.Api, answer, app);
             double took = TextClock.Now - begun;
             bool switchOn = TextServiceLocal.ThinkOff(_start.Provider, _noReasoning);
-            if (switchOn && _gate.Thought(result.ThoughtOut))
+            bool emptyAtStop = result.Fault == TextFault.NoWords && TextServiceLocal.Stops(_start.Provider, _noReasoning, thinksAnyway);   // a <think> or a line break first
+            if (switchOn && _gate.Thought(result.ThoughtOut || emptyAtStop))
             {
-                Log("Your own AI: " + _start.Provider.Name + "'s model thinks despite the switch; its replies get " + TextServiceRules.ReplyTokens + " tokens from now on.");
+                Log("Your own AI: " + _start.Provider.Name + "'s model thinks despite the switch, or stops before its first word; its replies get " + TextServiceRules.ReplyTokens
+                    + " tokens and no stop at a line break from now on.");
             }
             if (app && result.Fault == TextFault.Key)
             {

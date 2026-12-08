@@ -4,17 +4,19 @@ using System.Text;
 namespace RealLifeOverhaul.Texts
 {
     /// <summary>
-    /// Your own AI's words mended before the check, where a large model's habits would get a good line refused: "!" made a
-    /// full stop, a dash a comma, quotes around the whole line taken off, and a line too long (or stopped at its most tokens)
-    /// cut back to its last whole sentence that fits. It only takes away or swaps marks, so it never makes a figure the card
-    /// lacks; numbers, filter words and repeats are still the checker's. Never used on the pack's words. Game-free.
-    /// COST: nothing for a line with none of these; else one string, for a service answer only.
+    /// Your own AI's words mended before the check, where a model's habits would get a good line refused: only the first line
+    /// with words kept (a small model writes the card on after it), a "Message:" in front taken off, "!" made a full stop, a
+    /// dash a comma, quotes around the whole line taken off, and a line too long (or stopped at its most tokens) cut back to its
+    /// last whole sentence that fits. It only takes away or swaps marks, so it never makes a figure the card lacks; numbers,
+    /// filter words and repeats are still the checker's. Never used on the pack's words. Game-free.
+    /// COST: nothing for one line with none of these; else a string or two, for a service answer only.
     /// </summary>
     public static class TextServiceNormal
     {
         /// <summary>
         /// The words mended; <paramref name="cut"/> says the reply stopped at its most tokens and is cleared when a whole
-        /// sentence was kept. <paramref name="most"/> is the card's most in units (TextLanguages.MostUnits).
+        /// sentence was kept. <paramref name="most"/> is the card's most in units (TextLanguages.MostUnits). Empty when the first
+        /// line is a field of the card ("history:", "who: ..."): the model wrote the card, not a message, so the checker refuses it.
         /// </summary>
         public static string Normal(string words, int most, string lang, ref bool cut)
         {
@@ -22,8 +24,17 @@ namespace RealLifeOverhaul.Texts
             {
                 return words;
             }
+            string first = FirstLine(words, out bool more);
+            if (first.Length == 0)
+            {
+                return first;
+            }
+            if (more)
+            {
+                cut = false;   // the model ended this line itself and went on: only what came after it ran out of tokens
+            }
             bool han = TextLanguages.Script(lang) == TextScript.Han;
-            string s = Needs(words) ? Marks(Unquoted(words), han) : words;
+            string s = Needs(first) ? Marks(Unquoted(first), han) : first;
             if (cut || TextLanguages.Units(s) > most)
             {
                 int end = SentenceEnd(s, most, han);
@@ -34,6 +45,77 @@ namespace RealLifeOverhaul.Texts
                 }
             }
             return s;
+        }
+
+        // The card's fields as TextCard writes them, and "card" of the old examples: a first line that is one was never a message.
+        private static readonly string[] Fields = { "who", "role", "traits", "mood", "style", "player", "when", "news", "facts", "memory", "history", "write", "must", "lang", "card" };
+
+        private const string Label = "message";
+
+        /// <summary>
+        /// The first line with words, a "Message:" in front taken off; empty when it is a field of the card, or there is none.
+        /// <paramref name="more"/>: words follow it on a line of their own. The same string when the words are one line as they are.
+        /// </summary>
+        public static string FirstLine(string w, out bool more)
+        {
+            more = false;
+            int at = 0;
+            while (at < w.Length)
+            {
+                int end = at;
+                while (end < w.Length && !Break(w[end]))
+                {
+                    end++;
+                }
+                string line = at == 0 && end == w.Length ? w : w.Substring(at, end - at);
+                at = end + 1;
+                int colon = FieldEnd(line, out string field);
+                if (colon > 0 && field != Label)
+                {
+                    return string.Empty;   // "history:", "who: Nora", "facts: topic: tech"
+                }
+                line = colon > 0 ? line.Substring(colon).Trim() : line.Trim();
+                if (line.Length == 0)
+                {
+                    continue;   // an empty line, or "Message:" alone with the message below it
+                }
+                for (int i = at; i < w.Length && !more; i++)
+                {
+                    more = !char.IsWhiteSpace(w[i]);
+                }
+                return line;
+            }
+            return string.Empty;
+        }
+
+        // The line breaks TextCheck refuses (Lines).
+        private static bool Break(char c) => c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029' || c == '\v' || c == '\f';
+
+        // Just past the colon when the line begins with a field of the card or "Message", any case, before a colon; else 0.
+        private static int FieldEnd(string line, out string field)
+        {
+            field = null;
+            int start = 0;
+            while (start < line.Length && Space(line[start]))
+            {
+                start++;
+            }
+            int end = start;
+            while (end < line.Length && line[end] >= 'A' && line[end] <= 'z' && char.IsLetter(line[end]))
+            {
+                end++;
+            }
+            if (end == start || end >= line.Length || (line[end] != ':' && line[end] != '：') || end - start > 8)
+            {
+                return 0;
+            }
+            string word = line.Substring(start, end - start).ToLowerInvariant();
+            if (word != Label && Array.IndexOf(Fields, word) < 0)
+            {
+                return 0;
+            }
+            field = word;
+            return end + 1;
         }
 
         // True when a mark this mends is in the words, or they are quoted whole.

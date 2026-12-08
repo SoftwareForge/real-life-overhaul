@@ -82,11 +82,14 @@ namespace RealLifeOverhaul.Texts
         public const string AnthropicVersion = "2023-06-01";   // the Messages API's version header
         public const string AppName = "Real Life Overhaul";    // how the mod names itself to a service that asks
 
-        /// <summary>The request for one card; <paramref name="secret"/> is null for a local program, the flags leave out what was refused.</summary>
+        /// <summary>
+        /// The request for one card; <paramref name="secret"/> is null for a local program, the flags leave out what was refused.
+        /// <paramref name="examples"/> go before the card as user and assistant turns, in each API's own form (TextServicePrompt).
+        /// </summary>
         public static TextWebRequest Build(TextProviderInfo p, string baseUrl, string model, string system, string card, string secret, bool noReasoning, bool noTemperature,
-            bool thinksAnyway = false)
+            bool thinksAnyway = false, string[] examples = null)
         {
-            var t = new StringBuilder(system.Length + card.Length + 256);
+            var t = new StringBuilder(system.Length + card.Length + 256 + TextServicePrompt.Length(examples));
             var r = new TextWebRequest();
             bool reasoning = !noReasoning && p.Reasoning != null && (p.ReasoningFor == null || (model != null && model.IndexOf(p.ReasoningFor, StringComparison.OrdinalIgnoreCase) >= 0));
             switch (p.Api)
@@ -97,7 +100,9 @@ namespace RealLifeOverhaul.Texts
                     TextJson.Quote(model, t);
                     t.Append(",\"max_tokens\":").Append(ThinkingTokens.ToString(CultureInfo.InvariantCulture)).Append(",\"system\":");
                     TextJson.Quote(system, t);
-                    t.Append(",\"messages\":[{\"role\":\"user\",\"content\":");
+                    t.Append(",\"messages\":[");
+                    TextServicePrompt.Turns(examples, t);
+                    t.Append("{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
                     t.Append("}]");
                     if (reasoning)
@@ -117,7 +122,9 @@ namespace RealLifeOverhaul.Texts
                     TextJson.Quote(model, t);
                     t.Append(",\"instructions\":");
                     TextJson.Quote(system, t);
-                    t.Append(",\"input\":[{\"role\":\"user\",\"content\":");
+                    t.Append(",\"input\":[");
+                    TextServicePrompt.Turns(examples, t);
+                    t.Append("{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
                     t.Append("}],\"store\":false,\"stream\":true");   // the ChatGPT plan's route: never stored, always streamed
                     if (reasoning)
@@ -139,7 +146,9 @@ namespace RealLifeOverhaul.Texts
                     }
                     t.Append("\"messages\":[{\"role\":\"system\",\"content\":");
                     TextJson.Quote(thinkOff ? TextServiceLocal.System(system, model) : system, t);
-                    t.Append("},{\"role\":\"user\",\"content\":");
+                    t.Append("},");
+                    TextServicePrompt.Turns(examples, t);
+                    t.Append("{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
                     t.Append("}],\"").Append(p.TokensField).Append("\":").Append((thinkOff && !thinksAnyway ? TextServiceLocal.Tokens : ReplyTokens).ToString(CultureInfo.InvariantCulture));
                     if (p.Temperature && !noTemperature)
@@ -153,6 +162,10 @@ namespace RealLifeOverhaul.Texts
                     if (thinkOff)
                     {
                         TextServiceLocal.Append(t);
+                    }
+                    if (TextServiceLocal.Stops(p, noReasoning, thinksAnyway))
+                    {
+                        t.Append(TextServiceLocal.StopField);   // one line: the card's pattern is never written on
                     }
                     t.Append(",\"stream\":false}");
                     if (secret != null)

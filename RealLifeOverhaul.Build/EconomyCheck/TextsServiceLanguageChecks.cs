@@ -168,7 +168,7 @@ internal static partial class Program
         TextRequest other = TextsAskOf("ja:1", "friend.crash", null, w => { });
         bool asked = hub.Ask(other, 0);
         TextJob job = serviceQ.Take(0.1, true);
-        Check(asked && job != null && job.Card.EndsWith("\nlang: en", StringComparison.Ordinal) && job.System == TextServicePrompt.Of(TextServicePrompt.Kind.Message, TextLanguages.English) && other.Lang == TextLanguages.English,
+        Check(asked && job != null && job.Card.EndsWith("\nlang: en", StringComparison.Ordinal) && job.System == TextServicePrompt.Of(TextLanguages.English) && other.Lang == TextLanguages.English,
             "your own AI, languages: a game in a language the mod has no texts in (it reads English) is asked in English, as the packs are");
         hub.Clear();
 

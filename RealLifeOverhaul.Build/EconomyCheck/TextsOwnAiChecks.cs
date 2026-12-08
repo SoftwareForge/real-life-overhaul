@@ -22,6 +22,7 @@ internal static partial class Program
         OwnAiHourly();
         OwnAiPackUnchanged();
         OwnAiSources();
+        OwnAiStop();   // (one line and the examples as turns: TextsOwnAiStopChecks.cs)
     }
 
     private static void OwnAiRequests()
@@ -175,7 +176,7 @@ internal static partial class Program
             }
         }
         var rng = new Random(20261208);
-        const string alphabet = "0123456789!!——--..,, :$¡?！。a‐";
+        const string alphabet = "\n0123456789!!——--..,, :$¡?！。a‐";
         for (int n = 0; n < 4000; n++)
         {
             var c = new char[rng.Next(1, 16)];

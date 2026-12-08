@@ -15,10 +15,18 @@ namespace RealLifeOverhaul.Texts
         // Asked of the chat API: OpenAI's field (Ollama reads it) and the chat template's switch (LM Studio, llama.cpp's server).
         public const string ThinkOffFields = ",\"reasoning_effort\":\"none\",\"chat_template_kwargs\":{\"enable_thinking\":false}";
         public const string NoThink = " /no_think";     // Qwen3's own switch, read from the system turn
+        public const string StopField = ",\"stop\":[\"\\n\"]";   // LM Studio's and Ollama's chat API alike: stop at the first line break, as a small model writes the card on after its line
         public const int ThoughtOutInRow = 2;           // replies used up by thinking in a row before the reply gets TextServiceRules.ReplyTokens again
 
         /// <summary>True when the request asks the model not to think: a program on this PC, unless it refused the switch.</summary>
         public static bool ThinkOff(TextProviderInfo p, bool noReasoning) => p != null && p.ThinkOff && !noReasoning;
+
+        /// <summary>
+        /// True when the request asks the model to stop at its first line break: with the switch and the short reply only, since
+        /// a model that thinks would stop inside its thinking. Two replies in a row empty at the stop count as thinking anyway
+        /// (TextService), so a model that begins with a line break gets its replies back without the stop.
+        /// </summary>
+        public static bool Stops(TextProviderInfo p, bool noReasoning, bool thinksAnyway) => ThinkOff(p, noReasoning) && !thinksAnyway;
 
         /// <summary>The system turn with Qwen3's switch added for a model of that name.</summary>
         public static string System(string system, string model)

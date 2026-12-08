@@ -8,68 +8,68 @@ internal static partial class Program
     private static void OwnAiPrompt()
     {
         var odd = new List<string>();
-        foreach (TextServicePrompt.Kind kind in new[] { TextServicePrompt.Kind.Post, TextServicePrompt.Kind.Reply, TextServicePrompt.Kind.Message })
+        foreach (string lang in TextLanguages.All)
         {
-            string examples = kind == TextServicePrompt.Kind.Post ? TextServicePrompt.PostExamples : kind == TextServicePrompt.Kind.Reply ? TextServicePrompt.ReplyExamples : TextServicePrompt.MessageExamples;
-            foreach (string lang in TextLanguages.All)
+            string turn = TextServicePrompt.Of(lang);
+            string native = TextCard.ServiceSystem(TextIntents.DataV6, lang).Substring(TextCard.SystemSix.Length);
+            bool english = lang == TextLanguages.English;
+            if (!turn.StartsWith(TextServicePrompt.Rules, StringComparison.Ordinal) || turn.Contains("Card:") || turn.Contains("Message:") || turn.IndexOf('!') >= 0 || turn.IndexOf('！') >= 0
+                || turn.IndexOf('—') >= 0 || turn.IndexOf('–') >= 0 || turn.Contains(" - ") || turn.Contains("--") || english != (native.Length == 0)
+                || (!english && (!turn.Contains(native) || !turn.Contains("The examples are in English"))) || (english && turn.Contains("The examples are in English")))
             {
-                string turn = TextServicePrompt.Of(kind, lang);
-                string native = TextCard.ServiceSystem(TextIntents.DataV6, lang).Substring(TextCard.SystemSix.Length);
-                bool english = lang == TextLanguages.English;
-                if (!turn.StartsWith(TextServicePrompt.Rules, StringComparison.Ordinal) || !turn.Contains(examples) || turn.IndexOf('!') >= 0 || turn.IndexOf('！') >= 0
-                    || turn.IndexOf('—') >= 0 || turn.IndexOf('–') >= 0 || turn.Contains(" - ") || turn.Contains("--") || english != (native.Length == 0)
-                    || (!english && (!turn.Contains(native) || !turn.Contains("The examples are in English"))) || (english && turn.Contains("The examples are in English")))
-                {
-                    odd.Add(kind + "/" + lang);
-                }
+                odd.Add(lang);
             }
         }
-        Check(odd.Count == 0, "your own AI, the prompt: the card's lines explained and the rules, then the examples of the kind asked; in each of the six other languages the sentence that names it "
-                              + "and that the examples only show the form; never a \"!\" or a dash (" + (odd.Count == 0 ? "3 kinds in 7 languages" : string.Join(", ", odd)) + ")");
+        Check(odd.Count == 0, "your own AI, the prompt: the system turn is the card's lines explained and the rules only, no example card in it; in each of the six other languages the sentence that names it "
+                              + "and that the examples only show the form; never a \"!\" or a dash (" + (odd.Count == 0 ? "7 languages" : string.Join(", ", odd)) + ")");
         string rules = TextServicePrompt.Rules;
         Check(rules.Contains("reply to its last line and pick up one concrete detail from it") && rules.Contains("its last line is the message you answer")
               && rules.Contains("an opinion, a feeling or a small everyday observation") && rules.Contains("Never add amounts, prices, numbers, times, dates, appointments, promises or events")
               && rules.Contains("Write in the language the lang line names; English in plain British English") && rules.Contains("No dashes and no exclamation marks")
-              && rules.Contains("never say you are an AI") && rules.Contains("history:") && rules.Contains("facts:") && rules.Contains("must:"),
-            "your own AI, the prompt: answer the history's last line and pick up one concrete detail; an opinion, a feeling, an everyday observation welcome; no new amounts, times, appointments or events; the language rule as before");
+              && rules.Contains("never say you are an AI") && rules.Contains("history:") && rules.Contains("facts:") && rules.Contains("must:")
+              && rules.Contains(TextServicePrompt.CopyRule) && TextServicePrompt.CopyRule.Contains("never reuse their phrases") && TextServicePrompt.CopyRule.Contains("never start with the same word"),
+            "your own AI, the prompt: answer the history's last line and pick up one concrete detail; an opinion, a feeling, an everyday observation welcome; no new amounts, times, appointments or events; "
+            + "the language rule as before; never the examples' phrases or their first word");
         var bad = new List<string>();
-        foreach (string examples in new[] { TextServicePrompt.PostExamples, TextServicePrompt.ReplyExamples, TextServicePrompt.MessageExamples })
+        var firsts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (TextServicePrompt.Kind kind in new[] { TextServicePrompt.Kind.Post, TextServicePrompt.Kind.Reply, TextServicePrompt.Kind.Message })
         {
-            int shots = 0;
-            foreach (string line in examples.Split('\n'))
+            string[] examples = TextServicePrompt.Examples(kind);
+            if (examples.Length != 4)
             {
-                if (!line.StartsWith("Message: ", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-                shots++;
-                string m = line.Substring(9);
+                bad.Add("two examples of " + kind);
+                continue;
+            }
+            for (int i = 0; i < examples.Length; i += 2)
+            {
+                string card = examples[i], m = examples[i + 1];
                 bool digits = false;
                 foreach (char c in m)
                 {
                     digits |= char.IsDigit(c);
                 }
-                if (digits || !ReferenceEquals(Mended(m), m) || m.Length > 140)
+                string first = m.Split(' ')[0].TrimEnd(',', '.');
+                if (!card.StartsWith("who: ", StringComparison.Ordinal) || !card.EndsWith("\nlang: en", StringComparison.Ordinal) || card.Contains("Card:") || card.Contains("Message:")
+                    || digits || !ReferenceEquals(Mended(m), m) || m.Length > 140 || m.IndexOf('\n') >= 0 || m.StartsWith("Squint", StringComparison.OrdinalIgnoreCase) || !firsts.Add(first))
                 {
                     bad.Add(m);
                 }
             }
-            if (shots != 2 || !examples.Contains("Card:\nwho: "))
-            {
-                bad.Add("two examples in " + examples.Substring(0, 30));
-            }
         }
-        Check(bad.Count == 0, "your own AI, the prompt: two short examples a kind, each a card and its message; no message has a figure or anything mending would change (" + string.Join(" | ", bad) + ")");
+        Check(bad.Count == 0 && firsts.Count == 6, "your own AI, the prompt: two short examples a kind, each a card and its message; no message has a figure or anything mending would change, "
+                                                  + "none begins with \"Squint\" and no two begin with the same word (" + string.Join(" | ", bad) + ")");
         TextIntent post = TextIntents.Find("citizen.post.food", null, TextIntents.DataV6), thread = TextIntents.Find("citizen.thread.weather", null, TextIntents.DataV6);
         TextIntent text = TextIntents.Find("friend.crash", null, TextIntents.DataV6), old = TextIntents.Find("friend.crash", null, TextIntents.DataV5);
-        Check(post != null && thread != null && text != null && TextServicePrompt.For(post, "en").Contains(TextServicePrompt.PostExamples)
-              && TextServicePrompt.For(thread, "en").Contains(TextServicePrompt.ReplyExamples) && TextServicePrompt.For(text, "en").Contains(TextServicePrompt.MessageExamples)
-              && ReferenceEquals(TextServicePrompt.For(text, "de"), TextServicePrompt.For(text, "de")) && TextServicePrompt.For(text, "nl") == TextServicePrompt.Of(TextServicePrompt.Kind.Message, "en")
+        Check(post != null && thread != null && text != null && ReferenceEquals(TextServicePrompt.ExamplesFor(post), TextServicePrompt.Examples(TextServicePrompt.Kind.Post))
+              && ReferenceEquals(TextServicePrompt.ExamplesFor(thread), TextServicePrompt.Examples(TextServicePrompt.Kind.Reply))
+              && ReferenceEquals(TextServicePrompt.ExamplesFor(text), TextServicePrompt.Examples(TextServicePrompt.Kind.Message)) && TextServicePrompt.ExamplesFor(old) == null
+              && TextServicePrompt.For(post, "en") == TextServicePrompt.Of("en") && TextServicePrompt.For(text, "en") == TextServicePrompt.Of("en")
+              && ReferenceEquals(TextServicePrompt.For(text, "de"), TextServicePrompt.For(text, "de")) && TextServicePrompt.For(text, "nl") == TextServicePrompt.Of("en")
               && TextServicePrompt.KindOf("review") == TextServicePrompt.Kind.Post && TextServicePrompt.KindOf("paper") == TextServicePrompt.Kind.Post
               && TextServicePrompt.KindOf("comment") == TextServicePrompt.Kind.Reply && TextServicePrompt.KindOf("dm") == TextServicePrompt.Kind.Message
               && TextServicePrompt.KindOf("spoken") == TextServicePrompt.Kind.Message && TextServicePrompt.KindOf(null) == TextServicePrompt.Kind.Message
               && (old == null || TextServicePrompt.For(old, "de") == TextCard.ServiceSystem(old.Data, "de")),
-            "your own AI, the prompt: a post, a review or the paper get the post examples, a comment or a reply the reply examples, a text, a direct message or a spoken line the message examples; made once; an older card keeps the old turn");
+            "your own AI, the prompt: a post, a review or the paper get the post examples, a comment or a reply the reply examples, a text, a direct message or a spoken line the message examples; made once; an older card keeps the old turn and no examples");
     }
 
     private static TextsHub OwnAiHub(TextQueue packQ, TextQueue serviceQ, List<string> lines, Func<bool> verbose)
@@ -94,8 +94,9 @@ internal static partial class Program
         hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
         TextIntent intent = TextIntents.Find("friend.crash", null, TextIntents.DataV6);
-        Check(job != null && job.System == TextServicePrompt.For(intent, "en") && job.System.Contains(TextServicePrompt.MessageExamples) && !job.System.Contains(TextCard.SystemSix),
-            "your own AI through the hub: the service is sent its own system turn, a text's examples with it, not the pack's");
+        Check(job != null && job.System == TextServicePrompt.For(intent, "en") && ReferenceEquals(job.Examples, TextServicePrompt.Examples(TextServicePrompt.Kind.Message))
+              && !job.System.Contains("Card:") && !job.System.Contains(TextCard.SystemSix),
+            "your own AI through the hub: the service is sent its own system turn, a text's examples as turns of their own, not the pack's");
         serviceQ.Done(job, "Heard about the crash on 5th Ave! Are you all right?", 0.8, null);
         hub.Look(1.0);
         Check(got == "Heard about the crash on 5th Ave. Are you all right?" && r.ByService && lines.Count == 0,
@@ -194,7 +195,8 @@ internal static partial class Program
         var sheet = new TextSheet();
         TextIntents.Build(intent, r.Who, r.Slots, r.History, sheet);
         TextsHub.Finish(intent, sheet, TextLanguages.English, r.Memory, r.Day, false);
-        Check(job != null && job.Prompt == TextCard.ChatMl(sheet, TextCard.SystemSix) && job.System == null && !job.Prompt.Contains("only the service sees") && !job.Prompt.Contains(TextServicePrompt.Rules),
+        Check(job != null && job.Prompt == TextCard.ChatMl(sheet, TextCard.SystemSix) && job.System == null && job.Examples == null && !job.Prompt.Contains("only the service sees")
+              && !job.Prompt.Contains(TextServicePrompt.Rules) && !job.Prompt.Contains(TextServicePrompt.Examples(TextServicePrompt.Kind.Message)[1]),
             "texts, the pack with your own AI off: the prompt is byte for byte the contract's (the card, the system turn of data v6), without the service's history or prompt");
         if (job != null)
         {
