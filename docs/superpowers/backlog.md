@@ -13,13 +13,20 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, Test offen.
 
+## In Arbeit
+- **Rota ohne unbesetzte Stunden** (jede Stufe außer „As it is“ schließt Stunden ohne Kasse; Schließen vor Mindeststunden),
+  Spec `specs/2026-12-08-rota-ohne-luecken-design.md`.
+- **Logistik-Spalten nachbessern:** Abstand im Kopf neben „Runs out in“, „In shop“ und „Sold/day“ sortieren selbst.
+- **Recherche LLM-Nachrichten** (Flare u. a.: Antworten oberflächlich oder am Thema vorbei, auch mit 8B-Modellen):
+  Kontext-Problem oder etwas anderes?
+- **Recherche Apps neu anordnen** (Handy und obere Menüleiste, im Spiel per Menü oder Drag & Drop; häufige Apps mit
+  weniger Klicks).
+
 ## Als Nächstes
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
 
 ## Später
-- **Stunden ohne besetzte Kasse schließen**, wenn sich keine Einstellung lohnt. Owner (2026-12-08): vorerst nicht, eventuell
-  später.
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
   noch viele Texte werden mit „…“ gekürzt. Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
 
