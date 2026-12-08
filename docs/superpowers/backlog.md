@@ -10,12 +10,9 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Tabellenbreite der RLO-Apps (21:9): in main, getestet („viel besser“).
 - Obere Leiste im Vollmenü (Platz und Mausrad): in main, getestet.
 - Fondsrendite in EconoView › Investments: in main, getestet.
+- Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
 
 ## Als Nächstes
-- **Verkaufszahlen am Lieferziel**: Auf der Logistics-Managers-Seite des Spiels soll bei gewähltem Ziel, sofern es ein
-  eigener Betrieb ist, dessen Verkauf je Produkt zu sehen sein. Dann muss man beim Anpassen der Liefermengen nicht mehr
-  mehrfach zwischen Betrieb und Logistik springen. Recherche: `stop-sales-recon.md`.
-  Owner: es reichen **verkauft pro Tag** und **aktueller Bestand** je Produkt. Design freigegeben: `specs/2026-12-07-lieferziel-verkauf-design.md` (zwei Spalten „In shop“, „Sold/day“ rechts neben „Runs out in“).
 - **Personal-Übersicht über alle Betriebe**, mit eigener F-Taste:
   - Auslöser war BAScheduler (wird deinstalliert). Dem Owner gefiel dort:
     - der schnelle Zugriff per F9
