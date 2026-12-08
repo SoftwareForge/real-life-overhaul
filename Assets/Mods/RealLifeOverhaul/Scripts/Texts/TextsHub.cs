@@ -226,6 +226,10 @@ namespace RealLifeOverhaul.Texts
             if (r.ServiceOnly)
             {
                 r.Why = "not asked: " + (service ?? r.Why ?? "the service's queue had no time for it");
+                if (TextIntents.IsServiceOnly(r.Intent))
+                {
+                    Unasked(r, ServiceUnasked(r));   // an own-AI post is counted as its written line; the options' test sample is not
+                }
                 return false;
             }
             string toService = service ?? r.Why;
@@ -311,6 +315,29 @@ namespace RealLifeOverhaul.Texts
             _waiting.Add(w);
             Service.Nudge();
             return true;
+        }
+
+        // What a service-only request not taken is counted as: the first reason ServiceWhy gave, else why the card or the queue refused it.
+        private TextShownWhy ServiceUnasked(TextRequest r)
+        {
+            if (Service == null || _serviceQueue == null)
+            {
+                return TextShownWhy.NoPack;
+            }
+            if (r.Shared || (Allowed != null && !Allowed(r.Use, false)))
+            {
+                return TextShownWhy.Off;
+            }
+            if (!ServiceWrites)
+            {
+                return TextShownWhy.Language;
+            }
+            if (!ServiceUp)
+            {
+                return Service.State == TextServerState.Loading ? TextShownWhy.Loading : TextShownWhy.Failed;
+            }
+            string why = r.Why ?? string.Empty;
+            return why.Contains("a value the card") || why.Contains("no card ") ? TextShownWhy.NoCard : why.Contains("the queue was full") ? TextShownWhy.Busy : TextShownWhy.Slow;
         }
 
         // The service's card built with the speaker's true age where there is one, the pack's age back on the speaker whatever happens.

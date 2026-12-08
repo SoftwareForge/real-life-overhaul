@@ -1701,6 +1701,7 @@ internal static partial class Program
             FlarePostFacts();   // (what a city post and a reply tell your own AI's card: FlarePostFactsChecks.cs)
             FlareDmHistory();   // (the earlier messages of a thread on your own AI's card: FlareDmHistoryChecks.cs)
             FlareServiceOnly();   // (the city posts only your own AI words: FlareServiceOnlyChecks.cs)
+            FlareServiceOnlyHold();   // (...never lost to the hold's bound, and counted when not asked: FlareServiceOnlyHoldChecks.cs)
             FlareSourceTag();  // (and the source tag with diagnostics on: FlareWordingChecks.cs)
             FlareCommentsAsked();
             FlareComments();
@@ -2145,6 +2146,7 @@ internal static partial class Program
         FlarePostFacts();   // what a city post and a reply tell your own AI's card: the weather, the event and its day, the candidate, the reaction; not on the pack's card; the post's own time (FlarePostFactsChecks.cs)
         FlareDmHistory();   // the earlier messages of a thread on your own AI's card: up to three, oldest first, never after the asked one, not on the pack's card (FlareDmHistoryChecks.cs)
         FlareServiceOnly();   // the city posts only your own AI words (an accident, the market, a policy, a fire, a visit): never the pack's table or spec, the written line as fallback (FlareServiceOnlyChecks.cs)
+        FlareServiceOnlyHold();   // ...never lost to the hold's bound, and counted as the written line with the reason when not asked (FlareServiceOnlyHoldChecks.cs)
         FlareCrowd();    // Flare's city of four hundred and its influencers with no fixed most, Mom's and Alex's one look (FlareCrowdChecks.cs)
         StreetLook();   // somebody met in the street keeps the look the game gave them, through a save; a city person met on Flare their face; a card's age the face's (StreetLookChecks.cs)
         Rescue();   // the emergency services answer like an emergency, and say when: the delays, the start, the drive, the words, the crews' pace, the scene's length, the self-check and the wiring (RescueChecks.cs)

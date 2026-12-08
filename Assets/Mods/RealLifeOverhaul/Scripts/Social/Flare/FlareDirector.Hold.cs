@@ -74,14 +74,15 @@ namespace RealLifeOverhaul.Flare
                 FlarePost parent = p.ReplyTo >= 0 ? _file.Post(p.ReplyTo) : null;
                 FlareHoldKind kind = parent != null && parent.Author == FlareAuthor.Player ? FlareHoldKind.Reply : FlareHoldKind.Post;
                 bool chatter = p.Author == FlareAuthor.Citizen && p.Source == FlareSource.CityTalk;
-                FlareHeld h = _wordsHold.Hold(key, kind, r.Intent, p.At, real, chatter, p, _holdDropped);
+                bool spared = chatter && FlareTextsMap.ServiceTalk(p.Arg / 10) != null;   // an accident, market, policy, fire or visit post: shown, never dropped
+                FlareHeld h = _wordsHold.Hold(key, kind, r.Intent, p.At, real, chatter && !spared, p, _holdDropped, spared);
                 if (h != null)
                 {
                     h.Use = r.Use;
                     h.Asking = _textAsked.Waiting(p.Id);   // asked ahead already: its request may still come
                     h.AskKey = key;
                 }
-                else
+                else if (!spared)
                 {
                     Drop(p);   // an everyday post past the bound: never shown
                 }

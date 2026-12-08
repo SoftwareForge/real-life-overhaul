@@ -81,9 +81,10 @@ namespace RealLifeOverhaul.Flare
         /// <summary>
         /// Holds an item; the held one when it is held already. With <see cref="Most"/> held, the oldest everyday post is let go
         /// into <paramref name="dropped"/> (the director takes it out of the feed: it was never shown); null when none can make
-        /// room and the new item is an everyday post itself, which is then dropped.
+        /// room and the new item is an everyday post itself, which is then dropped. A <paramref name="spared"/> post (never chatter) is
+        /// held only while there is room: with the hold full it gets null and is not dropped.
         /// </summary>
-        public FlareHeld Hold(string key, FlareHoldKind kind, string intent, long planned, double now, bool chatter, object item, List<FlareHeld> dropped)
+        public FlareHeld Hold(string key, FlareHoldKind kind, string intent, long planned, double now, bool chatter, object item, List<FlareHeld> dropped, bool spared = false)
         {
             if (key == null)
             {
@@ -92,6 +93,10 @@ namespace RealLifeOverhaul.Flare
             if (_byKey.TryGetValue(key, out FlareHeld held))
             {
                 return held;
+            }
+            if (spared && _held.Count >= Most)
+            {
+                return null;   // a post that was never held before (Your own AI's): not held now, never dropped; its written line shows
             }
             if (_held.Count >= Most)
             {
