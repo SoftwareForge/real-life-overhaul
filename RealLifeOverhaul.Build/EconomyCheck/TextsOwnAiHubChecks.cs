@@ -162,7 +162,7 @@ internal static partial class Program
         t.ServiceMissed(false);
         string line = t.Hourly("day 3, 14:00", "your own AI (LM Studio)");
         const string want = "RLO Texts this hour (day 3, 14:00): 5 line(s) shown: your own AI (LM Studio) 2 (40%), the pack 1 (20%), the written line 2 (40%: slow 1; refused 1: Number 1). "
-                            + "Your own AI answered 3 of 5 asked: 2 passed the check (1 mended first: \"!\" or a dash, or cut to a whole sentence), 1 refused (Exclaim 1), missed 2 (slow 1, failed 1). "
+                            + "Your own AI answered 3 of 5 asked: 2 passed the check (1 mended first: only the first line kept, \"!\" or a dash, or cut to a whole sentence), 1 refused (Exclaim 1), missed 2 (slow 1, failed 1). "
                             + "What it did not word went to the pack, else the written line.";
         Check(line == want && t.Hourly("day 3, 15:00", "your own AI (LM Studio)") == null && t.Line(null) != null,
             "texts, the hour's line: the share of your own AI, the pack and the written line with the written line's reasons, and how your own AI's answers fared; once, the detailed line apart (" + line + ")");

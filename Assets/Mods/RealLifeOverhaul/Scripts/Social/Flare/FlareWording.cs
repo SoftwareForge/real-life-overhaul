@@ -7,8 +7,8 @@ namespace RealLifeOverhaul.Flare
     /// <summary>Where a Flare text's words came from, as the diagnostics tag names it.</summary>
     public enum FlareWording : byte
     {
-        None = 0,      // not known (words kept by a save from before, or sent by the host), or no model was asked: no tag
-        Written = 1,   // the written line, after a model was asked for its words
+        None = 0,      // not known (words kept by a save from before, or sent by the host), or nothing for a model to word: no tag
+        Written = 1,   // the written line was shown: a model was asked this session, or the use was off
         Pack = 2,      // the RLO Texts pack on this PC
         Ai = 3         // the player's own AI service
     }

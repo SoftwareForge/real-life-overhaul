@@ -111,7 +111,7 @@ namespace RealLifeOverhaul.Texts
                     .Append(_ownRule[0].ToString(Inv)).Append(" passed the check");
                 if (_ownMended > 0)
                 {
-                    b.Append(" (").Append(_ownMended.ToString(Inv)).Append(" mended first: \"!\" or a dash, or cut to a whole sentence)");
+                    b.Append(" (").Append(_ownMended.ToString(Inv)).Append(" mended first: only the first line kept, \"!\" or a dash, or cut to a whole sentence)");
                 }
                 b.Append(", ").Append(refused.ToString(Inv)).Append(" refused");
                 if (refused > 0)
