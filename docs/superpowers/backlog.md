@@ -21,6 +21,8 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
   Spec `specs/2026-12-08-rota-ohne-luecken-design.md`.
 
 ## Als Nächstes
+- **Reinigung außerhalb der Öffnungszeiten** (nach der Rota-Regel; Owner 2026-12-08: „Ja, als eigenen Schritt nach der
+  Prüfung“). Zuerst im Spielcode prüfen, ob in geschlossenen Stunden wirklich gereinigt wird.
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
 
