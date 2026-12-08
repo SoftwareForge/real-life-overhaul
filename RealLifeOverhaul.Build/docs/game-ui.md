@@ -203,25 +203,33 @@ What the game's class does, from its code:
 - The middle's button (`ClickMiddleBox`) opens the list (`ShowOptionsCoroutine`: the list's parent switched on, sized
   a frame later to the widest option, shown above the box when there is no room under it) or closes it; then
   `onMiddleBoxClicked`. Typing in the search field filters by every word typed. `Dropdown.currentDropdown` (static) is
-  the open one; `GameManager` calls its `ClickAction` on any click, which closes it unless the pointer is over it.
+  the open one; `GameManager` calls its `ClickAction` on a click, which closes it unless the pointer is over it, but
+  not while an input is selected (`GlobalKeyEvents` returns early on `HasInputSelected`, which also keeps the game's
+  hotkeys off while typing; the mod's ask `TypingNow`): then the search field's `onDeselect` closes the list, unless the pointer is
+  over the drop-down. With a controller in (`Gamepad.current`), the opened list is not scrolled to the chosen option.
   `OnEnable` sets the box's `LayoutElement.preferredWidth` to its widest option.
 
 The mod's use (`SelectorDrop`, on each copy; every call into the game's class inside `UiClone.Safe`):
 
 - **Prepared once** (`SelectorDrop.Fits`, `Prepare`, while the white box is still whole): the template must have the
-  script, the arrows, the middle's button, the search field with its placeholder and the list under `OptionsPanel`, and
-  no reference of the drop-down, its list or its field may lead out of it (read by reflection; the rest of the copied
+  script, the arrows, the middle's button, the search field with its placeholder (the very field the script searches
+  in, its private `selectedOptionInputField`) and the list under `OptionsPanel`, and no reference of the drop-down, its list or its field may lead out of it (read by reflection; the rest of the copied
   app is destroyed after this, and a copy of the white box alone would lead to the game's live app). The header's
-  buttons lose their saved calls, the placeholder cuts its words as the field's text did, and the list
+  buttons lose their saved calls, the arrows are switched on, the search field is emptied without telling the game (the
+  template is a copy of the live MyEmployees, typed words and all, and the first `SetOptions` emptying them would show
+  the list), the placeholder cuts its words as the field's text did, and the list
   (`optionsPanelRect`) gets a `Canvas` of its own, a `GraphicRaycaster` and `SelectorList`, which sorts it one over the
   nearest canvas above it that sorts (`overrideSorting`: set as the list comes on, since a canvas switched off is not
   nested and does not keep it). So neither the card's `RectMask2D` nor BizMan's scroll view cuts the open list.
-- **Written a page** (`Set`): the options once, `text(i)` for every `i` (`SelectorRules.Options`, not localized), a
+- **Written a page** (`Set`): the options once, `text(i)` for every `i` (`SelectorRules.Options`, not localized,
+  into a list of its own first, so words that throw leave the game's list and choice as they were), a
   new `onOptionSelected` and `onMiddleBoxClicked` with the mod's listener, `SetOptions(options, false, at)`, then the
   arrows made the mod's again (`InfoBox.Hook` on both buttons of each arrow).
 - **An arrow**: the list closed first (`Close`, below), `SelectorRules.Step` (no wrap), `SetOptions` with the new
   choice (header and list marked), the arrows the mod's again, grey at either end, then `changed`. **A pick**: the
-  arrows the mod's again first, then `changed` only for another option (`SelectorRules.Changes`).
+  arrows the mod's again first, then `changed` only for another option (`SelectorRules.Changes`). **Opened**: two
+  frames later (sized by then) the list is scrolled to the choice (`DropdownOptionScrollerController.ScrollToSelectedOption`),
+  which the game leaves out with a controller in.
 - **A search left behind**: typed, then a click elsewhere, the game hides the list but keeps the words in the field
   (and its filter; the header shows them). `SetOptions` empties the field, and the game, which listens to it, then
   shows the list again (`UpdateSearchInput("")` -> `ShowOptions`) and a frame later selects the field, taking the keys.
@@ -229,7 +237,8 @@ The mod's use (`SelectorDrop`, on each copy; every call into the game's class in
   game's drop-down), lets go of the selection, and sets the header back to the page's choice if the game picked what
   was typed. `Close` runs before every `SetOptions` of the mod's: a new page (`Set`), an arrow (`Step`).
 - **Closing**: a page laid aside closes its open list first (`InfoBox.Restore` -> `SelectorDrop.Close`, while still
-  awake). A selector switched off with its app lets go of `currentDropdown` and hides the list's canvas; nothing is
+  awake). A selector switched off with its app lets go of `currentDropdown` and hides the list (its canvas off, and the
+  game's `optionsCanvasGroup` at alpha 0, since a nested canvas switched off leaves its graphics to the box's); nothing is
   switched off while the engine switches the app off, so the list is closed the frame the app shows again. While the
   list is open, the `ScrollRect` the selector stands in is watched (`onValueChanged`, added as the list comes on and
   taken off as it goes): a scroll that moves the card's body closes the list, so it never floats over the head or foot.
