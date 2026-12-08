@@ -24,8 +24,10 @@ namespace RealLifeOverhaul.Economy
         public readonly int[] Target = new int[ProductsMost];       // units a logistics round tops it up to when it arrives; 0: no round
         public readonly int[] Most = new int[ProductsMost];         // units the contracts' wholesalers deliver in a week at most, each line its own; 0: no figure
         public readonly uint[] Round = new uint[ProductsMost];     // a bit for each hour of the day its rounds arrive at; 0: only the game's, at 2
-        public readonly int[] Warehouse = new int[ProductsMost];    // units the warehouses of its rounds hold now, each counted once
-        public readonly int[] Restock = new int[ProductsMost];      // units those warehouses' own contracts bring them at 8 on a Monday
+        public readonly int[] Warehouse = new int[ProductsMost];    // units the warehouses of its rounds hold now, each counted once, this shop's share by targets
+        public readonly int[] Restock = new int[ProductsMost];      // units their contracts, imports and supply contracts bring them at 8 on a Monday, the same share
+        public readonly int[] RestockTo = new int[ProductsMost];    // units their target imports then top them up to, the same share; 0: none
+        public readonly bool[] Fed = new bool[ProductsMost];        // a route of the player's brings it into a warehouse of its rounds: never short there
         public readonly bool[] Bag = new bool[ProductsMost];        // a paper bag
         public readonly bool[] Backorder = new bool[ProductsMost];  // the wholesaler has none this week (said, not counted: a week's event)
         public readonly bool[] Shortage = new bool[ProductsMost];   // the wholesaler is short this week and sends less (said, not counted)
@@ -89,6 +91,8 @@ namespace RealLifeOverhaul.Economy
             Array.Clear(Round, 0, ProductsMost);
             Array.Clear(Warehouse, 0, ProductsMost);
             Array.Clear(Restock, 0, ProductsMost);
+            Array.Clear(RestockTo, 0, ProductsMost);
+            Array.Clear(Fed, 0, ProductsMost);
             Array.Clear(Bag, 0, ProductsMost);
             Array.Clear(Backorder, 0, ProductsMost);
             Array.Clear(Shortage, 0, ProductsMost);

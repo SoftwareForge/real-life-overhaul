@@ -6,7 +6,7 @@ namespace RealLifeOverhaul.Economy
     /// A week of a plan against the goods, hour by hour as the game runs it: a logistics round tops each product up to
     /// its target when it arrives (at 2, or at its route's delivery hours), with no more than its warehouse holds (LogisticsManagerPlanDestination.ProcessStockTarget); the
     /// contracts arrive at 8 on a Monday, onto the shelves, then into storage a box at a time, the rest refunded
-    /// (DeliverCargoToBuilding), and the warehouse's own at the same hour; a sale takes a unit and an empty shelf refills
+    /// (DeliverCargoToBuilding), and the warehouse's own at the same hour (RotaWarehouse: its share, never short where a route fills it); a sale takes a unit and an empty shelf refills
     /// at once from all on site (ItemHelper.SubtractFromStock); without a bag, where the type needs one, nobody buys goods
     /// (RetailBusinessSimulator.GetIdealPointOfSale). A run is two weeks, the first from what is there now, the second
     /// counted. Nothing is allocated.
@@ -52,12 +52,13 @@ namespace RealLifeOverhaul.Economy
                 if (s.Target[p] > 0 && (s.RoundAt(p) & now) != 0)
                 {
                     _gap[p] = 0;    // a round ends the gap before it
-                    int need = Math.Max(0, s.Target[p] - Left(p)), give = Math.Min(_store[p], need);
+                    int need = Math.Max(0, s.Target[p] - Left(p)), give = RotaWarehouse.Give(_store[p], need, s.Fed[p]);
                     if (week != null)
                     {
                         week.Dry[p] += need - give;
                     }
-                    _store[p] -= Bring(p, give, week);   // what finds no room goes back to the warehouse
+                    int taken = Bring(p, give, week);   // what finds no room goes back to the warehouse
+                    _store[p] -= s.Fed[p] ? 0 : taken;
                 }
             }
             if (cell == RotaStock.DeliveryHour)
@@ -68,7 +69,10 @@ namespace RealLifeOverhaul.Economy
                     {
                         Bring(p, s.Weekly[p], week);
                     }
-                    _store[p] += s.Target[p] > 0 ? Math.Max(0, s.Restock[p]) : 0;
+                    if (s.Target[p] > 0)
+                    {
+                        _store[p] = RotaWarehouse.Restocked(_store[p], s.Restock[p], s.RestockTo[p]);
+                    }
                 }
             }
         }

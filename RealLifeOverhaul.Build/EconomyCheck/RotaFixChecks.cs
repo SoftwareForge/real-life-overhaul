@@ -19,6 +19,7 @@ internal static partial class Program
         RotaFixLadder();
         RotaFixGoods();
         RotaRoundChecks();
+        RotaWareChecks();
         RotaFixPage();
     }
 
@@ -303,8 +304,7 @@ internal static partial class Program
             "rota goods: 400 a week into a warehouse whose shop sells 700 runs short in time, and the page says the warehouse runs dry (" + w.Sold[0] / 1000 + " sold)");
         RotaFixLifts();
         string read = CompanySource("RotaGame.Stock.cs");
-        Check(InOrder(CompanyMethod(read, "private static void ReadRounds("), "StockCounted.Clear();", "if ((counted & (1u << p)) == 0)", "stock.Warehouse[p] +=", "stock.Restock[p] += Restocks(warehouse, target.itemName)"),
-            "rota goods: a warehouse two rounds come from is counted once for a product, with what its own contracts bring it");
+        // (the warehouse read itself, counted once and shared by targets, is checked in RotaWareChecks)
 
         // A product's margin and a customer's are both at today's prices, so a price rise is not earned on goods that ran out.
         Check(Math.Abs(RotaStock.Left(10, 6, 1200) - 6) < 1e-9 && Math.Abs(RotaStock.Left(10, 6, 1000) - 4) < 1e-9 && Math.Abs(RotaStock.Left(5, 0, 900) - 4.5) < 1e-9,

@@ -305,7 +305,7 @@ namespace RealLifeOverhaul.Economy
 
         // The logistics managers' rounds to here: each target, the hours it arrives at and the warehouse's stock, counted only where the game
         // would run the round (LogisticsManagerPlan.GetPlannedDeliveries): a manager at work, a destination served. A
-        // warehouse is counted once for a product, with what its own repeating contracts bring it a week.
+        // warehouse is counted once for a product, this shop's share of it (RotaGame.Ware).
         private static void ReadRounds(RotaSheet sheet, BuildingRegistration reg)
         {
             RotaStock stock = sheet.Shop.Stock;
@@ -347,33 +347,12 @@ namespace RealLifeOverhaul.Economy
                         if ((counted & (1u << p)) == 0)
                         {
                             StockCounted[warehouse] = counted | (1u << p);
-                            stock.Warehouse[p] += BuildingHelper.CountTotalResourcesInStock(warehouse, target.itemName, false);
-                            stock.Restock[p] += Restocks(warehouse, target.itemName);
+                            WarehouseRead(stock, p, warehouse, target.itemName, reg.Address);
                         }
                     }
                 }
             }
             StockCounted.Clear();
-        }
-
-        // What a warehouse's own repeating contracts bring it of a product each Monday.
-        private static int Restocks(BuildingRegistration warehouse, string item)
-        {
-            int units = 0;
-            List<DeliveryContract> contracts = Save.DeliveryContracts;
-            for (int i = 0; contracts != null && i < contracts.Count; i++)
-            {
-                DeliveryContract c = contracts[i];
-                if (c == null || !c.enabled || !c.repeatingOrder || c.businessAddress == null || c.businessAddress != warehouse.Address || c.items == null)
-                {
-                    continue;
-                }
-                for (int k = 0; k < c.items.Count; k++)
-                {
-                    units += c.items[k] != null && c.items[k].itemName == item ? Math.Max(0, c.items[k].amount) : 0;
-                }
-            }
-            return units;
         }
 
         // A product whose shelf never runs down limits nothing: it goes back into the margin with the other goods.
@@ -401,6 +380,8 @@ namespace RealLifeOverhaul.Economy
                     stock.Round[to] = stock.Round[p];
                     stock.Warehouse[to] = stock.Warehouse[p];
                     stock.Restock[to] = stock.Restock[p];
+                    stock.RestockTo[to] = stock.RestockTo[p];
+                    stock.Fed[to] = stock.Fed[p];
                     stock.Bag[to] = stock.Bag[p];
                     stock.Backorder[to] = stock.Backorder[p];
                     stock.Shortage[to] = stock.Shortage[p];
