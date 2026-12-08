@@ -11,12 +11,15 @@ using UI;
 using UI.Smartphone.Apps.BizMan;
 using UI.Smartphone.Apps.BizMan.LogisticsManagers;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// "In shop" and "Sold/day" right of "Runs out in" on every stop card of the game's Logistics Managers page (maths: <see cref="StopSales"/>).
-    /// Labels put on again and figures read once a second from the interface director, nothing a frame; off while the kit draws BizMan.
+    /// "In shop" and "Sold/day" right of "Runs out in" on every stop card of the game's Logistics Managers page (maths: <see cref="StopSales"/>),
+    /// their heads sorting the card's rows as the game's heads do. Labels put on again and figures read once a second from the interface
+    /// director, nothing a frame; off while the kit draws BizMan.
     /// A missing member or a fault: one Player.log line, the labels gone, off for the session.
     /// </summary>
     internal static partial class StopSalesPage
@@ -36,6 +39,13 @@ namespace RealLifeOverhaul.Economy
             public bool HeadShown;
             public string Words;   // the head's words the form was worked out with, a language change works it out again
             public bool Seen, Dirty;
+            public float Margin = float.NaN;   // the game's "Runs out in" head's margin at the last full layout (its sort arrow moves its words)
+            public int By;                     // the column our sort is on (StopSales.ByNone: the game's own heads rule)
+            public bool Down, Sorted;          // Sorted: the rows stand in order for the figures as last written
+            public RectTransform ArrowA, ArrowB;
+            public Transform GameHead;         // the game's head whose arrow our sort hid
+            public readonly List<Button> Hooked = new List<Button>(5);
+            public readonly List<UnityAction> Hooks = new List<UnityAction>(5);
         }
 
         private sealed class Row
@@ -143,6 +153,7 @@ namespace RealLifeOverhaul.Economy
             {
                 if (!Cards[i].Seen || Cards[i].Ui == null)
                 {
+                    Unhook(Cards[i]);
                     Cards.RemoveAt(i);
                 }
             }
@@ -169,6 +180,7 @@ namespace RealLifeOverhaul.Economy
                 if (child != template && child.gameObject.activeSelf && !Known(card, child) && MakeRow(card, child))
                 {
                     card.Dirty = true;
+                    card.Sorted = false;
                 }
                 if (_failed)
                 {
@@ -179,6 +191,10 @@ namespace RealLifeOverhaul.Economy
             if (card.Form > StopSales.Hidden && card.Lines.Count > 0)
             {
                 Values(card);
+            }
+            if (card.By != StopSales.ByNone && !card.Sorted)
+            {
+                Order(card);   // our sort again, only where rows came or figures changed
             }
         }
 
@@ -216,6 +232,7 @@ namespace RealLifeOverhaul.Economy
                 int tenths = sells && item ? StopSales.Tenths(StopSales.PerDay(Sold.TryGetValue(r.Item, out int s) ? s : 0, seen)) : -1;
                 if (count != r.Count || tenths != r.Tenths || card.Form != r.Form)
                 {
+                    card.Sorted &= count == r.Count && tenths == r.Tenths;
                     Write(r, count, tenths, card.Form);
                 }
             }
@@ -281,6 +298,7 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < Cards.Count; i++)
             {
                 Card c = Cards[i];
+                Unhook(c);
                 Drop(c.HeadA);
                 Drop(c.HeadB);
                 for (int k = 0; k < c.Lines.Count; k++)
@@ -298,6 +316,7 @@ namespace RealLifeOverhaul.Economy
             _holder = null;
             _head = null;
             _value = null;
+            _arrow = null;
             _ui = null;
         }
 

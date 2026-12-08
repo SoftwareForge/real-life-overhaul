@@ -5,8 +5,8 @@ namespace RealLifeOverhaul.Economy
 {
     /// <summary>
     /// A stop's own figures for one product on the game's Logistics Managers page: what the stop holds of it and what it sold of it a day
-    /// over the last week, and where the two columns stand right of "Runs out in" (StopSalesPage). Game-free: the page hands it the
-    /// order history's days and sales and the widths it measured, so the kit can use the same maths.
+    /// over the last week, where the two columns stand right of "Runs out in" and how their heads sort the card's rows (StopSalesPage).
+    /// Game-free: the page hands it the order history's days and sales and the widths it measured, so the kit can use the same maths.
     /// </summary>
     internal static class StopSales
     {
@@ -63,12 +63,27 @@ namespace RealLifeOverhaul.Economy
 
         // ------------------------------------------------------------------------------------------------- the columns
 
-        /// <summary>Where a text's words stand in its rect: align -1 left, 0 centre, 1 right.</summary>
+        /// <summary>Where a text's words stand by its alignment (-1 left, 0 centre, 1 right); words wider than their rect overflow it as the game's do.</summary>
         public static void Span(int align, float xMin, float xMax, float width, out float start, out float end)
         {
-            width = Math.Max(0f, Math.Min(width, xMax - xMin));
+            width = Math.Max(0f, width);
             start = align > 0 ? xMax - width : align == 0 ? (xMin + xMax - width) / 2f : xMin;
             end = start + width;
+        }
+
+        /// <summary>
+        /// Where a text's words stand: as drawn (after margins, alignment and overflow) where the text has been drawn, else by
+        /// <see cref="Span"/> from their preferred width (the caller looks again once they are drawn).
+        /// </summary>
+        public static void Words(bool drawn, float drawnStart, float drawnEnd, int align, float xMin, float xMax, float width, out float start, out float end)
+        {
+            if (drawn && drawnEnd > drawnStart)
+            {
+                start = drawnStart;
+                end = drawnEnd;
+                return;
+            }
+            Span(align, xMin, xMax, width, out start, out end);
         }
 
         /// <summary>Two columns where the room right of "Runs out in" holds both, else one combined label, else none.</summary>
@@ -91,6 +106,51 @@ namespace RealLifeOverhaul.Economy
             width = form == Columns ? Math.Min((room - gap * 3f) / 2f, column + gap * 3f) : form == Combined ? Math.Min(room - gap * 2f, both + gap * 3f) : 0f;
             first = left + gap + width / 2f;
             second = form == Columns ? first + width + gap : first;
+        }
+
+        // ------------------------------------------------------------------------------------------------- the sort
+
+        public const int ByNone = 0, ByStock = 1, BySold = 2;
+        public const float ArrowDown = -90f, ArrowUp = 90f;   // the game's head arrow (z), largest first and smallest first
+        public const float ArrowUnits = 40f;                   // the room the game makes left of a sorted head's words for its arrow
+
+        /// <summary>A head clicked: the column sorted already turns round, another sorts largest first, as the game's heads do.</summary>
+        public static void Click(int column, ref int by, ref bool down)
+        {
+            if (by == column)
+            {
+                down = !down;
+                return;
+            }
+            by = column;
+            down = true;
+        }
+
+        /// <summary>The column a form sorts by: the combined label is In shop's, a hidden form sorts nothing.</summary>
+        public static int Key(int form, int by) => form == Hidden || by == ByNone ? ByNone : form == Combined ? ByStock : by;
+
+        /// <summary>Whether figure <paramref name="a"/> goes before <paramref name="b"/>: a row without one (-1) last either way.</summary>
+        public static bool Before(int a, int b, bool down)
+        {
+            if (a < 0 || b < 0)
+            {
+                return a >= 0 && b < 0;
+            }
+            return down ? a > b : a < b;
+        }
+
+        /// <summary>The first <paramref name="count"/> of <paramref name="order"/> (places in <paramref name="keys"/>) sorted, ties kept in their order.</summary>
+        public static void Order(int[] keys, int[] order, int count, bool down)
+        {
+            for (int i = 1; i < count; i++)
+            {
+                int item = order[i], k = i - 1;
+                for (; k >= 0 && Before(keys[item], keys[order[k]], down); k--)
+                {
+                    order[k + 1] = order[k];
+                }
+                order[k + 1] = item;
+            }
         }
     }
 }

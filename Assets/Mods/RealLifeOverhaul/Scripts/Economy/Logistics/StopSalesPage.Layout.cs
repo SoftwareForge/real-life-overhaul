@@ -1,13 +1,10 @@
 using System;
-using RealLifeOverhaul.GameUi;
 using TMPro;
-using UI.Smartphone.Apps.BizMan.LogisticsManagers;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace RealLifeOverhaul.Economy
 {
-    // The labels: copies of the game's own words, and where they stand on a card's head and rows.
+    // Where the labels stand on a card's head and rows.
     internal static partial class StopSalesPage
     {
         private const string Mark = "RealLifeStopSales";            // every label of the feature's name begins so
@@ -16,159 +13,12 @@ namespace RealLifeOverhaul.Economy
         private const string SampleCount = "00000", SampleDay = "000";   // the widest figures a column is kept for
 
         private static Transform _holder;
-        private static GameObject _head, _value;   // the templates, asleep in the holder
+        private static GameObject _head, _value, _arrow;   // the templates, asleep in the holder
         private static bool _toldNarrow, _said;
         private static readonly Vector3[] Corners = new Vector3[4];
 
-        // A card taken on: its head and its rows' list; its labels are made once it is on screen (a copy made out of sight never wakes).
-        private static Card MakeCard(LogisticsManagerDestinationUI ui)
-        {
-            Transform header = ui.transform.Find("ProductsHeader");   // the game's own path to it (LoadProducts)
-            Transform runs = header != null ? header.Find("RunsOutIn") : null;
-            var headRuns = runs != null ? runs.GetComponent<TMP_Text>() : null;
-            Transform rows = ui.productsElementTemplate != null ? ui.productsElementTemplate.parent : null;
-            if (headRuns == null || rows == null)
-            {
-                Off("the game's Logistics Managers page has a stop card that is not built as expected");
-                return null;
-            }
-            if (_head == null)
-            {
-                _head = Template(headRuns, Mark + "Head");
-            }
-            return new Card { Ui = ui, Rows = rows, Header = header, HeadRuns = headRuns, Dirty = true };
-        }
-
-        // The head's labels, made (or found, where the game reused the card) while the head is on screen.
-        private static void MakeHead(Card card)
-        {
-            if (card.HeadA == null && card.Header.gameObject.activeInHierarchy)
-            {
-                card.HeadA = Label(_head, card.Header, NameA);
-                card.HeadB = Label(_head, card.Header, NameB);
-                card.Dirty = true;
-            }
-        }
-
-        // A product row of the game's taken on: false where it is not one (no target amount) or the labels cannot be made.
-        private static bool MakeRow(Card card, Transform row)
-        {
-            if (_failed)
-            {
-                return false;   // one line, no labels on a card no longer kept
-            }
-            if (row.Find("BusinessTarget/Amount") == null || !(row is RectTransform rect))
-            {
-                return false;
-            }
-            Transform runs = row.Find("RunsOutIn"), stock = row.Find("WarehouseStock");
-            var stockWords = stock != null ? stock.GetComponent<TMP_Text>() : null;
-            if (stockWords == null)
-            {
-                Off("the game's Logistics Managers page has a product row that is not built as expected");
-                return false;
-            }
-            if (_value == null)
-            {
-                _value = Template(stockWords, Mark + "Value");
-            }
-            card.Lines.Add(new Row
-            {
-                Rect = rect, Runs = runs != null ? runs.GetComponent<TMP_Text>() : null, Stock = stockWords, Item = ItemOf(row),
-                A = Label(_value, row, NameA), B = Label(_value, row, NameB)
-            });
-            return true;
-        }
-
-        // A copy of one of the game's words, asleep in the holder: its words alone, no script of the game's, no child, no part in a layout.
-        private static GameObject Template(TMP_Text original, string name)
-        {
-            GameObject copy = UiClone.Asleep(original.gameObject, _holder, name);
-            for (int i = copy.transform.childCount - 1; i >= 0; i--)
-            {
-                UnityEngine.Object.DestroyImmediate(copy.transform.GetChild(i).gameObject);
-            }
-            UiClone.StripGameScripts(copy, null);
-            StripAllBut(copy);
-            copy.AddComponent<LayoutElement>().ignoreLayout = true;   // a row's layout group never makes room for it
-            var words = copy.GetComponent<TMP_Text>();
-            words.text = string.Empty;
-            words.textWrappingMode = TextWrappingModes.NoWrap;
-            words.overflowMode = TextOverflowModes.Overflow;
-            words.horizontalAlignment = HorizontalAlignmentOptions.Center;
-            words.raycastTarget = false;
-            var r = (RectTransform)copy.transform;
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
-            copy.SetActive(true);   // the holder keeps it asleep
-            return copy;
-        }
-
-        // Every component but the words and their renderer (a header's sort button, a fitter, a layout element), one another needs taken off after it.
-        private static void StripAllBut(GameObject copy)
-        {
-            for (int pass = 0; pass < 4; pass++)
-            {
-                bool held = false;
-                Component[] all = copy.GetComponents<Component>();
-                for (int i = 0; i < all.Length; i++)
-                {
-                    Component c = all[i];
-                    if (c == null || c is Transform || c is TMP_Text || c is CanvasRenderer)
-                    {
-                        continue;
-                    }
-                    if (NeededBy(c, all))
-                    {
-                        held = true;
-                        continue;
-                    }
-                    UnityEngine.Object.DestroyImmediate(c);
-                }
-                if (!held)
-                {
-                    return;
-                }
-            }
-        }
-
-        // Another component still there requires this one.
-        private static bool NeededBy(Component c, Component[] all)
-        {
-            Type type = c.GetType();
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (all[i] == null || all[i] == c)
-                {
-                    continue;
-                }
-                object[] needs = all[i].GetType().GetCustomAttributes(typeof(RequireComponent), true);
-                for (int n = 0; n < needs.Length; n++)
-                {
-                    var need = (RequireComponent)needs[n];
-                    if (Is(need.m_Type0, type) || Is(need.m_Type1, type) || Is(need.m_Type2, type))
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        private static bool Is(Type wanted, Type actual) => wanted != null && wanted.IsAssignableFrom(actual);
-
-        private static TMP_Text Label(GameObject template, Transform parent, string name)
-        {
-            Transform had = parent.Find(name);
-            GameObject label = had != null ? had.gameObject : UnityEngine.Object.Instantiate(template, parent, false);
-            label.name = name;
-            label.SetActive(false);   // until it has a place
-            return label.GetComponent<TMP_Text>();
-        }
-
-        // ------------------------------------------------------------------------------------------------- where they stand
-
-        // Rows and head laid out again only when the cheap look (first row's edges, row count, head, language) changed or rows came.
-        // The game writes a row's words only when it builds it, so the room cannot change in between.
+        // Rows and head laid out again only when the cheap look (first row's edges, row count, head, its sort arrow, language) changed or
+        // rows came. The game writes a row's words only when it builds it, so the room cannot change in between.
         private static void Lay(Card card)
         {
             if (card.Lines.Count == 0)
@@ -182,11 +32,13 @@ namespace RealLifeOverhaul.Economy
             float edge = Corners[0].x, far = Corners[2].x, scale = Scale(card.Lines[0].A);
             bool head = card.HeadA != null && card.Header.gameObject.activeInHierarchy;
             string words = Ui.UiText.T(KeySold);
-            if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && card.Count == card.Lines.Count && card.HeadShown == head
+            float margin = card.HeadRuns.margin.x;   // the game's sort arrow on "Runs out in" moves its words
+            if (!card.Dirty && card.Settle <= 0 && card.Form >= 0 && card.Count == card.Lines.Count && card.HeadShown == head && margin == card.Margin
                 && Same(edge, card.Edge, scale) && Same(far, card.Far, scale) && string.Equals(words, card.Words, StringComparison.Ordinal))
             {
                 return;
             }
+            card.Dirty |= margin != card.Margin && !float.IsNaN(card.Margin);   // its words are drawn anew by the next frame: looked at again a second later
             card.Settle = card.Dirty ? 1 : Math.Max(0, card.Settle - 1);   // rows made this frame may not be laid out yet: again a second later
             card.Dirty = false;
             card.Edge = edge;
@@ -194,7 +46,11 @@ namespace RealLifeOverhaul.Economy
             card.Count = card.Lines.Count;
             card.HeadShown = head;
             card.Words = words;
-            Room(card, far);
+            card.Margin = margin;
+            if (Room(card, far))
+            {
+                card.Settle = Math.Max(card.Settle, 1);   // words not drawn yet: measured as drawn a second later
+            }
             if (!Measure(card))
             {
                 Unready(card);
@@ -203,6 +59,7 @@ namespace RealLifeOverhaul.Economy
             card.Form = StopSales.Form(card.Right - card.Left, card.Column, card.Both, card.Gap);
             StopSales.Place(card.Left, card.Right, card.Form, card.Column, card.Both, card.Gap, out float first, out float second, out float width);
             Head(card, first, second, width);
+            Fit(card);
             for (int i = 0; i < card.Lines.Count; i++)
             {
                 Row r = card.Lines[i];
@@ -224,21 +81,24 @@ namespace RealLifeOverhaul.Economy
         }
 
         // The room right of "Runs out in" (the warehouse stock where the game hides it) to the next column, else to the row's edge.
-        private static void Room(Card card, float far)
+        // True where words were not drawn yet (measured from their preferred width for now).
+        private static bool Room(Card card, float far)
         {
             Anchor(card.Lines[0]).rectTransform.GetWorldCorners(Corners);
             float pivot = (Corners[0].x + Corners[2].x) / 2f, left = float.MinValue, right = float.MaxValue;
+            bool pending = false;
             for (int i = 0; i < card.Lines.Count; i++)
             {
                 Row r = card.Lines[i];
-                Scan(r.Rect, r.A.transform, r.B.transform, pivot, ref left, ref right);
+                Scan(r.Rect, r.A.transform, r.B.transform, pivot, ref left, ref right, ref pending);
             }
             if (card.HeadShown)
             {
-                Scan(card.Header, card.HeadA.transform, card.HeadB != null ? card.HeadB.transform : null, pivot, ref left, ref right);
+                Scan(card.Header, card.HeadA.transform, card.HeadB != null ? card.HeadB.transform : null, pivot, ref left, ref right, ref pending);
             }
             card.Left = left == float.MinValue ? pivot : left;
             card.Right = right == float.MaxValue ? far : right;
+            return pending;
         }
 
         // A measure that read nothing (a font not loaded yet): nothing shown, tried again a second later.
@@ -263,7 +123,7 @@ namespace RealLifeOverhaul.Economy
         private static TMP_Text Anchor(Row r) => r.Runs != null && r.Runs.gameObject.activeSelf ? r.Runs : r.Stock;
 
         // Words left of the pivot end the room's left side; anything right of it starts its right side. The feature's own labels are skipped.
-        private static void Scan(Transform parent, Transform ownA, Transform ownB, float pivot, ref float left, ref float right)
+        private static void Scan(Transform parent, Transform ownA, Transform ownB, float pivot, ref float left, ref float right, ref bool pending)
         {
             for (int i = 0; i < parent.childCount; i++)
             {
@@ -278,7 +138,9 @@ namespace RealLifeOverhaul.Economy
                 float start = xMin, end = xMax;
                 if (words != null)
                 {
-                    StopSales.Span(Align(words), xMin, xMax, words.preferredWidth * Mathf.Abs(rect.lossyScale.x), out start, out end);
+                    bool drawn = Drawn(words, rect, out float drawnStart, out float drawnEnd);
+                    pending |= !drawn && words.havePropertiesChanged;
+                    StopSales.Words(drawn, drawnStart, drawnEnd, Align(words), xMin, xMax, words.preferredWidth * Mathf.Abs(rect.lossyScale.x), out start, out end);
                 }
                 if (xMin >= pivot)
                 {
@@ -291,20 +153,40 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        // The words as last drawn, in world x: after margins (the game's sort arrow), alignment and overflow. False where the text has no
+        // characters or changed since it was drawn (TMP draws it anew before the next frame; its preferred width is not kept up to a new margin).
+        private static bool Drawn(TMP_Text words, RectTransform rect, out float start, out float end)
+        {
+            start = end = 0f;
+            if (words.havePropertiesChanged || words.textInfo == null || words.textInfo.characterCount == 0)
+            {
+                return false;
+            }
+            Bounds drawn = words.textBounds;
+            if (!(drawn.size.x > 0f))
+            {
+                return false;   // spaces only
+            }
+            start = rect.TransformPoint(new Vector3(drawn.min.x, 0f, 0f)).x;
+            end = rect.TransformPoint(new Vector3(drawn.max.x, 0f, 0f)).x;
+            return true;
+        }
+
         private static int Align(TMP_Text words)
         {
             HorizontalAlignmentOptions h = words.horizontalAlignment;
             return h == HorizontalAlignmentOptions.Right ? 1 : h == HorizontalAlignmentOptions.Center || h == HorizontalAlignmentOptions.Geometry ? 0 : -1;
         }
 
-        // Widths in world units, measured on the feature's own copies only (a measure takes the label's words for the moment). False: nothing read.
+        // Widths in world units, measured on the feature's own copies only (a measure takes the label's words for the moment). A head keeps
+        // room for its sort arrow, as the game's heads do (a measure counts the label's margin: the arrow's room where it shows). False: nothing read.
         private static bool Measure(Card card)
         {
             TMP_Text head = card.HeadA != null ? card.HeadA : card.Lines[0].A, value = card.Lines[0].A;
-            float hs = Scale(head), vs = Scale(value);
+            float hs = Scale(head), vs = Scale(value), arrow = Mathf.Max(0f, StopSales.ArrowUnits - Mathf.Max(0f, head.margin.x));
             string stock = Ui.UiText.T(KeyStock), sold = Ui.UiText.T(KeySold), perDay = Ui.UiText.Fill(KeyPerDay, "count", SampleDay);
-            card.Column = Mathf.Max(Mathf.Max(Width(head, stock) * hs, Width(head, sold) * hs), Width(value, SampleCount) * vs);
-            card.Both = Mathf.Max(Width(head, Both(stock, sold)) * hs, Width(value, Both(SampleCount, perDay)) * vs);
+            card.Column = Mathf.Max(Mathf.Max(Width(head, stock) + arrow, Width(head, sold) + arrow) * hs, Width(value, SampleCount) * vs);
+            card.Both = Mathf.Max((Width(head, Both(stock, sold)) + arrow) * hs, Width(value, Both(SampleCount, perDay)) * vs);
             card.Gap = GapUnits * vs;
             head.text = string.Empty;
             value.text = string.Empty;

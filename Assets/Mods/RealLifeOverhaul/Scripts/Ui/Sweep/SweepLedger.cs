@@ -106,7 +106,7 @@ namespace RealLifeOverhaul.Ui
             Row("The Loyalty tab in BizMan", SweepState.Follows, "bizman", "a page of the BizMan screen", "Loyalty/LoyaltyTab.cs"),
             Row("Stock and sales on the stops' cards of the game's Logistics Managers page", SweepState.WayBack, "bizman",
                 "the game's own BizMan page only, never while the kit draws BizMan; the kit's stop table has its own In shop column",
-                "Economy/Logistics/StopSalesPage.cs", "Economy/Logistics/StopSalesPage.Layout.cs"),
+                "Economy/Logistics/StopSalesPage.cs", "Economy/Logistics/StopSalesPage.Labels.cs", "Economy/Logistics/StopSalesPage.Sort.cs"),
             Row("The claimed buildings' refusals", SweepState.NotScreen, null, "watchers on the game's pages; they draw nothing", "Core/ClaimedOffers.cs"),
             Row("The garage shop's turntable", SweepState.Follows, "garage_shop", "the shop's pages, the workshop, My vehicles and a stand's rack are the garage strip's cards beside the turntable",
                 "Garage/GarageShop.View.cs"),

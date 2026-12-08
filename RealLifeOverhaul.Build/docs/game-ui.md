@@ -1555,8 +1555,11 @@ each a `LogisticsManagerDestinationUI` that knows its route and place in it only
 (`StopUiPlan`, `StopUiIndex`; all three optional). `LoadPlan`, `UpdateSelectedBusiness` and `AddDestinationEntry` build a card's rows anew
 from `productsElementTemplate` (`LoadProducts`, after `ResetTemplate` destroys the old), so anything hung on a row goes with it. A row has
 `NameRow/ProductName` (its `TextLocalizationComponent.Key` is the item), `WarehouseStock` (TMP), `RunsOutIn` (TMP and localisation),
-`CargoAmount` and `BusinessTarget/Amount|PlusButton|MinusButton`; the head `ProductsHeader` has `RunsOutIn` and `BusinessTarget`. On a
-factory route `RunsOutIn` is switched off in the head and the rows but for an exporter.
+`CargoAmount` and `BusinessTarget/Amount|PlusButton|MinusButton`; the head `ProductsHeader` (a horizontal layout, padding 30, spacing 20) has
+`ProductName`, `WarehouseStock`, `BusinessTarget`, `CargoAmount` and `RunsOutIn`, each with a `Button` whose saved call is
+`LogisticsManagerListSortable.SortBy("<its name>")` on the card's `ProductsList` (the rows' parent, `productsList`) and a child `Arrow`, off at
+first. The head words are TMP, left and bottom aligned, and `RunsOutIn` stretches (flexible width 1), so its rect, and the click it takes,
+runs under the room right of its words. On a factory route `RunsOutIn` is switched off in the head and the rows but for an exporter.
 
 - **The labels** are two copies a row and two in the head: templates made once from the head's `RunsOutIn` and a row's `WarehouseStock`,
   asleep in a dormant holder, every component but the TMP and its renderer taken off, no child, a `LayoutElement` with `ignoreLayout`
@@ -1570,6 +1573,24 @@ factory route `RunsOutIn` is switched off in the head and the rows but for an ex
   close right of the left edge, each at most a little wider than its words (`StopSales.Place`), at the height of the words beside them.
   The feature's own labels are skipped by reference (a `name` read allocates). A measure that reads nothing shows nothing and is tried
   again a second later. The template's components go in dependency order (one another requires goes after it).
+- **Words as drawn.** A text's words are read from `TMP_Text.textBounds` (local, after margins, alignment and overflow) turned into world x,
+  and only where the text has characters and `havePropertiesChanged` is false; else from `preferredWidth` by its alignment, overflowing the
+  rect as the words do (`StopSales.Words`, `Span`), and the card is laid out again a second later. `preferredWidth` alone is wrong after a
+  sort: `SortBy` gives the sorted head `margin = (40, 0, 0, 0)` for its arrow, and TMP's `margin` setter does not dirty the cached preferred
+  width, so "Runs out in" ended 40 units further right than measured and the head read "Runs out inIn shop" (owner's test, 2026-12-08). The
+  head's left margin is part of the cheap look, so a sort on the game's heads lays the card out again.
+- **The sort (`StopSalesPage.Sort`).** The game's `SortBy(option)`: a new option sorts descending (`OrderByDescending` of the row's
+  `data[option]`, zero-padded strings), the same option again flips `_invertedSort`; the old head's `Arrow` goes off and its margin to 0,
+  the new head's `Arrow` on, turned to z -90 (descending) or 90, its margin (40, 0, 0, 0); the rows are put in order with
+  `entryTransform.SetSiblingIndex(n)` from 1 (the template is child 0). `LoadProducts` builds the rows anew in product order and does not
+  sort. Our head labels take their own click (`raycastTarget` on and a `Button`, transition none), so the game's `RunsOutIn` under them never
+  gets it: In shop sorts by its count, Sold/day by its tenths, the combined label by In shop, largest first, a second click the other way, a
+  row with "–" last either way (`StopSales.Click`, `Key`, `Before`, `Order`). Rows are moved with `SetSiblingIndex`, only where out of place,
+  ties keeping the order they stand in, again whenever rows came or a figure changed. Our copy of the game's `Arrow` (a child of each head
+  label, anchored as the game's) shows with the same turn and margin, and the game's arrow is hidden (margin 0) while ours shows; a head keeps
+  room for the arrow in its measured width, so the words never run under it. A runtime listener on each of the game's head buttons runs after
+  the saved `SortBy` (a `UnityEvent` runs saved calls first): it ends our sort and shows the arrow of the head the game sorts by now. A hidden
+  form ends our sort the same way; the city going takes the listeners off.
 - **Measure only the mod's own copies.** `TMP_Text.GetPreferredValues(string)` takes the label's own words for the moment, so a measure
   on the game's labels could show the sample; the copies measured have their words written again after it.
 - **When.** From the interface director's one-second tick, `Keep(!BizManKit.Showing)`, only while the full menu is open and the page
@@ -1578,5 +1599,7 @@ factory route `RunsOutIn` is switched off in the head and the rows but for an ex
   minimum-amount check uses (`CountTotalResourcesInStock(Address, item)`), pallets and parked vehicles' cargo included. With Developer diagnostics, once a
   session: "Logistics: stop sales check: row width ..., runs out in ends at ..., next column at ..., columns at ... and ..., mode ...".
 
-Proven: every member named (reflection and IL of `BigAmbitions.dll`, `LoadProducts`). Inferred: the rows' and the head's layout (the
-prefab is not in the DLLs), so where the columns stand and whether two fit are to be seen in the game with the line above.
+Proven: every member named (reflection and IL of `BigAmbitions.dll`, `LoadProducts`, `LogisticsManagerListSortable.SortBy`), the TMP
+`margin` setter and `textBounds` (IL of `Unity.TextMeshPro.dll`), the `UnityEvent` call order (`UnityEngine.CoreModule.dll`), and the card's
+head, its buttons' saved calls and its arrows (`level4`, `DestinationTemplate`, read with UnityPy). Inferred: where the columns stand at a
+given screen and whether two fit, and how the arrow looks on our labels, are to be seen in the game with the line above.
