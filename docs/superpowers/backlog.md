@@ -13,6 +13,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
 - LLM-Texte Stufe 1 und 2 (Antworten sehen den sichtbaren Post; eigene KI: kein Denkmodus, angleichen statt verwerfen, eigener Prompt, Stunden-Logzeile): in main, Test offen.
 - Apps anheften und anordnen (Rechtsklick: Pin/Move/Unpin, Spiel-Apps in Ordner, Back auf Seite 1; nur mit „App folders“): in main, Test offen.
+- Rota-Übersicht (Liste mit farbigem Status Optimal/Better plan/Surplus/Hire/Uncovered; Seite mit Kurzfassung Missing/Not needed/Plan, anklickbare Personen mit Details und Link in MyEmployees, kurze Zellen): in main, Test offen.
 - Eigene KI: stoppt nach einer Zeile, Beispiele als Gesprächsrunden (kein „Squinting“ mehr), Herkunfts-Kürzel „AI/Pack/Written“ in Flare mit Developer diagnostics: in main, Test offen.
 - Rota-Beruf je Geschäftsart (Büros: Hauptberuf zuerst, sonst jeder Skill, den das Geschäft beschäftigt; kein „Lawyer short“ mehr bei Design/Reisebüro; Lohn einer Einstellung nach diesem Beruf): in main, Test offen.
 - Reinigung außerhalb der Öffnungszeiten (Rota legt Reinigung an offenen Tagen auch vor/nach die Öffnung; Hinweis auf HR-Auto-Fill): in main, Test offen.
@@ -36,7 +37,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
-  noch viele Texte werden mit „…“ gekürzt. Für die Rota-Seite in Arbeit (`specs/2026-12-08-rota-uebersicht-design.md`). Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
+  noch viele Texte werden mit „…“ gekürzt. Für die Rota-Seite gelöst (kurze Zellen, ganze Texte in der Box); andere Tabellen nach demselben Muster später. Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
 
 ## Geparkt
 
