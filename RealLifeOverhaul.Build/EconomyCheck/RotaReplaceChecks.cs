@@ -3,19 +3,20 @@ using RealLifeOverhaul.Economy;
 
 // The ladder's Replace phase (Scripts/Economy/Company/RotaLadder.Replace.cs): for a few people whose own wishes cost the
 // business, the week without them and with one wish-free stand-in of their group, against the recommended hire rung or else
-// the best week. GM Foods IV with its two cashiers advised gets none (they keep every paying till hour already); without a
-// hire advised it gets one for a wish-bound till person. A shop with no wishes, or with only fixed people, gets none and the
-// very ladder it had; at most three stand-in weeks; nothing below the hire threshold; the same in steps as in one go.
+// the best week. GM Foods IV as it is gets none: at its hire rung nobody's wishes cost anything. A till person whose days
+// cannot hold their least hours makes way for a cashier. A shop with no wishes, or with only fixed people, gets none and the
+// very ladder it had; nothing below the hire threshold; the same in steps as in one go. The cases: RotaReplaceCaseChecks.cs.
 internal static partial class Program
 {
     private static void RotaReplaceChecks()
     {
         RotaReplaceSupermarket();
-        RotaReplaceNoHire();
+        RotaReplaceLeft();
         RotaReplaceNoWishes();
         RotaReplaceFixed();
         RotaReplaceEdge();
         RotaReplaceGenerated();
+        RotaReplaceCaseChecks();
     }
 
     private static string RotaSwapText(RotaLadderResult l)
@@ -24,7 +25,8 @@ internal static partial class Program
         for (int i = 0; i < l.SwapCount; i++)
         {
             RotaSwap s = l.Swaps[i];
-            text += "; worker " + s.Worker + " group " + s.Group + " gain " + RotaMoneyText(s.Gain) + " need " + RotaMoneyText(s.Need) + " base " + RotaMoneyText(s.BaseNet);
+            text += "; worker " + s.Worker + " group " + s.Group + " gain " + RotaMoneyText(s.Gain) + " need " + RotaMoneyText(s.Need) + " base " + RotaMoneyText(s.BaseNet)
+                    + ", stand-in " + s.StandInHours + " h for " + s.BaseHours + " h";
         }
         return text;
     }
@@ -39,6 +41,7 @@ internal static partial class Program
             hash = RotaLedger.Mix(hash, (int)(s.Gain % 1000000007L));
             hash = RotaLedger.Mix(hash, (int)(s.Need % 1000000007L));
             hash = RotaLedger.Mix(hash, (int)(s.BaseNet % 1000000007L));
+            hash = RotaLedger.Mix(hash, s.StandInHours * 1000 + s.BaseHours);
         }
         return hash;
     }
@@ -58,17 +61,30 @@ internal static partial class Program
         return rec.Kind == RotaRungKind.Hire ? rec : l.Rungs[1];
     }
 
-    // Every swap at least its need (a hire's), against the baseline, the best gain first, never a fixed person, at most ReplaceMost tried.
+    // Somebody whose wishes cost in a week: unmet ones, or fewer hours than their least.
+    private static bool RotaCosts(RotaProblem p, RotaRung b, int w)
+    {
+        RotaFit.Range(p.Worker[w], out int least, out _);
+        return b.DemandCost[w] > 0 || b.HoursOf[w] < least;
+    }
+
+    // Every swap at least its need (a hire's), against the baseline, the best gain first, never a fixed person, its hours
+    // as the weeks have them; at most ReplaceMost tried, each with a cost.
     private static bool RotaSwapsSound(RotaCase c, RotaLadderResult l)
     {
         bool ok = l.SwapTried <= RotaLadder.ReplaceMost && l.SwapCount <= l.SwapTried;
-        long baseNet = RotaSwapBase(l).Sum.Net;
+        RotaRung b = RotaSwapBase(l);
         for (int i = 0; i < l.SwapCount; i++)
         {
             RotaSwap s = l.Swaps[i];
-            ok &= s.Gain >= s.Need && s.BaseNet == baseNet && s.Need >= Math.Max(RotaLadder.GainLeast, s.BaseNet * RotaLadder.ShareLeast / 100);
+            ok &= s.Gain >= s.Need && s.BaseNet == b.Sum.Net && s.Need >= Math.Max(RotaLadder.GainLeast, s.BaseNet * RotaLadder.ShareLeast / 100);
             ok &= i == 0 || l.Swaps[i - 1].Gain >= s.Gain;
             ok &= s.Worker < c.Problem.Workers && RotaFitted(c.Problem, s.Worker);
+            ok &= s.BaseHours == b.HoursOf[s.Worker] && s.StandInHours >= 0 && s.StandInHours <= RotaCatalogue.FullWeek;
+        }
+        for (int i = 0; i < l.SwapTried; i++)
+        {
+            ok &= RotaCosts(c.Problem, b, c.Maker.ReplaceTried(i));
         }
         return ok;
     }
@@ -86,56 +102,55 @@ internal static partial class Program
         return false;
     }
 
-    // GM Foods IV as the owner's game has it: the two cashiers advised already keep every paying till hour, so against that
-    // hire rung no stand-in adds what a hire must. Three people with wishes are tried, the costliest first.
+    // GM Foods IV as the owner's game has it: at the hire rung everybody works inside their range and no wish goes unmet,
+    // so nobody's wishes cost and no stand-in week is made at all.
     private static void RotaReplaceSupermarket()
     {
         RotaCase c = RotaGapSupermarketCase();
         RotaLadderResult l = RotaClimb(c);
         RotaLadderResult plain = RotaNoReplace(RotaGapSupermarketCase);
-        string text = RotaSwapText(l);
         RotaRung rec = l.Rungs[l.Recommended];
-        Console.WriteLine("  rota replace, GM Foods IV: " + text + " (" + c.Maker.ReplaceTried(0) + ", " + c.Maker.ReplaceTried(1) + ", " + c.Maker.ReplaceTried(2) + "); against rung "
-                          + l.Recommended + " (" + (rec.Kind == RotaRungKind.Hire ? "hire " + rec.Hires : "best") + ", " + rec.Sum.Manned + "/" + rec.Sum.Hours + " h manned, net "
-                          + RotaMoneyText(rec.Sum.Net) + ", need " + RotaMoneyText(Math.Max(RotaLadder.GainLeast, rec.Sum.Net * RotaLadder.ShareLeast / 100)) + "), " + l.Steps + " steps against "
-                          + plain.Steps + " without");
-        Check(rec.Kind == RotaRungKind.Hire && rec.Hires == 2 && l.SwapCount == 0 && RotaSwapsSound(c, l),
-            "rota replace: GM Foods IV with two cashiers advised, who keep every paying till hour, is told to replace nobody (" + text + ")");
-        Check(l.SwapTried == RotaLadder.ReplaceMost, "rota replace: of the seven people with wishes, three stand-in weeks are made, no more (" + l.SwapTried + ")");
-        bool ordered = true;
-        for (int i = 1; i < l.SwapTried; i++)
+        Console.WriteLine("  rota replace, GM Foods IV: " + RotaSwapText(l) + "; against rung " + l.Recommended + " (" + (rec.Kind == RotaRungKind.Hire ? "hire " + rec.Hires : "best") + ", "
+                          + rec.Sum.Manned + "/" + rec.Sum.Hours + " h manned, net " + RotaMoneyText(rec.Sum.Net) + "), " + l.Steps + " steps against " + plain.Steps + " without");
+        bool costs = false;
+        for (int w = 0; w < c.Problem.Workers; w++)
         {
-            int a = c.Maker.ReplaceTried(i - 1), b = c.Maker.ReplaceTried(i);
-            ordered &= rec.DemandCost[a] > rec.DemandCost[b] || (rec.DemandCost[a] == rec.DemandCost[b] && (rec.HoursOf[a] < rec.HoursOf[b] || (rec.HoursOf[a] == rec.HoursOf[b] && a < b)));
+            costs |= RotaCosts(c.Problem, rec, w);
         }
-        Check(ordered, "rota replace: the people tried are those whose unmet wishes cost the most, then those with fewer hours, then the first");
-        Check(RotaLadderHash(l) == RotaLadderHash(plain) && l.Steps > plain.Steps && plain.SwapCount == 0 && plain.SwapTried == 0,
-            "rota replace: the Replace phase changes no rung, only adds its steps (" + l.Steps + " against " + plain.Steps + ")");
+        Check(rec.Kind == RotaRungKind.Hire && rec.Hires == 2 && !costs && l.SwapCount == 0 && l.SwapTried == 0,
+            "rota replace: GM Foods IV with two cashiers advised, where nobody's wishes cost anything, tries no stand-in (" + RotaSwapText(l) + ")");
+        Check(RotaLadderHash(l) == RotaLadderHash(plain) && l.Steps == plain.Steps,
+            "rota replace: so its ladder is the very one it had, step for step (" + l.Steps + " against " + plain.Steps + ")");
     }
 
-    // GM Foods IV where no hire is advised (the head count alone, which misses the till): against the best week a wish-bound
-    // till person makes way for a cashier.
-    private static RotaCase RotaReplaceNoHireCase()
+    // GM Foods IV where no hire is advised (the head count alone) and the Monday and Tuesday till person asks for 30 to 40
+    // hours, which their mornings cannot hold: left without hours, they make way for a cashier.
+    private static RotaCase RotaReplaceLeftCase()
     {
         RotaCase c = RotaGapSupermarketCase();
         c.Maker.HeadCountOnly = true;
+        RotaDemand[] asked = c.Problem.Worker[0].Demands;
+        c.Problem.Worker[0].Demands = new[] { RotaAsk(RotaDemandKind.Hours, 2, 30, 40), asked[1], asked[2] };
         return c;
     }
 
-    private static void RotaReplaceNoHire()
+    private static void RotaReplaceLeft()
     {
-        RotaCase c = RotaReplaceNoHireCase();
-        RotaLadderResult l = RotaClimb(c);
+        RotaCase c = RotaReplaceLeftCase();
+        RotaLadderResult l = RotaClimb(c), plain = RotaNoReplace(RotaReplaceLeftCase);
         string text = RotaSwapText(l);
         RotaRung best = l.Rungs[1];
-        Console.WriteLine("  rota replace, GM Foods IV with no hire advised: " + text + "; against the best week (source " + best.Source + ", " + best.Sum.Manned + "/" + best.Sum.Hours
-                          + " h manned, net " + RotaMoneyText(best.Sum.Net) + ")");
-        Check(l.Rungs[l.Recommended].Kind != RotaRungKind.Hire && l.SwapCount >= 1 && l.Swaps[0].Worker < 4 && l.Swaps[0].Group == 0 && l.Swaps[0].Gain >= l.Swaps[0].Need
+        Console.WriteLine("  rota replace, GM Foods IV with a till person left out: " + text + "; against the best week (source " + best.Source + ", " + best.Sum.Manned + "/"
+                          + best.Sum.Hours + " h manned, net " + RotaMoneyText(best.Sum.Net) + "), " + l.Steps + " steps against " + plain.Steps + " without");
+        Check(l.Rungs[l.Recommended].Kind != RotaRungKind.Hire && l.SwapCount == 1 && l.Swaps[0].Worker == 0 && l.Swaps[0].Group == 0 && l.Swaps[0].Gain >= l.Swaps[0].Need
               && l.Swaps[0].BaseNet == best.Sum.Net && l.Swaps[0].Need == Math.Max(RotaLadder.GainLeast, best.Sum.Net * RotaLadder.ShareLeast / 100),
-            "rota replace: GM Foods IV with no hire advised is told to replace a wish-bound till person with a cashier, against the best week, for more than a hire must add (" + text + ")");
-        Check(RotaSwapsSound(c, l), "rota replace: those swaps are each worth their need, the best first, nobody fixed (" + text + ")");
-        RotaLadderResult stepped = RotaClimb(RotaReplaceNoHireCase(), RotaMode.Auto, true);
-        Check(RotaSwapHash(stepped) == RotaSwapHash(l), "rota replace: GM Foods IV's swaps are the same made a step at a time (" + RotaSwapText(stepped) + ")");
+            "rota replace: a till person whose days cannot hold their least hours is told to make way for a cashier, against the best week (" + text + ")");
+        Check(l.SwapCount == 1 && l.Swaps[0].BaseHours == 0 && l.Swaps[0].StandInHours == RotaCatalogue.FullWeek,
+            "rota replace: the swap keeps the hours: none for them in the best week, a full week for the cashier in their place (" + text + ")");
+        Check(RotaSwapsSound(c, l) && RotaLadderHash(l) == RotaLadderHash(plain) && l.Steps > plain.Steps,
+            "rota replace: it is sound, and the phase changes no rung, only adds its steps (" + l.Steps + " against " + plain.Steps + ")");
+        RotaLadderResult stepped = RotaClimb(RotaReplaceLeftCase(), RotaMode.Auto, true);
+        Check(RotaSwapHash(stepped) == RotaSwapHash(l), "rota replace: the swap is the same made a step at a time (" + RotaSwapText(stepped) + ")");
         // Once grown, the stand-in weeks allocate no more than the ladder without them.
         long with = RotaLadderBytes(c, false), without = RotaLadderBytes(c, true);
         Console.WriteLine("  rota replace, allocated once grown: " + with + " bytes a ladder, " + without + " without the stand-in weeks");
@@ -182,26 +197,20 @@ internal static partial class Program
 
     private static void RotaReplaceFixed()
     {
-        RotaCase first = RotaReplaceNoHireCase();
-        RotaLadderResult l = RotaClimb(first);
-        int top = l.SwapCount > 0 ? l.Swaps[0].Worker : -1;
         Func<RotaCase> make = () =>
         {
-            RotaCase k = RotaReplaceNoHireCase();
-            if (top >= 0)
-            {
-                Array.Clear(k.Problem.Can, top * k.Problem.Stations, k.Problem.Stations);
-            }
+            RotaCase k = RotaReplaceLeftCase();
+            Array.Clear(k.Problem.Can, 0, k.Problem.Stations);
             return k;
         };
         RotaCase c = make();
         RotaLadderResult f = RotaClimb(c);
-        bool never = top >= 0;
+        bool never = true;
         for (int i = 0; i < f.SwapTried; i++)
         {
-            never &= c.Maker.ReplaceTried(i) != top;
+            never &= c.Maker.ReplaceTried(i) != 0;
         }
-        Check(never && RotaSwapsSound(c, f), "rota replace: the best swap's person, made somebody the planner leaves alone, is never tried (worker " + top + "; " + RotaSwapText(f) + ")");
+        Check(never && RotaSwapsSound(c, f), "rota replace: the till person left out, made somebody the planner leaves alone, is never tried (" + RotaSwapText(f) + ")");
         Func<RotaCase> all = () =>
         {
             RotaCase k = RotaGapSupermarketCase();
@@ -216,20 +225,21 @@ internal static partial class Program
     // The threshold: a swap worth exactly its need is told, one a hundredth short of it is not.
     private static void RotaReplaceEdge()
     {
-        RotaLadderResult l = RotaClimb(RotaReplaceNoHireCase());
+        RotaLadderResult l = RotaClimb(RotaReplaceLeftCase());
         if (l.SwapCount == 0)
         {
-            Check(false, "rota replace: the threshold edge needs GM Foods IV's swap");
+            Check(false, "rota replace: the threshold edge needs the left-out till person's swap");
             return;
         }
         RotaSwap top = l.Swaps[0];
-        RotaCase at = RotaReplaceNoHireCase(), over = RotaReplaceNoHireCase();
+        RotaCase at = RotaReplaceLeftCase(), over = RotaReplaceLeftCase();
         at.Maker.ReplaceNeedLeast = top.Gain;
         over.Maker.ReplaceNeedLeast = top.Gain + 1;
         RotaLadderResult la = RotaClimb(at), lo = RotaClimb(over);
         Check(la.SwapCount == 1 && la.Swaps[0].Worker == top.Worker && la.Swaps[0].Gain == top.Gain && la.Swaps[0].Need == top.Gain,
-            "rota replace: a swap worth just its need is told, nothing less (" + RotaSwapText(la) + ")");
-        Check(lo.SwapCount == 0 && lo.SwapTried == l.SwapTried, "rota replace: a swap a hundredth short of its need is not, though tried (" + RotaSwapText(lo) + ")");
+            "rota replace: a swap worth just its need is told (" + RotaSwapText(la) + ")");
+        Check(lo.SwapCount == 0 && lo.SwapTried == l.SwapTried && over.Maker.ReplaceGain(0) == top.Gain,
+            "rota replace: a swap a hundredth short of its need is not, though tried (" + RotaSwapText(lo) + ")");
     }
 
     // Generated shops in every mode: swaps sound and set against the recommended hire rung where there is one, rungs
