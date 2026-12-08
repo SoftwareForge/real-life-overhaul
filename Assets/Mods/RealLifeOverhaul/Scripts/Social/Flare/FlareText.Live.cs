@@ -318,7 +318,7 @@ namespace RealLifeOverhaul.Flare
         }
 
         // A name that may be a key (a street event's) or plain words.
-        private static string Named(string name)
+        internal static string Named(string name)
         {
             if (string.IsNullOrEmpty(name))
             {

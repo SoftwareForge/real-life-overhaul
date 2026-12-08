@@ -338,7 +338,7 @@ namespace RealLifeOverhaul.Flare
             switch (p.Source)
             {
                 case FlareSource.Reply:
-                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r))
+                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, p.At))
                     {
                         return null;
                     }
@@ -353,6 +353,11 @@ namespace RealLifeOverhaul.Flare
                     if (r.Intent == "citizen.reply.words")
                     {
                         r.History.Add(new TextSaid(MyName, parent.Text));
+                        string reaction = FlareTextsMap.ReactionFact((FlareReplyKind)p.Arg);   // the kind the game chose, for the service's card only
+                        if (reaction != null)
+                        {
+                            r.AddServiceFact(reaction);
+                        }
                     }
                     else if (r.Intent.StartsWith("citizen.reply.", StringComparison.Ordinal))
                     {
@@ -366,16 +371,17 @@ namespace RealLifeOverhaul.Flare
                     }
                     return Use(r, shared);
                 case FlareSource.CityTalk:
-                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r))
+                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, p.At))
                     {
                         return null;
                     }
                     r.Use = TextUse.Posts;
                     r.Intent = FlareTextsMap.Talk(p.Arg / 10);
                     r.Slots.Set("district", r.Who.District);
+                    FlareTextsMap.PostFacts(p, r, FlareTextsMap.NamesEvent(p) && !string.IsNullOrEmpty(p.Name) ? FlareText.Named(p.Name) : null);   // the service's card only
                     return r.Intent != null ? Use(r, shared) : null;
                 case FlareSource.Review:
-                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r) || string.IsNullOrEmpty(p.Name))
+                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, p.At) || string.IsNullOrEmpty(p.Name))
                     {
                         return null;
                     }
@@ -395,7 +401,7 @@ namespace RealLifeOverhaul.Flare
                     r.Use = TextUse.Official;
                     r.Intent = FlareTextsMap.Official(p.Arg / 10, p.Arg % 10);
                     r.Who.Name = FlareText.OfficialName(p.Who);
-                    r.Who.When = When();
+                    r.Who.When = WhenAt(p.At);   // the post's own time, not the ask's
                     r.Speaker = "o:" + p.Who;
                     if (!string.IsNullOrEmpty(p.District))
                     {
@@ -426,7 +432,7 @@ namespace RealLifeOverhaul.Flare
                     r.Intent = FlareTextsMap.Business(p.Arg);
                     r.Who.Name = p.Name;
                     r.Who.Style = TextWords.BusinessStyle(seed ^ p.Name.GetHashCode());
-                    r.Who.When = When();
+                    r.Who.When = WhenAt(p.At);
                     r.Speaker = "b:" + p.Name;
                     return r.Intent != null ? Use(r, shared) : null;
                 default:
@@ -440,14 +446,15 @@ namespace RealLifeOverhaul.Flare
             return FlareBridges.TextWants == null || FlareBridges.TextWants(r.Use, shared) ? r : null;
         }
 
-        private bool Citizen(int number, TextRequest r)
+        // at: the post's own time (a game minute), none (-1) for the time of the ask.
+        private bool Citizen(int number, TextRequest r, long at = -1)
         {
             if (number < 0 || number >= _citizens.Count)
             {
                 return false;
             }
             FlareCitizen c = _citizens[number];
-            FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), FlareLiveRules.CitySeed(_file), When());
+            FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), FlareLiveRules.CitySeed(_file), at >= 0 ? WhenAt(at) : When());
             CitizenPersona(number, c, r.Who);
             r.Speaker = "c:" + number;
             return true;

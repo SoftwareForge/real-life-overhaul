@@ -287,7 +287,7 @@ internal static partial class Program
             free &= !source.Contains("UnityEngine") && !source.Contains("FlareCityGame") && !source.Contains("Localizor") && !source.Contains("FlareBridges") && !source.Contains("using System.Linq");
         }
         Check(free && persona.Contains("namespace RealLifeOverhaul.Flare") && dir.Contains("FlareCityGame.NameOf("), "flare persona sources: the words and the resident's read are game-free; only the director names a business");
-        int citizen = texts.IndexOf("private bool Citizen(int number, TextRequest r)", StringComparison.Ordinal);
+        int citizen = texts.IndexOf("private bool Citizen(int number, TextRequest r, long at = -1)", StringComparison.Ordinal);
         int friendReply = texts.IndexOf("private TextRequest FriendReplyRequest(", StringComparison.Ordinal);
         int commenter = comments.IndexOf("private bool Commenter(", StringComparison.Ordinal);
         int poster = comments.IndexOf("private FlareCommentPost Poster(", StringComparison.Ordinal);
