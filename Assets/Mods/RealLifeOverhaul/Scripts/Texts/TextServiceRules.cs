@@ -55,6 +55,7 @@ namespace RealLifeOverhaul.Texts
         public TextFault Fault;
         public string Why;
         public string Param;             // the request field the service named in a refusal, or null
+        public bool Cut;                 // the reply stopped at its most tokens (the chat API's finish_reason "length")
     }
 
     /// <summary>
@@ -126,6 +127,7 @@ namespace RealLifeOverhaul.Texts
                     break;
                 default:
                     r.Url = baseUrl + "/chat/completions";
+                    bool thinkOff = TextServiceLocal.ThinkOff(p, noReasoning);   // a program on this PC: short, and no thinking
                     t.Append('{');
                     if (!p.NoModel)
                     {
@@ -134,10 +136,10 @@ namespace RealLifeOverhaul.Texts
                         t.Append(',');
                     }
                     t.Append("\"messages\":[{\"role\":\"system\",\"content\":");
-                    TextJson.Quote(system, t);
+                    TextJson.Quote(thinkOff ? TextServiceLocal.System(system, model) : system, t);
                     t.Append("},{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
-                    t.Append("}],\"").Append(p.TokensField).Append("\":").Append(ReplyTokens.ToString(CultureInfo.InvariantCulture));
+                    t.Append("}],\"").Append(p.TokensField).Append("\":").Append((thinkOff ? TextServiceLocal.Tokens : ReplyTokens).ToString(CultureInfo.InvariantCulture));
                     if (p.Temperature && !noTemperature)
                     {
                         t.Append(",\"temperature\":").Append(Temperature.ToString("0.0#", CultureInfo.InvariantCulture));
@@ -145,6 +147,10 @@ namespace RealLifeOverhaul.Texts
                     if (reasoning)
                     {
                         t.Append(",\"reasoning_effort\":\"").Append(p.Reasoning).Append('"');
+                    }
+                    if (thinkOff)
+                    {
+                        TextServiceLocal.Append(t);
                     }
                     t.Append(",\"stream\":false}");
                     if (secret != null)
@@ -200,6 +206,7 @@ namespace RealLifeOverhaul.Texts
             }
             string words;
             string why;
+            bool cut = false;
             switch (api)
             {
                 case TextApi.Messages:
@@ -215,7 +222,9 @@ namespace RealLifeOverhaul.Texts
                     why = null;
                     break;
                 default:
-                    words = ChatWords(TextJsonTree.Read(a.Body), out why);
+                    object root = TextJsonTree.Read(a.Body);
+                    words = ChatWords(root, out why);
+                    cut = root != null && TextJsonTree.Text(root, "choices[0].finish_reason") == "length";
                     break;
             }
             words = Unthought(words);
@@ -223,7 +232,7 @@ namespace RealLifeOverhaul.Texts
             {
                 return Fail(TextFault.NoWords, why ?? "no words in the answer");
             }
-            return new TextServiceResult { Words = words, Fault = TextFault.None };
+            return new TextServiceResult { Words = words, Fault = TextFault.None, Cut = cut };
         }
 
         // The chat API: choices[0].message.content, a string or, from some servers, a list of parts with text.
@@ -418,9 +427,9 @@ namespace RealLifeOverhaul.Texts
             {
                 return "temperature";
             }
-            if (message.IndexOf("reasoning", StringComparison.OrdinalIgnoreCase) >= 0 || message.IndexOf("effort", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (TextServiceLocal.Reasoning(message))
             {
-                return "reasoning";
+                return "reasoning";   // the effort, or the chat template's thinking switch
             }
             return null;
         }

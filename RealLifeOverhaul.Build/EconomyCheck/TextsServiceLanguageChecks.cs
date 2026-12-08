@@ -78,7 +78,8 @@ internal static partial class Program
         bool asked = hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
         TextWebRequest body = job != null ? TextServiceRules.Build(TextProviders.Of(TextProvider.Groq), "https://api.groq.com/openai/v1", "a-model", job.System, job.Card, null, false, false) : null;
-        Check(asked && job != null && packQ.Count == 0 && job.Card.EndsWith("\nlang: " + lang, StringComparison.Ordinal) && job.System == TextCard.ServiceSystem(TextIntents.DataV6, lang)
+        Check(asked && job != null && packQ.Count == 0 && job.Card.EndsWith("\nlang: " + lang, StringComparison.Ordinal) && job.System == TextServicePrompt.For(TextIntents.Find("friend.crash", null, TextIntents.DataV6), lang)
+              && job.System.Contains(TextCard.ServiceSystem(TextIntents.DataV6, lang).Substring(TextCard.SystemSix.Length))
               && r.Lang == lang && hub.ServiceWrites && hub.Wants(TextUse.People, false) && body != null && body.Body.Contains("lang: " + lang)
               && (lang == TextLanguages.English || body.Body.Contains(TextLanguages.Native(lang) + " as a native speaker")),
             "your own AI in " + lang + ": the service is asked first, the card's lang line " + lang + ", the system turn of " + lang + ", both in the body it is sent");
@@ -167,7 +168,7 @@ internal static partial class Program
         TextRequest other = TextsAskOf("ja:1", "friend.crash", null, w => { });
         bool asked = hub.Ask(other, 0);
         TextJob job = serviceQ.Take(0.1, true);
-        Check(asked && job != null && job.Card.EndsWith("\nlang: en", StringComparison.Ordinal) && job.System == TextCard.SystemSix && other.Lang == TextLanguages.English,
+        Check(asked && job != null && job.Card.EndsWith("\nlang: en", StringComparison.Ordinal) && job.System == TextServicePrompt.Of(TextServicePrompt.Kind.Message, TextLanguages.English) && other.Lang == TextLanguages.English,
             "your own AI, languages: a game in a language the mod has no texts in (it reads English) is asked in English, as the packs are");
         hub.Clear();
 

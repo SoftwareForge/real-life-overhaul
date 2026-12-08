@@ -34,6 +34,11 @@ namespace RealLifeOverhaul.Texts
             {
                 return;   // the first look of a session only notes the hour
             }
+            string hourly = Hub.Tally.Hourly("day " + save.Day.ToString(Inv) + ", " + save.Hour.ToString("00", Inv) + ":00", Hub.Service != null ? Hub.From(TextSource.Service) : null);
+            if (hourly != null)
+            {
+                Meta.Dev.Always(Logger, hourly);   // always: the share of your own AI, the pack and the written line, and why
+            }
             if (Meta.Dev.Verbose)
             {
                 string line = Hub.Tally.Line("day " + save.Day.ToString(Inv) + ", " + save.Hour.ToString("00", Inv) + ":00");

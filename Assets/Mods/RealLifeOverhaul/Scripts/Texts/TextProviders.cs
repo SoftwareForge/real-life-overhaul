@@ -65,6 +65,7 @@ namespace RealLifeOverhaul.Texts
         public bool Titled;              // the service is told the app's name in its own header (OpenRouter's X-Title)
         public bool NoModel;             // the request names no model: the service chooses (Player2's chat request has no model field)
         public bool Heartbeat;           // the service asks for its health call about once a minute while it is used (Player2)
+        public bool ThinkOff;            // a program on this PC: asked not to think, a short reply (TextServiceLocal)
     }
 
     /// <summary>The table of services as each one's documentation gives them; each default model a free or the cheapest fast one. Game-free.</summary>
@@ -120,8 +121,8 @@ namespace RealLifeOverhaul.Texts
                 Id = TextProvider.OpenCodeZen, Name = "OpenCode Zen", Api = TextApi.Chat, Access = TextAccess.Key, Base = "https://opencode.ai/inference/openai/v1",
                 Model = "deepseek-v4.1-flash"   // Zen's free models answer only OpenCode itself ("FreeTierError")
             },
-            new TextProviderInfo { Id = TextProvider.Ollama, Name = "Ollama", Api = TextApi.Chat, Access = TextAccess.Local, Base = "http://127.0.0.1:11434/v1", Model = null },
-            new TextProviderInfo { Id = TextProvider.LmStudio, Name = "LM Studio", Api = TextApi.Chat, Access = TextAccess.Local, Base = "http://127.0.0.1:1234/v1", Model = null },
+            new TextProviderInfo { Id = TextProvider.Ollama, Name = "Ollama", Api = TextApi.Chat, Access = TextAccess.Local, Base = "http://127.0.0.1:11434/v1", Model = null, ThinkOff = true },
+            new TextProviderInfo { Id = TextProvider.LmStudio, Name = "LM Studio", Api = TextApi.Chat, Access = TextAccess.Local, Base = "http://127.0.0.1:1234/v1", Model = null, ThinkOff = true },
             new TextProviderInfo
             {
                 Id = TextProvider.Player2, Name = "Player2", Api = TextApi.Chat, Access = TextAccess.App, Base = "https://api.player2.game/v1",

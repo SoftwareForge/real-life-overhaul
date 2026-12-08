@@ -27,7 +27,7 @@ namespace RealLifeOverhaul.Texts
     /// session. Its hourly line judges the model's share of the lines it could have worded. Game-free.
     /// COST: two dictionary reads and an increment a line; the hourly line a pass over the rows.
     /// </summary>
-    public sealed class TextShown
+    public sealed partial class TextShown
     {
         public const int RowsMost = 800;   // pairs of pack and intent counted at most; past it a new pair is counted under "other"
         public const int SharePass = 80;   // per cent of the lines the model could have worded that it must word for the hourly check's PASS:
@@ -76,6 +76,7 @@ namespace RealLifeOverhaul.Texts
             {
                 row.Rule[(int)rule]++;
             }
+            HourCount(pack ?? "no pack", why, rule);
             _since++;
         }
 
@@ -109,6 +110,7 @@ namespace RealLifeOverhaul.Texts
             _byPack.Clear();
             _rows.Clear();
             _since = 0;
+            ClearHour();
         }
 
         /// <summary>A pack's counts by what was shown into <paramref name="why"/>, and by rule into <paramref name="rule"/>; the lines in all.</summary>

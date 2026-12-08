@@ -109,7 +109,7 @@ internal static partial class Program
         job = serviceQ.Take(10.1, true);
         if (job != null)
         {
-            serviceQ.Done(job, "Heard about 5th Ave! Wow!", 0.5, null);
+            serviceQ.Done(job, "Heard about 5th Ave, it cost them 300 quid.", 0.5, null);   // a figure not on the card: refused, mended or not
         }
         hub.Look(10.7);
         TextJob fallback = packQ.Take(10.8, true);

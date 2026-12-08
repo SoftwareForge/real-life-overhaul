@@ -262,8 +262,8 @@ internal static partial class Program
         TextJob job = serviceQ.Take(0.1, true);
         var sheet = new TextSheet();
         TextIntents.Build(TextIntents.Find("friend.crash", null, TextsHub.Newest), r.Who, r.Slots, r.History, sheet);
-        Check(job.Card == TextCard.Card(sheet) && job.Prompt == null && TextCard.ChatMl(sheet).Contains(job.Card) && job.System == TextCard.SystemOf(TextsHub.Newest),
-            "your own AI, the route: the service is given the very card the pack's prompt holds, with the system turn of the card's data");
+        Check(job.Card == TextCard.Card(sheet) && job.Prompt == null && TextCard.ChatMl(sheet).Contains(job.Card) && job.System == TextServicePrompt.For(TextIntents.Find("friend.crash", null, TextsHub.Newest), TextLanguages.English),
+            "your own AI, the route: the service is given the very card the pack's prompt holds, with its own system turn (the card explained, examples of the card's kind)");
         serviceQ.Done(job, "Heard about 5th Ave. You alright?", 0.8, null);
         hub.Look(1.0);
         Check(got == "Heard about 5th Ave. You alright?" && r.ByService && hub.ServiceShown == 1 && hub.Shown == 1, "your own AI, the route: the service's words come back checked by TextCheck, and are counted as the service's");
@@ -271,7 +271,7 @@ internal static partial class Program
         r = TextsAskOf("s2", "friend.crash", null, w => got = w);
         hub.Ask(r, 2);
         job = serviceQ.Take(2.1, true);
-        serviceQ.Done(job, "Heard about 5th Ave! Wow!", 0.5, null);
+        serviceQ.Done(job, "Heard about 5th Ave, it cost them 300 quid.", 0.5, null);   // a figure not on the card: refused, mended or not
         hub.Look(2.7);
         TextJob packJob = packQ.Take(2.8, true);
         Check(got == "(none)" && packJob != null && packJob.Prompt != null && packJob.Prompt.StartsWith("<|im_start|>system", StringComparison.Ordinal) && hub.Refused == 1,

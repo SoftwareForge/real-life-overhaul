@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Texts
             public string Lang;               // data v6: the card's language
             public string Untold;             // ...the player's name, when the speaker does not know it
             public bool Lowercase;            // ...the speaker writes in lower case
+            public bool Mended;               // the service's words were mended before the check (TextServiceNormal)
         }
 
         private static int _newest;
@@ -285,7 +286,7 @@ namespace RealLifeOverhaul.Texts
                 Six(r, intent, sheet, w, Language);
             }
             job.Card = w.Card = TextCard.Card(sheet);
-            job.System = TextCard.ServiceSystem(intent.Data, Language);
+            job.System = TextServicePrompt.For(intent, Language);   // the service's own turn: the card explained, with examples
             GiveWay(r.Key);
             if (!_serviceQueue.Add(job, now))
             {

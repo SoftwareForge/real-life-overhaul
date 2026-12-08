@@ -53,6 +53,7 @@ namespace RealLifeOverhaul.Texts
                     if (now > w.Job.Deadline + 0.25)
                     {
                         w.Request.Why = (w.ViaService ? "the service's " : string.Empty) + "words came after the hold";
+                        OwnMissed(w, true);
                         if (w.ViaService && Fallback(i, now))
                         {
                             continue;   // a spoken line: the time kept for the pack
@@ -73,6 +74,10 @@ namespace RealLifeOverhaul.Texts
                 else if (state == TextJobState.Missed || state == TextJobState.Dropped)
                 {
                     w.Request.Why = (w.ViaService ? "the service " : string.Empty) + (state == TextJobState.Missed ? "missed: " + (w.Job.Why ?? "the model gave nothing") : "asked again or dropped");
+                    if (state == TextJobState.Missed)
+                    {
+                        OwnMissed(w, Missed(w.Job) == TextShownWhy.Slow || Missed(w.Job) == TextShownWhy.Held);
+                    }
                     if (w.ViaService && Fallback(i, now))
                     {
                         continue;   // the service failed or rests: the pack tries in the time left
@@ -86,6 +91,7 @@ namespace RealLifeOverhaul.Texts
                     w.Request.Why = "the hold of " + held.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture) + " s ran out while it was "
                                     + (state == TextJobState.Running ? "being written" : "waiting in the queue") + (w.ViaService ? " of the service" : string.Empty);
                     QueueOf(w).Drop(w.Job);   // a running one comes back later and is let go
+                    OwnMissed(w, true);
                     if (w.ViaService && !w.Request.Guess && Fallback(i, now))
                     {
                         continue;   // a spoken line the service was late with: the pack in the time kept for it
@@ -139,6 +145,7 @@ namespace RealLifeOverhaul.Texts
                     w.Request.ByService = words != null && w.ViaService;
                     w.Request.Source = from = SourceOf(words, w);
                     Count(w, words, TextShownWhy.Refused);
+                    Served(w, words);
                     return words;
                 }
                 w.Request.Why = "the guess was not written yet";
@@ -325,9 +332,18 @@ namespace RealLifeOverhaul.Texts
         private string Checked(Waiting w)
         {
             string words = TextCheck.Tidy(w.Job.Raw, w.Lang);
+            bool cut = w.Job.Cut;
+            if (w.ViaService)
+            {
+                words = Mend(w, words, ref cut);   // "!" and dashes, quotes, a line too long: mended before the check
+            }
             TextVerdict verdict = w.Lang != null
-                ? TextCheck.JudgeSix(words, w.Intent, w.Sheet, w.Card, Recent(w.Request.Speaker), w.Lang, w.Job.Cut, w.Untold, w.Lowercase)
+                ? TextCheck.JudgeSix(words, w.Intent, w.Sheet, w.Card, Recent(w.Request.Speaker), w.Lang, cut, w.Untold, w.Lowercase)
                 : TextCheck.Judge(words, w.Intent, w.Sheet, w.Card, Recent(w.Request.Speaker));
+            if (w.ViaService)
+            {
+                Tally.ServiceChecked(verdict, w.Mended);
+            }
             _verdicts[(int)verdict]++;
             _verdict = verdict;
             w.Request.Took = w.Job.Took;
@@ -365,6 +381,10 @@ namespace RealLifeOverhaul.Texts
             else if (counted || words == null)
             {
                 Count(w, words, why);
+            }
+            if (!unseen)
+            {
+                Served(w, words);
             }
             TextRequest r = w.Request;
             if (words != null)

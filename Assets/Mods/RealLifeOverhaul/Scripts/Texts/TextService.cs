@@ -287,7 +287,8 @@ namespace RealLifeOverhaul.Texts
         private void Write(TextJob job)
         {
             double begun = TextClock.Now;
-            double limit = TextServiceRules.Limit(job.Deadline, begun);
+            bool local = _start.Provider.Access == TextAccess.Local;
+            double limit = TextServiceLocal.Limit(job.Deadline, begun, local, job.Priority);
             if (limit <= 0.05)
             {
                 _queue.Done(job, null, 0.0, "its time ran out before it started");
@@ -311,7 +312,7 @@ namespace RealLifeOverhaul.Texts
                 var read = new TextStreamRead { OnBegun = () => job.Speaking = true };   // streamed: the first words tell the hub, the read ends at the last word
                 request.Lines = read.Feed;
             }
-            TextWebAnswer answer = _web.Send(request, (int)(Math.Max(0.05, TextServiceRules.Limit(job.Deadline, TextClock.Now)) * 1000.0));
+            TextWebAnswer answer = _web.Send(request, (int)(Math.Max(0.05, TextServiceLocal.Limit(job.Deadline, TextClock.Now, local, job.Priority)) * 1000.0));
             bool app = _start.Provider.Access == TextAccess.App;
             TextServiceResult result = TextServiceRules.Read(_start.Provider.Api, answer, app);
             double took = TextClock.Now - begun;
@@ -332,6 +333,7 @@ namespace RealLifeOverhaul.Texts
                     _inRow = 0;
                     _lastFault = TextFault.None;
                 }
+                job.Cut = result.Cut;   // cut back to a whole sentence, or refused, before it is shown
                 _queue.Done(job, result.Words, took, null);
                 Beat(secret);
                 return;
@@ -431,10 +433,10 @@ namespace RealLifeOverhaul.Texts
                 Log("Your own AI: " + _start.Provider.Name + " refused the temperature; it is left out from now on.");
                 return true;
             }
-            if (!_noReasoning && (param.IndexOf("reasoning", StringComparison.OrdinalIgnoreCase) >= 0 || param.IndexOf("effort", StringComparison.OrdinalIgnoreCase) >= 0))
+            if (!_noReasoning && TextServiceLocal.Reasoning(param))
             {
                 _noReasoning = true;
-                Log("Your own AI: " + _start.Provider.Name + " refused the reasoning effort; it is left out from now on.");
+                Log("Your own AI: " + _start.Provider.Name + " refused the reasoning effort or the thinking switch; it is left out from now on.");
                 return true;
             }
             return false;

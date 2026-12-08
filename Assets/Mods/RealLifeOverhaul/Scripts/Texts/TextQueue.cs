@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.Texts
         public string Key;              // what it is for ("fp:123", "ph:dana:42"): the same key asked again finds this one
         public string Prompt;           // the ChatML text (TextCard.ChatMl)
         public string Card;             // the card alone: what an AI service is sent, after its system turn
-        public string System;           // ...that system turn (TextCard.ServiceSystem); null: TextCard.System
+        public string System;           // ...that system turn (TextServicePrompt); null: TextCard.System
         public TextPriority Priority;
         public double Asked;            // real seconds (TextQueue's clock) it was asked
         public double Deadline;         // ...by which it must be shown; past it the written line is used

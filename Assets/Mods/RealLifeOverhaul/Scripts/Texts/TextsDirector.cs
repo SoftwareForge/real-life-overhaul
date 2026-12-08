@@ -77,6 +77,8 @@ namespace RealLifeOverhaul.Texts
             _onSave = OnSaveGame;
             Hub.Allowed = Allowed;
             Hub.SharedKept = SharedKept;
+            Hub.Detailed = () => Meta.Dev.Verbose;   // a line a request, with "Developer diagnostics" only
+            Hub.LineLog = line => Logger?.Info(line);
             if (!_quitHooked)
             {
                 _quitHooked = true;
