@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Economy
             Refresh();
         }
 
-        // "1 Cashier for 32 h; Cleaner: 6 h nobody covers"; null for none.
+        // "1 Cashier for 32 h; Cleaner: 6 station hours nobody covers"; null for none.
         private string RotaMissingWords(RotaSheet sheet, RotaRung r)
         {
             int open = RotaBrief.Missing(r, sheet.Workers.Count, sheet.Shop.Groups, _rotaShort);
