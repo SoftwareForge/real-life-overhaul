@@ -874,6 +874,7 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--own-ai")
         {
             TextsService();   // (Your own AI's checks alone, while working on them: TextsServiceChecks.cs)
+            TextsOwnAiFixes();
             TextsOwnAi();     // (and on this PC: the switch, the mending, the prompt, the hour's line: TextsOwnAiChecks.cs)
             TextsSpoken();    // (and a spoken line's wait for it: TextsSpokenChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
@@ -2090,6 +2091,7 @@ internal static partial class Program
         FlareClosedReviews();   // the city's reviews come of visits: none of a business the game has closed then, asked again at the hour, a review that went up kept (FlareClosedReviewChecks.cs)
         Faults();   // the city's real faults: weighting, limits, reports, escalation, the city's people, the save, Going Public, the source of chance, texts (FaultChecks.cs)
         Texts();    // RLO Texts: the card byte for byte with the training's, the map, the checker, the queue, the budget, speed, the hub, the save, Going Public, packs, the real runner (TextsChecks.cs)
+        TextsOwnAiFixes();   // Your own AI on this PC under load: one line asked ahead at a time, a model thinking anyway, a refusal naming nothing, short words, the checker's figures, the Guide's line (TextsOwnAiFixChecks.cs)
         TextsOwnAi();     // Your own AI gets through and writes better: thinking off and the time on this PC, the answer mended without a new figure, its own prompt with examples, the hour's line always, a line a request with Developer diagnostics, the pack's prompt as before (TextsOwnAiChecks.cs, TextsOwnAiHubChecks.cs)
         TextsService();   // Your own AI: the services, each request and answer, faults and rests, the runner, the hub's fallback, Going Public, Sign in with ChatGPT end to end, the web client, the sealed keys, no secret in a log or a save (TextsServiceChecks.cs)
         TextsSpoken();    // a spoken line with your own AI: the wait for it, the pack in the end of the wait, a guess waited for, the first words, the stream read to its last word, the log naming the source (TextsSpokenChecks.cs)

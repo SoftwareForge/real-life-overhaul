@@ -52,6 +52,7 @@ namespace RealLifeOverhaul.Meta
 
         public string AboutKey;                 // one sentence: what it is
         public string HelpKey;                  // its page in the guide
+        public readonly List<KeyValuePair<string, string>> HelpLines = new List<KeyValuePair<string, string>>();   // fact and key: a line added after the line holding the fact
         public int CleanupOrder;                // lower first; whoever lends people to the others goes last
         public bool Auto;                       // made from an options header nobody registered
 
@@ -99,6 +100,13 @@ namespace RealLifeOverhaul.Meta
         public Feature Help(string key)
         {
             HelpKey = key;
+            return this;
+        }
+
+        /// <summary>A line (one en.json text) added to its guide page after the line holding {<paramref name="fact"/>} (GuideLines).</summary>
+        public Feature HelpLine(string fact, string key)
+        {
+            HelpLines.Add(new KeyValuePair<string, string>(fact, key));
             return this;
         }
 

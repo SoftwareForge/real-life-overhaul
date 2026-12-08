@@ -55,7 +55,8 @@ namespace RealLifeOverhaul.Texts
         public TextFault Fault;
         public string Why;
         public string Param;             // the request field the service named in a refusal, or null
-        public bool Cut;                 // the reply stopped at its most tokens (the chat API's finish_reason "length")
+        public bool Cut;                 // the reply stopped at its most tokens (the chat API's finish_reason "length"; only the chat API is marked)
+        public bool ThoughtOut;          // no words because thinking used up the reply (no reply after it, or a <think> never closed)
     }
 
     /// <summary>
@@ -82,7 +83,8 @@ namespace RealLifeOverhaul.Texts
         public const string AppName = "Real Life Overhaul";    // how the mod names itself to a service that asks
 
         /// <summary>The request for one card; <paramref name="secret"/> is null for a local program, the flags leave out what was refused.</summary>
-        public static TextWebRequest Build(TextProviderInfo p, string baseUrl, string model, string system, string card, string secret, bool noReasoning, bool noTemperature)
+        public static TextWebRequest Build(TextProviderInfo p, string baseUrl, string model, string system, string card, string secret, bool noReasoning, bool noTemperature,
+            bool thinksAnyway = false)
         {
             var t = new StringBuilder(system.Length + card.Length + 256);
             var r = new TextWebRequest();
@@ -139,7 +141,7 @@ namespace RealLifeOverhaul.Texts
                     TextJson.Quote(thinkOff ? TextServiceLocal.System(system, model) : system, t);
                     t.Append("},{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
-                    t.Append("}],\"").Append(p.TokensField).Append("\":").Append((thinkOff ? TextServiceLocal.Tokens : ReplyTokens).ToString(CultureInfo.InvariantCulture));
+                    t.Append("}],\"").Append(p.TokensField).Append("\":").Append((thinkOff && !thinksAnyway ? TextServiceLocal.Tokens : ReplyTokens).ToString(CultureInfo.InvariantCulture));
                     if (p.Temperature && !noTemperature)
                     {
                         t.Append(",\"temperature\":").Append(Temperature.ToString("0.0#", CultureInfo.InvariantCulture));
@@ -227,10 +229,13 @@ namespace RealLifeOverhaul.Texts
                     cut = root != null && TextJsonTree.Text(root, "choices[0].finish_reason") == "length";
                     break;
             }
+            bool said = !string.IsNullOrEmpty(words);
             words = Unthought(words);
             if (string.IsNullOrEmpty(words))
             {
-                return Fail(TextFault.NoWords, why ?? "no words in the answer");
+                TextServiceResult none = Fail(TextFault.NoWords, why ?? "no words in the answer");
+                none.ThoughtOut = (said && words == null) || cut;   // a <think> never closed, or the tokens gone before a word
+                return none;
             }
             return new TextServiceResult { Words = words, Fault = TextFault.None, Cut = cut };
         }

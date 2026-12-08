@@ -15,6 +15,7 @@ namespace RealLifeOverhaul.Texts
         // Asked of the chat API: OpenAI's field (Ollama reads it) and the chat template's switch (LM Studio, llama.cpp's server).
         public const string ThinkOffFields = ",\"reasoning_effort\":\"none\",\"chat_template_kwargs\":{\"enable_thinking\":false}";
         public const string NoThink = " /no_think";     // Qwen3's own switch, read from the system turn
+        public const int ThoughtOutInRow = 2;           // replies used up by thinking in a row before the reply gets TextServiceRules.ReplyTokens again
 
         /// <summary>True when the request asks the model not to think: a program on this PC, unless it refused the switch.</summary>
         public static bool ThinkOff(TextProviderInfo p, bool noReasoning) => p != null && p.ThinkOff && !noReasoning;
@@ -32,6 +33,76 @@ namespace RealLifeOverhaul.Texts
         public static double Limit(double deadline, double now, bool local, TextPriority priority)
         {
             return Math.Min(local && priority == TextPriority.Background ? BackgroundTimeOut : TextServiceRules.TimeOut, deadline - now);
+        }
+
+        /// <summary>
+        /// The runner's state on this PC: one line asked ahead at a time, so a worker is always free for a line wanted soon; a
+        /// model that thinks despite the switch; a refusal that names no field. Thread-safe. COST: a lock a request.
+        /// </summary>
+        public sealed class Gate
+        {
+            private readonly object _lock = new object();
+            private int _back, _thoughtOut;
+            private bool _unnamed;
+            private volatile bool _thinks;
+
+            /// <summary>True once the model was found to think despite the switch: its replies get the full tokens.</summary>
+            public bool ThinksAnyway => _thinks;
+
+            /// <summary>The queue's next request; on this PC a line asked ahead only while none is running.</summary>
+            public TextJob Take(TextQueue queue, double now, bool quiet, bool local)
+            {
+                lock (_lock)
+                {
+                    TextJob job = queue.Take(now, quiet, local && _back > 0);
+                    if (job != null && job.Priority == TextPriority.Background)
+                    {
+                        _back++;
+                    }
+                    return job;
+                }
+            }
+
+            /// <summary>A request taken by <see cref="Take"/> has ended, whatever its end.</summary>
+            public void Ended(TextJob job)
+            {
+                if (job.Priority == TextPriority.Background)
+                {
+                    lock (_lock)
+                    {
+                        _back = Math.Max(0, _back - 1);
+                    }
+                }
+            }
+
+            /// <summary>Counts a reply used up by thinking (or one that was not); true the once the model is found to think anyway.</summary>
+            public bool Thought(bool thoughtOut)
+            {
+                lock (_lock)
+                {
+                    _thoughtOut = thoughtOut ? _thoughtOut + 1 : 0;
+                    if (_thinks || _thoughtOut < ThoughtOutInRow)
+                    {
+                        return false;
+                    }
+                    _thinks = true;
+                    return true;
+                }
+            }
+
+            /// <summary>True the first time a request with the switch is refused without a field named: the switch is then left out to try.</summary>
+            public bool Unnamed(bool switchOn)
+            {
+                lock (_lock)
+                {
+                    if (!switchOn || _unnamed)
+                    {
+                        return false;
+                    }
+                    _unnamed = true;
+                    return true;
+                }
+            }
         }
 
         /// <summary>True for a refused field that is part of the thinking switch: the reasoning effort or the chat template's.</summary>

@@ -101,6 +101,9 @@ namespace RealLifeOverhaul.Texts
         /// <summary>The least urgent kind taken now; TextBudget lowers it while too many requests miss.</summary>
         public TextPriority Floor { get; set; } = TextPriority.Background;
 
+        /// <summary>True: the expected reply time is learnt from lines wanted soon only (Your own AI on this PC, where a line asked ahead may take long).</summary>
+        public bool ExpectForeground { get; set; }
+
         /// <summary>Sets the budgets a minute: at least one in all, the background's none or more.</summary>
         public void SetBudget(int perMinute, int backgroundPerMinute)
         {
@@ -217,8 +220,8 @@ namespace RealLifeOverhaul.Texts
             }
         }
 
-        /// <summary>The worker's next request within the budget, or null; requests past hope are missed on the way.</summary>
-        public TextJob Take(double now, bool quiet)
+        /// <summary>The worker's next request within the budget, or null; requests past hope are missed on the way. <paramref name="backHeld"/>: no background request now.</summary>
+        public TextJob Take(double now, bool quiet, bool backHeld = false)
         {
             lock (_lock)
             {
@@ -237,7 +240,7 @@ namespace RealLifeOverhaul.Texts
                         at = at > i ? at - 1 : at;
                         continue;
                     }
-                    if (j.Priority > Floor || (j.Priority == TextPriority.Background && (!quiet || _startedBack.Count >= _backPerMinute)) || (Spoken(j) ? spokenFull : full))
+                    if (j.Priority > Floor || (j.Priority == TextPriority.Background && (!quiet || backHeld || _startedBack.Count >= _backPerMinute)) || (Spoken(j) ? spokenFull : full))
                     {
                         j.Held = true;   // the budget keeps it waiting: a miss of it never steps the budget down
                         continue;
@@ -272,7 +275,7 @@ namespace RealLifeOverhaul.Texts
                 job.Took = took;
                 if (raw != null)
                 {
-                    _expect += (took - _expect) * GuessWeight;
+                    _expect += ExpectForeground && job.Priority == TextPriority.Background ? 0.0 : (took - _expect) * GuessWeight;
                     job.Raw = raw;
                     job.State = job.State == TextJobState.Dropped ? TextJobState.Dropped : TextJobState.Written;
                 }

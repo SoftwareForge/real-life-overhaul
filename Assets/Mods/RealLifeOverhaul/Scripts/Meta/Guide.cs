@@ -158,7 +158,12 @@ namespace RealLifeOverhaul.Meta
             }
             if (feature.HelpKey != null)
             {
-                text.Append(feature.HelpKey.GetLocalization()).Append("\n\n");
+                string help = feature.HelpKey.GetLocalization();
+                foreach (KeyValuePair<string, string> line in feature.HelpLines)
+                {
+                    help = GuideLines.Insert(help, line.Key, line.Value.GetLocalization());
+                }
+                text.Append(help).Append("\n\n");
             }
             if (StaffGuide.Points(feature.Id))
             {

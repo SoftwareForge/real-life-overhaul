@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 
 namespace RealLifeOverhaul.Texts
@@ -82,9 +83,12 @@ namespace RealLifeOverhaul.Texts
         // A hyphen used as a dash, as TextCheck reads it: two together, or one standing alone.
         private static bool LoneHyphen(string w, int i)
         {
-            return (w[i] == '-' || w[i] == '‐' || w[i] == '‑')
+            return (w[i] == '-' || w[i] == '‐' || w[i] == '‑') && !Minus(w, i)
                    && ((i + 1 < w.Length && w[i + 1] == '-') || i == 0 || Space(w[i - 1]) || i == w.Length - 1 || Space(w[i + 1]));
         }
+
+        // A minus before a figure ("-5"): kept, the checker judges it.
+        private static bool Minus(string w, int i) => w[i] == '-' && i + 1 < w.Length && char.IsDigit(w[i + 1]);
 
         private static string Marks(string w, bool han)
         {
@@ -124,7 +128,7 @@ namespace RealLifeOverhaul.Texts
                 }
                 if (Dash(c) || LoneHyphen(w, i))
                 {
-                    while (i < w.Length && (Dash(w[i]) || w[i] == '-' || w[i] == '‐' || w[i] == '‑' || Space(w[i])))
+                    while (i < w.Length && (Dash(w[i]) || (w[i] == '-' && !Minus(w, i)) || w[i] == '‐' || w[i] == '‑' || Space(w[i])))
                     {
                         i++;
                     }
@@ -202,12 +206,61 @@ namespace RealLifeOverhaul.Texts
                     end++;
                 }
                 bool after = end == s.Length || Space(s[end]) || ((han || s[i] == '。' || s[i] == '？') && !char.IsDigit(s[end]));   // never "18." of "18.832"
-                if (u <= most && after && HasLetter(s, end))
+                bool trails = Trails(s, i, end) && end < s.Length;   // "…" or "..." ends a sentence only at the very end
+                if (u <= most && after && !trails && !Abbreviated(s, i) && HasLetter(s, end))
                 {
                     best = end;
                 }
             }
             return best;
+        }
+
+        // Titles written short, whose full stop never ends a sentence ("Mr. Smith"); places and suffixes, whose full stop ends
+        // one only before a capital ("Baker St. at noon", but "on 5th Ave. Are you").
+        private static readonly string[] Titles = { "Mr", "Mrs", "Ms", "Dr", "Prof", "Sgt", "Capt", "Rev", "Mt", "vs" };
+        private static readonly string[] Places = { "St", "Ave", "Rd", "Blvd", "Jr", "Sr" };
+
+        private static bool Abbreviated(string s, int dot)
+        {
+            if (s[dot] != '.')
+            {
+                return false;
+            }
+            int start = dot;
+            while (start > 0 && char.IsLetter(s[start - 1]))
+            {
+                start--;
+            }
+            if (start == dot || (start > 0 && s[start - 1] == '.'))
+            {
+                return start != dot;   // "e.g." and the like
+            }
+            string word = s.Substring(start, dot - start);
+            if (Array.IndexOf(Titles, word) >= 0)
+            {
+                return true;
+            }
+            int next = dot + 1;
+            while (next < s.Length && Space(s[next]))
+            {
+                next++;
+            }
+            return Array.IndexOf(Places, word) >= 0 && next < s.Length && !char.IsUpper(s[next]);
+        }
+
+        // An ellipsis: "…", or two full stops or more, in the end marks from i to end or just before them.
+        private static bool Trails(string s, int i, int end)
+        {
+            int dots = i > 0 && s[i - 1] == '.' ? 1 : 0;
+            for (int k = i; k < end; k++)
+            {
+                if (s[k] == '…')
+                {
+                    return true;
+                }
+                dots += s[k] == '.' ? 1 : 0;
+            }
+            return dots >= 2;
         }
 
         private static bool HasLetter(string s, int end)

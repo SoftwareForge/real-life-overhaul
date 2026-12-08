@@ -57,6 +57,8 @@ namespace RealLifeOverhaul.Texts
                 .Rows(TextsOptions.OwnAiButtons)
                 .Test("reallife_textsai_p2_test", TextsDirector.TestPlayer2)
                 .Fact("textsai_timeout", () => TextServiceRules.TimeOut.ToString("0", Inv))
+                .HelpLine("textsai_timeout", "reallife_guide_textsai_local")   // a line asked ahead on this PC may take longer
+                .Fact("textsai_local_ahead", () => TextServiceLocal.BackgroundTimeOut.ToString("0", Inv))
                 .Fact("textsai_in_flight", () => TextService.Workers.ToString(Inv))
                 .Fact("textsai_per_minute", () => TextService.PerMinute.ToString(Inv))
                 .Fact("textsai_spoken", () => TextsHub.SpokenMost.ToString("0.0", Inv));

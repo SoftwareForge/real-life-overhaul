@@ -41268,5 +41268,6 @@
   "reallife_phone_pinned": "{app}已固定：它排在手机和完整菜单那一排的最前面。",
   "reallife_phone_unpinned": "{app}已取消固定：它回到了{place}。",
   "reallife_phone_pin_cannot": "该应用无法固定。",
-  "reallife_phone_unpinned_other": "{app} 已取消固定。"
+  "reallife_phone_unpinned_other": "{app} 已取消固定。",
+  "reallife_guide_textsai_local": "- 在这台电脑上（Ollama、LM Studio），提前请求的消息最多可用 {textsai_local_ahead} 秒，每次只处理一条，因此你正在等待的回复不会被它卡住；该应用也会被要求在回答前不要先进行思考。"
 }

@@ -43,6 +43,7 @@ namespace RealLifeOverhaul.Texts
         private readonly AutoResetEvent _wake = new AutoResetEvent(false);
         private readonly List<Thread> _threads = new List<Thread>(Workers);
         private readonly object _lock = new object();
+        private readonly TextServiceLocal.Gate _gate = new TextServiceLocal.Gate();   // on this PC: one line asked ahead at a time, the thinking switch's fallbacks
         private volatile TextServerState _state = TextServerState.Off;
         private volatile bool _stop, _quiet = true, _noReasoning, _noTemperature, _modelRefused;
         private string _model;
@@ -64,6 +65,7 @@ namespace RealLifeOverhaul.Texts
             _log = log;
             _model = start.Model ?? start.Provider.Model;
             queue.SetBudget(PerMinute, BackgroundPerMinute);
+            queue.ExpectForeground = start.Provider.Access == TextAccess.Local;   // a line asked ahead may take 20 s: it never closes the queue to the rest
         }
 
         public TextServerState State => _state;
@@ -189,14 +191,21 @@ namespace RealLifeOverhaul.Texts
                         _wake.WaitOne(WakeMs);
                         continue;
                     }
-                    TextJob job = _queue.Take(TextClock.Now, _quiet);
+                    TextJob job = _gate.Take(_queue, TextClock.Now, _quiet, _start.Provider.Access == TextAccess.Local);
                     if (job == null)
                     {
                         _wake.WaitOne(WakeMs);
                         continue;
                     }
                     _wake.Set();   // the other worker looks too: a second request may be waiting
-                    Write(job);
+                    try
+                    {
+                        Write(job);
+                    }
+                    finally
+                    {
+                        _gate.Ended(job);
+                    }
                 }
             }
             catch (Exception e)
@@ -306,7 +315,7 @@ namespace RealLifeOverhaul.Texts
                 After(fault, why, 0);
                 return;
             }
-            TextWebRequest request = TextServiceRules.Build(_start.Provider, _start.Base, _model, job.System ?? TextCard.System, job.Card, secret, _noReasoning, _noTemperature);
+            TextWebRequest request = TextServiceRules.Build(_start.Provider, _start.Base, _model, job.System ?? TextCard.System, job.Card, secret, _noReasoning, _noTemperature, _gate.ThinksAnyway);
             if (_start.Provider.Api == TextApi.Responses)
             {
                 var read = new TextStreamRead { OnBegun = () => job.Speaking = true };   // streamed: the first words tell the hub, the read ends at the last word
@@ -316,6 +325,11 @@ namespace RealLifeOverhaul.Texts
             bool app = _start.Provider.Access == TextAccess.App;
             TextServiceResult result = TextServiceRules.Read(_start.Provider.Api, answer, app);
             double took = TextClock.Now - begun;
+            bool switchOn = TextServiceLocal.ThinkOff(_start.Provider, _noReasoning);
+            if (switchOn && _gate.Thought(result.ThoughtOut))
+            {
+                Log("Your own AI: " + _start.Provider.Name + "'s model thinks despite the switch; its replies get " + TextServiceRules.ReplyTokens + " tokens from now on.");
+            }
             if (app && result.Fault == TextFault.Key)
             {
                 result.Fault = TextFault.Network;   // the key lapsed or was withdrawn: the App is asked for it again after a rest, not a stop
@@ -345,7 +359,7 @@ namespace RealLifeOverhaul.Texts
             }
             string clean = Clean(result.Why);
             _queue.Done(job, null, took, clean);
-            if (result.Fault == TextFault.BadRequest && Leave(result.Param))
+            if (result.Fault == TextFault.BadRequest && Leave(result.Param ?? (_gate.Unnamed(switchOn) ? "reasoning" : null)))   // a refusal naming nothing: the switch is tried without once
             {
                 return;   // sent without it from the next request on
             }
