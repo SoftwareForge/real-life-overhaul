@@ -11,18 +11,17 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Obere Leiste im Vollmenü (Platz und Mausrad): in main, getestet.
 - Fondsrendite in EconoView › Investments: in main, getestet.
 - Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
+- Rota ohne unbesetzte Stunden (jede Stufe außer „As it is“ schließt Stunden ohne Kasse): in main, Test offen.
 - Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): getestet 2026-12-08.
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, Test offen.
 
 ## In Arbeit
+- **Reinigung außerhalb der Öffnungszeiten** (an offenen Tagen vor/nach der Öffnung, kein Putztag), Spec
+  `specs/2026-12-08-reinigung-ausserhalb-design.md`.
 - **Apps anheften und anordnen** (Handy und Leiste; Spec `specs/2026-12-08-apps-anheften-design.md`).
 - **LLM-Texte Stufe 1 und 2** (sichtbarer Post für Antworten, LM-Studio-Route; Spec `specs/2026-12-08-llm-texte-stufe1-2-design.md`).
-- **Rota ohne unbesetzte Stunden** (jede Stufe außer „As it is“ schließt Stunden ohne Kasse; Schließen vor Mindeststunden),
-  Spec `specs/2026-12-08-rota-ohne-luecken-design.md`.
 
 ## Als Nächstes
-- **Reinigung außerhalb der Öffnungszeiten** (nach der Rota-Regel; Owner 2026-12-08: „Ja, als eigenen Schritt nach der
-  Prüfung“). Zuerst im Spielcode prüfen, ob in geschlossenen Stunden wirklich gereinigt wird.
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
 
