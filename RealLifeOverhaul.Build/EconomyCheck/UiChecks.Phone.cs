@@ -554,7 +554,7 @@ internal static partial class Program
             "reallife_ui_screen_phone", "reallife_opt_tip_ui_screen_phone", "reallife_keys_phone", "reallife_phone_next", "reallife_phone_next_none", "reallife_phone_other_mods",
             "reallife_phone_other_app", "reallife_phone_driver", "reallife_phone_test_second", "reallife_phone_test_kit_folder", "reallife_phone_test_classic",
             "reallife_phone_kit_test_none", "reallife_phone_kit_test_pass", "reallife_phone_kit_test_fail", "reallife_phone_kit_test_on", "reallife_phone_kit_test_off",
-            "reallife_phone_place_first", "reallife_phone_move_info_first", "reallife_phone_move_first_full"
+            "reallife_phone_pin", "reallife_phone_unpin", "reallife_phone_move_info_pinned", "reallife_phone_pin_full"
         };
         foreach (string lang in new[] { "en", "pt", "zh-cn" })
         {

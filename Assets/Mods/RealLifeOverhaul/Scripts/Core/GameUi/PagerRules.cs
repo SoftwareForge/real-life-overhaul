@@ -97,6 +97,12 @@ namespace RealLifeOverhaul.GameUi
             return games;
         }
 
+        /// <summary>
+        /// The page a view opens on when the phone goes into a folder or back out (its Back tile, the cancel key): always the
+        /// first, where a folder's first apps and the home screen's pins stand (the owner, 8 Dec 2026).
+        /// </summary>
+        public const int GoPage = 0;
+
         /// <summary>The mod's apps in the one order of both phones: the day, work and study, money, business, then the Guide and the options.</summary>
         public static readonly string[] ModOrder =
         {

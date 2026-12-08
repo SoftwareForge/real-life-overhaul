@@ -62,10 +62,13 @@ namespace RealLifeOverhaul.GameUi
             return true;
         }
 
-        /// <summary>Pins an app last and keeps the layout; false, nothing changed, if the layout refused it.</summary>
-        public static bool Pin(string name)
+        /// <summary>
+        /// Pins an app last and keeps the layout, a pin of an app not on the phone (<paramref name="shown"/>) making room when
+        /// all are taken; false, nothing changed, if the layout refused it.
+        /// </summary>
+        public static bool Pin(string name, Predicate<string> shown)
         {
-            return Kept(Layout.Pin(name));
+            return Kept(Layout.Pin(name, shown));
         }
 
         /// <summary>Takes an app's pin off and keeps the layout; false if it was not pinned.</summary>

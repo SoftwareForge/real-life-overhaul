@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Text;
 
 namespace RealLifeOverhaul.GameUi
@@ -11,7 +12,8 @@ namespace RealLifeOverhaul.GameUi
     /// button (the game's AppName, the mod's app id, another mod's), and a name no button has is kept and skipped. A version 1
     /// line ("1|RealLifeStocks=dock") is read: its apps kept first (the two by default, those moved to "dock") become the
     /// pins in the order they stood. A part this version cannot read, or a later version's whole line, is kept and written
-    /// back, so going between versions loses nothing. Game-free; checked offline (ContractCheck PhoneLayoutChecks, PhonePinChecks).
+    /// back; a later version's line kept so (from its bare version part on) is never read again, so going between versions
+    /// loses nothing. Game-free; checked offline (ContractCheck PhoneLayoutChecks, PhonePinChecks).
     /// </summary>
     public sealed class PhoneLayout
     {
@@ -26,7 +28,13 @@ namespace RealLifeOverhaul.GameUi
         private readonly List<int> _places = new List<int>(8);
         private readonly List<string> _kept = new List<string>(2);   // parts read but not understood, written back as they were
         private readonly List<string> _pins = new List<string>(PhoneLayoutRules.DefaultPins);
+        private readonly ReadOnlyCollection<string> _pinsShown;   // the pins for callers: read only
         private bool _ownPins;   // the pins differ from the defaults: written
+
+        public PhoneLayout()
+        {
+            _pinsShown = _pins.AsReadOnly();
+        }
 
         /// <summary>Apps standing somewhere other than their usual place.</summary>
         public int Moves => _ids.Count;
@@ -35,7 +43,7 @@ namespace RealLifeOverhaul.GameUi
         public int Kept => _kept.Count;
 
         /// <summary>The pinned names in their order, those no button has too.</summary>
-        public IReadOnlyList<string> Pins => _pins;
+        public IReadOnlyList<string> Pins => _pinsShown;
 
         /// <summary>The pins are the player's own, not the defaults.</summary>
         public bool OwnPins => _ownPins;
@@ -127,6 +135,42 @@ namespace RealLifeOverhaul.GameUi
             return true;
         }
 
+        /// <summary>
+        /// Pins an app last; with <see cref="MostPins"/> reached, the oldest pin of an app not on the phone (<paramref name="shown"/>
+        /// false) makes room. False as <see cref="Pin(string)"/> when none can.
+        /// </summary>
+        public bool Pin(string name, Predicate<string> shown)
+        {
+            if (!CanPin(name, shown))
+            {
+                return false;
+            }
+            if (_pins.Count >= MostPins)
+            {
+                _pins.RemoveAt(Gone(shown));
+            }
+            return Pin(name);
+        }
+
+        /// <summary>The app could be pinned now: a name the line holds, not pinned yet, and a pin free or one of an app gone.</summary>
+        public bool CanPin(string name, Predicate<string> shown)
+        {
+            return Fits(name) && name.IndexOf(PinMark) < 0 && !IsPinned(name) && (_pins.Count < MostPins || Gone(shown) >= 0);
+        }
+
+        // The first pin of an app not on the phone; -1 for none, or without a way to tell.
+        private int Gone(Predicate<string> shown)
+        {
+            for (int i = 0; shown != null && i < _pins.Count; i++)
+            {
+                if (!shown(_pins[i]))
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
         /// <summary>Takes an app's pin off: it stands in its place again. False if it was not pinned.</summary>
         public bool Unpin(string name)
         {
@@ -153,9 +197,30 @@ namespace RealLifeOverhaul.GameUi
         public bool MovePin(string name, int delta, Predicate<string> shown)
         {
             int at = PinIndex(name);
-            if (at < 0 || delta == 0)
+            int to = Target(at, delta, shown);
+            if (to == at)
             {
                 return false;
+            }
+            _pins.RemoveAt(at);
+            _pins.Insert(to, name);
+            Settle();
+            return true;
+        }
+
+        /// <summary>A pin could move by <paramref name="delta"/> among those <paramref name="shown"/> holds: Move left or right is offered.</summary>
+        public bool CanMovePin(string name, int delta, Predicate<string> shown)
+        {
+            int at = PinIndex(name);
+            return Target(at, delta, shown) != at;
+        }
+
+        // Where a pin at a place would go, stepping over the pins not shown; its own place when it cannot move.
+        private int Target(int at, int delta, Predicate<string> shown)
+        {
+            if (at < 0 || delta == 0)
+            {
+                return at;
             }
             int step = delta > 0 ? 1 : -1;
             int left = delta > 0 ? delta : -delta;
@@ -174,14 +239,7 @@ namespace RealLifeOverhaul.GameUi
                 to = next;
                 left--;
             }
-            if (to == at)
-            {
-                return false;
-            }
-            _pins.RemoveAt(at);
-            _pins.Insert(to, name);
-            Settle();
-            return true;
+            return to;
         }
 
         /// <summary>Every app back in its usual place, the default pins again, and nothing kept of another version's.</summary>
@@ -245,6 +303,11 @@ namespace RealLifeOverhaul.GameUi
                 if (part.Length == 0)
                 {
                     continue;
+                }
+                if (int.TryParse(part, out _))
+                {
+                    layout._kept.Add(string.Join(Parts.ToString(), parts, i, parts.Length - i));   // a later version's line kept before: kept whole again, never read
+                    break;
                 }
                 int sign = part.IndexOf(Sign);
                 string id = sign > 0 ? part.Substring(0, sign) : null;

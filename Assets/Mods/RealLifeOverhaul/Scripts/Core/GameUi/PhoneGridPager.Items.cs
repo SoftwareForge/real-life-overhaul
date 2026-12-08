@@ -35,6 +35,26 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
+        /// <summary>What a button of this grid is (PhoneLayoutRules.GameItem, ModItem or OtherItem); -1 if not one of its apps.</summary>
+        internal int KindOf(Transform button)
+        {
+            int at = _apps.IndexOf(button);
+            return at >= 0 && at < _kind.Length ? _kind[at] : -1;
+        }
+
+        /// <summary>A button of this name is among the grid's apps (a pin of an app gone is not); false while stepping aside.</summary>
+        internal bool Holds(string name)
+        {
+            for (int i = 0; !_aside && i < _apps.Count; i++)
+            {
+                if (_apps[i] != null && string.Equals(_apps[i].name, name, System.StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>
         /// Test: every page of the home screen and of every folder laid out in turn, the More apps button asked where it
         /// stands on each (the last tile, or not there with one page), then the view the player had put back. "PASS" when it
@@ -46,7 +66,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 return "another mod pages this grid: PASS (no More apps button of this pager's)";
             }
-            int open = _open, page = _page, home = _homePage, views = 0, wrong = 0;
+            int open = _open, page = _page, views = 0, wrong = 0;
             string first = null;
             for (int folder = -1; folder < PhoneLayoutRules.FolderCount; folder++)
             {
@@ -72,7 +92,6 @@ namespace RealLifeOverhaul.GameUi
             }
             _open = open;
             _page = page;
-            _homePage = home;
             Refresh();
             return views + " page(s) of the home screen and the folders, the More apps button on the last tile of each: " + (wrong == 0 ? "PASS" : "FAIL, " + wrong + " wrong (" + first + ")");
         }

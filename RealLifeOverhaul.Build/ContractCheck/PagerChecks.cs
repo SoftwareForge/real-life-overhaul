@@ -37,6 +37,17 @@ internal static partial class Program
         Section("the phone's pages: the pager follows the rules, in " + scripts);
         PagerSources(scripts, locales);
         PagerAside(scripts);
+        PagerBack(scripts);
+    }
+
+    // Back from a folder (its tile, the cancel key) and a folder emptied: the home screen's first page, where the pins stand.
+    private static void PagerBack(string scripts)
+    {
+        string pager = PagerSource(scripts);
+        string go = pager != null ? Body(pager, "private void Go(int folder)") : null;
+        Check(PagerRules.GoPage == 0 && go != null && go.Contains("_page = PagerRules.GoPage;") && !pager.Contains("_homePage")
+              && Body(pager, "private void View()")?.Contains("_page = PagerRules.GoPage;") == true,
+            "going into a folder or back out, by its Back tile, the cancel key or its last app leaving, shows the first page: no page of the home screen is remembered");
     }
 
     // The money, the date and the time as the game draws them (Topbar/RightData, level4): the money's figure in 36 after

@@ -100,8 +100,9 @@ namespace RealLifeOverhaul.GameUi
     }
 
     /// <summary>
-    /// On each mod app button on the HUD phone while it has folders: a right click opens the list to move the app
-    /// (PhoneMove), as a long press does on a real phone; a left click is the button's own. Costs nothing a frame.
+    /// On each app button on the HUD phone (the game's, the mod's, other mods'): while it has folders a right click opens the
+    /// list to pin or move the app (PhoneMove), as a long press does on a real phone. A left click is the button's own (the
+    /// game's Button answers the left button only, so a right click never opens the app). Costs nothing a frame.
     /// </summary>
     public sealed class PhoneAppPress : MonoBehaviour, IPointerClickHandler
     {

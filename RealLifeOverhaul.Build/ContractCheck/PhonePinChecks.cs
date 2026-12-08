@@ -19,6 +19,7 @@ internal static partial class Program
     {
         PinDefaults();
         PinEdits();
+        PinRoom();
         PinLines();
         PinUpgrades();
         PinViews();
@@ -84,6 +85,30 @@ internal static partial class Program
             "putting every app back takes the pins back to the defaults and the game's apps out of their folders");
     }
 
+    // All pins taken (names of apps gone pile up): the oldest gone one makes room; Move left and right as the list offers them.
+    private static void PinRoom()
+    {
+        var l = new PhoneLayout();
+        for (int i = 0; l.Pins.Count < PhoneLayout.MostPins; i++)
+        {
+            l.Pin("App" + i);
+        }
+        Predicate<string> shown = name => name != "App3" && name != "App9";
+        Predicate<string> all = _ => true;
+        Check(!l.Pin("Persona") && !l.CanPin("Persona", all) && !l.Pin("Persona", all) && !l.Pin("Persona", null) && l.Pins.Count == PhoneLayout.MostPins,
+            "with every pin taken by apps on the phone, a new pin is refused (the list says so), nothing changed");
+        Check(l.CanPin("Persona", shown) && l.Pin("Persona", shown) && l.Pins.Count == PhoneLayout.MostPins && l.Pins.Last() == "Persona" && !l.IsPinned("App3") && l.IsPinned("App9")
+              && l.Pin("Contacts", shown) && !l.IsPinned("App9") && !l.CanPin("Rivals", shown),
+            "with every pin taken, the oldest pin of an app not on the phone makes room for the new one, one each time");
+        Check(!l.CanPin("Contacts", shown) && !l.CanPin("a,b", all) && !l.CanPin(null, all), "an app pinned already, or a name the line cannot hold, cannot be pinned");
+        var m = PhoneLayout.Read("2|pins=Persona,GoneMod,RealLifeStocks");
+        Predicate<string> here = name => name != "GoneMod";
+        Check(!m.CanMovePin("Persona", -1, here) && m.CanMovePin("Persona", 1, here) && m.CanMovePin("RealLifeStocks", -1, here) && !m.CanMovePin("RealLifeStocks", 1, here)
+              && !m.CanMovePin("Contacts", 1, here) && !m.CanMovePin("Persona", 0, here) && m.Pins.SequenceEqual(new[] { "Persona", "GoneMod", "RealLifeStocks" }),
+            "Move left is offered on every pin shown but the first, Move right on every one but the last, asking changes nothing");
+        Check(m.Pins is System.Collections.Generic.IList<string> list && list.IsReadOnly, "the pins are handed out read only: only the layout's own calls change them");
+    }
+
     // Version 2's line: written, read back, and what this version cannot read kept.
     private static void PinLines()
     {
@@ -97,6 +122,15 @@ internal static partial class Program
         PhoneLayout odd = PhoneLayout.Read("2|pins=Persona,,Persona,a=b|pins=Contacts|RealLifeStocks=dock|pins=home");
         Check(odd.Pins.SequenceEqual(new[] { "Persona", "RealLifeStocks" }) && odd.Kept == 2 && odd.Write() == "2|pins=Persona,RealLifeStocks|pins=Contacts|pins=home",
             "an empty or repeated name among the pins is dropped, a second pins part kept as it was, and \"dock\" pins the app (" + odd.Write() + ")");
+        const string later = "3|pins=A|RealLifeStocks=vault|X=home";
+        PhoneLayout once = PhoneLayout.Read(later);
+        string written = once.Write();
+        PhoneLayout twice = PhoneLayout.Read(written);
+        Check(written == "2|" + later && twice.Write() == written && PhoneLayout.Read(twice.Write()).Write() == written && !twice.OwnPins && twice.Moves == 0 && twice.Place("X") == PhoneLayoutRules.Home,
+            "a later version's line kept whole is never read again: its pins and moves stay its own, written back unchanged however often (" + twice.Write() + ")");
+        PhoneLayout mixed = PhoneLayout.Read("2|pins=Persona|Rivals=money|3|pins=A|B=work");
+        Check(mixed.Pins.Single() == "Persona" && mixed.Moves == 1 && mixed.Kept == 1 && mixed.Write() == "2|pins=Persona|Rivals=money|3|pins=A|B=work",
+            "this version's parts before a later version's are read, the later version's kept from its version part on");
         PhoneLayout first = PhoneLayout.Read("2|pins=RealLifeStocks|RealLifeStocks=money");
         Check(first.Pins.Single() == "RealLifeStocks" && first.Moves == 0 && first.Place("RealLifeStocks") == PhoneLayoutRules.Money,
             "a pinned app's place is its own: it is where it goes when the pin comes off");
@@ -152,6 +186,35 @@ internal static partial class Program
     }
 
     private static IReadOnlyList<string> PinsOf(string line) => PhoneLayout.Read(line).Pins;
+
+    // The list on a right click, the hooks and Back.
+    private static void PinSources(string scripts)
+    {
+        string move = Read(scripts, "Core/GameUi/PhoneMove.cs");
+        string view = Read(scripts, "Core/GameUi/PhoneGridPager.View.cs");
+        string items = Read(scripts, "Core/GameUi/PhoneGridPager.Items.cs");
+        string keys = Read(scripts, "Core/GameUi/PhoneFolderKeys.cs");
+        if (move == null || view == null || items == null || keys == null)
+        {
+            Check(false, "the pins' sources are not where they were");
+            return;
+        }
+        string fill = Body(move, "private static void Fill(TravelList list)");
+        Check(fill != null && fill.Contains("layout.CanMovePin(_app, -1, OnPhone)") && fill.Contains("layout.CanMovePin(_app, 1, OnPhone)") && fill.Contains("layout.CanPin(_app, OnPhone)")
+              && fill.Contains("bool can = pinned || PhoneLayoutRules.CanMove(_kind, now, place);") && fill.Contains("T(\"reallife_phone_move_unpins\")") && !fill.Contains("PhoneLayoutRules.Dock"),
+            "the list offers Pin, or Move left, Move right and Unpin on a pinned app; every place on a pinned app says it unpins it; no \"first\" place any more");
+        string picked = Body(move, "private static void Picked(int k)");
+        Check(picked != null && picked.Contains("PhoneLayoutPrefs.MovePin(app, deed == Left ? -1 : 1, OnPhone)") && picked.Contains("Again();") && picked.Contains("PhoneLayoutPrefs.Pin(app, OnPhone)")
+              && picked.Contains("PhoneLayoutPrefs.Unpin(app)") && picked.Contains("\"reallife_phone_pin_cannot\"") && move.Contains("private static readonly Predicate<string> OnPhone = Shown;"),
+            "a step left or right keeps the list open for the next; a pin that cannot be made says so; the buttons on the phone are asked through one delegate made once");
+        Check(Body(items, "internal bool Holds(string name)") != null && Body(items, "internal int KindOf(Transform button)") != null && move.Contains("_kind = pager.KindOf(button);"),
+            "the list knows what the app is (the game's, the mod's, another mod's), and which pinned names have a button on either phone");
+        string first = Body(view, "private void GameFirst()");
+        Check(first != null && first.Contains("if (!_strip && !_aside)") && first.Contains("AddComponent<PhoneAppPress>()") && !first.Contains("_kind[i] == PhoneLayoutRules.ModItem && !_strip"),
+            "every app button of the HUD phone, the game's and other mods' too, answers a right click; the full menu's row has none (its window would be hidden)");
+        Check(keys.Contains("eventData.button != PointerEventData.InputButton.Right") && keys.Contains("PhoneMove.Open(transform, Pager)"),
+            "only a right click opens the list; the left click stays the button's own, so the game's apps open as before");
+    }
 
     // Where version 1 put an app: its part, else the table.
     private static int OldPlace(string line, string id)

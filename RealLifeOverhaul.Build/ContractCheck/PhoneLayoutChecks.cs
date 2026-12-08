@@ -9,16 +9,16 @@ using System.Text.RegularExpressions;
 using RealLifeOverhaul.GameUi;
 
 // The phone's home screen as a real phone's (Core/GameUi/PhoneLayoutRules.cs, PhoneLayout.cs, PhoneFolders.cs and
-// PhoneGridPager.cs's folders): the mod's apps in five folders, the pins first (PhonePinChecks.cs; the RLO interface's
-// phone still reads a dock of two), the player's moves kept as one line, and the three bank apps one Banks app. The
-// rules: every app of the mod's has a folder or the dock; every
-// button is in exactly one place (the home screen, the dock or one folder's page) for every layout, order and mix of the
-// game's, the mod's and other mods' buttons, and a folder's tile is on the home screen exactly while it has an app; the
-// game's own apps first and in order, other mods' last in theirs; the tiles of a page with the dock and on a folder's
-// page, the More apps button never on an item's tile, the empty tiles that keep the dock on the last row; the line read
-// and written back, with what this version cannot read kept; the option off; the folders' numbers; the cost. And the
-// sources: the pager lays out its folders on its events only, the option off is the plain pages, the cancel key is taken
-// only while a folder is open, the Banks app is one app, and the texts are in the three languages with What's new.
+// PhoneGridPager.cs's folders): the mod's apps in five folders, the pinned apps first (PhonePinChecks.cs), the player's
+// moves kept as one line, and the three bank apps one Banks app. The rules: every app of the mod's has a folder or a pin
+// by default; every button is in exactly one place (the home screen or one folder's page) for every layout, order and
+// mix of the game's, the mod's and other mods' buttons, and a folder's tile is on the home screen exactly while it has
+// an app; the RLO interface's phone, which still reads a dock of two, the same; the game's own apps in order, other
+// mods' last in theirs; the tiles of a page and of a folder's page, the More apps button never on an item's tile, the
+// empty tiles of a short page; the line read and written back, with what this version cannot read kept; the option off;
+// the folders' numbers; the cost. And the sources: the pager lays out its folders on its events only, the option off is
+// the plain pages, the cancel key is taken only while a folder is open, the Banks app is one app, and the texts are in
+// the three languages with What's new.
 internal static partial class Program
 {
     private static readonly string[] Folders = { "money", "work", "life", "business", "setup" };
@@ -36,6 +36,7 @@ internal static partial class Program
         PhonePins();
         Section("the phone's folders and dock: the pager, the tiles and the Banks app follow the rules, in " + scripts);
         PhoneSources(scripts);
+        PinSources(scripts);
         PhoneTexts(scripts, locales);
     }
 
@@ -479,7 +480,7 @@ internal static partial class Program
               && keys.Contains("using var hotSpot = HotSpots.Time(HotUpdate);") && keys.Contains("TravelList.AnyOpen") && keys.Contains("HudConfirm.isOpen")
               && keys.Contains("eventData.button != PointerEventData.InputButton.Right"),
             "the cancel key is taken before the game's own handling, only when nothing else would take it, behind the guard; the move list opens on a right click only");
-        Check(move.Contains("new DeskList(") && move.Contains("PhoneLayoutRules.CanMove(") && move.Contains("PhoneLayoutPrefs.Move(app, place)"),
+        Check(move.Contains("new DeskList(") && move.Contains("PhoneLayoutRules.CanMove(_kind, now, place)") && move.Contains("PhoneLayoutPrefs.Move(app, deed)"),
             "the move list is the game's own list window, and offers only the moves the rules allow");
         Check(store.Contains("\"reallife.phone.layout\"") && store.Contains("PlayerPrefs.GetString(Pref") && store.Contains("PlayerPrefs.SetString(Pref") && !store.Contains("SaveGameManager") && !store.Contains("modData"),
             "the layout is kept on this computer with the game's settings, never in the save and never sent to anyone (Going Public: each player's own)");
@@ -494,7 +495,7 @@ internal static partial class Program
     private static void PhoneTexts(string scripts, string locales)
     {
         var used = new List<string>();
-        foreach (string name in new[] { "Core/GameUi/PhoneLayoutRules.cs", "Core/GameUi/PhoneFolders.cs", "Core/GameUi/PhoneMove.cs", "Economy/Banking/BankApps/BanksDirector.cs" })
+        foreach (string name in new[] { "Core/GameUi/PhoneLayoutRules.cs", "Core/GameUi/PhoneFolders.cs", "Core/GameUi/PhoneMove.cs", "Core/GameUi/PhoneMove.Tests.cs", "Economy/Banking/BankApps/BanksDirector.cs" })
         {
             string text = Read(scripts, name) ?? string.Empty;
             used.AddRange(Regex.Matches(text, @"""(reallife_(?:phone|banks)_[a-z_]+)""").Select(m => m.Groups[1].Value));
@@ -502,7 +503,8 @@ internal static partial class Program
         used = used.Distinct().ToList();
         Check(used.Count >= 20, "the folders' texts are named in the code (" + used.Count + ")");
         var notices = new[] { "reallife_phone_move_cannot", "reallife_phone_moved", "reallife_phone_layout_reset_done", "reallife_phone_test_pass", "reallife_phone_test_fail",
-                              "reallife_phone_test_none", "reallife_phone_test_off", "reallife_phone_test_opened", "reallife_phone_test_empty" };
+                              "reallife_phone_test_none", "reallife_phone_test_off", "reallife_phone_test_opened", "reallife_phone_test_empty", "reallife_phone_pinned",
+                              "reallife_phone_unpinned", "reallife_phone_pin_cannot" };
         foreach (string lang in new[] { "en", "pt", "zh-cn" })
         {
             using (JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(locales, lang + ".json"))))
@@ -517,7 +519,7 @@ internal static partial class Program
                     Check(tooLong.Count == 0, "every notice of the folders is at most 240 characters (" + string.Join(", ", tooLong) + ")");
                 }
                 bool guide = doc.RootElement.TryGetProperty("reallife_guide_phonefolders", out JsonElement page) && page.GetString().Contains("{phone_dock}");
-                Check(guide, "the Guide's page in " + lang + ".json fills the dock's size from the code ({phone_dock})");
+                Check(guide, "the Guide's page in " + lang + ".json fills the number pinned at first from the code ({phone_dock})");
                 string folderWord = lang == "en" ? "folders" : lang == "pt" ? "pastas" : "文件夹";
                 bool told = false;
                 foreach (JsonProperty row in doc.RootElement.EnumerateObject())
@@ -532,7 +534,7 @@ internal static partial class Program
             }
         }
         string features = Read(scripts, "Meta/FeatureList.cs") ?? string.Empty;
-        Check(features.Contains(".Fact(\"phone_dock\", () => Whole(GameUi.PhoneLayoutRules.DockMost))") && features.Contains(".Owns(Settings.PhoneFoldersId)"),
-            "the folders are a feature of the options page with its Guide page, the dock's size filled from the code");
+        Check(features.Contains(".Fact(\"phone_dock\", () => Whole(GameUi.PhoneLayoutRules.DefaultPins.Length))") && features.Contains(".Owns(Settings.PhoneFoldersId)"),
+            "the folders are a feature of the options page with its Guide page, the number pinned at first filled from the code");
     }
 }

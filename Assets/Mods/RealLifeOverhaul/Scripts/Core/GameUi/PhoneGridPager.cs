@@ -98,7 +98,6 @@ namespace RealLifeOverhaul.GameUi
         private PhoneFolders _folders;   // the folders', Back and empty tiles: made when folders are first shown
         private bool _foldered;          // this pass lays the grid out in folders
         private int _open = -1;          // the folder whose page shows; -1 for the home screen
-        private int _homePage;           // the home screen's page, to go back to from a folder
         private int _inDock;             // the apps pinned on this phone, any kind
         private Action _onLayout;        // the layout's word that it changed, kept for taking off
         private PhoneFolderKeys _keys;   // the game's cancel key while a folder of the HUD phone's is open

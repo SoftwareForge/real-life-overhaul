@@ -42,7 +42,7 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        /// <summary>The Back tile, or the game's cancel key: the home screen again, on the page it was left on.</summary>
+        /// <summary>The Back tile, or the game's cancel key: the home screen again, on its first page.</summary>
         internal void CloseFolder()
         {
             if (_open >= 0)
@@ -51,14 +51,10 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        // To a folder's first page or to the home screen on the page it was left on.
+        // To a folder's first page or to the home screen's first, where the pins stand.
         private void Go(int folder)
         {
-            if (_open < 0 && folder >= 0)
-            {
-                _homePage = _page;
-            }
-            _page = folder >= 0 ? 0 : _homePage;
+            _page = PagerRules.GoPage;
             _open = folder;
             Refresh();
             Keys();

@@ -10,33 +10,39 @@ using UnityEngine;
 namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
-    /// Moving a mod app on the phone, as a long press does on a real phone: a right click on its HUD button opens the
-    /// game's own list window with each place it can go; a pick moves it at once and both phones follow. Also the options
-    /// page's reset and two tests. Costs nothing a frame.
+    /// Pinning and moving an app on the phone, as a long press does on a real phone: a right click on any app's HUD button
+    /// (the game's, the mod's, another mod's) opens the game's own list window. An app not pinned can be pinned; a pinned
+    /// one moved left or right among the pins (the list stays open) or unpinned; the game's and the mod's apps also go into a
+    /// folder or onto the home screen, which takes a pin off. A pick changes the layout at once and both phones follow.
+    /// Also the options page's reset and two tests (PhoneMove.Tests.cs). Costs nothing a frame.
     /// </summary>
-    public static class PhoneMove
+    public static partial class PhoneMove
     {
         public static IModLogger Logger;
 
         private const float Width = 900f;        // the HUD's units (3,840 across); the game's list is 775: room for a folder's name and a note
         private const float EntryHeight = 104f;  // the game's own entry
         private const float NoticeSeconds = 5f;
+        private const int PinIt = 10, Unpin = 11, Left = 12, Right = 13;   // the list's entries besides the places (a folder, the home screen)
 
         private static readonly DeskList List = new DeskList("RealLife PhoneMove", Width, EntryHeight);
         private static readonly object Owner = new object();
         private static readonly int[] Places =
         {
-            PhoneLayoutRules.Money, PhoneLayoutRules.Work, PhoneLayoutRules.Life, PhoneLayoutRules.Business, PhoneLayoutRules.Setup,
-            PhoneLayoutRules.Home, PhoneLayoutRules.Dock
+            PhoneLayoutRules.Money, PhoneLayoutRules.Work, PhoneLayoutRules.Life, PhoneLayoutRules.Business, PhoneLayoutRules.Setup, PhoneLayoutRules.Home
         };
+        private static readonly int[] Entries = new int[4 + 6];   // each entry's deed, by its place in the list
         private static readonly Action<int> OnPick = Picked;
         private static readonly Action OnClosed = Closed;
+        private static readonly Predicate<string> OnPhone = Shown;
         private static string _app, _name;
+        private static int _kind;
+        private static int _count;
 
         /// <summary>The list for the app of this button, on the HUD phone.</summary>
         public static void Open(Transform button, PhoneGridPager pager)
         {
-            if (button == null || pager == null || !pager.Foldered)
+            if (button == null || pager == null || !pager.Foldered || pager.SteppedAside)
             {
                 return;
             }
@@ -46,53 +52,132 @@ namespace RealLifeOverhaul.GameUi
                 Notifications.ShowError("reallife_phone_move_cannot", null, false);
                 return;
             }
-            string id = button.name;
-            string name = TitleOf(button);
-            int now = PhoneLayoutPrefs.Layout.Place(id);
-            int usual = PhoneLayoutRules.DefaultOf(id);
-            list.Begin(T("reallife_phone_move_title", "app", name), T("reallife_phone_move_info_first"));
-            for (int k = 0; k < Places.Length; k++)
-            {
-                int place = Places[k];
-                bool can = PhoneLayoutRules.CanMove(PhoneLayoutRules.ModItem, now, place);
-                string note = place == now ? T("reallife_phone_move_here")
-                    : place == PhoneLayoutRules.Dock && !can ? T("reallife_phone_move_first_full")
-                    : place == usual ? T("reallife_phone_move_usual")
-                    : string.Empty;
-                list.Add(k, PlaceName(place), note, "reallife_phone_move_button", can);
-            }
-            _app = id;
-            _name = name;
+            _app = button.name;
+            _name = TitleOf(button);
+            _kind = pager.KindOf(button);
+            Fill(list);
             list.Open(OnPick, OnClosed);
             if (Meta.Dev.Verbose)
             {
-                Logger?.Info("Game UI: the list to move '" + id + "' is open: it is in " + PhoneLayoutRules.Token(now) + ", its usual place " + PhoneLayoutRules.Token(usual)
-                             + ", " + pager.InDock + " of " + PhoneLayoutRules.DockMost + " kept first.");
+                PhoneLayout layout = PhoneLayoutPrefs.Layout;
+                Logger?.Info("Game UI: the list for '" + _app + "' is open: " + (layout.IsPinned(_app) ? "pinned " + (layout.PinIndex(_app) + 1) + " of " + layout.Pins.Count : "not pinned")
+                             + ", in " + PhoneLayoutRules.Token(layout.Place(_app)) + ", its usual place " + PhoneLayoutRules.Token(PhoneLayoutRules.UsualPlace(_app)) + ", "
+                             + pager.InDock + " pinned on the phone.");
             }
+        }
+
+        // The entries for the app as the layout has it now: the pin's first, then the places.
+        private static void Fill(TravelList list)
+        {
+            PhoneLayout layout = PhoneLayoutPrefs.Layout;
+            bool pinned = layout.IsPinned(_app);
+            int now = layout.Place(_app);
+            int usual = PhoneLayoutRules.UsualPlace(_app);
+            _count = 0;
+            list.Begin(T("reallife_phone_move_title", "app", _name), T(pinned ? "reallife_phone_move_info_pinned" : "reallife_phone_move_info"));
+            if (pinned)
+            {
+                bool left = layout.CanMovePin(_app, -1, OnPhone), right = layout.CanMovePin(_app, 1, OnPhone);
+                Add(list, Left, T("reallife_phone_pin_left"), T(left ? "reallife_phone_pin_left_note" : "reallife_phone_pin_first_now"), "reallife_phone_pin_move_button", left);
+                Add(list, Right, T("reallife_phone_pin_right"), T(right ? "reallife_phone_pin_right_note" : "reallife_phone_pin_last_now"), "reallife_phone_pin_move_button", right);
+                Add(list, Unpin, T("reallife_phone_unpin"), Placed(_kind) ? T("reallife_phone_unpin_note", "place", PlaceName(now)) : string.Empty, "reallife_phone_unpin_button", true);
+            }
+            else
+            {
+                bool can = layout.CanPin(_app, OnPhone);
+                Add(list, PinIt, T("reallife_phone_pin"), T(can ? "reallife_phone_pin_note" : "reallife_phone_pin_full"), "reallife_phone_pin_button", can);
+            }
+            for (int k = 0; k < Places.Length && Placed(_kind); k++)   // another mod's app is pinned only
+            {
+                int place = Places[k];
+                bool can = pinned || PhoneLayoutRules.CanMove(_kind, now, place);   // a pinned app may go back to its own place: that takes the pin off
+                string note = pinned ? T("reallife_phone_move_unpins") : place == now ? T("reallife_phone_move_here") : place == usual ? T("reallife_phone_move_usual") : string.Empty;
+                Add(list, place, PlaceName(place), note, "reallife_phone_move_button", can);
+            }
+        }
+
+        // The game's and the mod's apps stand in a place; another mod's only where its mod puts it.
+        private static bool Placed(int kind)
+        {
+            return kind == PhoneLayoutRules.GameItem || kind == PhoneLayoutRules.ModItem;
+        }
+
+        private static void Add(TravelList list, int deed, string name, string note, string button, bool enabled)
+        {
+            if (_count >= Entries.Length)
+            {
+                return;
+            }
+            Entries[_count] = deed;
+            list.Add(_count++, name, note, button, enabled);
         }
 
         private static void Picked(int k)
         {
             string app = _app, name = _name;
-            List.Close();
-            if (app == null || k < 0 || k >= Places.Length)
+            if (app == null || k < 0 || k >= _count)
             {
+                List.Close();
                 return;
             }
-            int place = Places[k];
-            if (!PhoneLayoutPrefs.Move(app, place))
+            int deed = Entries[k];
+            if (deed == Left || deed == Right)
             {
+                if (PhoneLayoutPrefs.MovePin(app, deed == Left ? -1 : 1, OnPhone))
+                {
+                    Again();   // the list stays open for the next step
+                    return;
+                }
+                List.Close();
                 Notifications.ShowError("reallife_phone_move_cannot", null, false);
                 return;
             }
-            var words = new Dictionary<string, string> { { "app", name }, { "place", PlaceName(place) } };
-            Notifications.Show(NotificationType.Info, "reallife_phone_moved", words, NoticeSeconds, null, null, true, false);
+            List.Close();
+            if (deed == PinIt)
+            {
+                Tell(PhoneLayoutPrefs.Pin(app, OnPhone), "reallife_phone_pinned", "reallife_phone_pin_cannot", name, null);
+            }
+            else if (deed == Unpin)
+            {
+                Tell(PhoneLayoutPrefs.Unpin(app), "reallife_phone_unpinned", "reallife_phone_move_cannot", name, PlaceName(PhoneLayoutPrefs.Layout.Place(app)));
+            }
+            else
+            {
+                Tell(PhoneLayoutPrefs.Move(app, deed), "reallife_phone_moved", "reallife_phone_move_cannot", name, PlaceName(deed));
+            }
             if (Meta.Dev.Verbose)
             {
                 PhoneGridPager hud = PhoneGridPager.Hud, strip = PhoneGridPager.Strip;
-                Logger?.Info("Phone check (move): '" + app + "' to " + PhoneLayoutRules.Token(place) + "; the HUD phone " + (hud != null ? hud.Check() : "not there")
-                             + "; the full menu " + (strip != null ? strip.Check() : "not there") + ".");
+                Logger?.Info("Phone check (move): '" + app + "' " + (deed == PinIt ? "pinned" : deed == Unpin ? "unpinned" : "to " + PhoneLayoutRules.Token(deed)) + "; the HUD phone "
+                             + (hud != null ? hud.Check() : "not there") + "; the full menu " + (strip != null ? strip.Check() : "not there") + ".");
             }
+        }
+
+        // The list filled again for the same app after a step among the pins.
+        private static void Again()
+        {
+            TravelList list = List.Take(Owner);
+            if (list == null || _app == null)
+            {
+                return;
+            }
+            Fill(list);
+            list.Open(OnPick, OnClosed);
+        }
+
+        private static void Tell(bool done, string doneKey, string failKey, string name, string place)
+        {
+            if (!done)
+            {
+                Notifications.ShowError(failKey, null, false);
+                return;
+            }
+            var words = new Dictionary<string, string> { { "app", name } };
+            if (place != null)
+            {
+                words["place"] = place;
+            }
+            Notifications.Show(NotificationType.Info, doneKey, words, NoticeSeconds, null, null, true, false);
         }
 
         private static void Closed()
@@ -101,12 +186,25 @@ namespace RealLifeOverhaul.GameUi
             _name = null;
         }
 
-        /// <summary>A place's name: a folder's, the home screen or first on it.</summary>
+        /// <summary>The window went with the city's interface (the HUD pager going): a later move makes it again.</summary>
+        public static void Forget()
+        {
+            List.Destroy(e => Logger?.Error(e));
+            _app = null;
+            _name = null;
+        }
+
+        // A button of this name is on either phone: a pin of an app gone is stepped over and may make room.
+        private static bool Shown(string name)
+        {
+            PhoneGridPager hud = PhoneGridPager.Hud, strip = PhoneGridPager.Strip;
+            return hud != null && hud.Holds(name) || strip != null && strip.Holds(name);
+        }
+
+        /// <summary>A place's name: a folder's or the home screen.</summary>
         public static string PlaceName(int place)
         {
-            return place == PhoneLayoutRules.Dock ? T("reallife_phone_place_first")
-                : place >= 0 && place < PhoneLayoutRules.FolderCount ? T(PhoneLayoutRules.FolderKeys[place])
-                : T("reallife_phone_place_home");
+            return place >= 0 && place < PhoneLayoutRules.FolderCount ? T(PhoneLayoutRules.FolderKeys[place]) : T("reallife_phone_place_home");
         }
 
         // As its button shows it, in the game's language: the text of its title's component, as PhoneApp dresses it.
@@ -116,83 +214,6 @@ namespace RealLifeOverhaul.GameUi
             var title = localised != null ? localised.GetComponent<TMP_Text>() : null;
             string words = title != null ? title.text : null;
             return string.IsNullOrEmpty(words) ? button.name : words;
-        }
-
-        /// <summary>The options page's button: every app back in its usual place, the Planner and Flare first again.</summary>
-        public static void ResetAll()
-        {
-            try
-            {
-                List.Close();
-                PhoneLayoutPrefs.Reset();
-                Notifications.Show(NotificationType.Success, "reallife_phone_layout_reset_done", null, NoticeSeconds, null, null, true, false);
-                Logger?.Info("Game UI: every app of the mod's is back in its usual place on the phone.");
-            }
-            catch (Exception e)
-            {
-                Logger?.Error(e);
-            }
-        }
-
-        /// <summary>Test: every button of both phones in exactly one place (PhoneGridPager.Check).</summary>
-        public static void TestCheck()
-        {
-            try
-            {
-                PhoneGridPager hud = PhoneGridPager.Hud, strip = PhoneGridPager.Strip;
-                if (hud == null && strip == null)
-                {
-                    Notifications.Show(NotificationType.Error, "reallife_phone_test_none", null, 8f, null, null, true, false);
-                    return;
-                }
-                string hudSays = hud != null ? hud.Check() : "not there: PASS";
-                string stripSays = strip != null ? strip.Check() : "not there: PASS";
-                bool ok = !hudSays.Contains("FAIL") && !stripSays.Contains("FAIL");
-                Logger?.Info("Phone check (folders): the HUD phone " + hudSays + "; the full menu's row " + stripSays + "; the layout moves " + PhoneLayoutPrefs.Layout.Moves
-                             + " app(s) and keeps " + PhoneLayoutPrefs.Layout.Kept + " part(s) of another version: " + (ok ? "PASS" : "FAIL") + ".");
-                Notifications.Show(ok ? NotificationType.Success : NotificationType.Error, ok ? "reallife_phone_test_pass" : "reallife_phone_test_fail", null, 8f, null, null, true, false);
-            }
-            catch (Exception e)
-            {
-                Logger?.Error(e);
-            }
-        }
-
-        /// <summary>Test: the HUD phone opens its first folder with an app; the Back tile or the cancel key closes it.</summary>
-        public static void TestFolder()
-        {
-            try
-            {
-                PhoneGridPager hud = PhoneGridPager.Hud;
-                if (hud == null || !hud.Foldered)
-                {
-                    Notifications.Show(NotificationType.Error, hud == null ? "reallife_phone_test_none" : "reallife_phone_test_off", null, 8f, null, null, true, false);
-                    return;
-                }
-                for (int f = 0; f < PhoneLayoutRules.FolderCount; f++)
-                {
-                    if (hud.Members(f) > 0)
-                    {
-                        hud.OpenFolder(f);
-                        Notifications.Show(NotificationType.Info, "reallife_phone_test_opened", new Dictionary<string, string> { { "folder", PlaceName(f) } }, 8f, null, null, true, false);
-                        Logger?.Info("Phone check (folder): " + hud.Check() + ".");
-                        return;
-                    }
-                }
-                Notifications.Show(NotificationType.Error, "reallife_phone_test_empty", null, 8f, null, null, true, false);
-            }
-            catch (Exception e)
-            {
-                Logger?.Error(e);
-            }
-        }
-
-        /// <summary>The window went with the city's interface (the HUD pager going): a later move makes it again.</summary>
-        public static void Forget()
-        {
-            List.Destroy(e => Logger?.Error(e));
-            _app = null;
-            _name = null;
         }
 
         private static string T(string key, params string[] pairs)

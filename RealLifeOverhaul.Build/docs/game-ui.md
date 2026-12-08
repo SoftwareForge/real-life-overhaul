@@ -1369,7 +1369,7 @@ edge, the scroll reaching the page's end, for the page the app wrote, for Career
 longest courses, and for a page of every kind of part in the longest words of each of the mod's nine languages; one log line a
 page ("Left pane check (app, page): PASS"), and a last line that says PASS only if every page did.
 
-## 37. Folders and two apps first on the phone's home screen (`PhoneLayoutRules`, `PhoneFolders`, `PhoneGridPager`)
+## 37. Folders and pinned apps on the phone's home screen (`PhoneLayoutRules`, `PhoneFolders`, `PhoneGridPager`)
 
 The game's phone has no folders and no dock: two buttons wide and four rows on the HUD phone, one row in the full
 menu, every app a button. A folder of the mod's is made of the game's own parts only:
@@ -1382,11 +1382,15 @@ menu, every app a button. A folder of the mod's is made of the game's own parts 
 - **A folder's page** puts the folder's apps on the same grid, after a Back tile (the More apps button's light tile
   with the game's `Icon-Arrows` mirrored: `AppIconPainter.Paint(..., mirrored: true)`). Every other button of the grid is
   switched off with a `PageMark`, as a button on another page is, so another mod's pager is seen at once.
-- **Two apps first** (the dock until 2 Nov 2026, still saved as "dock"): the HUD phone's home screen leads with them, ahead
-  of the game's own; the full menu's row has them right after the game's. The grid lays out what shows in the order it
-  stands, so the pager puts every child in the view's order whatever the page (`PhoneGridPager.Order`): the Back tile,
-  the items, the empty tiles of a short page (a `RectTransform` with a `LayoutElement` of a button's size each), then the
-  More apps button.
+- **Pinned apps** (8 Dec 2026; before, two apps first, the dock): the home screen of the HUD phone and of the full
+  menu's row leads with them, in the player's order; any button can be pinned by its name, and the game's own apps can
+  also go into a folder (the game never rebuilds its grids after `SmartphoneUI.Awake` and `FullMenu.Start`, and its pad
+  navigation runs by `AppName`, not by the order on the grid, so the sibling order is the mod's to set). The grid lays
+  out what shows in the order it stands, so the pager puts every child in the view's order whatever the page
+  (`PhoneGridPager.Order`): the Back tile, the items, the empty tiles of a short page (a `RectTransform` with a
+  `LayoutElement` of a button's size each), then the More apps button.
+- **Back** (the tile, or the cancel key) and a folder whose last app left go to the home screen's first page, where the
+  pins stand; going into a folder shows its first page.
 - **The badge** of a folder is the game's `Badge.UpdateBadge` with the numbers of its apps added up, read back from
   each button's own badge text (whoever set it).
 - **The cancel key** is `PlayerAction.Cancel`, which `GameManager` sends to `CancelButtonHandler.HandleEscapeClick`; with
@@ -1395,8 +1399,10 @@ menu, every app a button. A folder of the mod's is made of the game's own parts 
   first is up (`HudConfirm.isOpen`, `MiniMenu.IsOpen`, `FullMenu.IsOpen`, `CityMap.IsOpen`, `Options.IsVisible`,
   `PlayerActivityUI.IsPanelOpen`, `BuildingPreview.isPreviewing`, `InteriorDesignerUI.IsOpen`, the dialogue, the
   building card, `GameManager.HasInputSelected`, a list window of the mod's).
-- **Moving an app** is a right click (`IPointerClickHandler` on the button: `Button` itself answers the left one only),
-  which opens the subway's list window (`DeskList`, section 10) with the places to go.
+- **Pinning and moving an app** is a right click on any button of the HUD phone, the game's own too
+  (`IPointerClickHandler` on the button: `Button` itself answers the left one only, so a right click never opens the
+  app), which opens the subway's list window (`DeskList`, section 10) with Pin, Move left, Move right, Unpin and the
+  places to go. The full menu's row has none: the window is on the HUD's canvas, which `FullMenu.Toggle(true)` hides.
 
 See [the phone](../../docs/features/phone.md) for what the player sees and what is checked.
 

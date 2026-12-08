@@ -103,9 +103,9 @@ namespace RealLifeOverhaul.GameUi
                 Transform item = _found[_order[i]];
                 _apps.Add(item);
                 _kind[i] = _isGame[_order[i]] ? PhoneLayoutRules.GameItem : _rank[_order[i]] >= 0 ? PhoneLayoutRules.ModItem : PhoneLayoutRules.OtherItem;
-                if (_kind[i] == PhoneLayoutRules.ModItem && !_strip)
+                if (!_strip && !_aside)
                 {
-                    var press = item.GetComponent<PhoneAppPress>() ?? item.gameObject.AddComponent<PhoneAppPress>();   // a right click moves it (PhoneMove)
+                    var press = item.GetComponent<PhoneAppPress>() ?? item.gameObject.AddComponent<PhoneAppPress>();   // a right click pins or moves it (PhoneMove), any app's
                     press.Pager = this;
                 }
             }
@@ -178,7 +178,7 @@ namespace RealLifeOverhaul.GameUi
             if (_open >= 0 && _members[_open] == 0)
             {
                 _open = -1;   // its last app moved out or switched off
-                _page = _homePage;
+                _page = PagerRules.GoPage;
                 n = PhoneLayoutRules.View(_kind, _place, _pin, count, _open, _view, _members);
                 Keys();
             }

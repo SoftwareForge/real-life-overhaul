@@ -10,7 +10,7 @@ namespace RealLifeOverhaul.GameUi
     /// a scheme's inquiry) and health's (an illness, the doctor, the hospital); what is
     /// owed, the end of a life and the morning line's news; what the mod says of itself in answer to the player (the options
     /// page's replies, the Guide, Settings and Staff apps when they cannot open at once, the bug report, the performance
-    /// tools, the texts service, Going Public's word on the session, who has the camera, an app moved on the phone) and its
+    /// tools, the texts service, Going Public's word on the session, who has the camera, an app moved, pinned or unpinned on the phone) and its
     /// welcome; the driving test's own words; a reminder the player set in the Planner (<see cref="Always"/>); a test's answer
     /// (a key with "_test_"), but for the samples of each kind, which go as their kind goes. One kept back still goes into
     /// the game's notification list, whatever its sender asked (<see cref="ListData"/>). Game-free (EconomyCheck --notice-mute).
@@ -64,6 +64,8 @@ namespace RealLifeOverhaul.GameUi
             "camera_other_toast",        // which other mod has the camera, when the camera's key does nothing
             "phone_layout_reset_done",   // the phone's apps put back in their places (the options page)
             "phone_moved",               // an app moved on the phone's home screen
+            "phone_pinned",              // an app pinned on the phone
+            "phone_unpinned",            // an app unpinned on the phone
             "windows_reset_done",        // the windows put back where they were (the options page)
             "ui_apps_reset_done",        // the app bar and the favourites put back (the options page)
             "meta_welcome_note_",        // the welcome on the first run and after an update, which opens What's new
