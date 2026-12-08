@@ -41335,5 +41335,7 @@
   "reallife_rota_ware_hand": "No delivery brings it: a contract or a route would",
   "reallife_rota_brief_tohire": "To hire",
   "reallife_rota_brief_pays_more": "Hiring pays more: see '{plan}'",
-  "reallife_rota_brief_no_better": "No plan does better"
+  "reallife_rota_brief_no_better": "No plan does better",
+  "reallife_rota_col_replace": "Replace",
+  "reallife_rota_sv_replace": "{name} +{amount}/wk"
 }

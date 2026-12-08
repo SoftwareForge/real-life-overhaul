@@ -26,10 +26,11 @@ internal static partial class Program
     {
         string tables = SurveySource("CompanyTables.cs"), list = SurveySource("CompanyApp.Rota.cs"), cells = SurveySource("CompanyApp.RotaSurvey.cs");
         Check(tables.Length > 0 && list.Length > 0 && cells.Length > 0, "staff survey cells: the sources are found");
-        SurveyRule("the Rota table keeps its four columns and adds hire, short and surplus (by their counts) and the day (by date), last", tables,
+        SurveyRule("the Rota table keeps its four columns and adds hire, short, surplus and replace (by their counts and gain) and the day (by date), last", tables,
             c => SurveyOrder(MemberText(c, "public static readonly TableSpec Rota = "),
                 "\"reallife_co_col_business\"", "\"reallife_rota_col_hours\"", "\"reallife_rota_col_staff\", 160f, TableSort.Number", "\"reallife_rota_col_rota\"",
                 "\"reallife_rota_col_hire\", 280f, TableSort.Number", "\"reallife_rota_col_short\", 280f, TableSort.Number", "\"reallife_rota_col_surplus\", 280f, TableSort.Number",
+                "\"reallife_rota_col_replace\", 340f, TableSort.Number",
                 "\"reallife_rota_col_asof\", 140f, TableSort.Date, right: true"),
             "\"reallife_rota_col_short\", 280f, TableSort.Number", "\"reallife_rota_col_short\", 280f, TableSort.None");
         SurveyRule("the list wakes the survey once, before its rows, and writes the cells after the row's own", list,

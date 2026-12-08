@@ -3,16 +3,16 @@ using RealLifeOverhaul.GameUi;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The Rota list's status column and its four overview columns (hire, short, surplus, as of), read from the director's day
+    /// The Rota list's status column and its five overview columns (hire, short, surplus, replace, as of), read from the director's day
     /// cache.
     /// </summary>
     public sealed partial class CompanyApp
     {
         // The status, and the cells past the list's old four.
-        private const int RotaColRota = 3, RotaColHire = 4, RotaColShort = 5, RotaColSurplus = 6, RotaColAsOf = 7;
+        private const int RotaColRota = 3, RotaColHire = 4, RotaColShort = 5, RotaColSurplus = 6, RotaColReplace = 7, RotaColAsOf = 8;
         private static readonly System.Func<long, string> RotaStatusMoney = RotaMoney;
 
-        private string _surveyHire, _surveyShort, _surveySurplus;   // the cells' formats, looked up once a list
+        private string _surveyHire, _surveyShort, _surveySurplus, _surveyReplace;   // the cells' formats, looked up once a list
         private readonly StaffSurveyWords _statusWords = new StaffSurveyWords();
 
         private void RotaSurveyFormats()
@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Economy
             _surveyHire = CompanyText.T("reallife_rota_sv_hire");
             _surveyShort = CompanyText.T("reallife_rota_sv_short");
             _surveySurplus = CompanyText.T("reallife_rota_sv_surplus");
+            _surveyReplace = CompanyText.T("reallife_rota_sv_replace");
             _statusWords.Gaps = CompanyText.T("reallife_rota_row_gaps");
             _statusWords.Hire = CompanyText.T("reallife_rota_st_hire");
             _statusWords.HireItem = CompanyText.T("reallife_rota_st_hire_item");
@@ -37,6 +38,7 @@ namespace RealLifeOverhaul.Economy
                 row.Set(RotaColHire, StaffSurveyCells.Dash);
                 row.Set(RotaColShort, StaffSurveyCells.Dash);
                 row.Set(RotaColSurplus, StaffSurveyCells.Dash);
+                row.Set(RotaColReplace, StaffSurveyCells.Dash);
                 row.Set(RotaColAsOf, string.Empty);
                 RotaStatus(row, place, null);
                 return;
@@ -48,12 +50,14 @@ namespace RealLifeOverhaul.Economy
                 row.Set(RotaColHire, StaffSurveyCells.Wait, double.NaN);
                 row.Set(RotaColShort, StaffSurveyCells.Wait, double.NaN);
                 row.Set(RotaColSurplus, StaffSurveyCells.Wait, double.NaN);
+                row.Set(RotaColReplace, StaffSurveyCells.Wait, double.NaN);
                 row.Set(RotaColAsOf, StaffSurveyCells.Wait, double.NaN);
                 return;
             }
             row.Set(RotaColHire, StaffSurveyCells.Hire(s, _surveyHire), s.HireSort);
             row.Set(RotaColShort, StaffSurveyCells.Short(s, _surveyShort), s.ShortSort);
             row.Set(RotaColSurplus, StaffSurveyCells.Surplus(s, _surveySurplus), s.SurplusSort);
+            row.Set(RotaColReplace, StaffSurveyCells.Replace(s, _surveyReplace, RotaStatusMoney), s.ReplaceSort);
             bool working = s.Stale || _director.SurveyWorking(place.Place);
             row.Set(RotaColAsOf, working ? StaffSurveyCells.Wait : CompanyText.Day(s.Day), s.Day);
         }

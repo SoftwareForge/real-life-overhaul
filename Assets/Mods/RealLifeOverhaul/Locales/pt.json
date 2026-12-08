@@ -41335,5 +41335,7 @@
   "reallife_rota_ware_hand": "Nenhuma entrega o traz: um contrato ou uma rota traria",
   "reallife_rota_brief_tohire": "A contratar",
   "reallife_rota_brief_pays_more": "Contratar compensa mais: veja '{plan}'",
-  "reallife_rota_brief_no_better": "Nenhum plano rende mais"
+  "reallife_rota_brief_no_better": "Nenhum plano rende mais",
+  "reallife_rota_col_replace": "Substituir",
+  "reallife_rota_sv_replace": "{name} +{amount}/sem"
 }

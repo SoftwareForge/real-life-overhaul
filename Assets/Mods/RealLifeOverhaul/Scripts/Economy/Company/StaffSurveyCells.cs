@@ -39,6 +39,18 @@ namespace RealLifeOverhaul.Economy
             return text.ToString();
         }
 
+        /// <summary>"Anna +$420/wk"; with more swaps the best and a count of the rest ("Anna +$420/wk, +2"); a dash when none.</summary>
+        public static string Replace(StaffSurvey s, string format, System.Func<long, string> money)
+        {
+            if (s == null || s.Swaps.Length == 0)
+            {
+                return Dash;
+            }
+            SurveySwap best = s.Swaps[0];
+            string text = format.Replace("{name}", best.Name).Replace("{amount}", money(best.Gain));
+            return s.Swaps.Length > 1 ? text + ", +" + (s.Swaps.Length - 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : text;
+        }
+
         /// <summary>"2: Anna, Ben"; past <see cref="NamesMost"/> names the rest is a count ("5: A, B, C, +2"); a dash when nobody is.</summary>
         public static string Surplus(StaffSurvey s, string format)
         {

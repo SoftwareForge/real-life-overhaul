@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.Economy
     /// One business's staffing at a glance, for the Company app's Rota list: the hires worth making, the heads short of full
     /// cover and who is surplus. Made from a finished rota sheet (ladder, those left out); game-free.
     /// </summary>
-    public sealed class StaffSurvey
+    public sealed partial class StaffSurvey
     {
         public const float GapLeast = 1f;   // real seconds between the last rota job and the next survey, at least...
         public const int GapPerMs = 50;     // ...and milliseconds of gap for each millisecond the last read of the game took
@@ -133,11 +133,11 @@ namespace RealLifeOverhaul.Economy
         /// <summary>
         /// The summary of a finished sheet. <paramref name="groupNames"/> is each station group's role, <paramref name="shortOf"/>
         /// the heads each group is short, <paramref name="workers"/> the people in the sheet's order and <paramref name="fixedOf"/>
-        /// those left as they are (sheet.Fixed). Surplus: left out for Shared or Service, or no hours in the best week without
+        /// those left as they are (sheet.Fixed), <paramref name="ids"/> their ids (for the swaps' names). Surplus: left out for Shared or Service, or no hours in the best week without
         /// being fixed, or left out because the plan closes the hours they need (Closed), or for their own Hours (the page's No hours).
         /// </summary>
         public static StaffSurvey Summarize(string place, int day, int roster, RotaLadderResult ladder, int[] shortOf,
-            string[] groupNames, string[] workers, bool[] fixedOf)
+            string[] groupNames, string[] workers, bool[] fixedOf, string[] ids = null)
         {
             var s = new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster, Ready = true, AsItIsAdvised = RotaBrief.AsItIsAdvised(ladder) };
             RotaRung last = null, best = null;
@@ -166,6 +166,7 @@ namespace RealLifeOverhaul.Economy
             s.HireMore = s.HireCount > 0 && ladder.Stop == RotaEnd.Most;
             s.Short = Shorts(shortOf, groupNames);
             s.Surplus = SurplusOf(best, workers, fixedOf);
+            s.Swaps = SwapsOf(ladder, groupNames, workers, ids);
             RotaRung now = count > 0 && ladder.Rungs[0].Kind == RotaRungKind.AsItIs ? ladder.Rungs[0] : null;
             s.AsItIs = now != null ? now.Sum.Net : 0;
             s.BestGain = now != null && best != null ? best.Sum.Net - now.Sum.Net : 0;

@@ -41335,5 +41335,7 @@
   "reallife_rota_ware_hand": "没有送货带来它：合同或路线可以",
   "reallife_rota_brief_tohire": "待招聘",
   "reallife_rota_brief_pays_more": "招聘更划算：见“{plan}”",
-  "reallife_rota_brief_no_better": "没有更好的方案"
+  "reallife_rota_brief_no_better": "没有更好的方案",
+  "reallife_rota_col_replace": "替换",
+  "reallife_rota_sv_replace": "{name} +{amount}/周"
 }

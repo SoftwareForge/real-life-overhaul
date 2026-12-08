@@ -256,9 +256,11 @@ namespace RealLifeOverhaul.Economy
                     return;
                 }
                 var names = new string[sheet.Workers.Count];
+                var ids = new string[names.Length];
                 for (int w = 0; w < names.Length; w++)
                 {
                     names[w] = RotaGame.WorkerName(sheet.Workers[w]);
+                    ids[w] = sheet.Workers[w] != null ? sheet.Workers[w].id : null;
                 }
                 var roles = new string[sheet.Shop.Groups];
                 for (int g = 0; g < roles.Length; g++)
@@ -266,7 +268,7 @@ namespace RealLifeOverhaul.Economy
                     string skill = RotaGame.GroupSkill(sheet, g);
                     roles[g] = !string.IsNullOrEmpty(skill) ? skill : g < sheet.GroupNames.Count ? sheet.GroupNames[g] : null;
                 }
-                _surveys[place.Place] = StaffSurvey.Summarize(place.Place, Save.Day, place.Roster, sheet.Ladder, SurveyShort(sheet), roles, names, sheet.Fixed);
+                _surveys[place.Place] = StaffSurvey.Summarize(place.Place, Save.Day, place.Roster, sheet.Ladder, SurveyShort(sheet), roles, names, sheet.Fixed, ids);
             }
             catch (Exception e)
             {
