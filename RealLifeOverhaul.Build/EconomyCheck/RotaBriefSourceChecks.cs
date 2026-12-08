@@ -135,6 +135,9 @@ internal static partial class Program
         "reallife_rota_short_needs_rota", "reallife_rota_short_needs_hours", "reallife_rota_short_needs_hire", "reallife_rota_short_left", "reallife_rota_short_outside"
     };
 
+    // A bullet glued to the end of the line before it (".- ") is a bullet written twice by a faulty edit.
+    private static bool GuideDoubled(string guide) => guide.Contains(".- ") || guide.Contains("。- ");
+
     private static void RotaBriefLocales()
     {
         foreach (string code in new[] { "en", "pt", "zh-cn" })
@@ -155,6 +158,8 @@ internal static partial class Program
                 longShort += v.Length > 32 ? 1 : 0;
                 stops += ".。".IndexOf(v[v.Length - 1]) >= 0 ? 1 : 0;
             }
+            string guide = t["reallife_guide_economy_rota"];
+            Check(!GuideDoubled(guide) && GuideDoubled(guide.Replace("\n- ", ".- ")), "rota brief (" + code + "): the guide holds no bullet run into the line before it, and a variant that does is found");
             Check(missing == 0 && longShort == 0 && stops == 0, "rota brief (" + code + "): the summary's and the short cells' texts are there, the short ones short and bare ("
                   + missing + " missing, " + longShort + " long, " + stops + " with a stop)");
         }
