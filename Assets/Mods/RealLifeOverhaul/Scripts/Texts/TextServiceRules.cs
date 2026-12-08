@@ -123,7 +123,7 @@ namespace RealLifeOverhaul.Texts
                     t.Append(",\"instructions\":");
                     TextJson.Quote(system, t);
                     t.Append(",\"input\":[");
-                    TextServicePrompt.Turns(examples, t, true);   // the assistant's words as output_text parts, as the ChatGPT plan's route reads them
+                    TextServicePrompt.Turns(examples, t, true);   // the assistant's words as output_text parts, as the ChatGPT plan's route is expected to read them (not yet tried against the live backend)
                     t.Append("{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
                     t.Append("}],\"store\":false,\"stream\":true");   // the ChatGPT plan's route: never stored, always streamed
