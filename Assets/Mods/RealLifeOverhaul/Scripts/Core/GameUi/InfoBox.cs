@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.GameUi
             box._line = Take(whiteBox, "EmployeePersonalData/EmployeeInfoRow1/Age", templates, "Line");
             box._headline = Take(whiteBox, "CurrentBusinessHeadline", templates, "Headline");
             box._switch = Take(whiteBox, "Demands/DemandTemplate", templates, "Switch");
-            box._selector = Take(whiteBox, "AssignedAddress", templates, "Selector");
+            box._selector = Take(whiteBox, SelectorPath, templates, "Selector");
             box._buttons = Take(whiteBox, "Buttons", templates, "Buttons");
             if (box._title == null || box._line == null || box._buttons == null)
             {
@@ -65,10 +65,10 @@ namespace RealLifeOverhaul.GameUi
                 return null;
             }
             box.ReadLook(whiteBox);
+            box.PrepareSelector();   // before the rest of the box goes: a reference out of the selector is still seen as one
             UiClone.KeepOnly(whiteBox, "Background");
             Wrap(box._title.GetComponent<TMP_Text>());
             Wrap(box._line.GetComponent<TMP_Text>());
-            box.PrepareSelector();
             box.PrepareSwitch();
             PrepareButtons(box._buttons);
             box.MakeLook(templates);
@@ -101,59 +101,6 @@ namespace RealLifeOverhaul.GameUi
                 text.textWrappingMode = TextWrappingModes.Normal;
                 text.overflowMode = TextOverflowModes.Overflow;
             }
-        }
-
-        // The selector is the game's drop-down with its script off: two arrow buttons and the box between. Here the box only
-        // shows the choice, so its text field (the game's search) goes, its text kept, and the list that would drop is destroyed.
-        private void PrepareSelector()
-        {
-            if (_selector == null)
-            {
-                return;
-            }
-            Transform header = _selector.transform.Find("Header");
-            Transform middle = header != null ? header.Find("MiddleBox") : null;
-            var field = middle != null ? middle.GetComponentInChildren<TMP_InputField>(true) : null;
-            if (header == null || header.Find("LeftButton") == null || header.Find("RightButton") == null || field == null || field.textComponent == null)
-            {
-                UiClone.Fallback("the game's selector is not built as expected, choices are shown as buttons instead");
-                UnityEngine.Object.DestroyImmediate(_selector);
-                _selector = null;
-                return;
-            }
-            TMP_Text text = field.textComponent;
-            text.gameObject.name = "Choice";
-            if (field.placeholder != null)
-            {
-                field.placeholder.gameObject.SetActive(false);
-            }
-            UnityEngine.Object.DestroyImmediate(field);
-            text.raycastTarget = false;
-            Transform options = _selector.transform.Find("OptionsPanel");
-            if (options != null)
-            {
-                UnityEngine.Object.DestroyImmediate(options.gameObject);
-            }
-            Transform arrow = middle.Find("Arrow");
-            if (arrow != null)
-            {
-                UnityEngine.Object.DestroyImmediate(arrow.gameObject);   // "this drops down"
-            }
-            foreach (MonoBehaviour script in middle.GetComponents<MonoBehaviour>())
-            {
-                if (script != null && script.GetType().Name == "HoverEffect")
-                {
-                    UnityEngine.Object.DestroyImmediate(script);
-                }
-            }
-            var open = middle.GetComponent<Button>();
-            if (open != null)
-            {
-                UnityEngine.Object.DestroyImmediate(open);
-            }
-            header.Find("LeftButton").gameObject.SetActive(true);
-            header.Find("RightButton").gameObject.SetActive(true);
-            UiClone.Visible(_selector.GetComponent<CanvasGroup>());
         }
 
         private void PrepareSwitch()
@@ -390,75 +337,6 @@ namespace RealLifeOverhaul.GameUi
             toggle.interactable = true;
             toggle.onValueChanged.AddListener(value => UiClone.Safe(() => changed(value)));
             return true;
-        }
-
-        /// <summary>A previous/next selector over a fixed number of choices; it does not wrap round: the arrow at either end goes grey.</summary>
-        public bool Selector(int count, int index, Func<int, string> text, Action<int> changed)
-        {
-            return Selector(count, index, text, changed, null);
-        }
-
-        /// <summary>The same in the box, or anywhere else.</summary>
-        public bool Selector(int count, int index, Func<int, string> text, Action<int> changed, Transform parent)
-        {
-            using var own = Timed();
-            if (_selector == null || count < 1)
-            {
-                return false;
-            }
-            GameObject row = Add(_selector, parent);
-            Transform header = row.transform.Find("Header");
-            var left = header.Find("LeftButton").GetComponent<Button>();
-            var right = header.Find("RightButton").GetComponent<Button>();
-            Transform choice = Find(header, "Choice");
-            int at = Mathf.Clamp(index, 0, count - 1);
-            Action show = () =>
-            {
-                UiClone.Words(choice, text(at));
-                if (left != null)
-                {
-                    left.interactable = at > 0;
-                }
-                if (right != null)
-                {
-                    right.interactable = at < count - 1;
-                }
-            };
-            Action<int> step = by =>
-            {
-                int to = Mathf.Clamp(at + by, 0, count - 1);
-                if (to != at)
-                {
-                    at = to;
-                    show();
-                    changed(at);
-                }
-            };
-            Hook(header.Find("LeftButton"), () => step(-1));
-            Hook(header.Find("RightButton"), () => step(1));
-            show();
-            return true;
-        }
-
-        // The game's arrow is a button inside a button: each gets the click.
-        private static void Hook(Transform arrow, Action click)
-        {
-            foreach (Button button in arrow.GetComponentsInChildren<Button>(true))
-            {
-                UiClone.Rewire(button, click);
-            }
-        }
-
-        private static Transform Find(Transform under, string name)
-        {
-            foreach (Transform child in under.GetComponentsInChildren<Transform>(true))
-            {
-                if (child.name == name)
-                {
-                    return child;
-                }
-            }
-            return null;
         }
 
         /// <summary>

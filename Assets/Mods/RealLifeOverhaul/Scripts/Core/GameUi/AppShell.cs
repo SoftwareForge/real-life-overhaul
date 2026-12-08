@@ -74,7 +74,10 @@ namespace RealLifeOverhaul.GameUi
                 shell.Root = root;
                 // The drop-down over the table keeps its scripts: it is the game's own control, whole (TakeFilter).
                 Transform filter = root.transform.Find("Layout 30-70/Right/MassActionDropdown");
-                UiClone.StripGameScripts(root, script => Array.IndexOf(Harmless, script.GetType().Name) >= 0 || (filter != null && script.transform.IsChildOf(filter)));
+                // So does the white box's selector: the box's choices are the game's working drop-down (InfoBox.Selector.cs).
+                Transform selector = InfoBox.SelectorIn(root.transform.Find("Layout 30-70/Left/WhiteBox"));
+                UiClone.StripGameScripts(root, script => Array.IndexOf(Harmless, script.GetType().Name) >= 0 || (filter != null && script.transform.IsChildOf(filter))
+                                                         || InfoBox.Keeps(script, selector));
 
                 Transform layout = UiClone.Need(root.transform, "Layout 30-70", name);
                 Transform left = UiClone.Need(layout, "Left", name);

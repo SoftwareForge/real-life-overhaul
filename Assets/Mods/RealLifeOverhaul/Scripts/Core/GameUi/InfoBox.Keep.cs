@@ -123,6 +123,10 @@ namespace RealLifeOverhaul.GameUi
             }
             else if (template == _groupT || template == _pairT || template == _selector || template == _buttons)
             {
+                if (template == _selector)
+                {
+                    SelectorDrop.Close(part);   // its list, if open, goes with its page
+                }
                 Prune(part.transform, template.transform);   // a section card laid aside after its parts: only what no page keeps is left in it
             }
         }

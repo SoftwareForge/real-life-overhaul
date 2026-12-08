@@ -95,8 +95,8 @@ internal static partial class Program
     // does; the self-check's line says the box's own time and the page's; the budget is the one this check holds.
     private static void BoxClockSources(string scripts)
     {
-        string box = Read(scripts, "Core/GameUi/InfoBox.cs"), parts = Read(scripts, "Core/GameUi/InfoBox.Parts.cs");
-        if (box == null || parts == null)
+        string box = Read(scripts, "Core/GameUi/InfoBox.cs"), parts = Read(scripts, "Core/GameUi/InfoBox.Parts.cs"), selector = Read(scripts, "Core/GameUi/InfoBox.Selector.cs");
+        if (box == null || parts == null || selector == null)
         {
             Check(false, "the box's sources are not where they were");
             return;
@@ -109,7 +109,7 @@ internal static partial class Program
         };
         var untimed = new List<string>();
         int timed = 0;
-        foreach (string source in new[] { box, parts })
+        foreach (string source in new[] { box, parts, selector })
         {
             foreach (Match m in Regex.Matches(source, @"\n        (public (?:static )?[\w<>]+ \w+\([^)]*\))\n        \{\n(.*)\n"))
             {

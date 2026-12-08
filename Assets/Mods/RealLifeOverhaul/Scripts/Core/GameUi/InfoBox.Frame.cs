@@ -359,9 +359,9 @@ namespace RealLifeOverhaul.GameUi
             for (int i = 0; i < texts.Length; i++)
             {
                 TMP_Text t = texts[i];
-                if (t == null || string.IsNullOrEmpty(t.text) || t.GetComponentInParent<ButtonFlow>() != null)
+                if (t == null || string.IsNullOrEmpty(t.text) || t.text.Trim('\u200B').Length == 0 || t.GetComponentInParent<ButtonFlow>() != null)
                 {
-                    continue;   // a button's label is the game's (it cuts its own words with dots)
+                    continue;   // a button's label is the game's (it cuts its own words with dots); an empty search field holds a zero-width space
                 }
                 Rect r = BoxRect(box, t.rectTransform, corners);
                 t.ForceMeshUpdate();

@@ -144,7 +144,8 @@ namespace RealLifeOverhaul.Loyalty
             {
                 return null;
             }
-            UiClone.StripGameScripts(parts, script => Array.IndexOf(AppShell.Harmless, script.GetType().Name) >= 0);
+            Transform selector = InfoBox.SelectorIn(parts.transform);   // the game's drop-down, kept working (InfoBox.Selector.cs)
+            UiClone.StripGameScripts(parts, script => Array.IndexOf(AppShell.Harmless, script.GetType().Name) >= 0 || InfoBox.Keeps(script, selector));
             GameObject scroll = scrollSource != null ? UiClone.Asleep(scrollSource.gameObject, dormant, "Box" + column) : null;
             Transform content = scroll != null ? scroll.transform.Find("Viewport/Content") : null;
             ScrollRect rect = scroll != null ? scroll.GetComponent<ScrollRect>() : null;

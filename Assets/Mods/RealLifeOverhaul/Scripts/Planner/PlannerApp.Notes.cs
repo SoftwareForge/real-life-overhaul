@@ -173,10 +173,7 @@ namespace RealLifeOverhaul.Planner
             box.Selector(NoteDaysAhead, Mathf.Clamp(_draftDay - today, 0, NoteDaysAhead - 1), i => PlannerText.Day(today + i, today), i =>
             {
                 _draftDay = today + i;
-                if (_draftRepeat == PlannerRepeat.Weekly)
-                {
-                    Write();   // "every week on" names the new day's weekday
-                }
+                Write();   // the repeat's list names the new day's weekday ("every week on"): it is written once a page
             });
             box.Selector(25, _draftStart < 0 ? 0 : _draftStart / 60 + 1, i => i == 0 ? PlannerText.T("reallife_planner_when_all_day") : PlannerText.Clock((i - 1) * 60),
                 i => _draftStart = i == 0 ? -1 : (i - 1) * 60);
