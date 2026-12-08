@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Economy
         public const int RangePlain = 0, RangeIn = 1, RangeOut = 2, RangeUnneeded = 3, RangeNoRoom = 4, RangeFixed = 5;
 
         public const string PersonPrefix = "rwho:", PersonInPrefix = "rpwho:";
-        public const int PersonCode = 1000;   // a plan page's person pick: rung * PersonCode + worker (WorkersMost is below it)
+        public const char IdMark = '~';   // before the employee's id, the pick's last part (the game's ids are base64: no '~', ':' or '#')
 
         /// <summary>What the page's buttons do with a rung, for a sheet of <paramref name="staff"/> people.</summary>
         public static int Does(RotaRung r, int staff)
@@ -43,11 +43,15 @@ namespace RealLifeOverhaul.Economy
             {
                 return DoSame;
             }
+            if (r.Source == 1)
+            {
+                return DoFill;   // the rota Fill writes (RotaLadder.Moded), somebody outside their hours or not: Fill asks first then
+            }
             if (!RotaLadder.Writable(r) || r.Workers != staff)
             {
                 return DoNone;
             }
-            return r.Source == 1 ? DoFill : r.Changes.Count > 0 ? DoUseHours : DoUse;   // Source 1 is the rota Fill writes (RotaLadder.Moded)
+            return r.Changes.Count > 0 ? DoUseHours : DoUse;
         }
 
         /// <summary>
@@ -197,42 +201,68 @@ namespace RealLifeOverhaul.Economy
             return n;
         }
 
-        /// <summary>The pick of a person on the business's page (its advised plan).</summary>
-        public static string Person(string place, int w) => PersonPrefix + place + ":" + w;
+        /// <summary>The pick of a person on the business's page (its advised plan), by their employee id.</summary>
+        public static string Person(string place, string id) => PersonPrefix + place + IdMark + id;
 
-        /// <summary>The pick of a person on a plan's page.</summary>
-        public static string PersonIn(string place, int rung, int w) => PersonInPrefix + place + ":" + (rung * PersonCode + w);
+        /// <summary>The pick of a person on a plan's page, by their employee id.</summary>
+        public static string PersonIn(string place, int rung, string id) => PersonInPrefix + place + ":" + rung + IdMark + id;
 
         /// <summary>
-        /// Reads a person pick: the place, the rung (-1: the business's page, its advised plan) and the worker. False for any
+        /// Reads a person pick: the place, the rung (-1: the business's page, its advised plan) and the employee id. False for any
         /// other pick.
         /// </summary>
-        public static bool Parse(string pick, out string place, out int rung, out int worker)
+        public static bool Parse(string pick, out string place, out int rung, out string id)
         {
             place = null;
             rung = -1;
-            worker = -1;
+            id = null;
             bool onPlan = pick != null && pick.StartsWith(PersonInPrefix, System.StringComparison.Ordinal);
             if (pick == null || (!onPlan && !pick.StartsWith(PersonPrefix, System.StringComparison.Ordinal)))
             {
                 return false;
             }
             string rest = pick.Substring(onPlan ? PersonInPrefix.Length : PersonPrefix.Length);
-            int at = rest.LastIndexOf(':');
-            if (at <= 0 || !int.TryParse(rest.Substring(at + 1), out int code) || code < 0)
+            int mark = rest.LastIndexOf(IdMark);
+            if (mark <= 0 || mark == rest.Length - 1)
             {
                 return false;
             }
-            place = rest.Substring(0, at);
-            rung = onPlan ? code / PersonCode : -1;
-            worker = onPlan ? code % PersonCode : code;
+            string head = rest.Substring(0, mark);
+            if (onPlan)
+            {
+                int at = head.LastIndexOf(':');
+                if (at <= 0 || !int.TryParse(head.Substring(at + 1), out rung) || rung < 0)
+                {
+                    rung = -1;
+                    return false;
+                }
+                head = head.Substring(0, at);
+            }
+            place = head;
+            id = rest.Substring(mark + 1);
             return true;
+        }
+
+        /// <summary>
+        /// The worker of a sheet with that employee id, wherever the staff now puts them; -1 when none has it (gone since): never
+        /// somebody else at their old place in the list.
+        /// </summary>
+        public static int WorkerOf(int count, System.Func<int, string> idAt, string id)
+        {
+            for (int w = 0; !string.IsNullOrEmpty(id) && w < count; w++)
+            {
+                if (idAt(w) == id)
+                {
+                    return w;
+                }
+            }
+            return -1;
         }
 
         /// <summary>Where Back goes from a person: the page they were picked on; null for any other pick.</summary>
         public static string BackOf(string pick)
         {
-            if (!Parse(pick, out string place, out int rung, out _))
+            if (!Parse(pick, out string place, out int rung, out string _))
             {
                 return null;
             }

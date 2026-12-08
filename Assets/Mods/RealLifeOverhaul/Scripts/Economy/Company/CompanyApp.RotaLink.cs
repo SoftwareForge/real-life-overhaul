@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Entities;
+using RealLifeOverhaul.GameUi;
 using UI;
 
 namespace RealLifeOverhaul.Economy
@@ -8,7 +9,7 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// The Rota box's link to a person: the game's My Employees app on them, as the game's own notification click opens it
     /// (EmployeeHelper.OnClickShowEmployee: ShowApp, then DelayShowEmployee). Where that cannot be (fired since, a time
-    /// skip, a fault) the mod's Staff page instead. Research: .superpowers/research/2026-12-08-myemployees-link.md.
+    /// skip, BizMan's unsaved settings of a business with no name, a fault) the mod's Staff page instead. Research: .superpowers/research/2026-12-08-myemployees-link.md.
     /// </summary>
     public sealed partial class CompanyApp
     {
@@ -28,9 +29,9 @@ namespace RealLifeOverhaul.Economy
                 EmployeeInstance person = RotaEmployed(id);
                 UIs uis = InstanceBehavior<UIs>.Instance;
                 var menu = uis != null ? uis.fullMenu : null;
-                if (person == null || menu == null || menu.myEmployees == null || (uis.timeMachine != null && uis.timeMachine.isRunning))
+                if (person == null || menu == null || menu.myEmployees == null || RotaTimeSkip(uis) || BizManUnsaved.Nameless(menu))
                 {
-                    return false;
+                    return false;   // the last: ShowApp would refuse with the game's notice and open nothing
                 }
                 menu.ShowApp(AppName.MyEmployees);
                 if (menu.myEmployees.isActiveAndEnabled)
@@ -44,6 +45,13 @@ namespace RealLifeOverhaul.Economy
                 Logger?.Error(e);
                 return false;
             }
+        }
+
+        // The game's own guard (EmployeeHelper.OnClickShowEmployee: the time machine's canvas up), and a skip running.
+        private static bool RotaTimeSkip(UIs uis)
+        {
+            var machine = uis.timeMachine;
+            return machine != null && ((machine.canvas != null && machine.canvas.isActiveAndEnabled) || machine.isRunning);
         }
 
         /// <summary>The player's employee by id, while still employed (not a candidate); null otherwise.</summary>

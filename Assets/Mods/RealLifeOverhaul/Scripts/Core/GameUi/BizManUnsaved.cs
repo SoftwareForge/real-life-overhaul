@@ -51,6 +51,20 @@ namespace RealLifeOverhaul.GameUi
             return true;
         }
 
+        /// <summary>True when FullMenu.ShowApp would refuse outright: unsaved settings of a business with no name (it only shows its notice).</summary>
+        internal static bool Nameless(FullMenu menu)
+        {
+            try
+            {
+                Changes(menu, out _, out bool nameless);
+                return nameless;
+            }
+            catch (Exception e) when (Guard.Missing(e))
+            {
+                return false;   // a game without them has none to keep
+            }
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void Changes(FullMenu menu, out bool unsaved, out bool nameless)
         {

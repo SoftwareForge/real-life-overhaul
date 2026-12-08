@@ -19,8 +19,8 @@ internal static partial class Program
                 "if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))", "return;", "box.Title(at.Name);"),
             "if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))", "if (who >= 0 && RotaPerson(box, sheet, 0, who))");
         BriefRule("with a person picked a plan clicked opens with that person in it: the details follow the plan", plans,
-            c => MemberText(c, "private void RotaPlans(").Contains("TableRow row = Row(person ? RotaBrief.PersonIn(place, i, who) : \"rung:\" + place + \":\" + i);"),
-            "person ? RotaBrief.PersonIn(place, i, who) : ", string.Empty);
+            c => MemberText(c, "private void RotaPlans(").Contains("TableRow row = Row(person ? RotaBrief.PersonIn(place, i, RotaIdOf(sheet, who)) : \"rung:\" + place + \":\" + i);"),
+            "person ? RotaBrief.PersonIn(place, i, RotaIdOf(sheet, who)) : ", string.Empty);
         BriefRule("the plans' What it needs is the short form; the sentence is the summary's note", plans,
             c => MemberText(c, "private void RotaPlans(").Contains("row.Set(5, RotaNeedsShort(sheet, r),") && !MemberText(c, "private void RotaPlans(").Contains("RotaNeedsLine("),
             "row.Set(5, RotaNeedsShort(sheet, r),", "row.Set(5, RotaNeedsLine(sheet, r),");
@@ -30,11 +30,11 @@ internal static partial class Program
                 "RotaSummary(box, sheet, index, true);", "box.Section(\"reallife_ibox_sec_week\");"),
             "RotaSummary(box, sheet, index, true);", "RotaSummary(box, sheet, sheet.Ladder.Recommended, true);");
         BriefRule("a plan page's people open in the box, hires do not", week,
-            c => MemberText(c, "private void RotaPlan(").Contains("string id = hired ? \"who\" + w : RotaBrief.PersonIn(place, index, w);")
+            c => MemberText(c, "private void RotaPlan(").Contains("string id = hired ? \"who\" + w : RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w));")
                  && MemberText(c, "private void RotaPlan(").Contains("row.Pick = !hired;"),
             "row.Pick = !hired;", "row.Pick = true;");
         BriefRule("the people rows are picked by person, in the plan they are shown for, and stay selected", brief,
-            c => SurveyOrder(MemberText(c, "private void RotaYourPeople("), "string id = RotaBrief.Person(place, w);", "row.Pick = true;", "selected = id == _pick ? id : selected;"),
+            c => SurveyOrder(MemberText(c, "private void RotaYourPeople("), "string id = RotaBrief.Person(place, RotaIdOf(sheet, w));", "row.Pick = true;", "selected = id == _pick ? id : selected;"),
             "row.Pick = true;", "row.Pick = false;");
         BriefRule("the people rows are short: asks, hours against the ask, demands", brief,
             c => SurveyOrder(MemberText(c, "private void RotaYourPeople("), "RotaAsksShort(sheet.Problem.Worker[w])", "RotaRangeShort(sheet, plan, w, out CellTone tone)",
@@ -42,7 +42,7 @@ internal static partial class Program
             "RotaDemandShort(sheet, plan, w)", "RotaDemandState(sheet, plan, w)");
         BriefRule("a person pick is read before the plan and day picks, and goes to its page with the person", rota,
             c => SurveyOrder(MemberText(c, "partial void WriteRota("), "bool onWho = RotaBrief.Parse(_pick,", "bool onDay = !onWho &&",
-                "RotaPlan(box, sheet, rung, onWho ? who : -1, ref selected);", "RotaPlans(box, sheet, onWho ? who : -1, ref selected);"),
+                "RotaPlan(box, sheet, rung, who, ref selected);", "RotaPlans(box, sheet, who, ref selected);"),
             "bool onDay = !onWho &&", "bool onDay = ");
         BriefRule("Back from a person returns to the summary of the page they were picked on", brief,
             c => MemberText(c, "private bool RotaPerson(").Contains("back = RotaBrief.BackOf(_pick) ?? \"rota:\" + sheet.Place.Place")
@@ -53,15 +53,28 @@ internal static partial class Program
                      "RotaBrief.DayMask(r.Plan, w, d)", "bool employed = RotaEmployed(id) != null;", "if (employed)", "() => RotaOpenPerson(id)"),
             "if (employed)", "if (true)");
         BriefRule("the summary's names open the person, on the page it is written on", brief,
-            c => MemberText(c, "private void RotaSummary(").Contains("string pick = onPlan ? RotaBrief.PersonIn(place, index, w) : RotaBrief.Person(place, w);")
+            c => MemberText(c, "private void RotaSummary(").Contains("string pick = onPlan ? RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w)) : RotaBrief.Person(place, RotaIdOf(sheet, w));")
                  && MemberText(c, "private void RotaSummary(").Contains("() => RotaGo(pick)"),
             "() => RotaGo(pick)", "() => RotaGo(null)");
         BriefRule("the link opens MyEmployees as the game's own notification does, only for somebody still employed and not in a time skip", link,
             c => SurveyOrder(MemberText(c, "internal static bool RotaShowEmployee("), "EmployeeInstance person = RotaEmployed(id);",
-                     "person == null ||", "uis.timeMachine.isRunning", "menu.ShowApp(AppName.MyEmployees);", "if (menu.myEmployees.isActiveAndEnabled)",
+                     "person == null ||", "RotaTimeSkip(uis)", "BizManUnsaved.Nameless(menu)", "return false;", "menu.ShowApp(AppName.MyEmployees);", "if (menu.myEmployees.isActiveAndEnabled)",
                      "menu.myEmployees.DelayShowEmployee(person);")
-                 && MemberText(c, "internal static EmployeeInstance RotaEmployed(").Contains("!p.IsCandidate"),
+                 && MemberText(c, "internal static EmployeeInstance RotaEmployed(").Contains("!p.IsCandidate")
+                 && MemberText(c, "private static bool RotaTimeSkip(").Contains("machine.canvas != null && machine.canvas.isActiveAndEnabled"),
             "person == null ||", string.Empty);
+        BriefRule("the link checks the game's own refusal first: unsaved BizMan settings of a business with no name go to the Staff page", link,
+            c => MemberText(c, "internal static bool RotaShowEmployee(").Contains("|| BizManUnsaved.Nameless(menu))")
+                 && ModSource(@"Core\GameUi\BizManUnsaved.cs").Contains("internal static bool Nameless(FullMenu menu)"),
+            "|| BizManUnsaved.Nameless(menu))", ")");
+        BriefRule("a person pick names the employee and is resolved by id, gone is the page's own box", rota,
+            c => SurveyOrder(MemberText(c, "partial void WriteRota("), "out string whoId);", "int who = onWho ? RotaWorkerOf(sheet, whoId) : -1;",
+                "RotaPlan(box, sheet, rung, who, ref selected);", "RotaPlans(box, sheet, who, ref selected);"),
+            "RotaWorkerOf(sheet, whoId)", "0");
+        BriefRule("past the summary's buttons the rest are said, not dropped", brief,
+            c => SurveyOrder(MemberText(c, "private void RotaSummary("), "i < _rotaUnneeded.Count && i < RotaBriefNames", "if (_rotaUnneeded.Count > RotaBriefNames)",
+                "\"reallife_rota_brief_more\""),
+            "if (_rotaUnneeded.Count > RotaBriefNames)", "if (false)");
         BriefRule("the link falls back to the mod's Staff page", link,
             c => MemberText(c, "private void RotaOpenPerson(").Contains("if (!RotaShowEmployee(id))") && MemberText(c, "private void RotaOpenPerson(").Contains("OpenStaff(\"emp:\" + id);"),
             "OpenStaff(\"emp:\" + id);", string.Empty);
@@ -85,7 +98,7 @@ internal static partial class Program
         "reallife_rota_brief_do_use", "reallife_rota_brief_do_hours", "reallife_rota_brief_do_hire", "reallife_rota_brief_do_none", "reallife_rota_brief_sec_person",
         "reallife_rota_brief_skills", "reallife_rota_brief_wage", "reallife_rota_brief_asks", "reallife_rota_brief_hours", "reallife_rota_brief_sec_why",
         "reallife_rota_brief_unneeded_line", "reallife_rota_brief_sec_days", "reallife_rota_brief_day_off", "reallife_rota_brief_day", "reallife_rota_brief_gone",
-        "reallife_rota_brief_open_person"
+        "reallife_rota_brief_open_person", "reallife_rota_brief_more"
     };
 
     private static readonly string[] ShortKeys =

@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Economy
                 bool advised = i == l.Recommended && l.Count > 1;
                 string name = RotaPlanName(sheet, r);
                 bool unmanned = shop.HasCustomers && r.Sum.Manned != r.Sum.Hours;
-                TableRow row = Row(person ? RotaBrief.PersonIn(place, i, who) : "rung:" + place + ":" + i);
+                TableRow row = Row(person ? RotaBrief.PersonIn(place, i, RotaIdOf(sheet, who)) : "rung:" + place + ":" + i);
                 row.Pick = true;
                 row.Set(0, advised ? CompanyText.T("reallife_rota_plan_advised", "plan", name) : name, advised ? TableRow.Green : TableRow.Plain);
                 row.Set(1, unmanned ? CompanyText.T("reallife_rota_plan_hours", "hours", r.Sum.Hours.ToString(), "manned", r.Sum.Manned.ToString())

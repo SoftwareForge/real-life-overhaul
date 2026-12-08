@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.Economy
             }
             string place = null;
             int code = -1;
-            bool onWho = RotaBrief.Parse(_pick, out string whoPlace, out int whoRung, out int who);   // a person, on a plan's page or the business's
+            bool onWho = RotaBrief.Parse(_pick, out string whoPlace, out int whoRung, out string whoId);   // a person, on a plan's page or the business's
             bool onDay = !onWho && Picked("rday:", out place, out code), onRung = !onWho && !onDay && Picked("rung:", out place, out code);
             place = onWho ? whoPlace : onDay || onRung ? place : Picked("rota:");
             RotaPlace at = _director.RotaPlaceAt(place);
@@ -46,6 +46,7 @@ namespace RealLifeOverhaul.Economy
                 BackButton(box);
                 return;
             }
+            int who = onWho ? RotaWorkerOf(sheet, whoId) : -1;   // -1: gone since, the page's own box and no row picked
             int rung = onWho ? whoRung : onDay ? code / 10 : code, weekday = onDay ? code % 10 : -1;   // a day's code is rung * 10 + weekday
             bool has = (onDay || onRung || onWho) && rung >= 0 && rung < sheet.Ladder.Count;
             if (has && onDay && weekday < RotaCatalogue.Days && sheet.Shop.HasCustomers)
@@ -54,11 +55,11 @@ namespace RealLifeOverhaul.Economy
             }
             else if (has)
             {
-                RotaPlan(box, sheet, rung, onWho ? who : -1, ref selected);
+                RotaPlan(box, sheet, rung, who, ref selected);
             }
             else
             {
-                RotaPlans(box, sheet, onWho ? who : -1, ref selected);
+                RotaPlans(box, sheet, who, ref selected);
             }
         }
 

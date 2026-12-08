@@ -41329,5 +41329,6 @@
   "reallife_rota_short_needs_hours": "Novo horário e escala",
   "reallife_rota_short_needs_hire": "Contratar 1 {who}",
   "reallife_rota_short_left": "{count} sem horas",
-  "reallife_rota_short_outside": "{count} fora do horário pedido"
+  "reallife_rota_short_outside": "{count} fora do horário pedido",
+  "reallife_rota_brief_more": "+{count} a mais: escolha na tabela."
 }

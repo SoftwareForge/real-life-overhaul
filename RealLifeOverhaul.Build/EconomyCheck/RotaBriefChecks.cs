@@ -50,6 +50,10 @@ internal static partial class Program
         Check(RotaBrief.Does(hire, 3) == RotaBrief.DoHire, "rota brief: a hire's plan is written by no button before the hire");
         RotaRung outside = BriefRung(RotaRungKind.Best, 2);
         outside.Out = 1;
+        RotaRung fillOutside = BriefRung(RotaRungKind.Best, 1);
+        fillOutside.Out = 1;
+        Check(RotaBrief.Does(fillOutside, 3) == RotaBrief.DoFill && RotaBrief.Does(BriefRung(RotaRungKind.Best, 1), 4) == RotaBrief.DoFill,
+            "rota brief: the rota Fill writes says so even with somebody outside their hours (Fill asks first, then writes it)");
         Check(RotaBrief.Does(outside, 3) == RotaBrief.DoNone && RotaBrief.Does(BriefRung(RotaRungKind.Best, 2), 4) == RotaBrief.DoNone && RotaBrief.Does(null, 3) == RotaBrief.DoNone,
             "rota brief: a plan no button can write (outside somebody's hours, other staff, none) says so");
     }
@@ -151,17 +155,28 @@ internal static partial class Program
 
     private static void RotaBriefPicks()
     {
-        string place = "Main St:12";
-        string a = RotaBrief.Person(place, 3), b = RotaBrief.PersonIn(place, 2, 7);
-        Check(RotaBrief.Parse(a, out string pa, out int ra, out int wa) && pa == place && ra == -1 && wa == 3
-              && RotaBrief.Parse(b, out string pb, out int rb, out int wb) && pb == place && rb == 2 && wb == 7,
-            "rota brief: a person picked on the business's page and on a plan's page reads back (a place with a colon too)");
+        string place = "Main St:12~", neil = "Xy7+/Abc=";   // a place with a colon and the mark, an id as the game makes them (base64)
+        string a = RotaBrief.Person(place, neil), b = RotaBrief.PersonIn(place, 2, neil);
+        Check(RotaBrief.Parse(a, out string pa, out int ra, out string ia) && pa == place && ra == -1 && ia == neil
+              && RotaBrief.Parse(b, out string pb, out int rb, out string ib) && pb == place && rb == 2 && ib == neil,
+            "rota brief: a person picked on the business's page and on a plan's page reads back, by their employee id");
         Check(RotaBrief.BackOf(a) == "rota:" + place && RotaBrief.BackOf(b) == "rung:" + place + ":2",
             "rota brief: Back from a person goes to the page they were picked on, its summary");
-        Check(!RotaBrief.Parse("rung:" + place + ":1", out _, out _, out _) && !RotaBrief.Parse("rota:" + place, out _, out _, out _) && !RotaBrief.Parse(null, out _, out _, out _)
-              && !RotaBrief.Parse("rwho:" + place + ":-1", out _, out _, out _) && !RotaBrief.Parse("rwho:5", out _, out _, out _) && RotaBrief.BackOf("emp:1") == null,
+        Check(!RotaBrief.Parse("rung:" + place + ":1", out _, out _, out string _) && !RotaBrief.Parse("rota:" + place, out _, out _, out string _)
+              && !RotaBrief.Parse(null, out _, out _, out string _) && !RotaBrief.Parse("rwho:" + place + "~", out _, out _, out string _)
+              && !RotaBrief.Parse("rwho:~" + neil, out _, out _, out string _) && !RotaBrief.Parse("rpwho:" + place + ":-1~" + neil, out _, out _, out string _)
+              && !RotaBrief.Parse("rpwho:Main~" + neil, out _, out _, out string _) && RotaBrief.BackOf("emp:1") == null,
             "rota brief: other picks are not a person, and a broken one is nothing");
-        Check(RotaCatalogue.WorkersMost < RotaBrief.PersonCode, "rota brief: a plan page's person code keeps the worker below its rung");
+        // Pick Neil (third), then somebody before him leaves: the pick follows Neil, never the one now third; Neil gone: nobody.
+        var staff = new List<string> { "ann", "bo", neil, "cy" };
+        Check(RotaBrief.WorkerOf(staff.Count, w => staff[w], neil) == 2, "rota brief: a pick resolves to the person by id");
+        staff.RemoveAt(0);
+        int after = RotaBrief.WorkerOf(staff.Count, w => staff[w], neil);
+        Check(after == 1 && staff[after] == neil, "rota brief: somebody before the picked person leaves: the pick is still that person, not the next one");
+        staff.Remove(neil);
+        Check(RotaBrief.WorkerOf(staff.Count, w => staff[w], neil) == -1 && RotaBrief.WorkerOf(staff.Count, w => staff[w], string.Empty) == -1
+              && RotaBrief.WorkerOf(staff.Count, w => staff[w], null) == -1,
+            "rota brief: the picked person gone: the pick resolves to nobody (the page's own box), never somebody else");
     }
 
     // Over generated businesses: every rung's summary agrees with its ladder and with the list's Surplus.

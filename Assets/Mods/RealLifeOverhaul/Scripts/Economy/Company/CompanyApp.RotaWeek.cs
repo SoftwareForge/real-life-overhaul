@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Economy
             {
                 bool hired = w >= sheet.Workers.Count;
                 int group = hired && w - sheet.Workers.Count < r.Hires ? r.Hire[w - sheet.Workers.Count] : -1;
-                string id = hired ? "who" + w : RotaBrief.PersonIn(place, index, w);
+                string id = hired ? "who" + w : RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w));
                 TableRow row = Row(id);
                 row.Pick = !hired;   // somebody there: their details in the box
                 selected = !hired && id == _pick ? id : selected;

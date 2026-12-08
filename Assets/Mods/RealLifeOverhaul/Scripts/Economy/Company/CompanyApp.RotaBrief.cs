@@ -41,8 +41,12 @@ namespace RealLifeOverhaul.Economy
                 for (int i = 0; i < _rotaUnneeded.Count && i < RotaBriefNames; i++)
                 {
                     int w = _rotaUnneeded[i];
-                    string pick = onPlan ? RotaBrief.PersonIn(place, index, w) : RotaBrief.Person(place, w);
+                    string pick = onPlan ? RotaBrief.PersonIn(place, index, RotaIdOf(sheet, w)) : RotaBrief.Person(place, RotaIdOf(sheet, w));
                     InfoBox.Button(names, InfoBox.Additional, RotaGame.WorkerName(sheet.Workers[w]), () => RotaGo(pick));
+                }
+                if (_rotaUnneeded.Count > RotaBriefNames)
+                {
+                    box.Note(CompanyText.T("reallife_rota_brief_more", "count", (_rotaUnneeded.Count - RotaBriefNames).ToString()));   // the rest from the table's rows
                 }
             }
             string does = CompanyText.T(RotaDoKeys[RotaBrief.Does(r, sheet.Workers.Count)]);
@@ -98,6 +102,13 @@ namespace RealLifeOverhaul.Economy
             }
             return words;
         }
+
+        // A worker's employee id, the person picks' key: an index shifts when somebody before them leaves.
+        private static string RotaIdOf(RotaSheet sheet, int w) => w >= 0 && w < sheet.Workers.Count && sheet.Workers[w] != null ? sheet.Workers[w].id ?? string.Empty : string.Empty;
+
+        /// <summary>The worker now with a picked employee id; -1 when nobody has it.</summary>
+        private static int RotaWorkerOf(RotaSheet sheet, string id) =>
+            RotaBrief.WorkerOf(System.Math.Min(sheet.Workers.Count, sheet.Problem.Workers), w => sheet.Workers[w] != null ? sheet.Workers[w].id : null, id);
 
         private static string RotaJoin(string words, string more) => words == null ? more : words + "; " + more;
 
@@ -198,7 +209,7 @@ namespace RealLifeOverhaul.Economy
             for (int w = 0; w < sheet.Workers.Count && w < sheet.Problem.Workers; w++)
             {
                 EmployeeInstance who = sheet.Workers[w];
-                string id = RotaBrief.Person(place, w);
+                string id = RotaBrief.Person(place, RotaIdOf(sheet, w));
                 TableRow row = Row(id);
                 row.Pick = true;
                 selected = id == _pick ? id : selected;
