@@ -210,6 +210,7 @@ Where the mod does not run the route (another player's stop, trips off) the roun
 A product two plans bring keeps the hours of both.
 The hours are in the shop's stamp, so a change of departures plans again at once.
 Each arrival is a round: it tops the product up to its target from the warehouse, ends the gap before it and counts what the warehouse lacked (`Dry`), so two runs a day give a Monday afternoon run that carries the Monday 8:00 restock.
+The model takes the warehouse's stock at the arrival hour while a real trip loads at departure, slightly generous for long drives; the stamp holds the departures alone, so a drive measured anew never makes a sheet stale.
 Not counted: a vehicle too small for the load, a manager or driver away at a departure (the guide says so).
 
 The warehouse is taken to serve this business alone: what other businesses' plans take from it is not counted.

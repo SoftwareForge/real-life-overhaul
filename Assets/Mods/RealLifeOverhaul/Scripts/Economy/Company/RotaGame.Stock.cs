@@ -443,7 +443,7 @@ namespace RealLifeOverhaul.Economy
                     }
                     h = RotaLedger.Mix(h, plan.assignedEmployeeId);
                     h = RotaLedger.Mix(h, k);
-                    h = RotaLedger.Mix(h, (int)RoundBits(plan, d));   // the departures and the drive: a change plans again at once
+                    h = RotaLedger.Mix(h, (int)RoundBits(plan, d, false));   // the departures: a change plans again at once
                     for (int t = 0; t < d.stockTargets.Count; t++)
                     {
                         h = RotaLedger.Mix(h, d.stockTargets[t] != null ? d.stockTargets[t].itemName : null);

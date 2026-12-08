@@ -75,6 +75,19 @@ internal static partial class Program
         Check(outAt2 == 20 && w.Out[0] == 3 * 24 + 20,
             "rota rounds: with the 14:00 run Monday's 8:00 restock is on the shelf that evening, the shop runs out on Thursday not on Monday (" + outAt2 + " then " + w.Out[0] + ")");
 
+        // An arrival at 8:00 on a Monday comes before that hour's restock: the 8:00 round finds the store empty, the restock is for the next.
+        RotaStock eight = RotaGoods(0, target: 100);
+        eight.Restock[0] = 100;
+        eight.Round[0] = 1u << RotaStock.DeliveryHour;
+        RotaGoodsWeek(eight, RotaAtHours(100, 20), w);
+        Check(w.Dry[0] > 0 && w.Out[0] == 20, "rota rounds: an arrival at Monday 8:00 is run before the 8:00 restock, so that Monday's evening goes short (out at " + w.Out[0] + ")");
+        // An hour that wrapped past midnight (a departure at 23:00 and a drive of 2 hours) is a round at 1:00 every day.
+        RotaStock wrapped = RotaGoods(0, target: 100);
+        wrapped.Warehouse[0] = 1000000;
+        wrapped.Round[0] = RotaStock.RoundBits(new List<int> { 23 }, 2);
+        RotaGoodsWeek(wrapped, RotaAtHours(100, 10), w);
+        Check(w.Out[0] < 0 && w.Delivered[0] == 700 && w.Dry[0] == 0, "rota rounds: a round that arrives at 1:00 supplies the morning's sales all week (" + w.Delivered[0] + " brought)");
+
         // A round that ran dry and a target below what sells between runs: the dry warehouse is named first.
         RotaStock both = RotaGoods(0, target: 120);
         RotaGoodsWeek(both, RotaNoon(100, 150), w);
@@ -90,7 +103,7 @@ internal static partial class Program
         string director = CompanySource(@"..\Logistics\LogisticsDirector.Departures.cs");
         Check(InOrder(CompanyMethod(stock, "private static void ReadRounds("), "uint arrives = RoundBits(plan, destination);", "stock.Round[p] |= arrives;"),
             "rota rounds: the rounds read sets each product's arrival hours from its route");
-        Check(stock.Contains("stock.Round[to] = stock.Round[p];") && InOrder(CompanyMethod(stock, "private static long StockStamp("), "RoundBits(plan, d)"),
+        Check(stock.Contains("stock.Round[to] = stock.Round[p];") && InOrder(CompanyMethod(stock, "private static long StockStamp("), "RoundBits(plan, d, false)"),
             "rota rounds: the hours are kept when a product is dropped and are in the shop's stamp");
         Check(InOrder(rounds, "director.Departures(plan, RoundHours)", "LogisticsGame.From(plan) != null", "director.ArriveHours(plan.id, place)", "1u << RotaStock.RoundHour"),
             "rota rounds: a route the mod runs gives its departures and drive, anything else the game's round at 2");

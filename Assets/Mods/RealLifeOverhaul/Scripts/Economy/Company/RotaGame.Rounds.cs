@@ -11,13 +11,14 @@ namespace RealLifeOverhaul.Economy
 
         // The hours the goods of a route's stop arrive at, a bit each: the departures of the trips this mod runs plus the drive,
         // else the game's own round at 2. No entry is made for a route the player never set (LogisticsDirector.Departures).
-        private static uint RoundBits(LogisticsManagerPlan plan, LogisticsManagerPlanDestination stop)
+        // With <paramref name="drive"/> off, the departures alone (for the stamp: a drive measured anew never makes a sheet stale; no allocation).
+        private static uint RoundBits(LogisticsManagerPlan plan, LogisticsManagerPlanDestination stop, bool drive = true)
         {
             LogisticsDirector director = LogisticsDirector.Instance;
             if (director != null && director.Departures(plan, RoundHours) && LogisticsGame.From(plan) != null)
             {
-                string place = stop != null ? LogisticsGame.Key(stop.deliveryTargetAddress) : null;
-                uint bits = RotaStock.RoundBits(RoundHours, director.ArriveHours(plan.id, place));
+                string place = drive && stop != null ? LogisticsGame.Key(stop.deliveryTargetAddress) : null;
+                uint bits = RotaStock.RoundBits(RoundHours, drive ? director.ArriveHours(plan.id, place) : 0);
                 if (bits != 0)
                 {
                     return bits;
