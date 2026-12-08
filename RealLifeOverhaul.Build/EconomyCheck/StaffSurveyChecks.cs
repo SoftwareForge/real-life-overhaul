@@ -13,6 +13,8 @@ internal static partial class Program
         SurveySurplus();
         SurveyEmpty();
         SurveyStamp();
+        SurveyQueue();
+        SurveyGap();
         SurveySources();
     }
 
@@ -120,103 +122,35 @@ internal static partial class Program
             "staff survey: the roster is the same in any order and changes when one person is swapped for another");
     }
 
-    private static void SurveySources()
+    // The queue as labels: S a survey, F a fill, M a manager's week, C a click (Show).
+    private static string SurveyQueueOf(string jobs, string add, bool stepping, out bool restarted)
     {
-        string jobs = SurveySource("CompanyDirector.RotaJobs.cs"), survey = SurveySource("CompanyDirector.Survey.cs"), rota = SurveySource("CompanyDirector.Rota.cs");
-        string game = SurveySource("RotaGame.cs"), pure = SurveySource("StaffSurvey.cs"), app = SurveySource("CompanyApp.cs");
-        Check(jobs.Length > 0 && survey.Length > 0 && rota.Length > 0 && game.Length > 0 && pure.Length > 0 && app.Length > 0, "staff survey: the sources are found");
-
-        SurveyRule("the player's click goes before a survey under way (never inside a step) and every other job before queued surveys", jobs,
-            c => MemberText(c, "private void RotaAsk(").Contains("if (kind == JobShow && _rotaJobs.Count > 0 && _rotaJobs[0].Kind == JobSurvey && !_rotaStepping)")
-                 && MemberText(c, "private void RotaAsk(").Contains("_rotaJobs.Add(_rotaJobs[0]);")
-                 && MemberText(c, "private void RotaAsk(").Contains("at = _rotaJobs[i].Kind == JobSurvey ? i : at;")
-                 && MemberText(c, "private void RotaAsk(").Contains("_rotaJobs.Insert(at, new RotaJob"),
-            "_rotaJobs.Insert(at, new RotaJob", "_rotaJobs.Insert(_rotaJobs.Count, new RotaJob");
-        SurveyRule("a click inside a step never moves the job that runs", jobs,
-            c => MemberText(c, "private void RotaAsk(").Contains("&& !_rotaStepping)") && SurveyOrder(MemberText(c, "private bool RotaSlice()"), "_rotaStepping = true;", "done = RotaStep(job);", "_rotaStepping = false;"),
-            " && !_rotaStepping)", ")");
-        SurveyRule("a survey works on a sheet of its own and never spoils the player's", jobs,
-            c => MemberText(c, "private bool RotaStep(RotaJob job)").Contains("RotaSheet sheet = survey ? SurveySheet() : _rotaSheet;")
-                 && MemberText(c, "private bool RotaAgain(").Contains("if (job.Kind != JobSurvey)"),
-            "RotaSheet sheet = survey ? SurveySheet() : _rotaSheet;", "RotaSheet sheet = _rotaSheet;");
-        SurveyRule("a survey ends after its ladder: it keeps the row and writes nothing", jobs,
-            c => SurveyOrder(MemberText(c, "private bool RotaStep(RotaJob job)"), "if (survey)\n                    {\n                        RotaCheck(place, sheet);\n                        SurveyKeep(place, sheet);\n                        return true;",
-                "_rotaSheetGood = true;", "SurveyKeep(place, sheet);   // any full ladder"),
-            "                        SurveyKeep(place, sheet);\n                        return true;   // a survey writes nothing", "                        SurveyKeep(place, sheet);");
-        SurveyRule("any full ladder of the player's or a manager's keeps the row too", jobs,
-            c => SurveyOrder(MemberText(c, "private bool RotaStep(RotaJob job)"), "RotaPlansLog(place, sheet, false);", "SurveyKeep(place, sheet);   // any full ladder"),
-            "SurveyKeep(place, sheet);   // any full ladder", "// any full ladder");
-        SurveyRule("a survey that keeps changing gives up quietly: no notice to the player", jobs,
-            c => SurveyOrder(MemberText(c, "private bool RotaAgain("), "if (job.Kind == JobSurvey)\n            {\n                return true;", "Notify("),
-            "if (job.Kind == JobSurvey)\n            {\n                return true;", "if (false)\n            {\n                return true;");
-        SurveyRule("a fault of a survey's own switches the overview off, never the planner", jobs,
-            c => SurveyOrder(MemberText(c, "private bool RotaSlice()"), "if (job.Kind == JobSurvey && (_rotaStage == StageWrite || at == null))", "SurveyFault(", "RotaFault("),
-            "if (job.Kind == JobSurvey && (_rotaStage == StageWrite || at == null))", "if (false)");
-        SurveyRule("the off switch logs one line and takes off only queued surveys, never the one its slice removes", survey,
-            c => MemberText(c, "private void SurveyFault(").Contains("_surveyOff = true;") && MemberText(c, "private void SurveyFault(").Contains("i >= 1; i--")
-                 && Occurs(MemberText(c, "private void SurveyFault("), "Logger?.") == 1 && MemberText(c, "private void SurveyFault(").Contains("if (_surveyOff)")
-                 && c.Contains("internal bool SurveyOn => RotaOn && !_surveyOff;"),
-            "i >= 1; i--", "i >= 0; i--");
-        SurveyRule("a finished survey redraws only the Rota list, and never the kit's face", jobs,
-            c => MemberText(c, "private bool RotaSlice()").Contains("(job.Kind != JobSurvey || _view.ShowsRotaList)")
-                 && MemberText(c, "private bool RotaSlice()").Contains("if (job.Kind != JobTell && job.Kind != JobSurvey)"),
-            "(job.Kind != JobSurvey || _view.ShowsRotaList)", "true");
-        Check(app.Contains("internal bool ShowsRotaList => Showing && _ready && _tab == CompanyDirector.TabRota && _pick == null;"), "staff survey: the app says when its Rota list is on screen");
-        SurveyRule("the background pass waits for an empty queue and a gap, and allocates nothing a frame", survey,
-            c => SurveyOrder(MemberText(c, "private IEnumerator SurveyPace()"), "if (_rotaJobs.Count > 0)", "UnityEngine.Time.unscaledTime >= next && !SurveyNext()", "yield return null;")
-                 && !MemberText(c, "private IEnumerator SurveyPace()").Contains("new ") && MemberText(c, "private IEnumerator SurveyPace()").Contains("_surveyPacing = false;")
-                 && MemberText(c, "private void SurveyRead()").Contains("if (stale && !_surveyPacing)") && MemberText(c, "private void SurveyRead()").Contains("StartCoroutine(Guard.Routine(SurveyPace()));"),
-            "if (_rotaJobs.Count > 0)", "if (false)");
-        SurveyRule("a business is asked for once between two readings of the places, so a failing one never loops", survey,
-            c => MemberText(c, "private void SurveyAsk(").Contains("if (_surveyTried.Add(place.Place))") && MemberText(c, "private void SurveyRead()").Contains("_surveyTried.Clear();")
-                 && MemberText(c, "private bool SurveyNext()").Contains("!_surveyTried.Contains(p.Place) && SurveyStale(p)"),
-            "if (_surveyTried.Add(place.Place))", "if (true)");
-        SurveyRule("a staff change queues that business's row at once", survey,
-            c => MemberText(c, "private void SurveyRead()").Contains("if (_surveys.TryGetValue(p.Place, out StaffSurvey s) && s.Roster != p.Roster)"),
-            "s.Roster != p.Roster", "false");
-        SurveyRule("the roster is counted with the staff of each place", game,
-            c => c.Contains("place.Roster = StaffSurvey.RosterAdd(place.Roster, e.id);") && c.Contains("place.Staff = place.Roster = 0;"),
-            "place.Staff = place.Roster = 0;", "place.Staff = 0;");
-        SurveyRule("the places read start the cache's pass, a stop empties it", rota,
-            c => SurveyOrder(MemberText(c, "partial void RotaRead()"), "RotaGame.ReadPlaces(_rotaPlaces, _rotaPool);", "return;", "SurveyRead();") && MemberText(c, "partial void RotaStop()").Contains("SurveyStop();"),
-            "SurveyStop();", string.Empty);
-        SurveyRule("the page's 'working' is not set by a survey", rota,
-            c => MemberText(c, "internal bool RotaWorking(string place)").Contains("_rotaJobs[i].Place == place && _rotaJobs[i].Kind != JobSurvey"),
-            " && _rotaJobs[i].Kind != JobSurvey", string.Empty);
-        SurveyRule("a stale row is still given (marked) and queued", survey,
-            c => MemberText(c, "internal StaffSurvey SurveyOf(string place)").Contains("s.Stale = at == null || StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, at.Roster);")
-                 && MemberText(c, "internal StaffSurvey SurveyOf(string place)").Contains("if (at != null && (s == null || s.Stale))"),
-            "if (at != null && (s == null || s.Stale))", "if (at != null && s == null)");
-        SurveyRule("the heads short are read from the sheet in one place, the pure part takes counts", survey,
-            c => c.Contains("private static int[] SurveyShort(RotaSheet sheet)") && MemberText(c, "private void SurveyKeep(").Contains("SurveyShort(sheet)")
-                 && !pure.Contains("RotaRole") && pure.Contains("int[] shortOf"),
-            "SurveyShort(sheet)", "null");
-        Check(Lines(jobs) <= 500 && Lines(survey) <= 500 && Lines(pure) <= 500 && Lines(rota) <= 500, "staff survey: each file stays under 500 lines");
+        var list = new System.Collections.Generic.List<string>(jobs.Length == 0 ? new string[0] : jobs.Split(','));
+        restarted = RotaQueue.Add(list, add, QueueKind, stepping);
+        return string.Join(",", list);
     }
 
-    // A file of the company's as text, its line ends made one kind.
-    private static string SurveySource(string file) => ModSource(@"Economy\Company\" + file).Replace("\r\n", "\n");
+    private static int QueueKind(string label) => label[0] == 'S' ? RotaQueue.Survey : label[0] == 'F' ? RotaQueue.Fill : label[0] == 'M' ? RotaQueue.Manager
+        : RotaQueue.Show;
 
-    // A rule holds for the source and fails for a variant of it, so the rule can see what it guards.
-    private static void SurveyRule(string what, string code, Func<string, bool> rule, string from, string to)
+    private static void SurveyQueue()
     {
-        string variant = code.Replace(from, to);
-        Check(rule(code), "staff survey: " + what);
-        Check(variant != code && !rule(variant), "staff survey: a variant breaking it is found (" + what + ")");
+        Check(SurveyQueueOf("S1", "C", false, out bool r1) == "C,S1" && r1, "rota queue: a click goes before the one survey under way, which starts again after it");
+        Check(SurveyQueueOf("S1,S2,S3", "C", false, out bool r2) == "C,S1,S2,S3" && r2, "rota queue: a click goes first; the survey it stopped is the next survey");
+        Check(SurveyQueueOf("C1,S1", "C2", false, out bool r3) == "C1,C2,S1" && !r3, "rota queue: a click waits for the click under way, never for a survey");
+        Check(SurveyQueueOf("F,S1", "C", false, out bool r4) == "F,C,S1" && !r4, "rota queue: a click waits for a fill under way, never for a survey");
+        Check(SurveyQueueOf("S1,F,S2", "C", false, out bool r5) == "C,F,S1,S2" && r5, "rota queue: a fill queued behind a survey under way stays before it once a click stops it");
+        Check(SurveyQueueOf("S1,S2", "F", false, out bool r6) == "S1,F,S2" && !r6 && SurveyQueueOf("S1,S2", "M", false, out _) == "S1,M,S2",
+            "rota queue: fills and managers' weeks go before queued surveys, after the one under way");
+        Check(SurveyQueueOf("F,S1", "S2", false, out bool r7) == "F,S1,S2" && !r7, "rota queue: a survey waits behind everything");
+        Check(SurveyQueueOf("S1", "C", true, out bool r8) == "S1,C" && !r8, "rota queue: from inside a step the job under way is never moved");
+        Check(SurveyQueueOf("", "C", false, out bool r9) == "C" && !r9 && SurveyQueueOf("", "S1", false, out _) == "S1", "rota queue: an empty queue takes any job");
+        Check(SurveyQueueOf("C1,F", "C2", false, out _) == "C1,F,C2", "rota queue: jobs other than surveys keep their order");
     }
 
-    // True when the texts stand in this order.
-    private static bool SurveyOrder(string code, params string[] texts)
+    private static void SurveyGap()
     {
-        int at = -1;
-        foreach (string t in texts)
-        {
-            at = code.IndexOf(t, at + 1, StringComparison.Ordinal);
-            if (at < 0)
-            {
-                return false;
-            }
-        }
-        return true;
+        Check(StaffSurvey.Gap(0) == 1f && StaffSurvey.Gap(20) == 1f && StaffSurvey.Gap(-5) == 1f && StaffSurvey.Gap(40) == 2f && StaffSurvey.Gap(100) == 5f,
+            "staff survey: the gap before the next survey is a second at least, fifty times the last read's milliseconds beyond");
     }
 }

@@ -114,6 +114,10 @@ namespace RealLifeOverhaul.Economy
             {
                 _tab = tab;
                 _pick = null;
+                if (tab == CompanyDirector.TabRota)
+                {
+                    _director.SurveyRosters();   // a firing in the game's own app raises no event: the staff are counted again
+                }
                 Refresh();
             }
         }

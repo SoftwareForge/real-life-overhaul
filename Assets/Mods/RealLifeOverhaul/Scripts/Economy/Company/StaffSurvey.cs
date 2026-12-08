@@ -9,6 +9,8 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     public sealed class StaffSurvey
     {
+        public const float GapLeast = 1f;   // real seconds between the last rota job and the next survey, at least...
+        public const int GapPerMs = 50;     // ...and milliseconds of gap for each millisecond the last read of the game took
         private static readonly string[] NoNames = new string[0];
         private static readonly (string role, int count)[] NoShort = new (string role, int count)[0];
 
@@ -47,6 +49,9 @@ namespace RealLifeOverhaul.Economy
         {
             return new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster };
         }
+
+        /// <summary>Real seconds before the next survey, after a read of the game that took <paramref name="readMs"/>.</summary>
+        public static float Gap(double readMs) => Math.Max(GapLeast, (float)(Math.Max(0.0, readMs) * GapPerMs / 1000.0));
 
         /// <summary>True when a summary no longer stands: another day, or other people at the business.</summary>
         public static bool IsStale(int day, int roster, int today, int rosterNow) => day != today || roster != rosterNow;

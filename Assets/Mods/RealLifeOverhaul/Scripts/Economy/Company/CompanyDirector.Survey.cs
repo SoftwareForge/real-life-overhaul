@@ -7,24 +7,25 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// The staff overview's cache: a <see cref="StaffSurvey"/> per business for the day, made by a rota job of its own
     /// (JobSurvey, 2 ms a frame like any) or taken from any full ladder the planner works out anyway. Made again after the
-    /// day turns (one business at a time, only while no other job waits), at once when a business's staff change, and when
-    /// the Rota list asks. Kept in memory only. A fault in it switches it off for the session; the Rota tab goes on.
+    /// day turns and when the Rota list asks, one business at a time while no other job waits, a gap apart that grows with
+    /// the last reading of the game; at once when a business's staff change. Kept in memory only. A fault in its own code
+    /// switches it off for the session; the Rota tab goes on. Its job's steps are in CompanyDirector.SurveyJob.
     /// </summary>
     public sealed partial class CompanyDirector
     {
-        private const float SurveyGapSeconds = 1f;   // real seconds between the last job and the next background survey
+        private const float SurveyRedrawSeconds = 1f;   // real seconds between two redraws of the list for finished surveys
 
         private readonly Dictionary<string, StaffSurvey> _surveys = new Dictionary<string, StaffSurvey>(16);
         private readonly HashSet<string> _surveyTried = new HashSet<string>();   // asked since the places were last read
-        private RotaSheet _surveySheet;             // its own, so the sheet the player looks at stays
-        private bool _surveyOff, _surveyPacing;
+        private bool _surveyOff, _surveyPacing, _surveyMore, _surveyRedraw;
+        private float _surveyRedrawAt;              // real time of the last redraw for finished surveys
 
         /// <summary>Whether the overview's figures are worked out: the planner runs and no fault has stopped them.</summary>
         internal bool SurveyOn => RotaOn && !_surveyOff;
 
         /// <summary>
         /// A business's summary, or null before its first. One of an older day or older staff comes back marked
-        /// <see cref="StaffSurvey.Stale"/> and is worked out again; so is a missing one.
+        /// <see cref="StaffSurvey.Stale"/>, and the background pass is woken for it.
         /// </summary>
         internal StaffSurvey SurveyOf(string place)
         {
@@ -42,7 +43,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 if (at != null && (s == null || s.Stale))
                 {
-                    SurveyAsk(at);
+                    SurveyWake();
                 }
                 return s;
             }
@@ -53,26 +54,12 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        /// <summary>Every business whose summary is missing or stale is queued (the Rota list opened).</summary>
+        /// <summary>Every business whose summary is missing or stale is worked out, paced (the Rota list opened).</summary>
         internal void SurveyAll()
         {
-            if (!SurveyOn || Save == null)
+            if (SurveyOn && Save != null)
             {
-                return;
-            }
-            try
-            {
-                for (int i = 0; i < _rotaPlaces.Count; i++)
-                {
-                    if (SurveyStale(_rotaPlaces[i]))
-                    {
-                        SurveyAsk(_rotaPlaces[i]);
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                SurveyFault("asking for every row", e);
+                SurveyWake();
             }
         }
 
@@ -89,6 +76,28 @@ namespace RealLifeOverhaul.Economy
             return false;
         }
 
+        /// <summary>
+        /// Each place's staff counted again; a business whose people changed is worked out at once. The game raises no event
+        /// for a hire or a firing (its registration event fires for every building when BizMan's view is left), so this runs
+        /// when the app opens (the places' reading) and when its Rota tab is shown.
+        /// </summary>
+        internal void SurveyRosters()
+        {
+            if (!SurveyOn || Save == null || _rotaPlaces.Count == 0)
+            {
+                return;
+            }
+            try
+            {
+                RotaGame.CountStaff(_rotaPlaces);
+                SurveyQueueChanged();
+            }
+            catch (Exception e)
+            {
+                SurveyFault("counting the staff", e);
+            }
+        }
+
         private bool SurveyStale(RotaPlace place)
         {
             return !_surveys.TryGetValue(place.Place, out StaffSurvey s) || StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, place.Roster);
@@ -103,7 +112,20 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The places were read (the day turned, the app opened, a save loaded): staff changes are queued at once, the rest paced.
+        private void SurveyQueueChanged()
+        {
+            for (int i = 0; i < _rotaPlaces.Count; i++)
+            {
+                RotaPlace p = _rotaPlaces[i];
+                if (_surveys.TryGetValue(p.Place, out StaffSurvey s) && s.Roster != p.Roster)
+                {
+                    _surveyTried.Remove(p.Place);
+                    SurveyAsk(p);   // hired, fired or moved: that row only, now
+                }
+            }
+        }
+
+        // The places were read (the day turned, the app opened, a save loaded): staff changes at once, the rest paced.
         private void SurveyRead()
         {
             _surveyTried.Clear();
@@ -113,21 +135,8 @@ namespace RealLifeOverhaul.Economy
             }
             try
             {
-                bool stale = false;
-                for (int i = 0; i < _rotaPlaces.Count; i++)
-                {
-                    RotaPlace p = _rotaPlaces[i];
-                    if (_surveys.TryGetValue(p.Place, out StaffSurvey s) && s.Roster != p.Roster)
-                    {
-                        SurveyAsk(p);   // hired, fired or moved: that row only, now
-                    }
-                    stale |= SurveyStale(p);
-                }
-                if (stale && !_surveyPacing)
-                {
-                    _surveyPacing = true;
-                    StartCoroutine(Guard.Routine(SurveyPace()));
-                }
+                SurveyQueueChanged();
+                SurveyWake();
             }
             catch (Exception e)
             {
@@ -135,19 +144,39 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // One business at a time, a gap after whatever job ran last; lives only while a stale business is left untried.
+        private void SurveyWake()
+        {
+            _surveyMore = true;
+            if (!_surveyPacing && SurveyOn)
+            {
+                _surveyPacing = true;
+                StartCoroutine(Guard.Routine(SurveyPace()));
+            }
+        }
+
+        // One business at a time a gap after whatever job ran last, and the list redrawn at most once a second; lives only
+        // while a stale business is left untried, a job runs or a redraw waits.
         private IEnumerator SurveyPace()
         {
             try
             {
-                float next = UnityEngine.Time.unscaledTime + SurveyGapSeconds;
+                float next = UnityEngine.Time.unscaledTime + SurveyGap();
                 while (SurveyOn && Save != null)
                 {
+                    float now = UnityEngine.Time.unscaledTime;
+                    if (_surveyRedraw && now >= _surveyRedrawAt + SurveyRedrawSeconds)
+                    {
+                        SurveyRedrawNow(now);
+                    }
                     if (_rotaJobs.Count > 0)
                     {
-                        next = UnityEngine.Time.unscaledTime + SurveyGapSeconds;
+                        next = now + SurveyGap();
                     }
-                    else if (UnityEngine.Time.unscaledTime >= next && !SurveyNext())
+                    else if (_surveyMore && now >= next)
+                    {
+                        _surveyMore = SurveyNext();
+                    }
+                    else if (!_surveyMore && !_surveyRedraw)
                     {
                         break;
                     }
@@ -181,24 +210,28 @@ namespace RealLifeOverhaul.Economy
             return false;
         }
 
-        private RotaSheet SurveySheet()
+        // A survey finished (CompanyDirector.RotaJobs): the list is drawn again by the pass, at most once a second.
+        private void SurveyDone()
         {
-            return _surveySheet ??= new RotaSheet();
+            _surveyRedraw = true;
+            SurveyWake();
         }
 
-        // At a survey's start: nothing to do if the row stands, or if the player's sheet of the business is still true.
-        private bool SurveyFound(RotaPlace place)
+        private void SurveyRedrawNow(float now)
         {
-            if (!SurveyOn || !SurveyStale(place))
+            _surveyRedraw = false;
+            _surveyRedrawAt = now;
+            try
             {
-                return true;
+                if (_view != null && _view.ShowsRotaList)
+                {
+                    _view.Changed();
+                }
             }
-            if (RotaFresh(place))
+            catch (Exception e)
             {
-                SurveyKeep(place, _rotaSheet);
-                return true;
+                Logger?.Error(e);   // the page is written again on its next change; the overview goes on
             }
-            return false;
         }
 
         // A finished sheet summed up into the business's row.
@@ -232,16 +265,6 @@ namespace RealLifeOverhaul.Economy
             {
                 SurveyFault("summing up " + place.Name, e);
             }
-            finally
-            {
-                if (ReferenceEquals(sheet, _surveySheet))
-                {
-                    sheet.Stations.Clear();   // the game's objects are not held past the job
-                    sheet.Workers.Clear();
-                    sheet.Place = null;
-                    sheet.Reg = null;
-                }
-            }
         }
 
         // The heads each station group is short of full cover: the advisor's RotaRole.Hire, by group.
@@ -259,7 +282,7 @@ namespace RealLifeOverhaul.Economy
             return into;
         }
 
-        // A business the planner cannot plan (too large, unreadable, failed): a row of dashes, so it is not asked for again today.
+        // A business the planner cannot plan (too large, unreadable, failed): a row of dashes, not asked for again today.
         private void SurveyNone(RotaPlace place)
         {
             if (SurveyOn && place != null && Save != null)

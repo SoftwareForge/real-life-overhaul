@@ -159,20 +159,27 @@ namespace RealLifeOverhaul.Economy
                 place.Name = reg.BusinessName;
                 place.Type = TypeOf(reg);
                 place.Shut = reg.temporarilyClosed;
-                place.Staff = place.Roster = 0;
                 Week(reg, out place.OpenHours, out place.GapHours);
                 into.Add(place);
             }
+            CountStaff(into);
+        }
+
+        /// <summary>Each place's staff and roster counted afresh: one pass over the save's staff.</summary>
+        public static void CountStaff(List<RotaPlace> places)
+        {
             // An employee counts at the first place with their street and number.
             PlaceAt.Clear();
-            for (int k = 0; k < into.Count; k++)
+            for (int k = 0; k < places.Count; k++)
             {
-                (string, int) key = (into[k].Reg.StreetName, into[k].Reg.StreetNumber);
-                if (!PlaceAt.ContainsKey(key))
+                places[k].Staff = places[k].Roster = 0;
+                BuildingRegistration reg = places[k].Reg;
+                if (reg != null && !PlaceAt.ContainsKey((reg.StreetName, reg.StreetNumber)))
                 {
-                    PlaceAt.Add(key, into[k]);
+                    PlaceAt.Add((reg.StreetName, reg.StreetNumber), places[k]);
                 }
             }
+            GameInstance save = Save;
             List<EmployeeInstance> staff = save != null ? save.EmployeeInstances : null;
             for (int i = 0; staff != null && i < staff.Count; i++)
             {

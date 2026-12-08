@@ -239,7 +239,7 @@ internal static partial class Program
             "rota ladder: a week open round the clock holds " + 7 * RotaCatalogue.ShiftCap + " hours for one person, a shift a day (" + RotaFit.Room(round.Shop, round.Problem, round.Shop.Open, 0) + ")");
 
         // The log line of the plans says why the ladder ended and which plan was made to fit everybody.
-        string jobs = CompanySource("CompanyDirector.RotaJobs.cs");
+        string jobs = CompanySource("CompanyDirector.RotaJobs.cs") + CompanySource("CompanyDirector.RotaLog.cs");
         Check(jobs.Contains("l.Stop == RotaEnd.Stock ? \"one more for \"") && jobs.Contains("r.Source == 4 ? \"the hours kept and more, so everybody has their hours\""),
             "rota ladder: the log names the stop for the goods and the plan made to fit everybody");
     }

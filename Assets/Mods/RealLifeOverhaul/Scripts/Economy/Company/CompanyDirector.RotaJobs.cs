@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using UI.Notification;
 
 namespace RealLifeOverhaul.Economy
@@ -31,18 +30,10 @@ namespace RealLifeOverhaul.Economy
                     return;
                 }
             }
-            if (kind == JobShow && _rotaJobs.Count > 0 && _rotaJobs[0].Kind == JobSurvey && !_rotaStepping)
+            if (RotaQueue.Add(_rotaJobs, new RotaJob { Place = place, Kind = kind, Test = test, Rung = rung, Stamp = stamp }, KindOf, _rotaStepping))
             {
-                _rotaJobs.Add(_rotaJobs[0]);   // the player's click goes first: a survey under way starts again later
-                _rotaJobs.RemoveAt(0);
-                RotaBegin();
+                RotaBegin();   // a click went before a survey under way
             }
-            int at = _rotaJobs.Count;
-            for (int i = _rotaJobs.Count - 1; kind != JobSurvey && i >= 1; i--)
-            {
-                at = _rotaJobs[i].Kind == JobSurvey ? i : at;   // every other job waits before the surveys
-            }
-            _rotaJobs.Insert(at, new RotaJob { Place = place, Kind = kind, Test = test, Rung = rung, Stamp = stamp });
             if (!_rotaWorking)
             {
                 _rotaWorking = true;
@@ -50,6 +41,8 @@ namespace RealLifeOverhaul.Economy
                 StartCoroutine(Guard.Routine(RotaWork()));
             }
         }
+
+        private static readonly Func<RotaJob, int> KindOf = job => job.Kind;
 
         private void RotaBegin()
         {
@@ -97,9 +90,9 @@ namespace RealLifeOverhaul.Economy
             {
                 done = true;
                 RotaPlace at = RotaPlaceAt(job.Place);
-                if (job.Kind == JobSurvey && (_rotaStage == StageWrite || at == null))
+                if (job.Kind == JobSurvey)
                 {
-                    SurveyFault("working out " + job.Place, e);   // never the planner's switch: the Rota tab goes on as before
+                    SurveyCaught(at, e);   // the overview's own: the page's sheet and its marks are left alone
                 }
                 else if (_rotaStage == StageWrite || at == null)
                 {
@@ -130,11 +123,15 @@ namespace RealLifeOverhaul.Economy
                     _rotaJobs.RemoveAt(0);
                 }
                 RotaBegin();
-                if (job.Kind != JobTell && job.Kind != JobSurvey)
+                if (job.Kind == JobSurvey)
+                {
+                    SurveyDone();   // the list is drawn again at most once a second, the kit's face not at all
+                }
+                else if (job.Kind != JobTell)
                 {
                     RealLifeOverhaul.Ui.CompanyLive.Touch();   // the kit's face reads the finished week again, once
                 }
-                if (_view != null && job.Kind != JobTell && (job.Kind != JobSurvey || _view.ShowsRotaList))
+                if (_view != null && job.Kind != JobTell && job.Kind != JobSurvey)
                 {
                     try
                     {
@@ -162,25 +159,20 @@ namespace RealLifeOverhaul.Economy
                 Changed();
                 return true;
             }
+            if (job.Kind == JobSurvey)
+            {
+                return SurveyStep(job);
+            }
             RotaPlace place = RotaPlaceAt(job.Place);
-            bool survey = job.Kind == JobSurvey;
-            RotaSheet sheet = survey ? SurveySheet() : _rotaSheet;   // a survey never takes the sheet the player looks at
+            RotaSheet sheet = _rotaSheet;
             if (place == null || _rotaUnread.Contains(job.Place))
             {
-                if (survey && place != null)
-                {
-                    SurveyNone(place);
-                }
                 return true;   // no longer the player's, or unreadable
             }
             switch (_rotaStage)
             {
                 case StageRead:
-                    if (survey && SurveyFound(place))
-                    {
-                        return true;   // worked out already, or taken from the player's sheet
-                    }
-                    if (!survey && RotaFresh(place))
+                    if (RotaFresh(place))
                     {
                         sheet.Place = place;
                         _rotaStage = StageWrite;
@@ -188,51 +180,16 @@ namespace RealLifeOverhaul.Economy
                     }
                     if (RotaFailed(place))
                     {
-                        if (survey)
-                        {
-                            SurveyNone(place);
-                        }
                         return true;   // it failed as it stands: waits for a change
                     }
-                    if (!survey)
-                    {
-                        _rotaSheetGood = false;
-                    }
-                    _rotaRaise = _rotaRaise ?? RaiseOf;
-                    int days = RotaDays(place);
-                    RotaGame.Plan = RotaPlanFor(place.Place, RotaPlanDay());   // the plan in use for the week this rota is for
-                    try
-                    {
-                        RotaGame.Read(sheet, place, _rotaPromotion, _rotaRaise);
-                    }
-                    finally
-                    {
-                        RotaGame.Plan = null;
-                    }
-                    RotaGame.ReadDeep(sheet, RotaMarket(place));
-                    sheet.Stamp = RotaGame.Stamp(place, days);
-                    sheet.Permit = (days & 2) != 0;
-                    if (survey && sheet.TooLarge)
-                    {
-                        SurveyNone(place);
-                        return true;   // refused by the planner as on its page: nothing to sum up
-                    }
-                    if (!sheet.Permit)
-                    {
-                        RotaAdvisor.LateHours(_rotaBarred);
-                    }
-                    _rotaAdvisor.Begin(sheet.Shop, sheet.Problem, _rotaSolver, sheet.Now.At, sheet.Permit ? null : _rotaBarred, sheet.Outlook);
-                    _rotaStage = StageAdvise;
+                    _rotaSheetGood = false;
+                    RotaReadSheet(sheet, place);
                     return false;
                 case StageAdvise:
                     _rotaStage = _rotaAdvisor.Step(RotaStepsAtOnce) ? StageRate : StageAdvise;
                     return false;
                 case StageRate:
-                    _rotaAdvisor.Grid(sheet.Shop, sheet.Shop.Open, sheet.Problem);
-                    _rotaSolver.Rate(sheet.Problem, sheet.Now);
-                    _rotaLadder.Begin(sheet.Shop, sheet.Problem, _rotaSolver, _rotaAdvisor, sheet.Outlook, sheet.Now, sheet.Permit ? null : _rotaBarred,
-                        RotaModeOf(place.Place), sheet.Ladder);
-                    _rotaStage = StageLadder;
+                    RotaRate(sheet, place);
                     return false;
                 case StageLadder:
                     if (!_rotaLadder.Step(RotaStepsAtOnce))
@@ -245,12 +202,6 @@ namespace RealLifeOverhaul.Economy
                     }
                     sheet.Late = !sheet.Permit && RotaLate(sheet.Shop.Open);
                     sheet.Shown = _rotaMade == place.Place && _rotaMadeStamp == sheet.Stamp ? sheet.Now : null;
-                    if (survey)
-                    {
-                        RotaCheck(place, sheet);
-                        SurveyKeep(place, sheet);
-                        return true;   // a survey writes nothing
-                    }
                     _rotaSheetGood = true;
                     RotaCheck(place, sheet);
                     RotaPlansLog(place, sheet, false);
@@ -278,6 +229,40 @@ namespace RealLifeOverhaul.Economy
                     return RotaWrite(job, place, sheet, rung != null ? rung.Plan : sheet.Ladder.Fill, rung)
                            || RotaUnwritten(job, place, "the plan no longer fits the stations and people there");
             }
+        }
+
+        // The game read into a sheet in one piece, and the advice begun on it.
+        private void RotaReadSheet(RotaSheet sheet, RotaPlace place)
+        {
+            _rotaRaise = _rotaRaise ?? RaiseOf;
+            int days = RotaDays(place);
+            RotaGame.Plan = RotaPlanFor(place.Place, RotaPlanDay());   // the plan in use for the week this rota is for
+            try
+            {
+                RotaGame.Read(sheet, place, _rotaPromotion, _rotaRaise);
+            }
+            finally
+            {
+                RotaGame.Plan = null;
+            }
+            RotaGame.ReadDeep(sheet, RotaMarket(place));
+            sheet.Stamp = RotaGame.Stamp(place, days);
+            sheet.Permit = (days & 2) != 0;
+            if (!sheet.Permit)
+            {
+                RotaAdvisor.LateHours(_rotaBarred);
+            }
+            _rotaAdvisor.Begin(sheet.Shop, sheet.Problem, _rotaSolver, sheet.Now.At, sheet.Permit ? null : _rotaBarred, sheet.Outlook);
+            _rotaStage = StageAdvise;
+        }
+
+        private void RotaRate(RotaSheet sheet, RotaPlace place)
+        {
+            _rotaAdvisor.Grid(sheet.Shop, sheet.Shop.Open, sheet.Problem);
+            _rotaSolver.Rate(sheet.Problem, sheet.Now);
+            _rotaLadder.Begin(sheet.Shop, sheet.Problem, _rotaSolver, _rotaAdvisor, sheet.Outlook, sheet.Now, sheet.Permit ? null : _rotaBarred,
+                RotaModeOf(place.Place), sheet.Ladder);
+            _rotaStage = StageLadder;
         }
 
         private bool RotaToFill(RotaJob job, RotaSheet sheet)
@@ -337,18 +322,11 @@ namespace RealLifeOverhaul.Economy
 
         private bool RotaAgain(RotaJob job, RotaPlace place)
         {
-            if (job.Kind != JobSurvey)
-            {
-                _rotaSheetGood = false;   // a survey's own sheet changed, not the player's
-            }
+            _rotaSheetGood = false;
             _rotaStage = StageRead;
             if (++_rotaRestarts <= RotaRestartsMost)
             {
                 return false;
-            }
-            if (job.Kind == JobSurvey)
-            {
-                return true;   // the overview keeps its older row; tried again when the places are next read
             }
             Logger?.Warn("Company: " + place.Name + " kept changing while its rota was worked out (" + _rotaRestarts + " readings); nothing was written.");
             if (job.Kind == JobManager)
@@ -360,111 +338,6 @@ namespace RealLifeOverhaul.Economy
                 Notify(NotificationType.Warning, "reallife_rota_changed", new Dictionary<string, string> { { "business", place.Name } }, 8f);
             }
             return true;
-        }
-
-        private void RotaCheck(RotaPlace place, RotaSheet sheet)
-        {
-            if (!Verbose)
-            {
-                return;
-            }
-            RotaOutlook o = sheet.Outlook;
-            double now = _rotaClock.Elapsed.TotalMilliseconds, longest = Math.Max(_rotaLongest, now);
-            Logger?.Info("Company check (rota, " + place.Name + "): " + sheet.Stations.Count + " station(s) in " + sheet.Shop.Groups + " group(s), "
-                         + sheet.Workers.Count + " employee(s), " + sheet.FixedCount + " left as they are, " + o.CustomersWeek
-                         + " customers a week by the game's calculator, " + sheet.Shop.Margin + " a customer in hundredths ("
-                         + (sheet.FromBooks ? "the books" : "the prices") + "); hours now " + o.HoursNow + ", with the staff " + o.HoursStaffed
-                         + ", with all it takes " + o.HoursBest + (o.Barred ? ", with a late opening permit " + o.HoursFree : string.Empty)
-                         + "; a week in hundredths " + o.ProfitNow + ", " + o.ProfitStaffed + ", " + o.ProfitBest + "; the rota it has covers "
-                         + sheet.Now.CoveredHours + " of " + sheet.Now.WantedHours + " wanted hours with " + sheet.Now.UnmetCount
-                         + " demand(s) unmet; worked out in " + (_rotaSpent + now).ToString("0.0", CultureInfo.InvariantCulture) + " ms over "
-                         + (_rotaFrames + 1) + " frame(s), the longest share of a frame " + longest.ToString("0.0", CultureInfo.InvariantCulture)
-                         + " ms (wanted: about " + RotaSliceMs.ToString("0") + " ms, the frame that reads the game apart): "
-                         + (longest <= RotaSliceMs * 4 ? "PASS" : "SLOW"));
-        }
-
-        // One rung in a line of the log: its hours, what its week comes to and what that is made of, in whole money.
-        private static string RotaRungLog(RotaSheet sheet, RotaRung r)
-        {
-            RotaWeekSum s = r.Sum;
-            string what = r.Kind == RotaRungKind.AsItIs ? "as it is"
-                : r.Kind == RotaRungKind.Best ? "best with the people (" + (r.Source == 0 ? "the week as it is" : r.Source == 1 ? "the hours kept, a new rota"
-                    : r.Source == 2 ? "the hours kept less those nobody can keep" : r.Source == 4 ? "the hours kept and more, so everybody has their hours"
-                    : "the hours worth opening") + ")"
-                : "hire " + r.Hires;
-            for (int i = 0; i < r.Hires; i++)
-            {
-                what += (i == 0 ? " (" : ", ") + RotaGame.GroupSkill(sheet, r.Hire[i]) + " at "
-                        + (RotaLadder.Going(sheet.Shop, r.Hire[i]) / 100f).ToString("0.00", CultureInfo.InvariantCulture) + (i == r.Hires - 1 ? ")" : string.Empty);
-            }
-            return what + ": " + s.Hours + " h open, " + s.Manned + " manned, " + s.StaffHours + " staff h (" + s.CleanHours + " cleaning), " + s.Served
-                   + " of " + s.Come + " customers served (" + s.LostUnmanned + " found nobody, " + s.LostFull + " over what the stations serve), sales "
-                   + s.Sales / 100 + " (dirt takes " + s.Clean / 100 + "), wages " + s.Wages / 100 + ", fees " + s.Fees / 100 + ", theft " + s.Theft / 100
-                   + ", night risk " + s.Night / 100 + ", demands " + s.Demands / 100 + ", net " + s.Net / 100
-                   + (r.Kind != RotaRungKind.AsItIs ? ", gain " + r.Gain / 100 : string.Empty) + ", " + r.Plan.UnmetCount + " demand(s) unmet";
-        }
-
-        // A business's ladder in the log: the self-check line of each working out (verbose), and every rung for the test.
-        private void RotaPlansLog(RotaPlace place, RotaSheet sheet, bool always)
-        {
-            if (!always && !Verbose)
-            {
-                return;
-            }
-            RotaLadderResult l = sheet.Ladder;
-            RotaShop shop = sheet.Shop;
-            bool pass = l.Count >= 1;
-            int left = l.FillLeft.Count;
-            for (int i = 1; i < l.Count; i++)
-            {
-                RotaRung r = l.Rungs[i];
-                left += r.Left.Count;
-                for (int w = 0; w < sheet.Workers.Count && w < r.Workers; w++)
-                {
-                    pass &= RotaFit.Inside(sheet.Problem.Worker[w], r.HoursOf[w]);
-                }
-            }
-            string hours = string.Empty, rungs = string.Empty;
-            for (int h = 0; h < RotaCatalogue.Hours; h++)
-            {
-                hours += (h > 0 ? " " : string.Empty) + l.Hourly[h];
-            }
-            for (int i = 0; i < l.Count; i++)
-            {
-                RotaRung r = l.Rungs[i];
-                pass &= r.Kind != RotaRungKind.Hire || r.Gain >= RotaLadder.GainLeast;
-                rungs += (i > 0 ? " > " : string.Empty) + (r.Kind == RotaRungKind.AsItIs ? "now" : r.Kind == RotaRungKind.Best ? "best" : "hire " + r.Hires)
-                         + " " + r.Sum.Hours + " h " + r.Sum.Net / 100;
-            }
-            string stop = l.Stop == RotaEnd.TooLittle ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100
-                                                        + ", under the " + l.StopNeed / 100 + " a rung must"
-                : l.Stop == RotaEnd.Most ? "as many people as one ladder advises"
-                : l.Stop == RotaEnd.NoAdvice ? "no hours are advised here"
-                : l.Stop == RotaEnd.Stock ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100 + ", under the "
-                                            + l.StopNeed / 100 + " a rung must, because the goods run out first"
-                : "everybody the paying hours take is there";
-            string line = "Company check (rota plans, " + place.Name + "): " + rungs + "; recommended rung " + l.Recommended + "; ends because " + stop + "; "
-                          + (l.Mode == RotaMode.StaffFirst ? "staff first" : "lean")
-                          + (l.ModeAuto ? " (chosen by the week: lean " + l.LeanNet / 100 + ", staff first " + l.StaffNet / 100 + ")" : " (the player's choice)")
-                          + (shop.Cleaned ? "; the cleaning service cleans it" : string.Empty)
-                          + "; everybody in every plan inside the hours a week they ask for or without hours (" + left + " left without, over the plans and the fill)"
-                          + "; customers a week by the hour of the day (the game's calculator): " + hours + "; a customer " + shop.Margin
-                          + " hundredths, satisfaction " + shop.Content + ", cleanliness " + shop.CleanNow + ", dirt a customer " + shop.DirtPerCustomer
-                          + " and a cleaner's hour " + shop.CleanPerHour + " (thousandths of a point), theft a customer " + shop.TheftRate
-                          + " hundredths up to " + shop.TheftLimit + " an hour, a night shut " + shop.NightRisk + " hundredths; " + l.Steps + " step(s): "
-                          + (pass ? "PASS" : "FAIL");
-            if (always)
-            {
-                Logger?.Warn(line);
-            }
-            else
-            {
-                Logger?.Info(line);
-            }
-            for (int i = 0; always && i < l.Count; i++)
-            {
-                Logger?.Warn("Company test (rota plans, " + place.Name + "), rung " + i + ", " + RotaRungLog(sheet, l.Rungs[i]) + ".");
-            }
         }
     }
 }
