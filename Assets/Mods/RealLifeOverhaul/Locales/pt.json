@@ -41238,5 +41238,12 @@
   "reallife_stopsales_sold_day": "Vendas/dia",
   "reallife_stopsales_both": "{stock} · {sold}",
   "reallife_stopsales_per_day": "{count}/d",
-  "reallife_rota_stop_loses": "Mais uma pessoa para {skill} custaria cerca de {amount} por semana a mais do que traz."
+  "reallife_rota_stop_loses": "Mais uma pessoa para {skill} custaria cerca de {amount} por semana a mais do que traz.",
+  "reallife_rota_col_hire": "Contratar (vale a pena)",
+  "reallife_rota_col_short": "Faltam",
+  "reallife_rota_col_surplus": "Sobram",
+  "reallife_rota_col_asof": "Atualizado em",
+  "reallife_rota_sv_hire": "{count} · {roles}",
+  "reallife_rota_sv_short": "{count} {role}",
+  "reallife_rota_sv_surplus": "{count}: {names}"
 }

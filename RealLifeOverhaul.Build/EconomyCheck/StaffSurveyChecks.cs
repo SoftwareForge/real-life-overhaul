@@ -16,6 +16,8 @@ internal static partial class Program
         SurveyStamp();
         SurveyQueue();
         SurveyGap();
+        SurveyCellWords();
+        SurveyCellRules();
         SurveySources();
     }
 
@@ -173,5 +175,31 @@ internal static partial class Program
     {
         Check(StaffSurvey.Gap(0) == 1f && StaffSurvey.Gap(20) == 1f && StaffSurvey.Gap(-5) == 1f && StaffSurvey.Gap(40) == 2f && StaffSurvey.Gap(100) == 5f,
             "staff survey: the gap before the next survey is a second at least, fifty times the last read's milliseconds beyond");
+    }
+
+    private static void SurveyCellWords()
+    {
+        const string hireFormat = "{count} · {roles}", shortFormat = "{count} {role}", surplusFormat = "{count}: {names}";
+        string dash = StaffSurveyCells.Dash, wait = StaffSurveyCells.Wait;
+        Check(dash == "–" && wait == "…", "staff survey cells: a dash for nothing, three dots for not yet");
+        var none = new StaffSurvey();
+        Check(StaffSurveyCells.Hire(none, hireFormat) == dash && StaffSurveyCells.Short(none, shortFormat) == dash && StaffSurveyCells.Surplus(none, surplusFormat) == dash
+              && StaffSurveyCells.Hire(null, hireFormat) == dash && StaffSurveyCells.Short(null, shortFormat) == dash && StaffSurveyCells.Surplus(null, surplusFormat) == dash,
+            "staff survey cells: a business with nothing to hire, no heads short and nobody surplus (or no row) is all dashes");
+        StaffSurvey two = StaffSurvey.Summarize("p", 5, 0, SurveyLadder(2, RotaEnd.Covered, 0, 1), null, SurveyRoles, new string[0], null);
+        Check(StaffSurveyCells.Hire(two, hireFormat) == "2 · Cashier, Stocker", "staff survey cells: hire is the count and the roles");
+        StaffSurvey more = StaffSurvey.Summarize("p", 5, 0, SurveyLadder(3, RotaEnd.Most, 0, 1, 2), null, SurveyRoles, new string[0], null);
+        Check(more.HireMore && StaffSurveyCells.Hire(more, hireFormat) == "3+ · Cashier, Stocker, Cleaner",
+            "staff survey cells: a ladder that ran to its limit prints its own count and a plus, not a fixed 4+");
+        var heads = new StaffSurvey { Short = new[] { ("Cashier", 3), ("Stocker", 1) } };
+        Check(StaffSurveyCells.Short(heads, shortFormat) == "3 Cashier, 1 Stocker" && StaffSurveyCells.Short(heads, "{role}: {count}") == "Cashier: 3, Stocker: 1",
+            "staff survey cells: short lists the heads by role, the order of the text being the language's");
+        var anna = new StaffSurvey { Surplus = new[] { "Anna", "Ben" } };
+        Check(StaffSurveyCells.Surplus(anna, surplusFormat) == "2: Anna, Ben", "staff survey cells: surplus is the count and the names");
+        var five = new StaffSurvey { Surplus = new[] { "A", "B", "C", "D", "E" } };
+        Check(StaffSurveyCells.Surplus(five, surplusFormat) == "5: A, B, C, +2" && StaffSurveyCells.Surplus(new StaffSurvey { Surplus = new[] { "A", "B", "C" } }, surplusFormat) == "3: A, B, C",
+            "staff survey cells: surplus names stop at three, the rest is a count");
+        Check(five.SurplusSort == 5 && more.HireSort == 7 && two.HireSort == 4 && heads.ShortSort == 4,
+            "staff survey cells: the columns sort by the counts, 3+ above 3");
     }
 }

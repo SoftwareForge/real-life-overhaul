@@ -1,0 +1,58 @@
+using System.Text;
+
+namespace RealLifeOverhaul.Economy
+{
+    /// <summary>
+    /// The words of a <see cref="StaffSurvey"/> in the Rota list's cells. Game-free: each text is given its format
+    /// (a locale text with {count}, {roles}, {role}, {names}) by the caller.
+    /// </summary>
+    public static class StaffSurveyCells
+    {
+        public const string Dash = "–";    // nothing to show
+        public const string Wait = "…";    // not worked out yet
+        public const int NamesMost = 3;         // names listed in Surplus before "+N"
+
+        /// <summary>"2 · Cashier, Stocker"; "4+ · ..." when the ladder ran to its limit; a dash when no hire pays.</summary>
+        public static string Hire(StaffSurvey s, string format)
+        {
+            if (s == null || s.HireCount <= 0)
+            {
+                return Dash;
+            }
+            string count = s.HireCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + (s.HireMore ? "+" : string.Empty);
+            return format.Replace("{count}", count).Replace("{roles}", string.Join(", ", s.HireGroups));
+        }
+
+        /// <summary>"3 Cashier, 1 Stocker"; a dash when no head is short.</summary>
+        public static string Short(StaffSurvey s, string itemFormat)
+        {
+            if (s == null || s.Short.Length == 0)
+            {
+                return Dash;
+            }
+            var text = new StringBuilder();
+            for (int i = 0; i < s.Short.Length; i++)
+            {
+                text.Append(i > 0 ? ", " : string.Empty)
+                    .Append(itemFormat.Replace("{count}", s.Short[i].count.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace("{role}", s.Short[i].role));
+            }
+            return text.ToString();
+        }
+
+        /// <summary>"2: Anna, Ben"; past <see cref="NamesMost"/> names the rest is a count ("5: A, B, C, +2"); a dash when nobody is.</summary>
+        public static string Surplus(StaffSurvey s, string format)
+        {
+            if (s == null || s.Surplus.Length == 0)
+            {
+                return Dash;
+            }
+            int shown = System.Math.Min(NamesMost, s.Surplus.Length);
+            string names = string.Join(", ", s.Surplus, 0, shown);
+            if (s.Surplus.Length > shown)
+            {
+                names += ", +" + (s.Surplus.Length - shown).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return format.Replace("{count}", s.Surplus.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace("{names}", names);
+        }
+    }
+}

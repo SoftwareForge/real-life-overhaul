@@ -65,6 +65,7 @@ namespace RealLifeOverhaul.Economy
         {
             string selected = null;
             IReadOnlyList<RotaPlace> places = _director.RotaPlaces;
+            _director.SurveyAll();
             for (int i = 0; i < places.Count; i++)
             {
                 RotaPlace p = places[i];
@@ -77,6 +78,7 @@ namespace RealLifeOverhaul.Economy
                 Pick("rota:" + p.Place, p.Name, RotaGame.TypeName(p.Reg) + ", " + hours, CompanyText.T("reallife_rota_row_staff", "count", p.Staff.ToString()), state,
                     gaps ? 2 : 0, ref selected);
                 Last.Key[2] = p.Staff;
+                RotaSurveyCells(Last, p);
             }
             if (places.Count == 0)
             {

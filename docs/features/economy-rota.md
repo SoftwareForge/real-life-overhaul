@@ -355,6 +355,26 @@ With "Developer diagnostics" on, "Company check (rota plans, ...)" gives the lad
 The option "Part-timers keep set hours" (`staff_availability`, off by default; under the company, it needs the Company feature) gives a person whose hours a week the game limits to a part-time week (its own Part-time demand, 30 hours at most) a window of days and hours (`AvailabilityRules`): a student has three weekdays from 16:00 to 22:00, a parent weekdays from 09:00 to 15:00, an early riser weekdays from 06:00 to 14:00 and a weekender Saturday and Sunday from 08:00 to 20:00. The kind and the days come from the person's id alone, so nothing is saved and every machine agrees. Professionals a tech firm seats by weeks of its own keep to the game's demands alone.
 The window is shown on the hover card (and warned when the week has a shift outside it), in the schedule's picker (a chip "Off their hours" when the hour being filled is outside it, and the window under the name), on a person's page and a candidate's list of asks, and on the Company app's staff page in both interfaces. The planner is given two demands for it beside the game's, no work on the days outside and none in the hours outside, both of high priority, so the rota never plans a shift outside it, names them in its reasons and works a sheet out again when the option changes. A shift set outside it by hand is judged on the day's pass (`AvailabilityGame.Judge`): each hour outside costs the mood the rota gives a medium demand (three tenths of a point), at most ten points a day, never below business pressure's floor, nothing for the absent or those in training, and the company tells of the day's breaches once, and of a new hire's hours when they arrive. Their going rate is six per cent lower (they take less for hours that suit them), so they are not asked to be paid more for it; the game's own wage is never written. "Check part-timers' set hours" under Options > Tests tells how many of the staff keep set hours and the first one's.
 
+## The staff overview (Company app, Rota tab)
+
+The Rota tab's list of businesses (game look only; the RLO kit has no such columns) is an overview with the old Business, Opening hours, Staff and Rota (uncovered hours) columns and four more, one row a business:
+
+| Column | Shows | Sorts by |
+| --- | --- | --- |
+| Hire (worth it) | "2 · Cashier, Stocker": the ladder's hire rungs and their roles; "3+ · ..." when the ladder ended at its limit with hires (the count and a plus, not a fixed 4+); a dash when none pays | the count, "n+" above n |
+| Short | "3 Cashier, 1 Stocker": heads short of full cover by role (`StaffSurvey.ShortOf`); a dash when none | the heads summed |
+| Surplus | "2: Anna, Ben": who the best week has no use for (left out as shared or service, or 0 hours without a fixed rota); three names, then "+N"; a dash when nobody | the count |
+| As of | the game day of the figures | the day |
+
+The figures come from a per-day cache (`StaffSurvey`, `CompanyDirector.Survey*.cs`), never from working a business out when the list is written.
+A background rota job kind, "Survey", runs the advisor and the ladder on its own sheet in the usual 2 ms slices, one business at a time, paced by what the last read of the game cost (`StaffSurvey.Gap`), and keeps the small summary only.
+It is queued after a day change, for a business whose staff changed (counted when the app opens and when the tab is shown) and, paced, for what is missing or stale when the list is written; a click on a business and the fills go before it.
+A business with no row yet shows three dots in all four cells.
+A row of an older day or other staff, or one being worked out, keeps its old figures and shows three dots as of, until its new row is made.
+With the survey off for the session (the planner off, or a fault in the survey: one `Logger.Warn` line) the three columns show a dash and As of is empty; the list is as it was.
+The words are in `StaffSurveyCells` (game-free, checked in `StaffSurveyChecks`), the cells are written in `CompanyApp.RotaSurvey.cs` and the columns declared in `CompanyTables.Rota`.
+Nothing is saved: the cache is rebuilt after a load.
+
 ## Test tools
 
 Four buttons: open the rota of the busiest business, show that business's plans in the log (the ladder in one line, then every rung with what its week is made of), fill every business's rota (without the dialogue; the weeks as they were are kept), and put every rota back.

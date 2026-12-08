@@ -1121,6 +1121,11 @@ one flexible column cut words with dots while half the row stood empty.
   nothing); some forty measurements at most. The rows are laid out again only when a width changed. A sort or filter
   looks again too (its totals line may have changed), at the cost of one pass over the rows' words.
 - The pages laid out by hand (the Company app's rota week, day and plans) are `DataTable` pages and get the same.
+- The Company app's Rota list has eight columns (`CompanyTables.Rota`: business, hours, staff, rota, then hire, short, surplus and as of).
+  Their declared widths sum to about 2,080 units, the flexible column counting its least of 120, so they fit at 16:9 and the measuring
+  gives the long cells (hire, short, surplus) the rest. The three overview columns sort by the survey's counts (`TableSort.Number`; a
+  row with no figure yet has none, `double.NaN`, and comes last) and as of by the day (`TableSort.Date`); the cells are written by
+  `CompanyApp.RotaSurvey.cs` and their words are in `StaffSurveyCells`.
 - With "Developer diagnostics" on, once per table and session, from the second showing on (when a data row is laid
   out with the widths now): what each column asked for, what `Fit` gives in the header's width, and the cells of
   that row as the layout made them. "given" and "a row's cells" should match: that is the proof in the game.

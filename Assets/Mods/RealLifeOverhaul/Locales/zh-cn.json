@@ -41238,5 +41238,12 @@
   "reallife_stopsales_sold_day": "日销量",
   "reallife_stopsales_both": "{stock} · {sold}",
   "reallife_stopsales_per_day": "{count}/天",
-  "reallife_rota_stop_loses": "再雇一名{skill}每周的花费会比带来的收入多约 {amount}。"
+  "reallife_rota_stop_loses": "再雇一名{skill}每周的花费会比带来的收入多约 {amount}。",
+  "reallife_rota_col_hire": "值得招聘",
+  "reallife_rota_col_short": "缺口",
+  "reallife_rota_col_surplus": "富余",
+  "reallife_rota_col_asof": "截至",
+  "reallife_rota_sv_hire": "{count} · {roles}",
+  "reallife_rota_sv_short": "{count} {role}",
+  "reallife_rota_sv_surplus": "{count}: {names}"
 }

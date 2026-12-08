@@ -79,12 +79,16 @@ namespace RealLifeOverhaul.Economy
             .Filter("reallife_tab_co_all_licences", LicenceStates)
             .Empty("reallife_tab_empty_tax");
 
-        /// <summary>Rota, the list of businesses: 0 business, 1 hours, 2 staff, 3 rota.</summary>
+        /// <summary>Rota, the overview of businesses: 0 business, 1 hours, 2 staff, 3 rota, 4 hire, 5 short, 6 surplus, 7 as of (the survey's day).</summary>
         public static readonly TableSpec Rota = new TableSpec("Company", "Rota")
-            .Column("reallife_co_col_business", 620f, TableSort.Text)
-            .Column("reallife_rota_col_hours", 500f, TableSort.Text, flexible: true)
-            .Column("reallife_rota_col_staff", 300f, TableSort.Number)
-            .Column("reallife_rota_col_rota", 300f, TableSort.Text, right: true);
+            .Column("reallife_co_col_business", 480f, TableSort.Text)
+            .Column("reallife_rota_col_hours", 420f, TableSort.Text, flexible: true)
+            .Column("reallife_rota_col_staff", 160f, TableSort.Number)
+            .Column("reallife_rota_col_rota", 300f, TableSort.Text)
+            .Column("reallife_rota_col_hire", 280f, TableSort.Number)
+            .Column("reallife_rota_col_short", 280f, TableSort.Number)
+            .Column("reallife_rota_col_surplus", 280f, TableSort.Number)
+            .Column("reallife_rota_col_asof", 140f, TableSort.Date, right: true);
 
         // A business's week and one of its days are laid out by hand, with headings between rows: nothing sorts.
         public static readonly TableSpec RotaWeek = new TableSpec("Company", "Rota: a week")
