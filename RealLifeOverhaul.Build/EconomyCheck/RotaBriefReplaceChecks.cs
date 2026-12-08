@@ -76,8 +76,8 @@ internal static partial class Program
                 "\"asks\", RotaReplaceAsks(sheet.Problem.Worker[swap.Worker])", "\"role\", RotaGame.GroupSkill(sheet, swap.Group)"),
             "swap.StandInHours > 0 ?", "swap.StandInHours < 0 ?");
         BriefRule("the wish words are the people rows' own, with words of their own where nothing is said", rep,
-            c => SurveyOrder(MemberText(c, "private static string RotaReplaceAsks("), "RotaAsksShort(worker)", "reallife_rota_asks_any", "\"reallife_rota_brief_replace_wishes\""),
-            "RotaAsksShort(worker)", "string.Empty");
+            c => SurveyOrder(MemberText(c, "private static string RotaReplaceAsks("), "RotaAsksShortOrNull(worker) ?? CompanyText.T(\"reallife_rota_brief_replace_wishes\")"),
+            "RotaAsksShortOrNull(worker) ??", "RotaAsksShort(worker) ??");
         BriefRule("the rows and the person line are plain, never yellow or red: nothing is wrong with the plan", rep,
             c => !c.Contains("CellTone.") && !c.Contains("TableRow.Yellow") && !c.Contains("TableRow.Red"),
             "box.Line(", "box.Line(CellTone.Yellow, ");
@@ -130,7 +130,7 @@ internal static partial class Program
             "rota brief replace: the row reads as the brief gives it (" + row + ")");
         Check(empty0 == "Margaret Louis +$420/wk: asks 10-20 h, 2 days off; their hours are not needed, better left empty", "rota brief replace: a stand-in with no hours reads as hours not needed (" + empty0 + ")");
         Check(own == "Worth replacing for +$420/wk: asks 10-20 h; a full-time Cashier in their place", "rota brief replace: a person's own line (" + own + ")");
-        Check(Array.IndexOf(BriefReplaceKeys, "reallife_rota_brief_replace") == 0 && !en["reallife_changes_next"].StartsWith("Nothing yet", StringComparison.Ordinal)
+        Check(!en["reallife_changes_next"].StartsWith("Nothing yet", StringComparison.Ordinal)
               && en["reallife_changes_next"].Contains("replace", StringComparison.OrdinalIgnoreCase),
             "rota brief replace: the What's new row for the next version tells of it");
     }

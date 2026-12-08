@@ -18,7 +18,10 @@ namespace RealLifeOverhaul.Economy
         }
 
         // What somebody asks for, short: "10-30 h, 2 days off, barred hours".
-        private static string RotaAsksShort(RotaWorker worker)
+        private static string RotaAsksShort(RotaWorker worker) => RotaAsksShortOrNull(worker) ?? CompanyText.T("reallife_rota_asks_any");
+
+        // The same, null when no demand has short words.
+        private static string RotaAsksShortOrNull(RotaWorker worker)
         {
             string words = null;
             for (int i = 0; i < worker.Demands.Length; i++)
@@ -30,7 +33,7 @@ namespace RealLifeOverhaul.Economy
                     : d.Kind == RotaDemandKind.NoHours ? CompanyText.T("reallife_rota_short_ask_not") : null;
                 words = one == null ? words : words == null ? one : words + ", " + one;
             }
-            return words ?? CompanyText.T("reallife_rota_asks_any");
+            return words;
         }
 
         // Somebody's hours in a rung against their ask, short; the tone as the long words give it (RotaRange).

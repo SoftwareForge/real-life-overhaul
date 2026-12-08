@@ -70,8 +70,7 @@ namespace RealLifeOverhaul.Economy
         // The wishes that cost, in the people rows' words; wishes those have none for (a shift kind, a station) get words of their own.
         private static string RotaReplaceAsks(RotaWorker worker)
         {
-            string asks = RotaAsksShort(worker);
-            return asks == CompanyText.T("reallife_rota_asks_any") ? CompanyText.T("reallife_rota_brief_replace_wishes") : asks;
+            return RotaAsksShortOrNull(worker) ?? CompanyText.T("reallife_rota_brief_replace_wishes");
         }
     }
 }
