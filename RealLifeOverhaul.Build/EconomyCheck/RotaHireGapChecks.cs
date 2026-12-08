@@ -63,8 +63,10 @@ internal static partial class Program
             p.Can[w * 3] = 50;
             p.Worker[w].Wage = 1500;
         }
-        p.Worker[4].Demands = new[] { RotaAsk(RotaDemandKind.Hours, 2, 30, 50) };   // Robin
-        p.Worker[5].Demands = new[] { RotaAsk(RotaDemandKind.Hours, 2, 30, 50) };   // Harry
+        // Robin and Harry ask for at least 30 hours and never come on Sundays: the cleaning laid on for their least hours spreads
+        // over every open day, so Sunday's share of it stays with nobody, which is no paying hour.
+        p.Worker[4].Demands = new[] { RotaAsk(RotaDemandKind.Hours, 2, 30, 50), RotaAsk(RotaDemandKind.FreeDays, 2, 0, 0, 0x40) };   // Robin
+        p.Worker[5].Demands = new[] { RotaAsk(RotaDemandKind.Hours, 2, 30, 50), RotaAsk(RotaDemandKind.FreeDays, 2, 0, 0, 0x40) };   // Harry
         p.Worker[6].Demands = new[] { RotaAsk(RotaDemandKind.Hours, 1, 10, 30) };   // Linda
         for (int w = 4; w < 7; w++)
         {
@@ -77,9 +79,9 @@ internal static partial class Program
         RotaRoster(c, 2, 0, 0x20, 7, 10);
         RotaRoster(c, 3, 0, 0x20, 10, 14);
         RotaRoster(c, 3, 0, 0x40, 8, 14);
-        RotaRoster(c, 4, 1, 0x7F, 18, 22);
-        RotaRoster(c, 5, 2, 0x7F, 18, 22);
-        RotaRoster(c, 6, 1, 0x03, 14, 18);
+        RotaRoster(c, 4, 1, 0x3F, 17, 22);
+        RotaRoster(c, 5, 2, 0x3F, 17, 22);
+        RotaRoster(c, 6, 1, 0x40, 12, 22);
         return c;
     }
 
@@ -116,9 +118,9 @@ internal static partial class Program
         Check(cashier && l.Rungs[2].Sum.Manned > best.Sum.Manned && l.Rungs[2].Gain >= Math.Max(RotaLadder.GainLeast, best.Sum.Net * RotaLadder.ShareLeast / 100),
             "rota hire gaps: here the cashier pays: more till hours manned, five per cent and the least a rung must add");
         int[] shortOf = StaffSurvey.ShortOf(l, c.Shop.Groups);
-        Check(best.Uncovered[0] == best.Sum.Hours - best.Sum.Manned && shortOf[0] == (best.Uncovered[0] + 39) / 40 && shortOf[0] == 2,
+        Check(best.Uncovered[0] == now.Sum.Hours - now.Sum.Manned && shortOf[0] == (best.Uncovered[0] + 39) / 40 && shortOf[0] == 2,
             "rota hire gaps: the overview's Short counts the best week's uncovered till hours over a full week: about 2 cashiers (" + best.Uncovered[0] + " hours, " + shortOf[0] + ")");
-        Check(best.Uncovered[1] == 0 && shortOf[1] == 0, "rota hire gaps: cleaning is counted from the hours the ladder picks, and the three cleaners keep them all here");
+        Check(best.Uncovered[1] == 0 && shortOf[1] == 0, "rota hire gaps: cleaning laid on only for Robin's and Harry's least hours, left with nobody on their free Sunday, is no paying hour: nobody short of a cleaner (" + best.Uncovered[1] + " hours, " + shortOf[1] + ")");
         bool falls = true;
         for (int i = 2; i < l.Count; i++)
         {

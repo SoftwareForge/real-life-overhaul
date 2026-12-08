@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Economy
             long gain = _hireBest.Sum.Net - before.Sum.Net, need = Need(before);
             RotaRung chosen = _hireBest;
             int group = _hireGroup;
-            if (gain < need && GapLost())
+            if (gain < need && _passAny)
             {
                 chosen = _hirePass;
                 group = _passGroup;
@@ -110,8 +110,9 @@ namespace RealLifeOverhaul.Economy
 
         private static long Need(RotaRung before) => Math.Max(GainLeast, before.Sum.Net > 0 ? before.Sum.Net * ShareLeast / 100 : 0);
 
-        // A candidate that adds enough is kept aside while gap groups are tried, so one of them that wins on people kept but adds
-        // too little cannot end a ladder the head count's candidates alone would have gone on with.
+        // A candidate that adds enough is kept aside while gap groups are tried: where the round's best on people kept adds too
+        // little, it is the hire, so no group's paying hire is lost to another's that does not pay. Rounds of head count groups
+        // alone are as they were.
         private void Passing()
         {
             if (_tryCount <= _tryHead)
@@ -125,12 +126,6 @@ namespace RealLifeOverhaul.Economy
                 _passGroup = _tryGroups[_tryAt];
                 _passAny = true;
             }
-        }
-
-        // True when the round's best was a gap group and some candidate adds enough.
-        private bool GapLost()
-        {
-            return _passAny && Array.IndexOf(_tryGroups, _hireGroup, 0, _tryCount) >= _tryHead;
         }
 
         /// <summary>
@@ -199,28 +194,33 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The cleaning hours a candidate week itself wants (chosen by what they bring and laid into _work by Lay) that nobody
-        // stands at in a rota of it.
+        // The cleaning hours a candidate week picked for what they bring that nobody stands at in a rota of it, day by day: those
+        // the day was given only for the cleaners' least hours are not counted, nor where a block moved them.
         private void CleanGaps(RotaRung rung, short[] at)
         {
             RotaShop shop = _shop;
-            int stations = shop.Stations;
+            int stations = shop.Stations, group = -1;
             Grow(rung, shop.Groups);
             for (int g = 0; g < shop.Groups; g++)
             {
                 rung.Uncovered[g] = shop.GroupKind[g] == RotaGroupKind.Cleaning ? 0 : rung.Uncovered[g];
             }
-            if (!_cleanOn || !CleanByWorth(shop) || at == null || at.Length < Cells * stations || _work.Stations != stations)
+            for (int s = 0; s < stations && group < 0; s++)
+            {
+                group = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning ? shop.Group[s] : -1;
+            }
+            if (!_cleanOn || !CleanByWorth(shop) || group < 0 || at == null || at.Length < Cells * stations || _work.Stations != stations)
             {
                 return;
             }
-            for (int i = 0; i < Cells * stations; i++)
+            for (int d = 0; d < Days; d++)
             {
-                int g = shop.Group[i % stations];
-                if (shop.GroupKind[g] == RotaGroupKind.Cleaning && _work.Value[i] > 0 && !shop.Taken[i] && at[i] < 0)
+                int staffed = 0;
+                for (int i = d * Hours * stations; _dayPaid[d] > 0 && i < (d + 1) * Hours * stations; i++)
                 {
-                    rung.Uncovered[g]++;
+                    staffed += shop.GroupKind[shop.Group[i % stations]] == RotaGroupKind.Cleaning && _work.Value[i] > 0 && !shop.Taken[i] && at[i] >= 0 ? 1 : 0;
                 }
+                rung.Uncovered[group] += Math.Max(0, _dayPaid[d] - staffed);
             }
         }
 

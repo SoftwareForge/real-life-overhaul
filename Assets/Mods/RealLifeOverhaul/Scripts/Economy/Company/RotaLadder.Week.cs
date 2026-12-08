@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Economy
         private readonly bool[] _blocked = new bool[Cells];
         private readonly int[] _servedEst = new int[Cells], _clean = new int[Cells], _cleanFree = new int[Cells], _cellOrder = new int[Cells];
         private readonly int[] _dayClean = new int[Days];
+        private readonly int[] _dayPaid = new int[Days];   // cleaning hours each day picked for what they bring, before the cleaners' least hours
         private readonly bool[] _moved = new bool[Days];
         private int _moveAt, _moveWarm, _moveBest;
         private long _moveNow, _moveMost;
@@ -38,6 +39,7 @@ namespace RealLifeOverhaul.Economy
             _cleanPays = true;
             Array.Clear(_clean, 0, Cells);
             Array.Clear(_dayClean, 0, Days);
+            Array.Clear(_dayPaid, 0, Days);
             if (!_cleanOn)
             {
                 _phase = PhaseLay;
@@ -115,6 +117,10 @@ namespace RealLifeOverhaul.Economy
                     }
                     return;
                 }
+            }
+            if (_cleanPays)
+            {
+                Array.Copy(_dayClean, _dayPaid, Days);
             }
             _cleanPays = false;
             // The day with the fewest cleaning hours first, its busiest hour beside the cleaning it has, so a shift grows round them.

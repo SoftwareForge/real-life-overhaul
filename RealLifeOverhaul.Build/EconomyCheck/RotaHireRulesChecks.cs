@@ -13,6 +13,7 @@ internal static partial class Program
         RotaHireOrder();
         RotaHireLoses();
         RotaHireFallback();
+        RotaHireHeadFails();
         RotaHirePins();
         RotaHireGenerated();
     }
@@ -30,6 +31,21 @@ internal static partial class Program
         Check(l.Count == 5 && third.Hires == 3 && third.Hire[2] == 2 && third.Gain >= Math.Max(RotaLadder.GainLeast, l.Rungs[3].Sum.Net * RotaLadder.ShareLeast / 100)
               && h.Count == 4 && RotaLadderHashPrefix(l, 4) == RotaLadderHashPrefix(h, 4),
             "rota hire gaps: a gap group that wins on people kept but adds too little does not end the ladder while another candidate adds enough; the head count's own rungs stay as they were (" + text + ")");
+    }
+
+    // Generated shop 499: in the fourth round the head count's group (a guard) keeps most people in their hours but adds too
+    // little; the till, a gap group, adds enough, so a fourth cashier is advised where the head count alone stopped at three.
+    private static void RotaHireHeadFails()
+    {
+        RotaLadderResult l = RotaClimb(RotaHireRandom(499));
+        RotaCase head = RotaHireRandom(499);
+        head.Maker.HeadCountOnly = true;
+        RotaLadderResult h = RotaClimb(head);
+        string text = RotaGapLadderText(l) + " against the head count alone: " + RotaGapLadderText(h);
+        RotaRung fourth = l.Rungs[l.Count - 1];
+        Check(l.Count == 6 && fourth.Hires == 4 && fourth.Hire[3] == 0 && fourth.Gain >= Math.Max(RotaLadder.GainLeast, l.Rungs[4].Sum.Net * RotaLadder.ShareLeast / 100)
+              && h.Count == 5 && h.Stop == RotaEnd.TooLittle && h.StopGroup == 1 && RotaLadderHashPrefix(l, 5) == RotaLadderHashPrefix(h, 5),
+            "rota hire gaps: where the head count's group wins on people kept but adds too little, a gap group's hire that adds enough is advised (" + text + ")");
     }
 
     // Shops with no paying hour uncovered: each ladder rung for rung the one the head count alone gives (the ladder before the
