@@ -13,13 +13,13 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
 - LLM-Texte Stufe 1 und 2 (Antworten sehen den sichtbaren Post; eigene KI: kein Denkmodus, angleichen statt verwerfen, eigener Prompt, Stunden-Logzeile): in main, Test offen.
 - Apps anheften und anordnen (Rechtsklick: Pin/Move/Unpin, Spiel-Apps in Ordner, Back auf Seite 1; nur mit „App folders“): in main, Test offen.
+- Reinigung außerhalb der Öffnungszeiten (Rota legt Reinigung an offenen Tagen auch vor/nach die Öffnung; Hinweis auf HR-Auto-Fill): in main, Test offen.
 - Rota ohne unbesetzte Stunden (jede Stufe außer „As it is“ schließt Stunden ohne Kasse): in main, Test offen.
 - Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): getestet 2026-12-08.
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, Test offen.
 
 ## In Arbeit
-- **Reinigung außerhalb der Öffnungszeiten** (an offenen Tagen vor/nach der Öffnung, kein Putztag), Spec
-  `specs/2026-12-08-reinigung-ausserhalb-design.md`.
+- (nichts)
 
 ## Als Nächstes
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
@@ -28,6 +28,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 ## Später
 - **LLM-Texte Stufe 3:** Karten mit mehr Inhalt (Persona, Wetter, Ereignis, DM-Verlauf) und neues Pack (Contract v7,
   Trainingsdaten ohne Platzhalter). Recherche `.superpowers/research/2026-12-08-llm-messages.md`.
+- **Rota-Kleinigkeiten (Reinigung außerhalb):** Tagestabelle nennt die Reinigungskraft in geschlossenen Stunden nicht; Live-Tagesansicht zeigt nur ±1 h um die Öffnung; `lone`-Sperre in `RotaFit.cs` nur bei 0 Stunden; Timing-Fixture mit Reiniger, den die Öffnung nicht hält.
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
   noch viele Texte werden mit „…“ gekürzt. Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
