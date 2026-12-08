@@ -41246,5 +41246,6 @@
   "reallife_rota_sv_hire": "{count} · {roles}",
   "reallife_rota_sv_short": "{count} {role}",
   "reallife_rota_sv_surplus": "{count}: {names}",
-  "reallife_keys_staff_overview": "Staff overview: open Company, Rota"
+  "reallife_keys_staff_overview": "Staff overview: open Company, Rota",
+  "reallife_rota_range_closed": "Asks {asks}. This plan closes the hours nobody can staff a till in, which leaves {room} hours open to them, so it gives them none. Another cashier would open those hours again; otherwise you can let them go."
 }

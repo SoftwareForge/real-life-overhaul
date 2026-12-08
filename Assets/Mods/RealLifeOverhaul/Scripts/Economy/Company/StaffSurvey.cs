@@ -130,7 +130,7 @@ namespace RealLifeOverhaul.Economy
         /// The summary of a finished sheet. <paramref name="groupNames"/> is each station group's role, <paramref name="shortOf"/>
         /// the heads each group is short, <paramref name="workers"/> the people in the sheet's order and <paramref name="fixedOf"/>
         /// those left as they are (sheet.Fixed). Surplus: left out for Shared or Service, or no hours in the best week without
-        /// being fixed; left out for their own Hours is not.
+        /// being fixed, or left out because the plan closes the hours they need (Closed); left out for their own Hours is not.
         /// </summary>
         public static StaffSurvey Summarize(string place, int day, int roster, RotaLadderResult ladder, int[] shortOf,
             string[] groupNames, string[] workers, bool[] fixedOf)
@@ -207,7 +207,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 bool fixedHere = fixedOf != null && w < fixedOf.Length && fixedOf[w];
                 bool idle = w < best.Workers && w < best.HoursOf.Length && best.HoursOf[w] == 0 && !fixedHere;
-                bool surplus = why == RotaClash.Shared || why == RotaClash.Service || (why != RotaClash.Hours && idle);
+                bool surplus = why == RotaClash.Shared || why == RotaClash.Service || why == RotaClash.Closed || (why != RotaClash.Hours && idle);
                 if (surplus)
                 {
                     into.Add(workers[w] ?? "?");

@@ -243,6 +243,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 tone = TableRow.Red;
                 return left.Why == RotaClash.Service ? CompanyText.T("reallife_rota_range_service", "asks", asks)
+                    : left.Why == RotaClash.Closed ? CompanyText.Fill("reallife_rota_range_closed", "asks", asks, "room", left.Room.ToString())
                     : left.Why == RotaClash.Shared
                         ? CompanyText.Fill("reallife_rota_range_shared", "asks", asks, "asked", left.Asked.ToString(), "held", left.Held.ToString())
                     : CompanyText.Fill("reallife_rota_range_hours", "asks", asks, "room", left.Room.ToString(), "short", (left.Least - left.Room).ToString());

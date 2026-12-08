@@ -130,7 +130,7 @@ namespace RealLifeOverhaul.Economy
                     CopyPlan(_plan, _cand.Plan);
                     _cand.Staff = _base.Workers;
                     _cand.Hires = 0;
-                    Leftover(_cand, _open);
+                    Leftover(_cand, _open, _runOpen);
                     CleanGaps(_cand, _plan.At);
                     _phase = PhaseIdle;
                     Arrived();
@@ -197,6 +197,8 @@ namespace RealLifeOverhaul.Economy
             _runStrict = mode == RotaMode.StaffFirst;
             Build(_hires, extra, _runStrict);
             Array.Copy(open, _open, Cells);
+            Array.Copy(open, _runOpen, Cells);
+            Array.Clear(_blocked, 0, Cells);
             _cut = cut;
             _phase = PhaseGrid;
         }
@@ -220,7 +222,7 @@ namespace RealLifeOverhaul.Economy
                     break;
                 case SeqStaff:
                     r.StaffNet = _cand.Sum.Net;
-                    bool staff = _wanted == RotaMode.StaffFirst || (r.ModeAuto && Better(_cand, _a));
+                    bool staff = _wanted == RotaMode.StaffFirst || (r.ModeAuto && Ahead(_cand, _a));
                     if (staff)
                     {
                         CopyRung(_cand, _a);
@@ -278,7 +280,7 @@ namespace RealLifeOverhaul.Economy
             if (Advised && _a.Left.Count > 0 && _a.Left[0].Why != RotaClash.Service && Extend(_a))
             {
                 _seq = SeqExtend;
-                Run(_ext, CutNone, _mode);
+                Run(_ext, KeepGaps ? CutNone : CutPlain, _mode);
                 return;
             }
             AfterFill();
@@ -400,21 +402,6 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        private bool Better(RotaRung a, RotaRung b)
-        {
-            // First the one that keeps the hours rule for more people: nobody outside their range, and fewer left without hours.
-            int wrongA = a.Out * 1000 + a.Left.Count, wrongB = b.Out * 1000 + b.Left.Count;
-            if (wrongA != wrongB)
-            {
-                return wrongA < wrongB;
-            }
-            if (_shop.HasCustomers)
-            {
-                return a.Sum.Net > b.Sum.Net;
-            }
-            return a.Plan.CoveredValue > b.Plan.CoveredValue || (a.Plan.CoveredValue == b.Plan.CoveredValue && a.Sum.Wages + a.Sum.Demands < b.Sum.Wages + b.Sum.Demands);
-        }
-
         private static int Least(RotaWorker worker)
         {
             RotaFit.Range(worker, out int least, out _);
@@ -498,7 +485,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         why = rung.Open[cell] ? (rung.Source == 4 && _added[cell] ? RotaWhy.Fits : RotaWhy.Opened)
                             : _barred != null && _barred[cell] ? RotaWhy.Barred
-                            : rung.Source == 2 || (first.Served[cell] == 0 && first.Come[cell] > 0) ? RotaWhy.NoCrew
+                            : rung.Source == 2 || rung.Source == 4 || (first.Served[cell] == 0 && first.Come[cell] > 0) ? RotaWhy.NoCrew
                             : _outlook.Net[cell] <= 0 ? RotaWhy.NoPay
                             : _outlook.Best[cell] ? RotaWhy.NoCrew
                             : RotaWhy.Day;

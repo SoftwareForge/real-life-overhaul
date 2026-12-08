@@ -36,6 +36,7 @@ internal static partial class Program
         RotaRangeChecks();
         RotaStockChecks();
         RotaDegenerateChecks();
+        RotaNoGapChecks();
     }
 
     // ---------------------------------------------------------------- making a problem by hand

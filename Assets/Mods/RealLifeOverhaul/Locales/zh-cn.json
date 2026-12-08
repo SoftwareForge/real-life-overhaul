@@ -41246,5 +41246,6 @@
   "reallife_rota_sv_hire": "{count} · {roles}",
   "reallife_rota_sv_short": "{count} {role}",
   "reallife_rota_sv_surplus": "{count}: {names}",
-  "reallife_keys_staff_overview": "员工总览：在公司中打开排班表"
+  "reallife_keys_staff_overview": "员工总览：在公司中打开排班表",
+  "reallife_rota_range_closed": "要求 {asks}。此方案关闭了没有人能守收银台的时段，只剩 {room} 小时对他们开放，因此不给他们任何工时。再雇一名收银员可以重新开放这些时段；否则你可以让他们离开。"
 }

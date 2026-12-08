@@ -457,7 +457,7 @@ internal static partial class Program
             }
             foreach (RotaLeft left in best.Left)
             {
-                bool right = left.Why == RotaClash.Hours ? left.Room < left.Least : left.Why == RotaClash.Shared && left.Room >= left.Least && left.Asked > 0;
+                bool right = left.Why == RotaClash.Hours || left.Why == RotaClash.Closed ? left.Room < left.Least : left.Why == RotaClash.Shared && left.Room >= left.Least && left.Asked > 0;
                 leftWrongReason += right && RotaHoursOf(best.Plan, left.Worker) == 0 ? 0 : 1;
             }
             int broken = RotaAgainstCurve(c, best.Plan, best.Open, tills) + RotaAgainstCurve(c, l.Fill, c.Shop.Open, tills);
@@ -567,8 +567,11 @@ internal static partial class Program
         }
         l = RotaClimb(c);
         best = l.Rungs[1];
-        Check(best.Left.Count == 1 && best.Left[0].Why == RotaClash.Hours && best.Left[0].Room == 28 && best.Left[0].Least == 30, "rota hours: a full-time cashier and 28 open hours: the clash is named with both figures ("
-            + (best.Left.Count == 1 ? best.Left[0].Room + " of " + best.Left[0].Least : "?") + ")");
+        Check(l.FillLeft.Count == 1 && l.FillLeft[0].Why == RotaClash.Hours && l.FillLeft[0].Room == 28 && l.FillLeft[0].Least == 30, "rota hours: a full-time cashier and 28 open hours: the clash is named with both figures ("
+            + (l.FillLeft.Count == 1 ? l.FillLeft[0].Room + " of " + l.FillLeft[0].Least : "?") + ")");
+        // With nobody else for the till the best week closes all 28 hours (the no-gap rule), and says why the cashier has none.
+        Check(best.Sum.Hours == 0 && best.Left.Count == 1 && best.Left[0].Why == RotaClash.Hours && best.Left[0].Least == 30, "rota hours: and with nobody at the till the best week with the people opens no hour ("
+            + best.Sum.Hours + ")");
         Check(RotaHoursOf(best.Plan, 0) == 0 && RotaHoursOf(l.Fill, 0) == 0, "rota hours: and they are given no hours rather than 28");
 
         // Free days and hours not worked against a least: the room says so.
@@ -579,8 +582,8 @@ internal static partial class Program
         RotaOpenHours(c, 0x7F, 8, 20);
         l = RotaClimb(c);
         best = l.Rungs[1];
-        Check(best.Left.Count == 1 && best.Left[0].Why == RotaClash.Hours && best.Left[0].Room == 24, "rota hours: five free days, twelve open hours a day and a least of thirty: two days hold 24 ("
-            + (best.Left.Count == 1 ? best.Left[0].Room.ToString() : "?") + ")");
+        Check(l.FillLeft.Count == 1 && l.FillLeft[0].Why == RotaClash.Hours && l.FillLeft[0].Room == 24 && best.Left.Count == 1, "rota hours: five free days, twelve open hours a day and a least of thirty: two days hold 24 ("
+            + (l.FillLeft.Count == 1 ? l.FillLeft[0].Room.ToString() : "?") + ")");
     }
 
     // Where the hours kept are too few and longer ones are allowed: they are lengthened by the best paying hours.

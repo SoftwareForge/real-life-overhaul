@@ -131,7 +131,7 @@ With any of the three set, the week is laid out as a table (`RotaSolver.Table.cs
 - Until 1.0.41 the cut was made of the hours the customers wanted only: a 24 hour gym's third trainer station and its cleaning stations started at 05:00, ran 12 hours and left a 4 or 7 hour piece, and a station the customers did not need had no shift at all.
 - Rivals do not plan a rota through this planner; there is nothing for them to use it on.
 
-## The ladder of plans (`RotaLadder.cs`, `RotaLadder.Steps.cs`, `RotaLadder.Week.cs`, `RotaLadder.Hires.cs`)
+## The ladder of plans (`RotaLadder.cs`, `RotaLadder.Steps.cs`, `RotaLadder.Week.cs`, `RotaLadder.Hires.cs`, `RotaLadder.Crew.cs`)
 
 The Rota page of a business no longer shows two extremes ("with the staff", "with all it takes").
 It shows a ladder, every rung a set of opening hours with a rota, all valued the same way (`RotaLadder.Evaluate`):
@@ -139,8 +139,17 @@ It shows a ladder, every rung a set of opening hours with a rota, all valued the
 | Rung | What it is |
 | --- | --- |
 | As it is | the hours and the rota the business has |
-| Best with the people you have | the better of: the week as it is; the hours kept with a new rota; those hours less the ones nobody can keep the smallest crew for; the hours worth opening, cut to what the people can keep. Never worse than the week as it is, unless it keeps more people within the hours they ask for, which comes first: the advice and the confirm dialogue then say how much a week less it is worth |
+| Best with the people you have | the better of: the week as it is; the hours kept with a new rota; those hours less the ones nobody can keep the smallest crew for; the hours worth opening, cut to what the people can keep. It never keeps an hour open in which nobody can sell (see "No hour without a crew" below). Within that, never worse than the week as it is, unless it keeps more people within the hours they ask for, or the week as it is keeps hours with nobody at a till, which come first: the advice and the confirm dialogue then say how much a week less it is worth |
 | Hire 1, Hire 2, ... | one more person at the going wage (`StaffRules.Going` of the game's wage formula for the station's skill at a middling value), for the group of stations where that adds most (up to three groups are tried), counted for a full week of 40 hours and no more. Kept only if it adds at least 5 per cent of the week before and at least 50.00 a week. The ladder ends at the first hire that does not, and at four hires |
+
+**No hour without a crew** (`RotaLadder.Crew.cs`, since 2026-12-08). Where the ladder advises hours (a business with customers), every rung above "As it is" opens only hours in which the smallest selling crew is there: at least one till, counter or bar staffed, the condition under which the game sells at all (`RotaAdvisor.Crewed`, `RetailBusinessSimulator.ProcessCustomer`), so `Sum.Hours == Sum.Manned`.
+- A candidate week that keeps such an hour always loses to one that does not (`Better`: the rule first, then the people within their range, then what the week comes to). The mode (staff first or lean) is still chosen on the hours kept now, without the rule (`Ahead`).
+- A cut week (the hours kept less the unmanned ones, the hours worth opening, each hire) is cut again after each rota until no such hour is left: each round closes at least one hour, and hours closed stay closed when the advised blocks are laid again.
+- Closing wins over the least hours people ask for: whoever the closed hours leave short is left out with no hours, as always, and named with the reason "Closed" (`RotaClash.Closed`: the hours the week began with held their least, those left do not). The staff overview counts them as surplus. Cleaning shifts may still lie outside the opening hours where the game allows it.
+- The paying hours closed stay uncovered (`RotaRung.Uncovered`), so hires are still tried for them and the overview's Short counts them; a hire that pays opens them again in its rung.
+- "As it is" and "Fill the rota" (the hours kept) are unchanged; only "Use this plan" changes opening hours, after its dialogue. Fixed-hours places, factories, warehouses and the headquarters are not advised hours and are untouched.
+- Shorter opening hours have no other effect in the game: the customers of an hour depend on the hour and the day only (`CustomerEntriesCalculator.GetCustomersByHour`), customer satisfaction has no opening-hours part, and the game's empty-station alert comes only from open hours (`BusinessHelper`), so closing uncrewed hours removes alerts rather than adding any.
+- A ladder that kept the rule already is the very ladder it was. A best week can now come to less than the week as it is: GM Foods IV's cleaners who ask for 45 hours were given them by keeping 57 hours open with nobody at the till; now those hours close, the two cleaners are left out and named, and the first cashier hired opens the afternoons again and gives them their hours back.
 
 **Which groups a hire is tried for.** First those the advisor's head count says are short (`RotaRole.Hire`: station hours over each person's most hours).
 That count takes everybody at their most hours and misses the days and times they will not work: four till people of 30 hours "cover" 105 hours even when their wishes keep only 50 of them.
@@ -222,10 +231,11 @@ How:
 
 - whoever still has some hours but fewer than their least is left out of that week, one person at a time, and the week is made again without them (`Fitted`); nobody is ever written short.
 
-  A rung says who it leaves without hours and why (`RotaLeft`): their own limits against the opening hours (with the hours open to them, a day's at most one shift of twelve, as only one shift is begun for them on a day), the others at the same stations (what they ask for between them against what the stations hold), or the cleaning service.
+  A rung says who it leaves without hours and why (`RotaLeft`): their own limits against the opening hours (with the hours open to them, a day's at most one shift of twelve, as only one shift is begun for them on a day), the others at the same stations (what they ask for between them against what the stations hold), the cleaning service, or the hours the plan closed because nobody can sell in them (`Closed`).
   A rung may be used (`RotaRung.Usable`, `RotaLadder.Writable`) only if nobody in it works outside their range.
 
 **When the hours kept are too few.** The plan with the people then has one more candidate: the hours kept and more, the best paying hour beside an open one added one at a time (never an hour barred for want of a permit) until the opening hours hold the least hours of everybody who was left out (`Extend`).
+Like every rung it keeps no hour without a crew: the hours it opens or keeps that nobody can sell in are closed again and the week made once more, so it helps only where the people left out can stand at a till themselves (a cashier, not a cleaner for whom no cashier is there).
 
 Its page lists those hours as "opened so that ... gets the hours they ask for" with what they earn or cost.
 Candidates are ranked first by how many people keep the rule, then by what the week comes to, so that plan may come to less than the week as it is: the page shows the difference.
@@ -363,7 +373,7 @@ The Rota tab's list of businesses (game look only; the RLO kit has no such colum
 | --- | --- | --- |
 | Hire (worth it) | "2 · Cashier, Stocker": the ladder's hire rungs and their roles; "3+ · ..." when the ladder ended at its limit with hires (the count and a plus, not a fixed 4+); a dash when none pays | the count, "n+" above n |
 | Short | "3 Cashier, 1 Stocker": heads short of full cover by role (`StaffSurvey.ShortOf`); a dash when none | the heads summed |
-| Surplus | "2: Anna, Ben": who the best week has no use for (left out as shared or service, or 0 hours without a fixed rota); three names, then "+N"; a dash when nobody | the count |
+| Surplus | "2: Anna, Ben": who the best week has no use for (left out as shared, service or closed, or 0 hours without a fixed rota); three names, then "+N"; a dash when nobody | the count |
 | As of | the game day of the figures | the day |
 
 The figures come from a per-day cache (`StaffSurvey`, `CompanyDirector.Survey*.cs`), never from working a business out when the list is written.
@@ -387,7 +397,7 @@ Four buttons: open the rota of the busiest business, show that business's plans 
 
 ## Checks
 
-`EconomyCheck` compiles the ten game-free files (and `Business/BusinessCatalogue.cs`, for the promotion figure) and runs 655 checks of them (`--rota`): `RotaChecks.cs`, `RotaLedgerChecks.cs`, 91 in `RotaPlanChecks.cs` for the ladder and 90 in `RotaRangeChecks.cs` for the hours rule.
+`EconomyCheck` compiles the ten game-free files (and `Business/BusinessCatalogue.cs`, for the promotion figure) and runs 686 checks of them (`--rota`): `RotaChecks.cs`, `RotaLedgerChecks.cs`, 91 in `RotaPlanChecks.cs` for the ladder and 90 in `RotaRangeChecks.cs` for the hours rule.
 The hours rule is checked over 330 generated shops of one to four stations with part-time, full-time and no demand, short and long hours:
 
 - everybody in every rota made is inside their range or without hours, and no rota breaks a limit to get there;
@@ -398,10 +408,11 @@ The hours rule is checked over 330 generated shops of one to four stations with 
 The ladder's checks: an unmanned hour sells nothing and still costs its theft.
 A till's limit and a second till; that skill changes no count; theft, night risk, fees; cleanliness and the hour cleaned; the cleaning service's rule.
 What an unmet demand costs, figure by figure, and against the wages that meet it in both modes.
-The best week never worse than the week as it is.
+The best week never worse than the week as it is, unless the week as it is keeps hours with nobody at a till.
 
 Each gain as shown and each hire rung paying; a hire rung never writable.
 A supermarket whose till people's wishes keep 48 of its 105 hours is advised two cashiers, then told one more would add too little; a shop already covered keeps its two rungs (`RotaHireGapChecks`).
+No hour without a crew (`RotaNoGapChecks`): GM Foods IV with cleaners who ask for 45 hours closes its 57 uncrewed hours, names the two cleaners as left out and surplus, is still advised two cashiers and Short 2; a shop with nobody for its till closes every hour without a fault; over 1365 generated ladders in the three modes no rung above the week as it is keeps such an hour, and the 330 that kept the rule already are the very ladders they were.
 A shop with no cleaner is short of one, a cleaner free at weekends never leaves the ladder covered, the order groups are tried in, the fallback past a gap group that adds too little, and over 400 generated shops: covered only with nothing paying uncovered, and a shop with nothing uncovered keeps the ladder of the head count alone, rung for rung (`RotaHireRulesChecks`).
 Every changed hour with its reason.
 No hour opened that nobody comes in; barred hours in no plan.

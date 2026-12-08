@@ -41246,5 +41246,6 @@
   "reallife_rota_sv_hire": "{count} · {roles}",
   "reallife_rota_sv_short": "{count} {role}",
   "reallife_rota_sv_surplus": "{count}: {names}",
-  "reallife_keys_staff_overview": "Visão do pessoal: abrir a Escala em Empresa"
+  "reallife_keys_staff_overview": "Visão do pessoal: abrir a Escala em Empresa",
+  "reallife_rota_range_closed": "Pede {asks}. Este plano fecha as horas em que ninguém pode atender no caixa, o que deixa {room} horas disponíveis para essa pessoa, então não dá nenhuma a ela. Outro caixa reabriria essas horas; senão, você pode dispensá-la."
 }

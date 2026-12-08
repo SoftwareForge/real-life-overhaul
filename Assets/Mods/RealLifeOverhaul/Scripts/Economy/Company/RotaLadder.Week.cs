@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Economy
         private bool[] _benched = new bool[0];
         private bool _rescuing;             // whoever has no hours is having the last try, a person a step
         private bool _rescued;              // the last try gave somebody a week: the fit runs once more
-        private readonly bool[] _ext = new bool[Cells], _added = new bool[Cells];
+        private readonly bool[] _ext = new bool[Cells], _added = new bool[Cells], _runOpen = new bool[Cells];
         private int _benchRounds, _extFor;
         private int[] _groupAsked = new int[0], _groupHeld = new int[0];
 
@@ -416,43 +416,8 @@ namespace RealLifeOverhaul.Economy
             _phase = PhaseCut;
         }
 
-        // The hours nobody keeps the smallest crew for are closed, and the week is made once more without them.
-        private void Cut()
-        {
-            if (_cut == CutNone)
-            {
-                _phase = PhaseSum;
-                return;
-            }
-            bool any = false;
-            for (int cell = 0; cell < Cells; cell++)
-            {
-                bool unmanned = _open[cell] && !_advisor.Crewed(_shop, cell, _plan.At);
-                _blocked[cell] = unmanned || (_cut == CutBlocks && _barred != null && _barred[cell]);
-                any |= unmanned;
-            }
-            if (!any)
-            {
-                _phase = PhaseSum;
-                return;
-            }
-            if (_cut == CutPlain)
-            {
-                for (int cell = 0; cell < Cells; cell++)
-                {
-                    _open[cell] &= !_blocked[cell];
-                }
-            }
-            else
-            {
-                _advisor.Blocks(_outlook.Net, _blocked, _shop.DayFee, _open);
-            }
-            _cut = CutNone;
-            _phase = PhaseGrid;
-        }
-
-        // Who a week gives no hours although they ask for some, and why (RotaClash).
-        private void Leftover(RotaRung rung, bool[] open)
+        // Who a week gives no hours although they ask for some, and why (RotaClash); before: the hours the week began with.
+        private void Leftover(RotaRung rung, bool[] open, bool[] before = null)
         {
             RotaShop shop = _shop;
             int stations = shop.Stations;
@@ -496,6 +461,10 @@ namespace RealLifeOverhaul.Economy
                     left.Why = RotaClash.Shared;
                     left.Asked = _groupAsked[home];
                     left.Held = _groupHeld[home];
+                }
+                else if (before != null && RotaFit.Room(shop, _base, before, w) >= least)
+                {
+                    left.Why = RotaClash.Closed;
                 }
                 rung.Left.Add(left);
             }
