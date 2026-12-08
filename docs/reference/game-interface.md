@@ -28,7 +28,8 @@ Core/GameUi/
   PhoneGridPager  pages of a set length on the HUD phone's home screen and the full menu's row of apps, turned by a
                   More apps button on each page's last tile (PagerRules); steps aside for good when another mod pages them
   AppShell        the frame of an app, copied from the game's MyEmployees: headline, white box, two tabs, table
-  InfoBox         the white box as a page: title, lines, headlines, switches, previous/next selectors, buttons
+  InfoBox         the white box as a page: title, lines, headlines, switches, selectors (the game's drop-down: arrows,
+                  and a list of every option behind its middle, typing filters it), buttons
   GameSprites     the game's pictures by name, found in memory
   AppIconPainter  an app icon in the game's manner, painted from one of the game's own
   WorldPanel      the game's panel over a place, with buttons on the game's own keys (an IOverlay in the game's box)

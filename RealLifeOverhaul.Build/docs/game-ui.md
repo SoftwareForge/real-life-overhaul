@@ -166,7 +166,7 @@ MyEmployees [CanvasGroup, MyEmployees]
         EmployeePersonalData/EmployeeInfoRow1/Age   TMP 28.7, "Label: <b>value</b>" -> InfoBox line
         CurrentBusinessHeadline             a word on a grey rule                  -> InfoBox headline
         Demands/DemandTemplate              MainInfo: Name, ..., Toggle            -> InfoBox switch
-        AssignedAddress                     the game's Dropdown: Header/LeftButton, MiddleBox, RightButton -> InfoBox selector
+        AssignedAddress                     the game's Dropdown: Header/LeftButton, MiddleBox, RightButton, OptionsPanel -> InfoBox selector
         Buttons                             PositiveActionButton, NegativeActionButton, AdditionalActionButton -> InfoBox buttons
     Splitter
     Right
@@ -177,13 +177,64 @@ MyEmployees [CanvasGroup, MyEmployees]
 ```
 
 `AppShell.Make` copies it asleep, takes off every script of the game's assembly except the ones that only draw or
-sound (ButtonEffects, ToggleClickSound, Badge, HoverEffect and the two scroll bar helpers), destroys what is not
-listed above, and hands the parts out. The selected tab is marked as `MyEmployees.ChangeTab` does it: not
-interactable, label black, the other dark grey (`GlobalReferences.colors`).
+sound (ButtonEffects, ToggleClickSound, Badge, HoverEffect and the two scroll bar helpers) and those of the table's
+filter and the white box's selector (both the game's drop-down, kept working), destroys what is not listed above, and
+hands the parts out. The selected tab is marked as `MyEmployees.ChangeTab` does it: not interactable, label black, the
+other dark grey (`GlobalReferences.colors`).
 
 **Asleep** is the rule that makes this safe: `Instantiate(original, parent)` under an inactive parent
 (`UiClone.Dormant`) runs no `Awake` or `OnEnable`, so a script can be destroyed before it has done anything. A
 script another script on the same object requires (`[RequireComponent]`) is destroyed after it.
+
+### The box's selector: the game's drop-down (`InfoBox.Selector.cs`, `SelectorDrop`, `SelectorRules`)
+
+`InfoBox.Selector(count, index, text, changed)` is a copy of `AssignedAddress`, MyEmployees' `UI.Elements.Dropdown`,
+with its scripts (the white box's copies keep them: `InfoBox.Keeps` in `AppShell.Make`, `InteriorTab` and `LoyaltyTab`).
+What the game's class does, from its code:
+
+- `SetOptions(list, localize, selected)` keeps the list it is given (not a copy), writes the chosen option into the
+  search field's placeholder (the header shows it there), reloads the list's `DropdownOptionScrollerController` (a
+  `BaTable` over an EnhancedScroller, rows 80 high, the chosen one marked), and runs `SetUpEvents`, which takes every
+  runtime listener off `previousOptionButton` and `nextOptionButton` and gives them its own `SelectPreviousOption` and
+  `SelectNextOption`: those **wrap round**, from the first option to the last.
+- `SelectOption(i)` (a pick from the list, or what was typed matching an option when the field is left) calls
+  `SetOptions` again (so the wrapping arrows come back), then `onOptionSelected`, then `HideOptions`. It does nothing
+  for the option already chosen unless the list was filtered.
+- The middle's button (`ClickMiddleBox`) opens the list (`ShowOptionsCoroutine`: the list's parent switched on, sized
+  a frame later to the widest option, shown above the box when there is no room under it) or closes it; then
+  `onMiddleBoxClicked`. Typing in the search field filters by every word typed. `Dropdown.currentDropdown` (static) is
+  the open one; `GameManager` calls its `ClickAction` on any click, which closes it unless the pointer is over it.
+  `OnEnable` sets the box's `LayoutElement.preferredWidth` to its widest option.
+
+The mod's use (`SelectorDrop`, on each copy; every call into the game's class inside `UiClone.Safe`):
+
+- **Prepared once** (`SelectorDrop.Fits`, `Prepare`, while the white box is still whole): the template must have the
+  script, the arrows, the middle's button, the search field with its placeholder and the list under `OptionsPanel`, and
+  no reference of the drop-down, its list or its field may lead out of it (read by reflection; the rest of the copied
+  app is destroyed after this, and a copy of the white box alone would lead to the game's live app). The header's
+  buttons lose their saved calls, the placeholder cuts its words as the field's text did, and the list
+  (`optionsPanelRect`) gets a `Canvas` of its own, a `GraphicRaycaster` and `SelectorList`, which sorts it one over the
+  nearest canvas above it that sorts (`overrideSorting`: set as the list comes on, since a canvas switched off is not
+  nested and does not keep it). So neither the card's `RectMask2D` nor BizMan's scroll view cuts the open list.
+- **Written a page** (`Set`): the options once, `text(i)` for every `i` (`SelectorRules.Options`, not localized), a
+  new `onOptionSelected` and `onMiddleBoxClicked` with the mod's listener, `SetOptions(options, false, at)`, then the
+  arrows made the mod's again (`InfoBox.Hook` on both buttons of each arrow).
+- **An arrow**: `SelectorRules.Step` (no wrap), `SetOptions` with the new choice (header and list marked), the
+  arrows the mod's again, grey at either end, then `changed`. **A pick**: the arrows the mod's again first, then
+  `changed` only for another option (`SelectorRules.Changes`).
+- **Closing**: a page laid aside closes its open list first (`InfoBox.Restore` -> `SelectorDrop.Close`, while still
+  awake). A selector switched off with its app lets go of `currentDropdown` and hides the list's canvas; nothing is
+  switched off while the engine switches the app off, so the list is closed the frame the app shows again.
+- **Fallback**: a template that does not fit, or a call that throws, is said once (`Game UI: the game's selector ...,
+  so choices have arrows only`) and every selector after it is the arrow-only one the box had before
+  (`InfoBox.ArrowsOnly`: the scripts, search field, list, drop arrow, hover and middle button taken off; the arrows
+  step and grey as above). Without even the arrows and the field, choices are buttons (each caller's own fallback).
+
+Checks: ContractCheck `SelectorChecks.cs` (the rules on 0, 1 and 50 options and both ends; the sources: the live copy
+keeps the script, field and list, the arrows come back after every `SetOptions` and pick, every call into the game's
+class is behind the guard, the fallback is there, the list is closed with its page). In the game (not checkable
+offline): where the list stands, that no mask cuts it, typing, closing on a click elsewhere, on a new page and with the
+app.
 
 ### Tables: `BaTable`
 

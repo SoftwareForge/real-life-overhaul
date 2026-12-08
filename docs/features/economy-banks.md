@@ -76,7 +76,7 @@ The panel is `GameUi.AppShell` (copied from MyEmployees) like the Finance app's.
 Tables are `GameUi.DataTable` (a cell's tone is a type of its own, `GameUi.CellTone`, so that a figure passed to `TableRow.Set` is always what the column is ordered and summed by, never taken for a colour) with one set of `TableSpec`s for the app (`BankTables`), so an order or a filter is the app's.
 
 The app's name on its button and in the menu's top bar is one text key, `reallife_banks_app` ("Banks").
-The bank is picked under each page's title with the game's own previous and next selector (`InfoBox.Selector`, `BankApp.Which`), its words the game's own name for each bank; with one bank in the city its name alone stands there. The bank picked stays picked by its name when the city's banks are read again (`BankApp.Offer`), and another bank picked starts that bank's page of the tab from its start.
+The bank is picked under each page's title with the game's own drop-down (`InfoBox.Selector`, `BankApp.Which`: its arrows step from bank to bank, a click on its middle lists them all and typing filters the list), its words the game's own name for each bank; with one bank in the city its name alone stands there. The bank picked stays picked by its name when the city's banks are read again (`BankApp.Offer`), and another bank picked starts that bank's page of the tab from its start.
 The icon is the game's app icon painted in a plain banking blue; no bank's real name, logo or colours are used.
 
 ## Cost
