@@ -41237,5 +41237,6 @@
   "reallife_opt_sec_menuhistory": "Back and Forward",
   "reallife_stopsales_sold_day": "Sold/day",
   "reallife_stopsales_both": "{stock} · {sold}",
-  "reallife_stopsales_per_day": "{count}/d"
+  "reallife_stopsales_per_day": "{count}/d",
+  "reallife_rota_stop_loses": "One more for {skill} would cost about {amount} a week more than it brings."
 }

@@ -131,7 +131,7 @@ With any of the three set, the week is laid out as a table (`RotaSolver.Table.cs
 - Until 1.0.41 the cut was made of the hours the customers wanted only: a 24 hour gym's third trainer station and its cleaning stations started at 05:00, ran 12 hours and left a 4 or 7 hour piece, and a station the customers did not need had no shift at all.
 - Rivals do not plan a rota through this planner; there is nothing for them to use it on.
 
-## The ladder of plans (`RotaLadder.cs`, `RotaLadder.Steps.cs`, `RotaLadder.Week.cs`, `RotaLadder.Gaps.cs`)
+## The ladder of plans (`RotaLadder.cs`, `RotaLadder.Steps.cs`, `RotaLadder.Week.cs`, `RotaLadder.Hires.cs`)
 
 The Rota page of a business no longer shows two extremes ("with the staff", "with all it takes").
 It shows a ladder, every rung a set of opening hours with a rota, all valued the same way (`RotaLadder.Evaluate`):
@@ -144,11 +144,13 @@ It shows a ladder, every rung a set of opening hours with a rota, all valued the
 
 **Which groups a hire is tried for.** First those the advisor's head count says are short (`RotaRole.Hire`: station hours over each person's most hours).
 That count takes everybody at their most hours and misses the days and times they will not work: four till people of 30 hours "cover" 105 hours even when their wishes keep only 50 of them.
-So the groups whose paying hours the current best week leaves with nobody are tried as well, the most hours first, up to three groups in all (`RotaLadder.Gaps.cs`).
-A paying hour is a station hour worth having in the hours worth opening (`RotaAdvisor.Grid` over `RotaOutlook.Best`); cleaning, where the ladder picks its hours by what they bring, is not counted.
+So the groups whose paying hours the current best week leaves with nobody are tried as well, the most hours first (a tie to the lower group), up to three groups in all (`RotaLadder.Hires.cs`, `AddGaps`).
+A paying hour is a station hour worth having in the hours worth opening (`RotaAdvisor.Grid` over `RotaOutlook.Best`).
+Cleaning, where the ladder picks its hours by what they bring, is counted from the hours the week itself picked (the cleaning laid into its problem), so a cleaner who never comes at weekends leaves those hours uncovered, while hours the cleaning would not pay for are not.
 Each best and hire rung keeps those hours by group (`RotaRung.Uncovered`).
-"No further hire is advised" (`RotaEnd.Covered`) therefore means that no group is short by the head count and no paying hour is left uncovered; where one more person would not pay for the hours left, the page says so with what one more would add (`RotaEnd.TooLittle` or `RotaEnd.Stock`).
-The Company app's Rota overview counts the heads short of full cover from the same hours: each group's uncovered hours in the best week with the people there are, 40 a head, rounded up (`StaffSurvey.ShortOf`).
+Should the candidate that keeps most people in their hours be a gap group's and add too little, the best candidate of the round that adds enough is taken instead, so a gap group never ends a ladder the head count's own candidates would have gone on with.
+"No further hire is advised" (`RotaEnd.Covered`) therefore means that no group is short by the head count and no paying hour is left uncovered; where one more person would not pay for the hours left, the page says so with what one more would add (`RotaEnd.TooLittle` or `RotaEnd.Stock`), and where one more would bring nothing or less it says what they would cost a week over what they bring (`reallife_rota_stop_loses`).
+The Company app's Rota overview counts the heads short of full cover from the same hours: each group's uncovered hours in the best week with the people there are, 40 a head, rounded up, and never fewer than the hires the ladder advises for the group (`StaffSurvey.ShortOf`).
 
 A week is: what the customers served leave (at the cleanliness they find, and for goods only while there are some: see "Goods" below), less wages, licensing fees, the game's hourly theft, the risk of a break-in on a night shut, and what unmet demands cost.
 So a week open round the clock is shown only if every step to it pays.
@@ -374,6 +376,7 @@ The best week never worse than the week as it is.
 
 Each gain as shown and each hire rung paying; a hire rung never writable.
 A supermarket whose till people's wishes keep 48 of its 105 hours is advised two cashiers, then told one more would add too little; a shop already covered keeps its two rungs (`RotaHireGapChecks`).
+A shop with no cleaner is short of one, a cleaner free at weekends never leaves the ladder covered, the order groups are tried in, the fallback past a gap group that adds too little, and over 400 generated shops: covered only with nothing paying uncovered, and a shop with nothing uncovered keeps the ladder of the head count alone, rung for rung (`RotaHireRulesChecks`).
 Every changed hour with its reason.
 No hour opened that nobody comes in; barred hours in no plan.
 The same ladder every time and a step at a time.

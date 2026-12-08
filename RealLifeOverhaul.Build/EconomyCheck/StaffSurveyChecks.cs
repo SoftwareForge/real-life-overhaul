@@ -88,6 +88,10 @@ internal static partial class Program
         noBest.Rungs[1].Kind = RotaRungKind.AsItIs;
         noBest.Rungs[1].Uncovered = new[] { 80 };
         Check(StaffSurvey.ShortOf(noBest, 1)[0] == 0, "staff survey: without a best week nobody is short");
+        RotaLadderResult hired = SurveyLadder(3, RotaEnd.TooLittle, 0, 2, 0);
+        hired.Rungs[1].Uncovered = new[] { 41, 0, 0 };
+        int[] floor = StaffSurvey.ShortOf(hired, 3);
+        Check(floor[0] == 2 && floor[1] == 0 && floor[2] == 1, "staff survey: Short is never below the hires advised for a role (" + string.Join(",", floor) + ")");
     }
 
     private static void SurveySurplus()

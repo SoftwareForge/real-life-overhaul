@@ -118,7 +118,7 @@ internal static partial class Program
         int[] shortOf = StaffSurvey.ShortOf(l, c.Shop.Groups);
         Check(best.Uncovered[0] == best.Sum.Hours - best.Sum.Manned && shortOf[0] == (best.Uncovered[0] + 39) / 40 && shortOf[0] == 2,
             "rota hire gaps: the overview's Short counts the best week's uncovered till hours over a full week: about 2 cashiers (" + best.Uncovered[0] + " hours, " + shortOf[0] + ")");
-        Check(best.Uncovered[1] == 0 && shortOf[1] == 0, "rota hire gaps: cleaning hours, which the ladder picks by what they bring, are never counted short or uncovered");
+        Check(best.Uncovered[1] == 0 && shortOf[1] == 0, "rota hire gaps: cleaning is counted from the hours the ladder picks, and the three cleaners keep them all here");
         bool falls = true;
         for (int i = 2; i < l.Count; i++)
         {

@@ -58,20 +58,37 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// The heads each of <paramref name="groups"/> station groups is short of full cover: the paying station hours the best
-        /// week with the people there are leaves uncovered (<see cref="RotaRung.Uncovered"/>), a full week of 40 a head, rounded up.
+        /// week with the people there are leaves uncovered (<see cref="RotaRung.Uncovered"/>), a full week of 40 a head, rounded up;
+        /// never fewer than the ladder advises hiring for the group.
         /// </summary>
         public static int[] ShortOf(RotaLadderResult ladder, int groups)
         {
             var into = new int[Math.Max(0, groups)];
             int count = ladder != null ? Math.Min(ladder.Count, ladder.Rungs.Length) : 0;
-            RotaRung best = null;
-            for (int i = 0; i < count && best == null; i++)
+            RotaRung best = null, last = null;
+            for (int i = 0; i < count; i++)
             {
-                best = ladder.Rungs[i].Kind == RotaRungKind.Best ? ladder.Rungs[i] : null;
+                RotaRung r = ladder.Rungs[i];
+                best = best == null && r.Kind == RotaRungKind.Best ? r : best;
+                last = r.Kind == RotaRungKind.Hire ? r : last;
             }
             for (int g = 0; best != null && g < into.Length && g < best.Uncovered.Length; g++)
             {
                 into[g] = (Math.Max(0, best.Uncovered[g]) + RotaCatalogue.FullWeek - 1) / RotaCatalogue.FullWeek;
+            }
+            int hires = last != null ? Math.Min(last.Hires, last.Hire.Length) : 0;
+            for (int k = 0; k < hires; k++)
+            {
+                int g = last.Hire[k];
+                if (g >= 0 && g < into.Length)
+                {
+                    int of = 0;
+                    for (int j = 0; j < hires; j++)
+                    {
+                        of += last.Hire[j] == g ? 1 : 0;
+                    }
+                    into[g] = Math.Max(into[g], of);
+                }
             }
             return into;
         }

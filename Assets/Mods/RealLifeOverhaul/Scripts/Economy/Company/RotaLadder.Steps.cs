@@ -131,6 +131,7 @@ namespace RealLifeOverhaul.Economy
                     _cand.Staff = _base.Workers;
                     _cand.Hires = 0;
                     Leftover(_cand, _open);
+                    CleanGaps(_cand, _plan.At);
                     _phase = PhaseIdle;
                     Arrived();
                     break;
@@ -206,6 +207,7 @@ namespace RealLifeOverhaul.Economy
             switch (_seq)
             {
                 case SeqLean:
+                    CleanGaps(r.Rungs[0], _now.At);   // the hours kept, against this week's own cleaning
                     CopyRung(_cand, _a);
                     r.LeanNet = r.StaffNet = _cand.Sum.Net;
                     if (r.ModeMatters && _wanted != RotaMode.Lean)
@@ -239,6 +241,7 @@ namespace RealLifeOverhaul.Economy
                     BestDone();
                     break;
                 default:
+                    Passing();
                     if (!_hireAny || Better(_cand, _hireBest))
                     {
                         CopyRung(_cand, _hireBest);
@@ -338,81 +341,6 @@ namespace RealLifeOverhaul.Economy
                 _seq = SeqDone;
                 return;
             }
-            NextHire();
-        }
-
-        private void NextHire()
-        {
-            RotaLadderResult r = _into;
-            if (_hires >= HiresMost || _base.Workers + _hires + 1 > RotaCatalogue.WorkersMost)
-            {
-                r.Stop = RotaEnd.Most;
-                _seq = SeqDone;
-                return;
-            }
-            // Who the hours worth opening still lack (Valued): the head count first, then the paying hours left uncovered.
-            _advisor.Roles(_shop, _work, _roles);
-            _tryCount = 0;
-            for (int i = 0; i < _roles.Count && _tryCount < GroupsTried; i++)
-            {
-                if (_roles[i].Hire > 0)
-                {
-                    _tryGroups[_tryCount++] = _roles[i].Group;
-                }
-            }
-            TryGaps(r.Rungs[r.Count - 1]);
-            if (_tryCount == 0)
-            {
-                r.Stop = RotaEnd.Covered;
-                _seq = SeqDone;
-                return;
-            }
-            _tryAt = 0;
-            _hireAny = false;
-            _seq = SeqHire;
-            Hire();
-        }
-
-        private void Hire()
-        {
-            Run(_outlook.Best, CutBlocks, _mode, _tryGroups[_tryAt]);
-        }
-
-        // Every group has been tried for the next person: the best of them is a rung if it adds enough.
-        private void Hired()
-        {
-            RotaLadderResult r = _into;
-            RotaRung before = r.Rungs[r.Count - 1];
-            long gain = _hireBest.Sum.Net - before.Sum.Net;
-            long need = Math.Max(GainLeast, before.Sum.Net > 0 ? before.Sum.Net * ShareLeast / 100 : 0);
-            if (gain < need)
-            {
-                // Where the goods ran out more with that person than without, the stock holds the plans back.
-                r.Stop = _hireBest.Sum.StockShort > 0 && _hireBest.Sum.StockLost > before.Sum.StockLost ? RotaEnd.Stock : RotaEnd.TooLittle;
-                r.StopGroup = _hireGroup;
-                r.StopGain = gain;
-                r.StopNeed = need;
-                _seq = SeqDone;
-                return;
-            }
-            RotaRung rung = r.Rungs[r.Count];
-            CopyRung(_hireBest, rung);
-            _hired[_hires++] = _hireGroup;
-            rung.Kind = RotaRungKind.Hire;
-            rung.Source = 3;
-            rung.Hires = _hires;
-            rung.Staff = _base.Workers;
-            Array.Copy(_hired, rung.Hire, HiresMost);
-            rung.Gain = gain;
-            // Paid once for everybody the plan takes on, against what they add together over the best week without them.
-            long together = rung.Sum.Net - r.Rungs[1].Sum.Net;
-            rung.OneOff = (long)_shop.HireCost * _hires;
-            rung.WeeksBack = rung.OneOff <= 0 ? 0 : together <= 0 ? 999 : (int)Math.Min(999, (rung.OneOff + together - 1) / together);
-            Changes(rung);
-            r.Count++;
-            r.Recommended = r.Count - 1;
-            Valued();
-            Uncover(rung);
             NextHire();
         }
 

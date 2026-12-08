@@ -1,0 +1,240 @@
+using System;
+
+namespace RealLifeOverhaul.Economy
+{
+    /// <summary>
+    /// The hire rungs: the groups one more person is tried for, the pick among them, and the paying hours a rung leaves with
+    /// nobody (<see cref="RotaRung.Uncovered"/>). The advisor's head count (<see cref="RotaRole.Hire"/>) takes everybody at their
+    /// most hours and misses the days and times they will not work, so groups with paying hours uncovered are tried as well.
+    /// </summary>
+    public sealed partial class RotaLadder
+    {
+        private readonly RotaRung _hirePass = new RotaRung();   // the best candidate of a round that adds enough
+        private int _tryHead, _passGroup;                       // groups from the head count; the group of _hirePass
+        private bool _passAny;
+
+        /// <summary>For the checks: hires tried only for the groups the head count names, as the ladder was before the gap groups.</summary>
+        internal bool HeadCountOnly { get; set; }
+
+        private void NextHire()
+        {
+            RotaLadderResult r = _into;
+            if (_hires >= HiresMost || _base.Workers + _hires + 1 > RotaCatalogue.WorkersMost)
+            {
+                r.Stop = RotaEnd.Most;
+                _seq = SeqDone;
+                return;
+            }
+            // Who the hours worth opening still lack (Valued): the head count first, then the paying hours left uncovered.
+            _advisor.Roles(_shop, _work, _roles);
+            _tryCount = 0;
+            for (int i = 0; i < _roles.Count && _tryCount < GroupsTried; i++)
+            {
+                if (_roles[i].Hire > 0)
+                {
+                    _tryGroups[_tryCount++] = _roles[i].Group;
+                }
+            }
+            _tryHead = _tryCount;
+            _tryCount = HeadCountOnly ? _tryCount : AddGaps(r.Rungs[r.Count - 1].Uncovered, _shop.Groups, _tryGroups, _tryCount);
+            if (_tryCount == 0)
+            {
+                r.Stop = RotaEnd.Covered;
+                _seq = SeqDone;
+                return;
+            }
+            _tryAt = 0;
+            _hireAny = _passAny = false;
+            _seq = SeqHire;
+            Hire();
+        }
+
+        private void Hire()
+        {
+            Run(_outlook.Best, CutBlocks, _mode, _tryGroups[_tryAt]);
+        }
+
+        // Every group has been tried for the next person: the best of them is a rung if it adds enough.
+        private void Hired()
+        {
+            RotaLadderResult r = _into;
+            RotaRung before = r.Rungs[r.Count - 1];
+            long gain = _hireBest.Sum.Net - before.Sum.Net, need = Need(before);
+            RotaRung chosen = _hireBest;
+            int group = _hireGroup;
+            if (gain < need && GapLost())
+            {
+                chosen = _hirePass;
+                group = _passGroup;
+                gain = chosen.Sum.Net - before.Sum.Net;
+            }
+            if (gain < need)
+            {
+                // Where the goods ran out more with that person than without, the stock holds the plans back.
+                r.Stop = _hireBest.Sum.StockShort > 0 && _hireBest.Sum.StockLost > before.Sum.StockLost ? RotaEnd.Stock : RotaEnd.TooLittle;
+                r.StopGroup = _hireGroup;
+                r.StopGain = gain;
+                r.StopNeed = need;
+                _seq = SeqDone;
+                return;
+            }
+            RotaRung rung = r.Rungs[r.Count];
+            CopyRung(chosen, rung);
+            _hired[_hires++] = group;
+            rung.Kind = RotaRungKind.Hire;
+            rung.Source = 3;
+            rung.Hires = _hires;
+            rung.Staff = _base.Workers;
+            Array.Copy(_hired, rung.Hire, HiresMost);
+            rung.Gain = gain;
+            // Paid once for everybody the plan takes on, against what they add together over the best week without them.
+            long together = rung.Sum.Net - r.Rungs[1].Sum.Net;
+            rung.OneOff = (long)_shop.HireCost * _hires;
+            rung.WeeksBack = rung.OneOff <= 0 ? 0 : together <= 0 ? 999 : (int)Math.Min(999, (rung.OneOff + together - 1) / together);
+            Changes(rung);
+            r.Count++;
+            r.Recommended = r.Count - 1;
+            Valued();
+            Uncover(rung);
+            NextHire();
+        }
+
+
+        public const string LosesKey = "reallife_rota_stop_loses";
+
+        /// <summary>True where the ladder ends at a hire that would not even pay for itself: its stop line says it costs more than it brings.</summary>
+        public static bool Loses(RotaLadderResult l)
+        {
+            return l != null && (l.Stop == RotaEnd.TooLittle || l.Stop == RotaEnd.Stock) && l.StopGain <= 0;
+        }
+
+        private static long Need(RotaRung before) => Math.Max(GainLeast, before.Sum.Net > 0 ? before.Sum.Net * ShareLeast / 100 : 0);
+
+        // A candidate that adds enough is kept aside while gap groups are tried, so one of them that wins on people kept but adds
+        // too little cannot end a ladder the head count's candidates alone would have gone on with.
+        private void Passing()
+        {
+            if (_tryCount <= _tryHead)
+            {
+                return;
+            }
+            RotaRung before = _into.Rungs[_into.Count - 1];
+            if (_cand.Sum.Net - before.Sum.Net >= Need(before) && (!_passAny || Better(_cand, _hirePass)))
+            {
+                CopyRung(_cand, _hirePass);
+                _passGroup = _tryGroups[_tryAt];
+                _passAny = true;
+            }
+        }
+
+        // True when the round's best was a gap group and some candidate adds enough.
+        private bool GapLost()
+        {
+            return _passAny && Array.IndexOf(_tryGroups, _hireGroup, 0, _tryCount) >= _tryHead;
+        }
+
+        /// <summary>
+        /// Adds to <paramref name="tried"/> (holding <paramref name="count"/>) the groups with uncovered hours, the most first, a
+        /// tie to the lower group, none twice, up to <see cref="GroupsTried"/>. Returns the new count.
+        /// </summary>
+        internal static int AddGaps(int[] gaps, int groups, int[] tried, int count)
+        {
+            int most = Math.Min(GroupsTried, tried.Length);
+            while (count < most)
+            {
+                int pick = -1;
+                for (int g = 0; g < gaps.Length && g < groups; g++)
+                {
+                    if (gaps[g] > 0 && (pick < 0 || gaps[g] > gaps[pick]) && Array.IndexOf(tried, g, 0, count) < 0)
+                    {
+                        pick = g;
+                    }
+                }
+                if (pick < 0)
+                {
+                    break;
+                }
+                tried[count++] = pick;
+            }
+            return count;
+        }
+
+        // The worth of every station hour in the advised hours, for everybody there is and everybody advised so far, nobody left
+        // out as the last candidate week left them: what the head count and the uncovered hours are read from.
+        private void Valued()
+        {
+            Array.Clear(_benched, 0, _benched.Length);
+            Build(_hires, -1, false);
+            _advisor.Grid(_shop, _outlook.Best, _work);
+        }
+
+        // Station hours worth having in the advised hours that nobody stands at in a rung, by group. Where the ladder picks the
+        // cleaning hours by what they bring, cleaning is left as CleanGaps counted it for the week itself.
+        private void Uncover(RotaRung rung)
+        {
+            RotaShop shop = _shop;
+            int stations = shop.Stations;
+            bool byWorth = CleanByWorth(shop);
+            Grow(rung, shop.Groups);
+            for (int g = 0; g < rung.Uncovered.Length; g++)
+            {
+                rung.Uncovered[g] = byWorth && g < shop.Groups && shop.GroupKind[g] == RotaGroupKind.Cleaning ? rung.Uncovered[g] : 0;
+            }
+            short[] at = rung.Plan.Stations == stations ? rung.Plan.At : null;
+            for (int cell = 0; cell < Cells; cell++)
+            {
+                if (!_outlook.Best[cell])
+                {
+                    continue;
+                }
+                for (int s = 0; s < stations; s++)
+                {
+                    int i = cell * stations + s, g = shop.Group[s];
+                    if (_work.Value[i] <= 0 || shop.Taken[i] || (at != null && at[i] >= 0) || (byWorth && shop.GroupKind[g] == RotaGroupKind.Cleaning))
+                    {
+                        continue;
+                    }
+                    rung.Uncovered[g]++;
+                }
+            }
+        }
+
+        // The cleaning hours a candidate week itself wants (chosen by what they bring and laid into _work by Lay) that nobody
+        // stands at in a rota of it.
+        private void CleanGaps(RotaRung rung, short[] at)
+        {
+            RotaShop shop = _shop;
+            int stations = shop.Stations;
+            Grow(rung, shop.Groups);
+            for (int g = 0; g < shop.Groups; g++)
+            {
+                rung.Uncovered[g] = shop.GroupKind[g] == RotaGroupKind.Cleaning ? 0 : rung.Uncovered[g];
+            }
+            if (!_cleanOn || !CleanByWorth(shop) || at == null || at.Length < Cells * stations || _work.Stations != stations)
+            {
+                return;
+            }
+            for (int i = 0; i < Cells * stations; i++)
+            {
+                int g = shop.Group[i % stations];
+                if (shop.GroupKind[g] == RotaGroupKind.Cleaning && _work.Value[i] > 0 && !shop.Taken[i] && at[i] < 0)
+                {
+                    rung.Uncovered[g]++;
+                }
+            }
+        }
+
+        // The ladder picks cleaning hours by what they bring (Grid in RotaLadder.Week): the advisor's own are not the ones it keeps.
+        private static bool CleanByWorth(RotaShop shop) => shop.HasCustomers && !shop.Cleaned && shop.DirtPerCustomer > 0 && shop.CleanPerHour > 0;
+
+        private static void Grow(RotaRung rung, int groups)
+        {
+            if (rung.Uncovered.Length < groups)
+            {
+                var grown = new int[groups];
+                Array.Copy(rung.Uncovered, grown, rung.Uncovered.Length);
+                rung.Uncovered = grown;
+            }
+        }
+    }
+}

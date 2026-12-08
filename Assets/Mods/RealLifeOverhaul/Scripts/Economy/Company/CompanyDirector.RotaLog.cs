@@ -80,7 +80,8 @@ namespace RealLifeOverhaul.Economy
                 rungs += (i > 0 ? " > " : string.Empty) + (r.Kind == RotaRungKind.AsItIs ? "now" : r.Kind == RotaRungKind.Best ? "best" : "hire " + r.Hires)
                          + " " + r.Sum.Hours + " h " + r.Sum.Net / 100;
             }
-            string stop = l.Stop == RotaEnd.TooLittle ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100
+            string stop = RotaLadder.Loses(l) ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would cost " + -l.StopGain / 100 + " a week more than it brings"
+                : l.Stop == RotaEnd.TooLittle ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100
                                                         + ", under the " + l.StopNeed / 100 + " a rung must"
                 : l.Stop == RotaEnd.Most ? "as many people as one ladder advises"
                 : l.Stop == RotaEnd.NoAdvice ? "no hours are advised here"

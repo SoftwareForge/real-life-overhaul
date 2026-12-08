@@ -218,7 +218,11 @@ namespace RealLifeOverhaul.Economy
                 : advised.Hires > 0 ? CompanyText.T("reallife_rota_advice_hire", "plan", RotaPlanName(sheet, advised), "amount", RotaMoney(more))
                 : CompanyText.T(more < 0 ? "reallife_rota_advice_best_less" : "reallife_rota_advice_best", "amount", RotaMoney(System.Math.Abs(more))),
                 l.Recommended == 0 ? CellTone.Plain : CellTone.Green);
-            if (l.Stop == RotaEnd.TooLittle)
+            if (RotaLadder.Loses(l))
+            {
+                box.Line(CompanyText.T(RotaLadder.LosesKey, "skill", RotaGame.GroupSkill(sheet, l.StopGroup), "amount", RotaMoney(-l.StopGain)));
+            }
+            else if (l.Stop == RotaEnd.TooLittle)
             {
                 box.Line(CompanyText.T("reallife_rota_stop_little", "skill", RotaGame.GroupSkill(sheet, l.StopGroup), "amount", RotaMoney(l.StopGain),
                     "need", RotaMoney(l.StopNeed)));
