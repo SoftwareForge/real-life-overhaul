@@ -60,7 +60,7 @@ namespace RealLifeOverhaul.GameUi
             int tiles = 0;
             for (int folder = -1; folder < PhoneLayoutRules.FolderCount; folder++)
             {
-                int n = PhoneLayoutRules.View(_kind, _place, count, folder, !_strip, view, members);
+                int n = PhoneLayoutRules.View(_kind, _place, _pin, count, folder, view, members);
                 for (int j = 0; j < n; j++)
                 {
                     if (view[j] >= 0)
@@ -85,7 +85,7 @@ namespace RealLifeOverhaul.GameUi
                 inFolders += members[f];
             }
             bool ok = lost == 0 && twice == 0 && tiles == folders;
-            return count + " buttons: " + inFolders + " in " + folders + " folder(s), " + _inDock + " kept first, " + (count - inFolders - _inDock) + " on the home screen; "
+            return count + " buttons: " + inFolders + " in " + folders + " folder(s), " + _inDock + " pinned, " + (count - inFolders - _inDock) + " on the home screen; "
                    + (_open >= 0 ? "the folder " + PhoneLayoutRules.FolderIds[_open] + " open, " : string.Empty) + _items.Count + " item(s) on " + Pages + " page(s): "
                    + (ok ? "PASS" : "FAIL, " + lost + " lost, " + twice + " twice, " + tiles + " folder tile(s) for " + folders + " folder(s)");
         }

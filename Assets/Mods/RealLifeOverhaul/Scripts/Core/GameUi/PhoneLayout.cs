@@ -1,22 +1,32 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
-    /// The player's own home screen: only the moves away from an app's usual place, as one line
-    /// ("1|RealLifeStocks=home|RealLifePlanner=life"); a part this version cannot read is kept and written back, so going
-    /// between versions loses nothing. Game-free; checked offline (ContractCheck PhoneLayoutChecks).
+    /// The player's own home screen as one line: the pinned apps in their order, then only the moves away from an app's
+    /// usual place, "2|pins=RealLifePlanner,Persona,RealLifeStocks|RealLifeStocks=home|Rivals=business". The pins part is
+    /// written only while the pins differ from <see cref="PhoneLayoutRules.DefaultPins"/>; a pin or a move may name any
+    /// button (the game's AppName, the mod's app id, another mod's), and a name no button has is kept and skipped. A version 1
+    /// line ("1|RealLifeStocks=dock") is read: its apps kept first (the two by default, those moved to "dock") become the
+    /// pins in the order they stood. A part this version cannot read, or a later version's whole line, is kept and written
+    /// back, so going between versions loses nothing. Game-free; checked offline (ContractCheck PhoneLayoutChecks, PhonePinChecks).
     /// </summary>
     public sealed class PhoneLayout
     {
-        public const string Version = "1";        // the line's first part
-        private const char Parts = '|', Sign = '=';
-        public const int MostMoves = 64;          // moves kept: more than the mod has apps, so a line never grows without end
+        public const string Version = "2";        // the line's first part
+        public const string OldVersion = "1";     // read, written as this version
+        public const string PinsKey = "pins";     // the part of the pins: never an app's name
+        private const char Parts = '|', Sign = '=', PinMark = ',';
+        public const int MostMoves = 64;          // moves kept: more than the phone has apps, so a line never grows without end
+        public const int MostPins = 64;           // names pinned, those of apps gone too: no limit the player meets
 
         private readonly List<string> _ids = new List<string>(8);
         private readonly List<int> _places = new List<int>(8);
         private readonly List<string> _kept = new List<string>(2);   // parts read but not understood, written back as they were
+        private readonly List<string> _pins = new List<string>(PhoneLayoutRules.DefaultPins);
+        private bool _ownPins;   // the pins differ from the defaults: written
 
         /// <summary>Apps standing somewhere other than their usual place.</summary>
         public int Moves => _ids.Count;
@@ -24,11 +34,17 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>The parts of the line this version could not read, kept as they were.</summary>
         public int Kept => _kept.Count;
 
-        /// <summary>Where an app stands: where the player put it, else its usual place.</summary>
+        /// <summary>The pinned names in their order, those no button has too.</summary>
+        public IReadOnlyList<string> Pins => _pins;
+
+        /// <summary>The pins are the player's own, not the defaults.</summary>
+        public bool OwnPins => _ownPins;
+
+        /// <summary>Where an app stands while not pinned: where the player put it, else its usual place (never Dock).</summary>
         public int Place(string id)
         {
             int at = Find(id);
-            return at >= 0 ? _places[at] : PhoneLayoutRules.DefaultOf(id);
+            return at >= 0 ? _places[at] : PhoneLayoutRules.UsualPlace(id);
         }
 
         public bool Moved(string id)
@@ -36,26 +52,35 @@ namespace RealLifeOverhaul.GameUi
             return Find(id) >= 0;
         }
 
-        /// <summary>Puts an app in a place, forgotten at its usual one; false for an unknown place, no name, or <see cref="MostMoves"/> reached.</summary>
+        /// <summary>
+        /// Puts an app in a place, forgotten at its usual one, and takes its pin off; Dock pins it instead. False for an
+        /// unknown place, a name the line cannot hold, or <see cref="MostMoves"/> reached.
+        /// </summary>
         public bool Move(string id, int place)
         {
-            if (string.IsNullOrEmpty(id) || !PhoneLayoutRules.Known(place) || id.IndexOf(Parts) >= 0 || id.IndexOf(Sign) >= 0)
+            if (!Fits(id) || !PhoneLayoutRules.Known(place))
             {
                 return false;
             }
+            if (place == PhoneLayoutRules.Dock)
+            {
+                return IsPinned(id) || Pin(id);
+            }
             int at = Find(id);
-            if (place == PhoneLayoutRules.DefaultOf(id))
+            if (place == PhoneLayoutRules.UsualPlace(id))
             {
                 if (at >= 0)
                 {
                     _ids.RemoveAt(at);
                     _places.RemoveAt(at);
                 }
+                Unpin(id);
                 return true;
             }
             if (at >= 0)
             {
                 _places[at] = place;
+                Unpin(id);
                 return true;
             }
             if (_ids.Count >= MostMoves)
@@ -64,21 +89,128 @@ namespace RealLifeOverhaul.GameUi
             }
             _ids.Add(id);
             _places.Add(place);
+            Unpin(id);
             return true;
         }
 
-        /// <summary>Every app back in its usual place, and nothing kept of another version's.</summary>
+        /// <summary>A name's place among the pins, from 0; -1 if not pinned.</summary>
+        public int PinIndex(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                return -1;
+            }
+            for (int i = 0; i < _pins.Count; i++)
+            {
+                if (string.Equals(_pins[i], name, StringComparison.Ordinal))
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        public bool IsPinned(string name)
+        {
+            return PinIndex(name) >= 0;
+        }
+
+        /// <summary>Pins an app last among the pins; false if already pinned, a name the line cannot hold, or <see cref="MostPins"/> reached.</summary>
+        public bool Pin(string name)
+        {
+            if (!Fits(name) || name.IndexOf(PinMark) >= 0 || IsPinned(name) || _pins.Count >= MostPins)
+            {
+                return false;
+            }
+            _pins.Add(name);
+            Settle();
+            return true;
+        }
+
+        /// <summary>Takes an app's pin off: it stands in its place again. False if it was not pinned.</summary>
+        public bool Unpin(string name)
+        {
+            int at = PinIndex(name);
+            if (at < 0)
+            {
+                return false;
+            }
+            _pins.RemoveAt(at);
+            Settle();
+            return true;
+        }
+
+        /// <summary>Moves a pin by <paramref name="delta"/> places (below 0 to the front); false if not pinned or already at that end.</summary>
+        public bool MovePin(string name, int delta)
+        {
+            return MovePin(name, delta, null);
+        }
+
+        /// <summary>
+        /// As <see cref="MovePin(string, int)"/>, counting only the pins <paramref name="shown"/> holds (those of buttons on
+        /// the phone): a pin of an app gone is stepped over, so every step moves the app past one the player sees.
+        /// </summary>
+        public bool MovePin(string name, int delta, Predicate<string> shown)
+        {
+            int at = PinIndex(name);
+            if (at < 0 || delta == 0)
+            {
+                return false;
+            }
+            int step = delta > 0 ? 1 : -1;
+            int left = delta > 0 ? delta : -delta;
+            int to = at;
+            while (left > 0)
+            {
+                int next = to + step;
+                while (next >= 0 && next < _pins.Count && shown != null && !shown(_pins[next]))
+                {
+                    next += step;
+                }
+                if (next < 0 || next >= _pins.Count)
+                {
+                    break;
+                }
+                to = next;
+                left--;
+            }
+            if (to == at)
+            {
+                return false;
+            }
+            _pins.RemoveAt(at);
+            _pins.Insert(to, name);
+            Settle();
+            return true;
+        }
+
+        /// <summary>Every app back in its usual place, the default pins again, and nothing kept of another version's.</summary>
         public void Reset()
         {
             _ids.Clear();
             _places.Clear();
             _kept.Clear();
+            _pins.Clear();
+            _pins.AddRange(PhoneLayoutRules.DefaultPins);
+            _ownPins = false;
         }
 
         public string Write()
         {
-            var line = new StringBuilder(16 + 32 * (_ids.Count + _kept.Count));
+            var line = new StringBuilder(16 + 32 * (_ids.Count + _kept.Count + _pins.Count));
             line.Append(Version);
+            if (_ownPins)
+            {
+                line.Append(Parts).Append(PinsKey).Append(Sign);
+                for (int i = 0; i < _pins.Count; i++)
+                {
+                    if (i > 0)
+                    {
+                        line.Append(PinMark);
+                    }
+                    line.Append(_pins[i]);
+                }
+            }
             for (int i = 0; i < _ids.Count; i++)
             {
                 line.Append(Parts).Append(_ids[i]).Append(Sign).Append(PhoneLayoutRules.Token(_places[i]));
@@ -90,7 +222,7 @@ namespace RealLifeOverhaul.GameUi
             return line.ToString();
         }
 
-        /// <summary>A layout from its line; parts this version cannot read, or a whole line of another version, are kept as read.</summary>
+        /// <summary>A layout from its line; parts this version cannot read, or a whole line of a later version, are kept as read.</summary>
         public static PhoneLayout Read(string line)
         {
             var layout = new PhoneLayout();
@@ -99,11 +231,14 @@ namespace RealLifeOverhaul.GameUi
                 return layout;
             }
             string[] parts = line.Split(Parts);
-            if (parts[0] != Version)
+            bool old = parts[0] == OldVersion;
+            if (!old && parts[0] != Version)
             {
-                layout._kept.Add(line);   // a later version's line: written back whole, after any move made in this one
+                layout._kept.Add(line);   // a later version's line: written back whole, after any change made in this one
                 return layout;
             }
+            var docked = new List<string>(2);   // the apps a part puts first ("dock"): pins
+            bool pinsRead = false;
             for (int i = 1; i < parts.Length; i++)
             {
                 string part = parts[i];
@@ -113,7 +248,14 @@ namespace RealLifeOverhaul.GameUi
                 }
                 int sign = part.IndexOf(Sign);
                 string id = sign > 0 ? part.Substring(0, sign) : null;
-                if (id == null || !PhoneLayoutRules.FromToken(part.Substring(sign + 1), out int place) || layout.Find(id) >= 0 || layout._ids.Count >= MostMoves)
+                if (!old && !pinsRead && id == PinsKey)
+                {
+                    pinsRead = true;
+                    layout.ReadPins(part.Substring(sign + 1));
+                    continue;
+                }
+                if (id == null || id == PinsKey || !PhoneLayoutRules.FromToken(part.Substring(sign + 1), out int place) || layout.Find(id) >= 0 || docked.Contains(id)
+                    || layout._ids.Count >= MostMoves)
                 {
                     if (layout._kept.Count < MostMoves)
                     {
@@ -121,13 +263,103 @@ namespace RealLifeOverhaul.GameUi
                     }
                     continue;
                 }
-                if (place != PhoneLayoutRules.DefaultOf(id))
+                if (place == PhoneLayoutRules.Dock)
                 {
-                    layout._ids.Add(id);
+                    docked.Add(id);
+                }
+                else if (place != PhoneLayoutRules.UsualPlace(id) || old && PhoneLayoutRules.DefaultOf(id) == PhoneLayoutRules.Dock)
+                {
+                    layout._ids.Add(id);   // (version 1's "home" for one kept first by default only takes it out of the pins: dropped by Upgrade)
                     layout._places.Add(place);
                 }
             }
+            if (old)
+            {
+                layout.Upgrade(docked);
+                return layout;
+            }
+            for (int i = 0; i < docked.Count; i++)
+            {
+                layout.Pin(docked[i]);
+            }
             return layout;
+        }
+
+        // Version 1's apps kept first become the pins, in the order the phone showed them (the mod's): the two kept first
+        // by default unless moved away, and those moved to "dock".
+        private void Upgrade(List<string> docked)
+        {
+            _pins.Clear();
+            for (int i = 0; i < PhoneLayoutRules.DefaultPins.Length; i++)
+            {
+                string id = PhoneLayoutRules.DefaultPins[i];
+                int at = Find(id);
+                if (at < 0)
+                {
+                    docked.Add(id);
+                }
+                else if (_places[at] == PhoneLayoutRules.UsualPlace(id))
+                {
+                    _ids.RemoveAt(at);
+                    _places.RemoveAt(at);
+                }
+            }
+            for (int i = 1; i < docked.Count; i++)
+            {
+                string id = docked[i];
+                int j = i - 1;
+                while (j >= 0 && Rank(docked[j]) > Rank(id))
+                {
+                    docked[j + 1] = docked[j];
+                    j--;
+                }
+                docked[j + 1] = id;
+            }
+            for (int i = 0; i < docked.Count && _pins.Count < MostPins; i++)
+            {
+                if (!_pins.Contains(docked[i]) && docked[i].IndexOf(PinMark) < 0)
+                {
+                    _pins.Add(docked[i]);
+                }
+            }
+            Settle();
+        }
+
+        private static int Rank(string id)
+        {
+            int at = PagerRules.IndexOf(id);
+            return at >= 0 ? at : int.MaxValue;
+        }
+
+        private void ReadPins(string list)
+        {
+            _pins.Clear();
+            string[] names = list.Split(PinMark);
+            for (int i = 0; i < names.Length && _pins.Count < MostPins; i++)
+            {
+                if (Fits(names[i]) && !_pins.Contains(names[i]))
+                {
+                    _pins.Add(names[i]);
+                }
+            }
+            Settle();
+        }
+
+        // The pins are written only while they differ from the defaults.
+        private void Settle()
+        {
+            bool same = _pins.Count == PhoneLayoutRules.DefaultPins.Length;
+            for (int i = 0; same && i < _pins.Count; i++)
+            {
+                same = string.Equals(_pins[i], PhoneLayoutRules.DefaultPins[i], StringComparison.Ordinal);
+            }
+            _ownPins = !same;
+        }
+
+        // A name the line can hold: not empty, none of its marks, not the pins' part.
+        private static bool Fits(string name)
+        {
+            return !string.IsNullOrEmpty(name) && name.IndexOf(Parts) < 0 && name.IndexOf(Sign) < 0 && name != PinsKey;
         }
 
         private int Find(string id)
@@ -138,7 +370,7 @@ namespace RealLifeOverhaul.GameUi
             }
             for (int i = 0; i < _ids.Count; i++)
             {
-                if (string.Equals(_ids[i], id, System.StringComparison.Ordinal))
+                if (string.Equals(_ids[i], id, StringComparison.Ordinal))
                 {
                     return i;
                 }

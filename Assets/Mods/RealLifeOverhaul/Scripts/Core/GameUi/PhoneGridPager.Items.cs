@@ -8,8 +8,9 @@ namespace RealLifeOverhaul.GameUi
     {
         /// <summary>
         /// Every app of the grid in the pager's order (the game's, the mod's, other mods'), each one's kind and its place
-        /// (a folder, kept first or the home screen; the home screen for all while the folders are off). Copies into the
-        /// caller's lists; nothing kept. Empty while it steps aside.
+        /// as the RLO interface's phone reads it: a mod app pinned is kept first (Dock), else its folder or the home screen;
+        /// the game's and other mods' on the home screen; all there while the folders are off. Copies into the caller's
+        /// lists; nothing kept. Empty while it steps aside.
         /// </summary>
         internal void Arranged(List<Transform> apps, List<int> kinds, List<int> places)
         {
@@ -29,7 +30,8 @@ namespace RealLifeOverhaul.GameUi
                 }
                 apps.Add(_apps[i]);
                 kinds.Add(_kind[i]);
-                places.Add(layout != null && _kind[i] == PhoneLayoutRules.ModItem ? layout.Place(_apps[i].name) : PhoneLayoutRules.Home);
+                string name = _apps[i].name;
+                places.Add(layout == null || _kind[i] != PhoneLayoutRules.ModItem ? PhoneLayoutRules.Home : layout.IsPinned(name) ? PhoneLayoutRules.Dock : layout.Place(name));
             }
         }
 

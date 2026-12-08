@@ -9,8 +9,9 @@ using System.Text.RegularExpressions;
 using RealLifeOverhaul.GameUi;
 
 // The phone's home screen as a real phone's (Core/GameUi/PhoneLayoutRules.cs, PhoneLayout.cs, PhoneFolders.cs and
-// PhoneGridPager.cs's folders): the mod's apps in five folders, a dock of two on the HUD phone, the player's moves kept
-// as one line, and the three bank apps one Banks app. The rules: every app of the mod's has a folder or the dock; every
+// PhoneGridPager.cs's folders): the mod's apps in five folders, the pins first (PhonePinChecks.cs; the RLO interface's
+// phone still reads a dock of two), the player's moves kept as one line, and the three bank apps one Banks app. The
+// rules: every app of the mod's has a folder or the dock; every
 // button is in exactly one place (the home screen, the dock or one folder's page) for every layout, order and mix of the
 // game's, the mod's and other mods' buttons, and a folder's tile is on the home screen exactly while it has an app; the
 // game's own apps first and in order, other mods' last in theirs; the tiles of a page with the dock and on a folder's
@@ -32,6 +33,7 @@ internal static partial class Program
         PhoneLines();
         PhoneBadges();
         PhoneTiming();
+        PhonePins();
         Section("the phone's folders and dock: the pager, the tiles and the Banks app follow the rules, in " + scripts);
         PhoneSources(scripts);
         PhoneTexts(scripts, locales);
@@ -319,12 +321,15 @@ internal static partial class Program
     // Who may go where.
     private static void PhoneMoves()
     {
-        Check(PhoneLayoutRules.CanMove(PhoneLayoutRules.Money, PhoneLayoutRules.Home, 2) && PhoneLayoutRules.CanMove(PhoneLayoutRules.Home, PhoneLayoutRules.Setup, 0)
-              && PhoneLayoutRules.CanMove(PhoneLayoutRules.Work, PhoneLayoutRules.Dock, 1),
-            "an app goes to another folder, onto the home screen, or into a dock with room");
-        Check(!PhoneLayoutRules.CanMove(PhoneLayoutRules.Work, PhoneLayoutRules.Dock, 2) && !PhoneLayoutRules.CanMove(PhoneLayoutRules.Life, PhoneLayoutRules.Life, 0)
-              && !PhoneLayoutRules.CanMove(PhoneLayoutRules.Home, 9, 0) && !PhoneLayoutRules.CanMove(PhoneLayoutRules.Dock, PhoneLayoutRules.Dock, 2),
-            "not into a full dock, not where it is already, not to a place this version does not have");
+        int mod = PhoneLayoutRules.ModItem, game = PhoneLayoutRules.GameItem, other = PhoneLayoutRules.OtherItem;
+        Check(PhoneLayoutRules.CanMove(mod, PhoneLayoutRules.Money, PhoneLayoutRules.Home) && PhoneLayoutRules.CanMove(mod, PhoneLayoutRules.Home, PhoneLayoutRules.Setup)
+              && PhoneLayoutRules.CanMove(mod, PhoneLayoutRules.Work, PhoneLayoutRules.Dock) && PhoneLayoutRules.CanMove(game, PhoneLayoutRules.Home, PhoneLayoutRules.Business)
+              && PhoneLayoutRules.CanMove(game, PhoneLayoutRules.Money, PhoneLayoutRules.Home),
+            "the mod's and the game's apps go to another folder, onto the home screen, or first (a pin, with no most)");
+        Check(!PhoneLayoutRules.CanMove(mod, PhoneLayoutRules.Life, PhoneLayoutRules.Life) && !PhoneLayoutRules.CanMove(mod, PhoneLayoutRules.Home, 9)
+              && !PhoneLayoutRules.CanMove(game, PhoneLayoutRules.Home, PhoneLayoutRules.Home) && !PhoneLayoutRules.CanMove(other, PhoneLayoutRules.Home, PhoneLayoutRules.Money)
+              && !PhoneLayoutRules.CanMove(9, PhoneLayoutRules.Home, PhoneLayoutRules.Money),
+            "not where it is already, not to a place this version does not have, and another mod's app into no folder (it is only pinned)");
     }
 
     // The layout's one line: written, read back, and what this version cannot read kept.
@@ -333,24 +338,26 @@ internal static partial class Program
         Check(PhoneLayout.Read(null).Moves == 0 && PhoneLayout.Read(string.Empty).Write() == PhoneLayout.Version, "no line is the usual places, written as the version alone");
         var layout = new PhoneLayout();
         bool moved = layout.Move("RealLifeStocks", PhoneLayoutRules.Home) && layout.Move("RealLifePlanner", PhoneLayoutRules.Life) && layout.Move("RealLifeGuide", PhoneLayoutRules.Dock)
-                     && layout.Move("RealLifeFuture", PhoneLayoutRules.Business);
+                     && layout.Move("RealLifeFuture", PhoneLayoutRules.Business) && layout.Move("Rivals", PhoneLayoutRules.Business);
         string line = layout.Write();
         PhoneLayout back = PhoneLayout.Read(line);
-        Check(moved && line == "1|RealLifeStocks=home|RealLifePlanner=life|RealLifeGuide=dock|RealLifeFuture=business" && back.Write() == line && back.Moves == 4
-              && back.Place("RealLifeStocks") == PhoneLayoutRules.Home && back.Place("RealLifePlanner") == PhoneLayoutRules.Life && back.Place("RealLifeGuide") == PhoneLayoutRules.Dock
-              && back.Place("RealLifeFuture") == PhoneLayoutRules.Business && back.Place("RealLifeCareer") == PhoneLayoutRules.Work,
-            "moves are written in the order made and read back the same, an app this version lacks too (" + line + ")");
+        Check(moved && line == "2|pins=RealLifeFlare,RealLifeGuide|RealLifeStocks=home|RealLifePlanner=life|RealLifeFuture=business|Rivals=business" && back.Write() == line && back.Moves == 4
+              && back.Place("RealLifeStocks") == PhoneLayoutRules.Home && back.Place("RealLifePlanner") == PhoneLayoutRules.Life && back.Place("RealLifeGuide") == PhoneLayoutRules.Setup
+              && back.IsPinned("RealLifeGuide") && !back.IsPinned("RealLifePlanner") && back.Place("RealLifeFuture") == PhoneLayoutRules.Business && back.Place("RealLifeCareer") == PhoneLayoutRules.Work
+              && back.Place("Rivals") == PhoneLayoutRules.Business && back.Place("Persona") == PhoneLayoutRules.Home,
+            "moves are written in the order made and read back the same, a game's app and an app this version lacks too; a move takes the pin off, first is a pin (" + line + ")");
         Check(layout.Move("RealLifeStocks", PhoneLayoutRules.Money) && !layout.Moved("RealLifeStocks") && layout.Moves == 3,
             "an app put back in its usual place is no move any more");
-        Check(!layout.Move("RealLifeStocks", 9) && !layout.Move(null, PhoneLayoutRules.Home) && !layout.Move("a|b", PhoneLayoutRules.Home) && !layout.Move("a=b", PhoneLayoutRules.Home) && layout.Moves == 3,
-            "a place this version does not have, no name, or a name with the line's marks is refused, nothing changed");
+        Check(!layout.Move("RealLifeStocks", 9) && !layout.Move(null, PhoneLayoutRules.Home) && !layout.Move("a|b", PhoneLayoutRules.Home) && !layout.Move("a=b", PhoneLayoutRules.Home)
+              && !layout.Move(PhoneLayout.PinsKey, PhoneLayoutRules.Home) && layout.Moves == 3,
+            "a place this version does not have, no name, a name with the line's marks or the pins' own is refused, nothing changed");
         PhoneLayout kept = PhoneLayout.Read("1|RealLifeStocks=home|RealLifeCareer=garden|broken|RealLifeStocks=life|RealLifeCampus=work");
         Check(kept.Moves == 1 && kept.Kept == 3 && kept.Place("RealLifeStocks") == PhoneLayoutRules.Home && kept.Place("RealLifeCareer") == PhoneLayoutRules.Work
-              && kept.Write() == "1|RealLifeStocks=home|RealLifeCareer=garden|broken|RealLifeStocks=life",
+              && kept.Write() == "2|RealLifeStocks=home|RealLifeCareer=garden|broken|RealLifeStocks=life",
             "a later version's folder, a part that is no move and a second move of one app are kept as they were read and written back; a move to the usual place is dropped (" + kept.Write() + ")");
-        PhoneLayout later = PhoneLayout.Read("2|RealLifeStocks=vault");
+        PhoneLayout later = PhoneLayout.Read("3|RealLifeStocks=vault");
         later.Move("RealLifeGuide", PhoneLayoutRules.Home);
-        Check(later.Moves == 1 && later.Kept == 1 && later.Place("RealLifeStocks") == PhoneLayoutRules.Money && later.Write() == "1|RealLifeGuide=home|2|RealLifeStocks=vault",
+        Check(later.Moves == 1 && later.Kept == 1 && later.Place("RealLifeStocks") == PhoneLayoutRules.Money && later.Write() == "2|RealLifeGuide=home|3|RealLifeStocks=vault",
             "a later version's line is kept whole and written back after this version's moves");
         var full = new PhoneLayout();
         for (int i = 0; i < PhoneLayout.MostMoves + 5; i++)
@@ -359,7 +366,7 @@ internal static partial class Program
         }
         Check(full.Moves == PhoneLayout.MostMoves && PhoneLayout.Read(full.Write()).Moves == PhoneLayout.MostMoves, "the layout holds at most " + PhoneLayout.MostMoves + " moves: a line never grows without end");
         full.Reset();
-        Check(full.Moves == 0 && full.Kept == 0 && full.Write() == PhoneLayout.Version, "putting every app back empties the layout");
+        Check(full.Moves == 0 && full.Kept == 0 && full.Write() == PhoneLayout.Version && !full.OwnPins, "putting every app back empties the layout");
         var a = new PhoneLayout();
         var b = new PhoneLayout();
         foreach (PhoneLayout l in new[] { a, b })
@@ -373,9 +380,11 @@ internal static partial class Program
     private static void PhoneBadges()
     {
         var sums = new int[PhoneLayoutRules.FolderCount];
-        PhoneLayoutRules.FolderBadges(new[] { 1, 1, 1, 0, 2, 1 }, new[] { 0, 0, 2, 0, 0, PhoneLayoutRules.Dock }, new[] { 3, 4, 1, 9, 9, 5 }, 6, sums);
-        Check(sums[0] == 7 && sums[2] == 1 && sums[1] == 0 && sums[3] == 0 && sums[4] == 0,
-            "a folder's number is its apps' numbers added up; the game's own, other mods' and the dock's never count in a folder (" + string.Join(", ", sums) + ")");
+        PhoneLayoutRules.FolderBadges(new[] { 1, 1, 1, 0, 2, 1, 0 }, new[] { 0, 0, 2, 0, 0, PhoneLayoutRules.Dock, PhoneLayoutRules.Home }, new[] { 3, 4, 1, 9, 9, 5, 6 }, 7, sums);
+        Check(sums[0] == 16 && sums[2] == 1 && sums[1] == 0 && sums[3] == 0 && sums[4] == 0,
+            "a folder's number is its apps' numbers added up, a game's app put in it too; other mods', the dock's and those on the home screen never count in a folder (" + string.Join(", ", sums) + ")");
+        PhoneLayoutRules.FolderBadges(new[] { 1, 0, 1 }, new[] { 0, 0, 0 }, new[] { 0, 1, -1 }, new[] { 3, 4, 5 }, 3, sums);
+        Check(sums[0] == 5, "a pinned app's number shows on its own tile only, never twice in its folder's (" + string.Join(", ", sums) + ")");
         PhoneLayoutRules.FolderBadges(new[] { 1, 1 }, new[] { 1, 1 }, new[] { int.MaxValue, 5 }, 2, sums);
         Check(sums[1] == int.MaxValue, "a sum past the largest number stays the largest (the game's badge shows 99+)");
         PhoneLayoutRules.FolderBadges(null, null, null, 3, sums);
@@ -438,8 +447,10 @@ internal static partial class Program
         }
         string view = Body(pager, "private void View()");
         Check(view != null && view.Contains("_foldered = FoldersWanted && !_noFolders") && view.Contains("if (!_foldered)") && view.Contains("_folders.Destroy();")
-              && view.Contains("_items.Add(_apps[i]);") && view.Contains("PhoneLayoutRules.View(_kind, _place, count, _open, !_strip, _view, _members)"),
-            "the pages are the rules' view: with the option off (or no room) every button as before and nothing of the folders left on the grid");
+              && view.Contains("_items.Add(_apps[i]);") && view.Contains("PhoneLayoutRules.View(_kind, _place, _pin, count, _open, _view, _members)")
+              && view.Contains("_pin[i] = layout.PinIndex(name);") && view.Contains("_place[i] = _pin[i] < 0 && moves ? layout.Place(name) : PhoneLayoutRules.Home;"),
+            "the pages are the rules' view, the pins first on both phones and the game's apps where the layout puts them: with the option off (or no room) every button as before "
+            + "and nothing of the folders left on the grid");
         Check(pager.Contains("private bool FoldersWanted => PhoneLayoutPrefs.On && PhoneLayoutRules.FoldersFit(_strip, Tiles);"), "folders only with the option on and room for them");
         string apply = Body(pager, "private void Apply()");
         Check(Body(pager, "public void Refresh()")?.Contains("Pages = PagerRules.Pages(_items.Count, ItemTiles)") == true && apply != null
@@ -456,7 +467,8 @@ internal static partial class Program
               && Body(pager, "private void HearLayout()")?.Contains("PhoneLayoutPrefs.Changed += _onLayout;") == true,
             "stepping aside or going takes every tile of the folders away, and the layout's word is heard once and let go");
         Check(Body(pager, "private void Keys()")?.Contains("bool want = !_strip && _open >= 0 && !_aside;") == true, "the cancel key is heard only on the HUD phone, only while a folder is open");
-        Check(Body(pager, "private void PaintFolders()")?.Contains("PhoneLayoutRules.FolderBadges(_kind, _place, _badge, count, _sums)") == true
+        Check(Body(pager, "private void PaintFolders()")?.Contains("PhoneLayoutRules.FolderBadges(_kind, _place, _pin, _badge, count, _sums)") == true
+              && Body(pager, "private void PaintFolders()")?.Contains("_kind[i] == PhoneLayoutRules.ModItem || _kind[i] == PhoneLayoutRules.GameItem ? BadgeCount(_apps[i]) : 0") == true
               && Body(pager, "private void Paint()")?.Contains("BadgeUp(_items[i])") == true,
             "each folder's badge is its apps' numbers added up, and the More apps button counts the items on other pages, folders too");
         Check(!Regex.IsMatch(folders + move + store, @"\bvoid (Update|LateUpdate|FixedUpdate)\("), "the folders' tiles, the move list and the layout run nothing per frame");
@@ -467,7 +479,7 @@ internal static partial class Program
               && keys.Contains("using var hotSpot = HotSpots.Time(HotUpdate);") && keys.Contains("TravelList.AnyOpen") && keys.Contains("HudConfirm.isOpen")
               && keys.Contains("eventData.button != PointerEventData.InputButton.Right"),
             "the cancel key is taken before the game's own handling, only when nothing else would take it, behind the guard; the move list opens on a right click only");
-        Check(move.Contains("new DeskList(") && move.Contains("PhoneLayoutRules.CanMove(now, place, pager.InDock)") && move.Contains("PhoneLayoutPrefs.Move(app, place)"),
+        Check(move.Contains("new DeskList(") && move.Contains("PhoneLayoutRules.CanMove(") && move.Contains("PhoneLayoutPrefs.Move(app, place)"),
             "the move list is the game's own list window, and offers only the moves the rules allow");
         Check(store.Contains("\"reallife.phone.layout\"") && store.Contains("PlayerPrefs.GetString(Pref") && store.Contains("PlayerPrefs.SetString(Pref") && !store.Contains("SaveGameManager") && !store.Contains("modData"),
             "the layout is kept on this computer with the game's settings, never in the save and never sent to anyone (Going Public: each player's own)");

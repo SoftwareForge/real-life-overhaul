@@ -94,6 +94,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 _kind = new int[count * 2];
                 _place = new int[count * 2];
+                _pin = new int[count * 2];
                 _badge = new int[count * 2];
                 _itemOf = new int[count * 2];
             }
@@ -126,8 +127,9 @@ namespace RealLifeOverhaul.GameUi
         // The option on and room for a folder's page.
         private bool FoldersWanted => PhoneLayoutPrefs.On && PhoneLayoutRules.FoldersFit(_strip, Tiles);
 
-        // Without folders every button; in folders the home screen's or the open folder's items (the two kept first lead the
-        // HUD phone's home screen), each folder's count and its small pictures. A folder left empty closes.
+        // Without folders every button; in folders the home screen's or the open folder's items (the pinned lead the home
+        // screen of both phones), each folder's count and its small pictures. A folder left empty closes. A pinned app
+        // stands on the home screen (_place), so it is in no folder's count, pictures or badge.
         private void View()
         {
             _items.Clear();
@@ -162,19 +164,22 @@ namespace RealLifeOverhaul.GameUi
             PhoneLayout layout = PhoneLayoutPrefs.Layout;
             for (int i = 0; i < count; i++)
             {
-                _place[i] = _kind[i] == PhoneLayoutRules.ModItem ? layout.Place(_apps[i].name) : PhoneLayoutRules.Home;
-                _inDock += _kind[i] == PhoneLayoutRules.ModItem && _place[i] == PhoneLayoutRules.Dock && _inDock < PhoneLayoutRules.DockMost ? 1 : 0;
+                string name = _apps[i].name;
+                _pin[i] = layout.PinIndex(name);
+                bool moves = _kind[i] == PhoneLayoutRules.ModItem || _kind[i] == PhoneLayoutRules.GameItem;
+                _place[i] = _pin[i] < 0 && moves ? layout.Place(name) : PhoneLayoutRules.Home;
+                _inDock += _pin[i] >= 0 ? 1 : 0;
             }
             if (_view.Length < count + PhoneLayoutRules.FolderCount)
             {
                 _view = new int[(count + PhoneLayoutRules.FolderCount) * 2];
             }
-            int n = PhoneLayoutRules.View(_kind, _place, count, _open, !_strip, _view, _members);
+            int n = PhoneLayoutRules.View(_kind, _place, _pin, count, _open, _view, _members);
             if (_open >= 0 && _members[_open] == 0)
             {
                 _open = -1;   // its last app moved out or switched off
                 _page = _homePage;
-                n = PhoneLayoutRules.View(_kind, _place, count, _open, !_strip, _view, _members);
+                n = PhoneLayoutRules.View(_kind, _place, _pin, count, _open, _view, _members);
                 Keys();
             }
             for (int j = 0; j < n; j++)

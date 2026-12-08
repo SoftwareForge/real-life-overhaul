@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.GameUi
             for (int k = 0; k < Places.Length; k++)
             {
                 int place = Places[k];
-                bool can = PhoneLayoutRules.CanMove(now, place, pager.InDock);
+                bool can = PhoneLayoutRules.CanMove(PhoneLayoutRules.ModItem, now, place);
                 string note = place == now ? T("reallife_phone_move_here")
                     : place == PhoneLayoutRules.Dock && !can ? T("reallife_phone_move_first_full")
                     : place == usual ? T("reallife_phone_move_usual")

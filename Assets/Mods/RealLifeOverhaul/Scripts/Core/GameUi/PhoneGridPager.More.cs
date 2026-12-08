@@ -318,13 +318,13 @@ namespace RealLifeOverhaul.GameUi
             int outside = 0;
             for (int i = 0; i < count; i++)
             {
-                _badge[i] = _kind[i] == PhoneLayoutRules.ModItem ? BadgeCount(_apps[i]) : 0;
+                _badge[i] = _kind[i] == PhoneLayoutRules.ModItem || _kind[i] == PhoneLayoutRules.GameItem ? BadgeCount(_apps[i]) : 0;   // the game's apps go in folders too
                 if (_open >= 0 && PhoneLayoutRules.FolderOf(_kind[i], _place[i]) != _open && _apps[i] != null && BadgeUp(_apps[i]))
                 {
                     outside++;
                 }
             }
-            PhoneLayoutRules.FolderBadges(_kind, _place, _badge, count, _sums);
+            PhoneLayoutRules.FolderBadges(_kind, _place, _pin, _badge, count, _sums);
             for (int f = 0; f < PhoneLayoutRules.FolderCount; f++)
             {
                 _folders.Badge(f, _sums[f]);

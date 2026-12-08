@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>A move, the option switched, or the options read again: the phones lay themselves out again.</summary>
         public static event Action Changed;
 
-        /// <summary>The home screen has folders and a dock (the option; off, the plain pages).</summary>
+        /// <summary>The home screen has folders and pins (the option; off, the plain pages).</summary>
         public static bool On => Settings.PhoneFolders;
 
         /// <summary>The layout, read from this computer the first time it is asked for.</summary>
@@ -62,6 +62,35 @@ namespace RealLifeOverhaul.GameUi
             return true;
         }
 
+        /// <summary>Pins an app last and keeps the layout; false, nothing changed, if the layout refused it.</summary>
+        public static bool Pin(string name)
+        {
+            return Kept(Layout.Pin(name));
+        }
+
+        /// <summary>Takes an app's pin off and keeps the layout; false if it was not pinned.</summary>
+        public static bool Unpin(string name)
+        {
+            return Kept(Layout.Unpin(name));
+        }
+
+        /// <summary>Moves a pin by <paramref name="delta"/> among those <paramref name="shown"/> holds (null: all) and keeps the layout; false at that end.</summary>
+        public static bool MovePin(string name, int delta, Predicate<string> shown)
+        {
+            return Kept(Layout.MovePin(name, delta, shown));
+        }
+
+        private static bool Kept(bool changed)
+        {
+            if (changed)
+            {
+                Save();
+                Tell();
+            }
+            return changed;
+        }
+
+        /// <summary>Every app back in its usual place and the default pins again, the game's apps too (the options page's button).</summary>
         public static void Reset()
         {
             Layout.Reset();

@@ -88,7 +88,8 @@ namespace RealLifeOverhaul.GameUi
         private readonly List<Transform> _items = new List<Transform>(24);   // what the pages hold, in order: buttons and folders' tiles
         private readonly List<Transform> _sorted = new List<Transform>(40);  // every child in the order it is to stand (Order)
         private int[] _kind = new int[32];                                   // each of _apps: the game's, the mod's or another mod's
-        private int[] _place = new int[32];                                  // ...where the layout puts it
+        private int[] _place = new int[32];                                  // ...where the layout puts it (the home screen while pinned)
+        private int[] _pin = new int[32];                                    // ...its place among the pins, -1 for none
         private int[] _badge = new int[32];                                  // ...the number on its badge
         private int[] _itemOf = new int[32];                                 // ...its place among _items, -1 if not there
         private int[] _view = new int[48];
@@ -98,7 +99,7 @@ namespace RealLifeOverhaul.GameUi
         private bool _foldered;          // this pass lays the grid out in folders
         private int _open = -1;          // the folder whose page shows; -1 for the home screen
         private int _homePage;           // the home screen's page, to go back to from a folder
-        private int _inDock;             // the mod's apps the layout keeps first on the home screen, at most two
+        private int _inDock;             // the apps pinned on this phone, any kind
         private Action _onLayout;        // the layout's word that it changed, kept for taking off
         private PhoneFolderKeys _keys;   // the game's cancel key while a folder of the HUD phone's is open
         private bool _noFolders;         // the folders' tiles could not be made: plain pages for this grid
@@ -131,7 +132,7 @@ namespace RealLifeOverhaul.GameUi
 
         public bool Foldered => _foldered;
 
-        /// <summary>The mod's apps on this phone that the layout keeps first on the home screen.</summary>
+        /// <summary>The apps on this phone the layout pins first on the home screen.</summary>
         public int InDock => _inDock;
 
         /// <summary>A folder's apps on this phone, as last laid out.</summary>
