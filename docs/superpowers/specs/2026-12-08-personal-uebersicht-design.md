@@ -15,7 +15,20 @@ Stand 2026-12-08. Ausgangslage ist die Recherche `.superpowers/sdd/2026-12-07-ui
   - **A, „Hire (worth it)“:** lohnende Einstellungen aus der Planer-Leiter. Höchstens 4, dann „4+“, mit Rolle.
   - **B, „Short“:** fehlende Köpfe für volle Abdeckung je Rolle. Das ist grob und ohne Deckel; Quelle siehe Planer-Fix.
 - **Daneben „Surplus“:** wer überflüssig ist.
-- **Bonus „welchen Wunsch streichen“:** kommt später, als eigener Schritt.
+- **Bonus, neu gefasst (2026-12-08): „wen ersetzen und warum“.** Er kommt nach Übersicht und Planer-Fix.
+  - **Rechnung:** Person X aus der Woche nehmen, eine wunschfreie Kraft derselben Gruppe dazunehmen (wie die Leiter
+    Einstellungen rechnet: 40 h, Marktlohn), die beste Woche neu rechnen und mit der Woche mit X vergleichen.
+  - **Anzeige:**
+    - Übersicht: Spalte „Replace“, z. B. „Margaret Louis +$420/wk“, nach Gewinn sortiert.
+    - Planer: je Person eine Zeile mit Gewinn und Grund, also mit den teuren Wünschen.
+  - **Schwelle** wie bei Einstellungen: 5 % und 50,00 pro Woche.
+  - **Kandidaten:** nur Leute mit einschränkenden Wünschen in Läden mit offenen Stunden oder mit zu wenig Arbeit.
+  - **Rechnet im Tagescache mit.**
+  - **Grenzen:** keine Einstellungskosten, kein Lernaufwand, nicht geprüft, ob der Arbeitsmarkt so jemanden hat.
+- **Verworfen bzw. später (2026-12-08):**
+  - Offene Stunden ohne besetzte Kasse automatisch schließen, wenn sich keine Einstellung lohnt (Vorschlag A). Der Owner
+    entscheidet das später.
+  - Wünsche automatisch übergehen (B): Das bleibt die Wahl „Lean“.
 - **Planer-Fix** (2026-12-08, „Ja, mach das so“):
   - **Anlass:** GM Foods IV hatte 55 Kassenstunden pro Woche unbesetzt, und 1093 Kunden gingen ohne Kauf. Der Planer meldete
     trotzdem „No further hire is advised“.

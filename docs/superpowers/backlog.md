@@ -21,10 +21,13 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
   - „Überflüssig“ gibt es noch nicht ausdrücklich.
   - Owner (2026-12-07): **F9**. Vorerst reichen „einstellen“ und „überflüssig“ je Betrieb, weil er viele einstellen oder
     entfernen muss.
-  - Bonus: welche Mitarbeiterwünsche man streichen sollte, z. B. jemand mit 4-Tage-Wunsch, der fehlende Stunden nicht
-    füllen kann. Ob die Daten das hergeben, wird geprüft (`staff-overview-recon.md`).
+  - In Arbeit (Spec `specs/2026-12-08-personal-uebersicht-design.md`). Dazu gehört ein Planer-Fix, weil der Planer bei
+    offenen Kassenstunden fälschlich „No further hire is advised“ meldete.
+  - Danach der Bonus „wen ersetzen und warum“, als Spalte „Replace“ plus eine Zeile im Planer.
 
 ## Später
+- **Stunden ohne besetzte Kasse schließen**, wenn sich keine Einstellung lohnt. Owner (2026-12-08): vorerst nicht, eventuell
+  später.
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
   noch viele Texte werden mit „…“ gekürzt. Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
 
