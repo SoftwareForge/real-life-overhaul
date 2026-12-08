@@ -6,7 +6,7 @@ namespace RealLifeOverhaul.Texts
     /// <summary>
     /// Your own AI's words mended before the check, where a model's habits would get a good line refused: only the first line
     /// with words kept (a small model writes the card on after it), a "Message:" in front taken off, "!" made a full stop, a
-    /// dash a comma, quotes around the whole line taken off, and a line too long (or stopped at its most tokens) cut back to its
+    /// dash a comma, quotes around the whole line taken off, sentence starts made capitals (a poster not writing in lowercase), and a line too long (or stopped at its most tokens) cut back to its
     /// last whole sentence that fits. It only takes away or swaps marks, so it never makes a figure the card lacks; numbers,
     /// filter words and repeats are still the checker's. Never used on the pack's words. Game-free.
     /// COST: nothing for one line with none of these; else a string or two, for a service answer only.
@@ -17,8 +17,9 @@ namespace RealLifeOverhaul.Texts
         /// The words mended; <paramref name="cut"/> says the reply stopped at its most tokens and is cleared when a whole
         /// sentence was kept. <paramref name="most"/> is the card's most in units (TextLanguages.MostUnits). Empty when the first
         /// line is a field of the card ("history:", "who: ..."): the model wrote the card, not a message, so the checker refuses it.
+        /// <paramref name="capitals"/>: the poster is not one who writes in lowercase, so each sentence start is made a capital.
         /// </summary>
-        public static string Normal(string words, int most, string lang, ref bool cut)
+        public static string Normal(string words, int most, string lang, ref bool cut, bool capitals = false)
         {
             if (string.IsNullOrEmpty(words))
             {
@@ -48,7 +49,34 @@ namespace RealLifeOverhaul.Texts
                     cut = false;
                 }
             }
-            return s;
+            return capitals && !han && TextLanguages.Cased(lang) && !TextCheck.Capitals(s) ? Capitalled(s) : s;
+        }
+
+        // Each sentence start a capital, by the checker's own rule (TextCheck.Capitals).
+        private static string Capitalled(string w)
+        {
+            char[] c = w.ToCharArray();
+            bool start = true;
+            for (int i = 0; i < c.Length; i++)
+            {
+                if (start)
+                {
+                    if (char.IsWhiteSpace(c[i]) || c[i] == '"' || c[i] == '\'' || c[i] == '“' || c[i] == '‘' || c[i] == '(' || c[i] == '[' || c[i] == '¡' || TextCheck.Opens(c[i]))
+                    {
+                        continue;
+                    }
+                    if (char.IsLetter(c[i]) && char.IsLower(c[i]))
+                    {
+                        c[i] = char.ToUpperInvariant(c[i]);
+                    }
+                    start = false;
+                }
+                if ((c[i] == '.' || c[i] == '?' || c[i] == '!' || c[i] == '…') && i + 1 < c.Length && c[i + 1] == ' ')
+                {
+                    start = true;
+                }
+            }
+            return new string(c);
         }
 
         // The card's fields as TextCard writes them, and "card" of the old examples: a first line that is one was never a message.

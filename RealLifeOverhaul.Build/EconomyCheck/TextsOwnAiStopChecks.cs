@@ -33,6 +33,7 @@ internal static partial class Program
         OwnAiLoggedComment();
         OwnAiFieldThroughHub();
         OwnAiEmptyAtStop();
+        OwnAiCapitals();   // TextsOwnAiCapitalChecks.cs
     }
 
     // LM Studio and Ollama stop at the first line break, in the chat API's own form; a model thinking anyway, a refused switch and the web do not.

@@ -18,7 +18,7 @@ namespace RealLifeOverhaul.Texts
         {
             int most = w.Lang != null ? TextLanguages.MostUnits(w.Intent.MaxLen, w.Lang) : w.Intent.MaxLen;
             bool wasCut = cut;
-            string mended = TextServiceNormal.Normal(words, most, w.Lang, ref cut);
+            string mended = TextServiceNormal.Normal(words, most, w.Lang, ref cut, !w.Lowercase);
             w.Mended = !string.Equals(mended, words, StringComparison.Ordinal) || wasCut != cut;
             return mended;
         }
