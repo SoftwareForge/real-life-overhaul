@@ -41269,5 +41269,6 @@
   "reallife_phone_unpinned": "{app} is no longer pinned: it is back in {place}.",
   "reallife_phone_pin_cannot": "That app cannot be pinned.",
   "reallife_phone_unpinned_other": "{app} is no longer pinned.",
-  "reallife_guide_textsai_local": "- On this PC (Ollama, LM Studio) a message asked ahead may take up to {textsai_local_ahead} s, one at a time, so a reply you wait for is not stuck behind it; the app is also asked not to think before it answers."
+  "reallife_guide_textsai_local": "- On this PC (Ollama, LM Studio) a message asked ahead may take up to {textsai_local_ahead} s, one at a time, so a reply you wait for is not stuck behind it; the app is also asked not to think before it answers.",
+  "reallife_rota_confirm_outside": "This rota has {hours} hours a week of cleaning outside the opening hours, on days the business opens. The game cleans then and pays for them, but the HR manager's auto fill would delete those shifts if you ran it."
 }

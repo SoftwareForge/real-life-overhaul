@@ -156,7 +156,9 @@ namespace RealLifeOverhaul.Economy
         /// <summary>
         /// Writes into a problem the hours each station may be worked on each day (<see cref="RotaProblem.Open"/>): the hours open, less those somebody the planner
         /// leaves alone stands at it; none for a whole-week desk, nor for cleaning where a cleaning service cleans. With no gaps every one of those hours is wanted,
-        /// at the least worth of a station that serves nobody itself, so that the week is rated against all of them and the hours nobody covers are named.
+        /// at the least worth of a station that serves nobody itself, so that the week is rated against all of them and the hours nobody covers are named. A
+        /// cleaning station may also be worked in the hours wanted of it outside the opening hours of a day the business opens (the ladder's cleaning, which the
+        /// game does then); those are never wanted by no gaps alone.
         /// </summary>
         public static void Lanes(RotaProblem into, bool[] open, bool[] taken, bool cleaned)
         {
@@ -164,6 +166,11 @@ namespace RealLifeOverhaul.Economy
             bool lift = into.Shift.NoGaps;
             for (int d = 0; d < Days; d++)
             {
+                bool dayOn = false;
+                for (int h = 0; h < Hours; h++)
+                {
+                    dayOn |= open[d * Hours + h];
+                }
                 for (int s = 0; s < stations; s++)
                 {
                     uint mask = 0;
@@ -171,8 +178,13 @@ namespace RealLifeOverhaul.Economy
                     for (int h = 0; h < Hours && !off; h++)
                     {
                         int cell = d * Hours + h, i = cell * stations + s;
-                        if (!open[cell] || taken[i])
+                        if (taken[i])
                         {
+                            continue;
+                        }
+                        if (!open[cell])
+                        {
+                            mask |= dayOn && into.Kind[s] == RotaKind.Cleaning && into.Value[i] > 0 ? 1u << h : 0u;
                             continue;
                         }
                         mask |= 1u << h;

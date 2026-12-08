@@ -104,6 +104,7 @@ namespace RealLifeOverhaul.Economy
                             _phase = PhaseCut;
                             break;
                         }
+                        _fit.CleanInHours = CleanInHours;
                         _fit.Begin(_shop, _work, _open, _plan);
                         _phase = PhaseFit;
                     }

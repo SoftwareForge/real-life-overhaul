@@ -4,7 +4,9 @@ using RealLifeOverhaul.Economy;
 // The ladder's no-gap rule (RotaLadder.Crew.cs): every rung above the week as it is opens only hours in which the smallest
 // selling crew is there (Sum.Hours == Sum.Manned); hours nobody can crew are closed, even where that takes somebody below their
 // least hours, who is then left out with 0 hours (RotaClash.Closed) and counted as surplus. The paying hours closed stay
-// uncovered, so the hires and Short stay. A ladder that kept the rule already is the very ladder it was (KeepGaps).
+// uncovered, so the hires and Short stay. A ladder that kept the rule already is the very ladder it was (KeepGaps). Where these
+// checks show somebody left out by the closing, or compare with the ladder before the rule, they plan cleaning in the opening
+// hours only (CleanInHours), as the ladder did then: cleaning outside them is RotaCleanOutsideChecks' matter.
 internal static partial class Program
 {
     private static void RotaNoGapChecks()
@@ -65,12 +67,14 @@ internal static partial class Program
     {
         RotaCase o = RotaGapCleanersCase();
         o.Maker.KeepGaps = true;
+        o.Maker.CleanInHours = true;
         RotaLadderResult before = RotaClimb(o);
         Check(before.Rungs[1].Sum.Hours == 105 && before.Rungs[1].Sum.Manned == 48 && before.Rungs[1].Left.Count == 0,
             "rota no gaps: without the rule, the cleaners' 45 hours kept GM Foods IV open 105 hours with a cashier in 48 (" + RotaGapLadderText(before) + ")");
         foreach (int mode in new[] { RotaMode.Auto, RotaMode.Lean, RotaMode.StaffFirst })
         {
             RotaCase c = RotaGapCleanersCase();
+            c.Maker.CleanInHours = true;
             RotaLadderResult l = RotaClimb(c, mode);
             RotaRung best = l.Rungs[1];
             string text = " (mode " + mode + ": " + RotaGapLadderText(l) + ")";
@@ -160,6 +164,7 @@ internal static partial class Program
                 RotaCase c = seed <= 400 ? RotaHireRandom(seed) : RotaRangeCase(seed - 400, true, 3);
                 RotaCase o = seed <= 400 ? RotaHireRandom(seed) : RotaRangeCase(seed - 400, true, 3);
                 o.Maker.KeepGaps = true;
+                c.Maker.CleanInHours = o.Maker.CleanInHours = true;
                 RotaLadderResult l = RotaClimb(c, mode), before = RotaClimb(o, mode);
                 if (!c.Outlook.Advised)
                 {
@@ -180,6 +185,7 @@ internal static partial class Program
                 if (seed % 5 == 0 && advised.Hires == 0 && advised.Sum.Hours > 0 && advised.Usable)
                 {
                     RotaCase a = seed <= 400 ? RotaHireRandom(seed) : RotaRangeCase(seed - 400, true, 3);
+                    a.Maker.CleanInHours = true;
                     a.Now.At = (short[])advised.Plan.At.Clone();
                     a.Now.Stations = advised.Plan.Stations;
                     Array.Copy(advised.Open, a.Shop.Open, RotaCatalogue.Cells);

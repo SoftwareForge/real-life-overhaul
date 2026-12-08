@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Localizor;
+using Localizor.LanguageChangeEvent;
 using UI.Notification;
 
 namespace RealLifeOverhaul.Economy
@@ -71,7 +72,8 @@ namespace RealLifeOverhaul.Economy
                     return;
                 }
                 int kind = useHours ? JobFillHours : JobFill;
-                if (!useHours && !RotaGame.HasRota(sheet) && sheet.Ladder.FillLeft.Count == 0)
+                int fillOutside = RotaLadder.CleanOutside(sheet.Shop, sheet.Shop.Open, sheet.Ladder.Fill);
+                if (!useHours && !RotaGame.HasRota(sheet) && sheet.Ladder.FillLeft.Count == 0 && fillOutside == 0)
                 {
                     RotaAsk(place, kind, false, -1);
                     return;
@@ -85,11 +87,18 @@ namespace RealLifeOverhaul.Economy
                     RotaRung can = RotaRungOf(sheet, 1);
                     can = can != null && can.Left.Count == 0 && left.Why != RotaClash.Service ? can : null;
                     string who = left.Worker < sheet.Workers.Count ? RotaGame.WorkerName(sheet.Workers[left.Worker]) : "?";
-                    GameConfirm.Show("reallife_rota_tab".Localize(), (RotaShortKey(left) + (can != null ? "_plan" : string.Empty)).Localize(new
+                    GameConfirm.Show("reallife_rota_tab".Localize(), RotaOutsideNote((RotaShortKey(left) + (can != null ? "_plan" : string.Empty)).Localize(new
                     {
                         name = who, least = left.Least, room = left.Room, asked = left.Asked, held = left.Held, count = sheet.Ladder.FillLeft.Count,
                         now = sheet.Ladder.Rungs[0].Sum.Hours, after = can != null ? can.Sum.Hours : sheet.Ladder.Rungs[0].Sum.Hours
-                    }), () => RotaConfirmed(place, can != null ? JobFillHours : kind, can != null ? 1 : -1, stamp), null, null, null, false, false);
+                    }), can != null ? RotaLadder.CleanOutside(sheet.Shop, can.Open, can.Plan) : fillOutside),
+                        () => RotaConfirmed(place, can != null ? JobFillHours : kind, can != null ? 1 : -1, stamp), null, null, null, false, false);
+                    return;
+                }
+                if (plan == null && fillOutside > 0)
+                {
+                    GameConfirm.Show("reallife_rota_tab".Localize(), RotaOutsideNote("reallife_rota_confirm".Localize(), fillOutside), () => RotaConfirmed(place, kind, -1, stamp),
+                        null, null, null, false, false);
                     return;
                 }
                 if (plan == null)
@@ -102,15 +111,22 @@ namespace RealLifeOverhaul.Economy
                 long gain = plan.Sum.Net - sheet.Ladder.Rungs[0].Sum.Net;
                 string key = gain >= 0 ? "reallife_rota_confirm_plan" : RotaLadder.ClosesWork(sheet.Problem, sheet.Ladder, plan) ? "reallife_rota_confirm_plan_closed"
                     : "reallife_rota_confirm_plan_less";
-                GameConfirm.Show("reallife_rota_tab".Localize(), key.Localize(new
+                GameConfirm.Show("reallife_rota_tab".Localize(), RotaOutsideNote(key.Localize(new
                 {
                     now = sheet.Ladder.Rungs[0].Sum.Hours, after = plan.Sum.Hours, gain = CompanyText.Money(Math.Abs(gain) / 100f)
-                }), () => RotaConfirmed(place, kind, rung, stamp), null, null, null, false, false);
+                }), RotaLadder.CleanOutside(sheet.Shop, plan.Open, plan.Plan)), () => RotaConfirmed(place, kind, rung, stamp), null, null, null, false, false);
             }
             catch (Exception e)
             {
                 RotaFault("the fill button", e);
             }
+        }
+
+        // A confirm's text, and where the rota cleans outside the opening hours, that the HR manager's auto fill would take those shifts away.
+        private static LanguageChangeEventDataHolder RotaOutsideNote(LanguageChangeEventDataHolder body, int outside)
+        {
+            return outside <= 0 ? body
+                : "reallife_opt_text".Localize(new { text = body.ToString() + " " + "reallife_rota_confirm_outside".Localize(new { hours = outside }).ToString() });
         }
 
         // The "too few hours" dialogue by why somebody is left out, as the plans table says it (RotaClash); "_plan" offers the plan that holds them.

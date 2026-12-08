@@ -41269,5 +41269,6 @@
   "reallife_phone_unpinned": "{app} não está mais fixado: voltou para {place}.",
   "reallife_phone_pin_cannot": "Esse app não pode ser fixado.",
   "reallife_phone_unpinned_other": "{app} não está mais fixado.",
-  "reallife_guide_textsai_local": "- Neste PC (Ollama, LM Studio), uma mensagem pedida com antecedência pode levar até {textsai_local_ahead} s, uma de cada vez, para que uma resposta que você espera não fique presa atrás dela; o app também é instruído a não pensar antes de responder."
+  "reallife_guide_textsai_local": "- Neste PC (Ollama, LM Studio), uma mensagem pedida com antecedência pode levar até {textsai_local_ahead} s, uma de cada vez, para que uma resposta que você espera não fique presa atrás dela; o app também é instruído a não pensar antes de responder.",
+  "reallife_rota_confirm_outside": "Esta escala tem {hours} horas por semana de limpeza fora do horário de funcionamento, em dias em que a empresa abre. O jogo limpa nessas horas e as paga, mas o preenchimento automático do gerente de RH apagaria esses turnos se você o usasse."
 }

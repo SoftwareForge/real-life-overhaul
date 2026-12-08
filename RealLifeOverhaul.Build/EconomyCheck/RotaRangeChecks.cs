@@ -544,11 +544,12 @@ internal static partial class Program
 
     private static void RotaRangeNoWay()
     {
-        // Two full-time cleaners, one cleaning station, open six hours a day and not allowed to open longer.
+        // Two full-time cashiers, one till, open six hours a day and not allowed to open longer. (Two cleaners would both have
+        // their hours now: a cleaning station holds every hour of a day the business opens, RotaCleanOutsideChecks.)
         RotaCase c = RotaShopCase(1, 1, 3);
-        c.Problem.Can[0 * 2 + 0] = 50;
-        c.Problem.Can[1 * 2 + 1] = 50;
-        c.Problem.Can[2 * 2 + 1] = 50;
+        c.Problem.Can[0 * 2 + 1] = 50;
+        c.Problem.Can[1 * 2 + 0] = 50;
+        c.Problem.Can[2 * 2 + 0] = 50;
         c.Problem.Worker[1].Demands = new[] { RotaHoursAsk(RotaFull) };
         c.Problem.Worker[2].Demands = new[] { RotaHoursAsk(RotaFull) };
         c.Shop.Margin = 2000;
@@ -560,7 +561,7 @@ internal static partial class Program
         }
         RotaLadderResult l = RotaClimb(c);
         RotaRung best = l.Rungs[1];
-        Check(best.Left.Count == 1 && best.Left[0].Why == RotaClash.Shared, "rota hours: two full-time cleaners for one station open 42 hours: one is left out, because the two ask for more than the station holds");
+        Check(best.Left.Count == 1 && best.Left[0].Why == RotaClash.Shared, "rota hours: two full-time cashiers for one till open 42 hours: one is left out, because the two ask for more than the till holds");
         Check(best.Left.Count == 1 && best.Left[0].Asked == 60 && best.Left[0].Held == 42 && best.Left[0].Least == 30 && best.Left[0].Room == 42, "rota hours: with the figures: 60 hours asked, 42 held ("
             + (best.Left.Count == 1 ? best.Left[0].Asked + ", " + best.Left[0].Held : "?") + ")");
         int a = RotaHoursOf(best.Plan, 1), b = RotaHoursOf(best.Plan, 2);

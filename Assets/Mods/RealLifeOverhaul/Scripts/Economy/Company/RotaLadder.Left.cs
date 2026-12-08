@@ -6,6 +6,7 @@ namespace RealLifeOverhaul.Economy
     public sealed partial class RotaLadder
     {
         private readonly bool[] _ext = new bool[Cells], _added = new bool[Cells], _runOpen = new bool[Cells];
+        private readonly bool[] _heldDays = new bool[Days];
         private int _extFor;
         private int[] _groupAsked = new int[0];
 
@@ -39,11 +40,11 @@ namespace RealLifeOverhaul.Economy
                         _groupAsked[group < 0 ? 0 : group] += group < 0 ? 0 : Least(_base.Worker[v]);
                     }
                 }
-                var left = new RotaLeft { Worker = w, Least = least, Room = RotaFit.Room(shop, _base, open, w), Why = RotaClash.Hours };
+                var left = new RotaLeft { Worker = w, Least = least, Room = RotaFit.Room(shop, _base, open, w, !CleanInHours), Why = RotaClash.Hours };
                 bool[] against = open;
                 if (before != null && left.Room < least && !(shop.Cleaned && shop.GroupKind[home] == RotaGroupKind.Cleaning))
                 {
-                    int room = RotaFit.Room(shop, _base, before, w);
+                    int room = RotaFit.Room(shop, _base, before, w, !CleanInHours);
                     if (room >= least && shop.GroupKind[home] != RotaGroupKind.Service)
                     {
                         left.Why = RotaClash.Closed;
@@ -67,14 +68,17 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The station hours of a group the hours hold, those left alone aside.
+        // The station hours of a group the hours hold, those left alone aside: a cleaning group's, every hour of a day with an open one.
         private int Held(bool[] open, int group)
         {
             RotaShop shop = _shop;
             int stations = shop.Stations, held = 0;
+            bool day = !CleanInHours && shop.GroupKind[group] == RotaGroupKind.Cleaning;
+            RotaFit.DaysOn(open, _heldDays);
             for (int i = 0; i < Cells * stations; i++)
             {
-                held += open[i / stations] && shop.Group[i % stations] == group && !shop.Taken[i] ? 1 : 0;
+                int cell = i / stations;
+                held += (open[cell] || (day && _heldDays[cell / Hours])) && shop.Group[i % stations] == group && !shop.Taken[i] ? 1 : 0;
             }
             return held;
         }
@@ -84,7 +88,7 @@ namespace RealLifeOverhaul.Economy
         private bool Extend(RotaRung from)
         {
             RotaShop shop = _shop;
-            int stations = shop.Stations, added = 0;
+            int added = 0;
             Array.Copy(shop.Open, _ext, Cells);
             Array.Clear(_added, 0, Cells);
             _extFor = from.Left.Count > 0 ? from.Left[0].Worker : -1;
@@ -94,17 +98,13 @@ namespace RealLifeOverhaul.Economy
                 for (int i = 0; i < from.Left.Count && holds; i++)
                 {
                     RotaLeft left = from.Left[i];
-                    int home = Home(_base, left.Worker), asked = 0, held = 0;
-                    holds &= RotaFit.Room(shop, _base, _ext, left.Worker) >= left.Least;
+                    int home = Home(_base, left.Worker), asked = 0;
+                    holds &= RotaFit.Room(shop, _base, _ext, left.Worker, !CleanInHours) >= left.Least;
                     for (int v = 0; v < _base.Workers; v++)
                     {
                         asked += Home(_base, v) == home ? Least(_base.Worker[v]) : 0;
                     }
-                    for (int k = 0; k < Cells * stations; k++)
-                    {
-                        held += _ext[k / stations] && shop.Group[k % stations] == home && !shop.Taken[k] ? 1 : 0;
-                    }
-                    holds &= held >= asked;
+                    holds &= home < 0 || Held(_ext, home) >= asked;
                 }
                 if (holds)
                 {

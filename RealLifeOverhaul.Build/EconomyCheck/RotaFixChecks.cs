@@ -99,6 +99,7 @@ internal static partial class Program
         int[] clean = (int[])typeof(RotaLadder).GetField("_clean", inside).GetValue(maker);
         int[] room = (int[])typeof(RotaLadder).GetField("_cleanFree", inside).GetValue(maker);
         MethodInfo move = typeof(RotaLadder).GetMethod("CleanMove", inside);
+        ((bool[])typeof(RotaLadder).GetField("_open", inside).GetValue(maker))[5] = true;   // the moves by worth stay in the opening hours
         room[5] = 1;
         int done = (int)move.Invoke(maker, new object[] { 5, 1 });
         int tried = (int)move.Invoke(maker, new object[] { 0, 1 });

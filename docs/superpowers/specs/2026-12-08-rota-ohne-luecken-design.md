@@ -38,8 +38,11 @@ Stand 2026-12-08. Das Design schließt an den Planer-Fix in `2026-12-08-personal
      besetzte Kasse entstünde.
    - Korrektur (Review, Fix-Runde 1): Die Leiter plant Reinigung heute nur in offenen Stunden (`Grid`, `RotaShiftRules.Lanes`,
      `RotaFit.Room`), legt also keine Reinigungsschichten außerhalb der Öffnungszeiten. Ob sie das tun soll, damit Reiniger
-     ihre Mindeststunden behalten, wenn Stunden schließen (das Spiel erlaubt es, `RotaGapShift.Cleaning`), ist eine offene
+     ihre Mindeststunden behalten, wenn Stunden schließen (das Spiel erlaubt es, `RotaGapShift.Cleaning`), war eine offene
      Frage an den Owner.
+   - Entschieden (Owner, 2026-12-08): Ja. Das übernimmt der Auftrag „Reinigung außerhalb der Öffnungszeiten“
+     (`docs/superpowers/specs/2026-12-08-reinigung-ausserhalb-design.md`): Die Leiter darf Reinigung in jeder Stunde
+     eines Tages planen, an dem der Betrieb öffnet.
    - Wer trotzdem unter seine Mindeststunden fällt, wird wie heute aus der Woche genommen, bekommt also 0 Stunden, und
      mit Grund genannt.
 3. **Einstellungen bleiben sichtbar:**

@@ -17,14 +17,17 @@ namespace RealLifeOverhaul.Economy
     /// Keeps the hours demand on a rota the solver made, in place: whoever asks for hours is brought up to their least,
     /// the better at the job first (the most is a limit of the solver already); then one-hour shifts are mended and
     /// shifts slide towards the customers. Breaks nothing the solver keeps. Game-free; a step is one person or one pass.
+    /// A cleaner whom the opening hours cannot bring up to their least is given hours beyond them on a day the business
+    /// opens, as the game cleans then (BuildingCleanliness.SimulateCleaning): the hour nearest the opening hours first.
     /// </summary>
-    public sealed class RotaFit
+    public sealed partial class RotaFit
     {
         private const int Cells = RotaCatalogue.Cells, Hours = RotaCatalogue.Hours, Days = RotaCatalogue.Days;
 
         private RotaShop _shop;
         private RotaProblem _p;
         private bool[] _open;
+        private readonly bool[] _dayOn = new bool[Days];   // days with an open hour, whose every hour a cleaner may work
         private short[] _at;
         private int _s, _w, _next, _rescueAt, _given;
         private bool _slid, _moved, _mended;
@@ -34,6 +37,9 @@ namespace RealLifeOverhaul.Economy
         private ulong[] _free = new ulong[0], _not = new ulong[0], _kinds = new ulong[0];
         private short[] _before = new short[0];    // the rota before a last try, to put back if it comes to nothing
         private short[] _where = new short[0];     // [worker * Cells + cell] the station they are at, plus one; 0: nowhere
+
+        /// <summary>For the checks: cleaners only in the opening hours, as before.</summary>
+        public bool CleanInHours { get; set; }
 
         /// <summary>People the last <see cref="Rescue"/> or run of <see cref="RescueStep"/> gave a week.</summary>
         public int Given => _given;
@@ -95,6 +101,7 @@ namespace RealLifeOverhaul.Economy
             _next = 0;
             _slid = _moved = _mended = false;
             _slideDay = _rounds = 0;
+            DaysOn(open, _dayOn);
             if (_hours.Length < _w)
             {
                 _hours = new int[_w];
@@ -185,15 +192,17 @@ namespace RealLifeOverhaul.Economy
             return _slid;
         }
 
-        // True if somebody may be given an hour at a station by every rule; who stands there now is the caller's matter.
-        private bool May(int w, int cell, int s)
+        // True if somebody may be given an hour at a station by every rule; who stands there now is the caller's matter. Beyond:
+        // a cleaning station's hour outside the opening hours of a day the business opens too.
+        private bool May(int w, int cell, int s, bool beyond = false)
         {
             int d = cell / Hours, h = cell % Hours;
-            if (_shop.Cleaned && _shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Cleaning)
+            bool cleaning = _shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Cleaning;
+            if (_shop.Cleaned && cleaning)
             {
                 return false;   // the cleaning service cleans here
             }
-            if (!_open[cell] || _p.Can[w * _s + s] == 0 || _p.Whole[s] || _shop.Taken[cell * _s + s] || _where[w * Cells + cell] != 0 || _hours[w] >= _most[w])
+            if (!(_open[cell] || (beyond && cleaning && _dayOn[d])) || _p.Can[w * _s + s] == 0 || _p.Whole[s] || _shop.Taken[cell * _s + s] || _where[w * Cells + cell] != 0 || _hours[w] >= _most[w])
             {
                 return false;
             }
@@ -255,29 +264,34 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Brings one person up to the least hours they ask for, as far as the rules allow.</summary>
         public void Reach(int w)
         {
+            bool far = false;   // the opening hours hold no more for them: a cleaning hour beyond them is tried too
             while (_hours[w] < _least[w])
             {
                 int need = _least[w] - _hours[w], best = -1, bestStation = -1;
                 long most = long.MinValue;
                 bool takes = false;
-                for (int pass = 0; pass < 2 && best < 0; pass++)
+                for (int pass = 0; pass < (far ? 3 : 2) && best < 0; pass++)
                 {
-                    // An empty place first (a wanted hour, then the busiest); with none, an hour a colleague can spare.
+                    // An empty place first (a wanted hour, then the busiest); with none, an hour a colleague can spare; then an
+                    // empty cleaning hour beyond the opening hours (a wanted one, then the nearest them).
+                    bool beyond = pass == 2;
                     for (int cell = 0; cell < Cells; cell++)
                     {
-                        for (int s = 0; s < _s; s++)
+                        for (int s = 0; s < _s && !(beyond && _open[cell]); s++)
                         {
                             int v = _at[cell * _s + s];
-                            if ((pass == 0) != (v < 0) || !May(w, cell, s) || (pass == 1 && !Spares(v, cell, s)))
+                            if ((pass == 1) == (v < 0) || !May(w, cell, s, beyond) || (pass == 1 && !Spares(v, cell, s)))
                             {
                                 continue;
                             }
                             bool beside = Beside(w, cell, s);
-                            if (_frag[w] >= 0 ? !(beside && (cell == _frag[w] - 1 || cell == _frag[w] + 1)) : !beside && (_day[w * Days + cell / Hours] > 0 || (need >= 2 && !Grows(w, cell, s))))
+                            if (_frag[w] >= 0 ? !(beside && (cell == _frag[w] - 1 || cell == _frag[w] + 1))
+                                : !beside && (_day[w * Days + cell / Hours] > 0 || (need >= 2 && !Grows(w, cell, s, beyond))))
                             {
                                 continue;   // an hour alone is no shift: the hour that began one is lengthened first, and no second shift is begun on a day
                             }
-                            long score = (_p.Value[cell * _s + s] > 0 ? 1L << 40 : 0L) + ((long)_shop.Customers[cell] << 16) + (beside ? 1L << 8 : 0L) - cell;
+                            long score = beyond ? (_p.Value[cell * _s + s] > 0 ? 1L << 40 : 0L) - ((long)RotaLadder.Rank(_open, cell / Hours, cell % Hours) << 16) + (beside ? 1L << 8 : 0L) - cell
+                                : (_p.Value[cell * _s + s] > 0 ? 1L << 40 : 0L) + ((long)_shop.Customers[cell] << 16) + (beside ? 1L << 8 : 0L) - cell;
                             if (score > most)
                             {
                                 most = score;
@@ -291,6 +305,11 @@ namespace RealLifeOverhaul.Economy
                 if (best < 0 && _frag[w] >= 0)
                 {
                     _frag[w] = -1;      // the hour that began a shift cannot be lengthened after all: it stays, and the search goes on elsewhere
+                    continue;
+                }
+                if (best < 0 && !far && !CleanInHours)
+                {
+                    far = true;
                     continue;
                 }
                 if (best < 0)
@@ -372,14 +391,14 @@ namespace RealLifeOverhaul.Economy
         }
 
         // True if a new shift begun at an hour could be lengthened by the hour before or after it.
-        private bool Grows(int w, int cell, int s)
+        private bool Grows(int w, int cell, int s, bool beyond)
         {
             int h = cell % Hours;
             bool grows = false;
             short there = _at[cell * _s + s];     // a colleague, where the hour would be taken over: put back below
             Put(w, cell, s);
-            grows |= h > 0 && Free(cell - 1, s, there) && May(w, cell - 1, s);
-            grows |= h < Hours - 1 && Free(cell + 1, s, there) && May(w, cell + 1, s);
+            grows |= h > 0 && Free(cell - 1, s, there) && May(w, cell - 1, s, beyond);
+            grows |= h < Hours - 1 && Free(cell + 1, s, there) && May(w, cell + 1, s, beyond);
             Take(w, cell, s);
             _at[cell * _s + s] = there;
             return grows;
@@ -438,208 +457,6 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
-        }
-
-        // The people at a group of stations in an hour.
-        private int Level(int cell, int group)
-        {
-            int n = 0;
-            for (int s = 0; s < _s; s++)
-            {
-                n += _shop.Group[s] == group && (_at[cell * _s + s] >= 0 || _shop.Taken[cell * _s + s]) ? 1 : 0;
-            }
-            return n;
-        }
-
-        /// <summary>Moves shifts an hour at a time towards the busier end, until no move is left.</summary>
-        public void Slide()
-        {
-            bool moved = _shop.HasCustomers;
-            for (int round = 0; moved && round < Hours * 8; round++)
-            {
-                moved = false;
-                for (int i = 0; i < Days * _s; i++)
-                {
-                    moved |= SlideAt(i / _s, i % _s);
-                }
-            }
-        }
-
-        // One day at a station that serves customers: each shift an hour later, earlier, or an end hour lent to a busier hour.
-        private bool SlideAt(int d, int s)
-        {
-            bool moved = false;
-            if (_shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Service && !_p.Whole[s])
-            {
-                for (int h = 1; h < Hours - 1; h++)
-                {
-                    moved |= Bridge(d * Hours + h, s);
-                }
-                for (int h = 0; h < Hours; h++)
-                {
-                    int cell = d * Hours + h, w = _at[cell * _s + s];
-                    if (w < 0 || w >= _w || (h > 0 && _at[(cell - 1) * _s + s] == w))
-                    {
-                        continue;   // not the first hour of a shift
-                    }
-                    int end = h;
-                    while (end < Hours && _at[(d * Hours + end) * _s + s] == w)
-                    {
-                        end++;
-                    }
-                    bool here = end < Hours && Shift(w, s, cell, d * Hours + end);
-                    here = here || (h > 0 && Shift(w, s, d * Hours + end - 1, cell - 1));
-                    here = here || (end - h >= 3 && (Lend(w, s, cell) || Lend(w, s, d * Hours + end - 1)));
-                    moved |= here;
-                    h = here ? Hours : end - 1;   // the next shift may begin in the very next hour; after a move the next round looks again
-                }
-            }
-            return moved;
-        }
-
-        // An end hour of a shift of three or more moves to a busier, thinner staffed hour beside another of theirs, any day.
-        private bool Lend(int w, int s, int from)
-        {
-            int group = _shop.Group[s], level = Level(from, group), best = -1, bestStation = -1;
-            Take(w, from, s);
-            for (int to = 0; to < Cells; to++)
-            {
-                if (to == from || !_open[to] || _shop.Customers[to] <= _shop.Customers[from] || (best >= 0 && _shop.Customers[to] <= _shop.Customers[best]) || Level(to, group) >= level)
-                {
-                    continue;
-                }
-                for (int t = 0; t < _s; t++)
-                {
-                    if (_shop.Group[t] == group && _at[to * _s + t] < 0 && Beside(w, to, t) && May(w, to, t))
-                    {
-                        best = to;
-                        bestStation = t;
-                        break;
-                    }
-                }
-            }
-            if (best < 0)
-            {
-                Put(w, from, s);
-                return false;
-            }
-            Put(w, best, bestStation);
-            return true;
-        }
-
-        // An hour left empty between two shifts of one person (one shift may not be so long): the break moves to the
-        // quietest hour that leaves both shifts two to twelve hours long.
-        private bool Bridge(int to, int s)
-        {
-            int w = _at[(to - 1) * _s + s];
-            if (!_open[to] || _at[to * _s + s] >= 0 || w < 0 || w >= _w || _at[(to + 1) * _s + s] != w || _shop.Taken[to * _s + s])
-            {
-                return false;
-            }
-            int d = to / Hours, from = to - 1, end = to + 1, best = -1;
-            while (from > d * Hours && _at[(from - 1) * _s + s] == w)
-            {
-                from--;
-            }
-            while (end < (d + 1) * Hours && _at[end * _s + s] == w)
-            {
-                end++;
-            }
-            for (int g = from; g < end; g++)
-            {
-                int left = g - from, right = end - g - 1;
-                bool whole = (left == 0 || (left >= 2 && left <= RotaCatalogue.ShiftCap)) && (right == 0 || (right >= 2 && right <= RotaCatalogue.ShiftCap));
-                if (g != to && whole && _shop.Customers[g] < _shop.Customers[to] && (best < 0 || _shop.Customers[g] < _shop.Customers[best]))
-                {
-                    best = g;
-                }
-            }
-            if (best < 0)
-            {
-                return false;
-            }
-            Take(w, best, s);
-            if (!May(w, to, s))
-            {
-                Put(w, best, s);
-                return false;
-            }
-            Put(w, to, s);
-            return true;
-        }
-
-        // Gives up one end hour of a shift for the hour beyond its other end, if that is busier and thinner staffed and allowed.
-        private bool Shift(int w, int s, int from, int to)
-        {
-            int group = _shop.Group[s];
-            if (!_open[to] || _at[to * _s + s] >= 0 || _shop.Customers[to] <= _shop.Customers[from] || Level(to, group) >= Level(from, group))
-            {
-                return false;
-            }
-            Take(w, from, s);
-            if (!May(w, to, s))
-            {
-                Put(w, from, s);
-                return false;
-            }
-            Put(w, to, s);
-            return true;
-        }
-
-        /// <summary>The most hours a week somebody could be given in these opening hours were nobody else there.</summary>
-        public static int Room(RotaShop shop, RotaProblem problem, bool[] open, int worker)
-        {
-            int stations = problem.Stations, least, most, daysMost = Days, sum = 0, used = 0;
-            ulong free = 0, not = 0, kinds = 0;
-            long rooms = 0;
-            RotaWorker who = problem.Worker[worker];
-            Range(who, out least, out most);
-            for (int i = 0; i < who.Demands.Length; i++)
-            {
-                RotaDemand d = who.Demands[i];
-                daysMost = d.Kind == RotaDemandKind.Days ? Math.Min(daysMost, d.A) : daysMost;
-                free |= d.Kind == RotaDemandKind.FreeDays ? d.Mask : 0UL;
-                not |= d.Kind == RotaDemandKind.NoHours ? d.Mask : 0UL;
-                kinds |= d.Kind == RotaDemandKind.NoShiftKind ? d.Mask : 0UL;
-            }
-            // Each day's room, six bits a day, then the days with the most, as many as they work. A day holds no more than one
-            // shift: Reach never begins a second one on a day, and a shift is twelve hours at most.
-            for (int d = 0; d < Days; d++)
-            {
-                int room = 0;
-                for (int h = 0; h < Hours && ((free >> d) & 1UL) == 0; h++)
-                {
-                    bool can = false;
-                    for (int s = 0; s < stations && !can && open[d * Hours + h] && ((not >> h) & 1UL) == 0; s++)
-                    {
-                        can = !(shop.Cleaned && shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning) && problem.Can[worker * stations + s] != 0 && !problem.Whole[s]
-                              && !shop.Taken[(d * Hours + h) * stations + s] && ((kinds >> problem.Kind[s]) & 1UL) == 0;
-                    }
-                    room += can ? 1 : 0;
-                }
-                room = Math.Min(room, RotaCatalogue.ShiftCap);
-                rooms |= (long)room << (d * 6);
-            }
-            for (int taken = 0; taken < daysMost; taken++)
-            {
-                int best = -1, bestRoom = 0;
-                for (int d = 0; d < Days; d++)
-                {
-                    int room = (int)((rooms >> (d * 6)) & 63);
-                    if (((used >> d) & 1) == 0 && room > bestRoom)
-                    {
-                        bestRoom = room;
-                        best = d;
-                    }
-                }
-                if (best < 0)
-                {
-                    break;
-                }
-                used |= 1 << best;
-                sum += bestRoom;
-            }
-            return Math.Min(sum, most);
         }
     }
 }

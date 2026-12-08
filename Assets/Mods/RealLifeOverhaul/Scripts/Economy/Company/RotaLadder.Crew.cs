@@ -111,7 +111,7 @@ namespace RealLifeOverhaul.Economy
                     empty &= !_open[cell] || !_blocked[cell] || Empty(cell);
                     _open[cell] &= !_blocked[cell];
                 }
-                if (empty)
+                if (empty && !ShutWorked())
                 {
                     // Nobody stands in the hours left without a crew, so closing them changes nobody's rota: no new round.
                     _phase = PhaseSum;
@@ -125,6 +125,25 @@ namespace RealLifeOverhaul.Economy
             _cutRounds++;
             _cut = KeepGaps ? CutNone : _cut == CutBlocks && _cutRounds >= CutBlockRounds ? CutPlain : _cut;
             _phase = PhaseGrid;
+        }
+
+        // True if somebody works on a day the cut has shut: cleaning beyond its hours, which the game does not do then.
+        private bool ShutWorked()
+        {
+            for (int d = 0; d < Days; d++)
+            {
+                bool on = false, worked = false;
+                for (int h = 0; h < Hours; h++)
+                {
+                    on |= _open[d * Hours + h];
+                    worked |= !Empty(d * Hours + h);
+                }
+                if (worked && !on)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private bool Empty(int cell)
