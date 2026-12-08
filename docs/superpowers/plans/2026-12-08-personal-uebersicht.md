@@ -12,13 +12,13 @@
 
 ## Global Constraints
 - Game-look only (`Economy/Company/CompanyApp*.cs`, `CompanyTables.cs`); the RLO kit gets no new columns.
-- No change to the solver, advisor or ladder maths; no automatic hiring or firing.
+- No change to the solver; the ladder changes only by Task 1b (hire candidates); no automatic hiring or firing.
 - No save data: the cache lives in memory and is rebuilt after load.
 - Background work: existing rota job flow, 2 ms per frame (`RotaSliceMs`); no per-frame work outside a running job beyond a cheap check; nothing allocated per frame.
 - A player's click on a business (`JobShow`) is served before queued survey jobs.
 - Surplus = workers left out with `RotaClash.Shared` or `RotaClash.Service`, plus workers with 0 hours in the best rung that are not `sheet.Fixed`. `RotaClash.Hours` is NOT surplus.
 - Hire (worth it) = hire rungs of the ladder: count and groups' role names; "4+" when the ladder ended with `RotaEnd.Most`; "–" when none.
-- Short = `RotaRole.Hire` per group > 0 (role name + count); "–" when none.
+- Short = per group: ceil(uncovered value>0 station-hours of the best rung / 40) (Task 1b), role name + count; "–" when none.
 - New locale keys only appended at the END of en/pt/zh-cn by script; never edit de.json by hand.
 - Guarded: a fault in the survey switches the survey off for the session with one log line; the Rota tab still works as before.
 - Files ≤ ~500 lines (split into partials by topic); short English comments.
@@ -50,6 +50,23 @@
 - [ ] Triggers: after day change spread in idle (one business started per N real seconds or when the queue is empty); on staff change for that business (find the existing staff-change hook the director already listens to); `SurveyAll()` on opening the Rota tab for stale rows.
 - [ ] Guard: a fault → one log line, survey off for the session.
 - [ ] Gate: mod build 0/0, `--staff-survey`, `--rota` (unchanged rota checks still pass), ContractCheck, StandardCheck. Commit.
+
+### Task 1b: Planer-Fix (hire candidates and Short from uncovered paying hours)
+
+**Files:**
+- Modify: `Economy/Company/RotaLadder.Steps.cs` (`NextHire`: candidate groups also from uncovered paying hours of the best rung), the place that yields per-group uncovered station-hours (from the plan's `_at`/`Value` grid or `Plan.Gaps`), `CompanyDirector.Survey.cs` (`SurveyShort` reads the new per-group figure)
+- Test: `RealLifeOverhaul.Build/EconomyCheck/RotaPlanChecks.cs` or a new `RotaHireGapChecks.cs` (+ `--rota` still passes)
+
+**Interfaces:**
+- Produces: per group uncovered paying station-hours of a rung (e.g. `RotaRung.Uncovered[group]` or a helper `RotaLadder.UncoveredByGroup(sheet, rung, int[] into)`); `SurveyShort` uses ceil(hours / 40).
+
+- [ ] Failing check reproducing GM Foods IV: one till group, 4 workers 10–30 h whose day/time wishes allow only ~50 of 105 paying till hours, customers lost; today the ladder ends `RotaEnd.Covered` with no hire rung. Expected after fix: a hire rung for that group when it pays (≥ 5 % and ≥ 50.00/week), else `TooLittle`/`Stock` naming that group; never `Covered` while paying hours stay uncovered.
+- [ ] Check that shops already fully covered keep their ladder unchanged (no new rungs, same `Stop`).
+- [ ] Implement: in `NextHire`, after the `RotaRole.Hire > 0` groups, add groups with uncovered paying station-hours in the current best week (most hours first), up to `GroupsTried`.
+- [ ] Per-group uncovered paying hours available to the survey; `SurveyShort` = ceil(hours / 40) per group > 0.
+- [ ] Timing: ladder step budget checks still pass (< 2 ms per step).
+- [ ] Docs: economy-rota.md (hire candidates), the advice text stays truthful ("No further hire is advised" only when nothing paying is uncovered or no hire pays).
+- [ ] Gate: build 0/0, `--rota`, `--staff-survey`, ContractCheck, StandardCheck. Commit "Company: ...".
 
 ### Task 2: Rota list becomes the overview
 

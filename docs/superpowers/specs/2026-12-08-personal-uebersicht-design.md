@@ -13,9 +13,19 @@ Stand 2026-12-08. Ausgangslage ist die Recherche `.superpowers/sdd/2026-12-07-ui
 - **F9** öffnet sie. Empire Motors ist nicht installiert.
 - **„Einstellen“ in zwei Spalten** (2026-12-08, „beide anzeigen“):
   - **A, „Hire (worth it)“:** lohnende Einstellungen aus der Planer-Leiter. Höchstens 4, dann „4+“, mit Rolle.
-  - **B, „Short“:** fehlende Köpfe für volle Abdeckung je Rolle (`RotaRole.Hire`). Das ist grob und ohne Deckel.
+  - **B, „Short“:** fehlende Köpfe für volle Abdeckung je Rolle. Das ist grob und ohne Deckel; Quelle siehe Planer-Fix.
 - **Daneben „Surplus“:** wer überflüssig ist.
 - **Bonus „welchen Wunsch streichen“:** kommt später, als eigener Schritt.
+- **Planer-Fix** (2026-12-08, „Ja, mach das so“):
+  - **Anlass:** GM Foods IV hatte 55 Kassenstunden pro Woche unbesetzt, und 1093 Kunden gingen ohne Kauf. Der Planer meldete
+    trotzdem „No further hire is advised“.
+  - **Ursache:** Die Kandidaten für Einstellungen kommen nur aus `RotaRole.Hire`. Diese grobe Kopfzählung rechnet mit den
+    Höchststunden und ignoriert Tage- und Zeitwünsche. 4 × 30 h „decken“ 105 h, obwohl die Wünsche nur 50 h erlauben.
+  - **Fix, Teil 1:** Bleiben in der besten Stufe Stunden mit Wert offen, probiert die Leiter auch für die Gruppe dieser
+    Stunden eine Einstellung. Sie wird empfohlen, wenn sie die üblichen Schwellen erfüllt (5 % / 50,00 pro Woche). Sonst
+    nennt die Leiter den Grund (`TooLittle`/`Stock`).
+  - **Fix, Teil 2:** „Short“ zählt je Gruppe aus den tatsächlich offenen Stationsstunden mit Wert der besten Stufe, geteilt
+    durch die Reichweite eines Kopfes (40 h). Bei GM Foods IV ergibt das etwa 2 Customer Service.
 
 ## Ansätze
 - **Rechnen beim Öffnen:** verworfen. Bei rund 45 Betrieben bräuchte das Sekunden bis etwa eine Minute (Recherche §2.3).
@@ -32,7 +42,7 @@ Stand 2026-12-08. Ausgangslage ist die Recherche `.superpowers/sdd/2026-12-07-ui
    | Staff | wie heute |
    | Open hours | offene Stunden ohne Schicht, wie heute (`GapHours`) |
    | Hire (worth it) | Zahl und Rollen, z. B. „2 · Cashier, Stocker“. „4+“, wenn die Leiter am Deckel endet. „–“, wenn keine lohnt. |
-   | Short | Köpfe je Rolle, z. B. „3 Cashier, 1 Stocker“. „–“, wenn nichts fehlt. |
+   | Short | Köpfe je Rolle aus den offenen Stunden mit Wert (Planer-Fix), z. B. „3 Cashier, 1 Stocker“. „–“, wenn nichts fehlt. |
    | Surplus | Zahl und Namen, z. B. „2: Anna, Ben“ |
    | As of | Tag der Rechnung, oder „…“, solange sie noch läuft |
 
@@ -64,7 +74,7 @@ Stand 2026-12-08. Ausgangslage ist die Recherche `.superpowers/sdd/2026-12-07-ui
    Skript.
 
 ## Nicht-Ziele
-- Keine Änderung an der Rechnung von Leiter oder Solver.
+- Keine Änderung am Solver. Die Leiter ändert sich nur durch den Planer-Fix (Kandidaten für Einstellungen).
 - Keine automatische Einstellung oder Entlassung.
 - Kein achter Reiter.
 
