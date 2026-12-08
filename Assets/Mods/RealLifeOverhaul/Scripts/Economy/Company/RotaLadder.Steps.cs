@@ -198,7 +198,7 @@ namespace RealLifeOverhaul.Economy
             Build(_hires, extra, _runStrict);
             Array.Copy(open, _open, Cells);
             Array.Copy(open, _runOpen, Cells);
-            Array.Clear(_blocked, 0, Cells);
+            ClearCut();
             _cut = cut;
             _phase = PhaseGrid;
         }

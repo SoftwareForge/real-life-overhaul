@@ -331,7 +331,8 @@ internal static partial class Program
         // of 35 hours: the cleaning is checked in the first hire's week, whose cashier opens them again.
         RotaCase c = RotaSouvenirs();
         RotaLadderResult l = RotaClimb(c, RotaMode.StaffFirst);
-        RotaRung best = l.Count > 2 ? l.Rungs[2] : l.Rungs[1];
+        Check(l.Count > 2 && l.Rungs[2].Kind == RotaRungKind.Hire, "rota plans: staff first, the souvenir shop has a hire's week to check the cleaning in (" + l.Count + " rungs)");
+        RotaRung best = l.Rungs[System.Math.Min(2, l.Count - 1)];
         Check(l.Rungs[1].Sum.Hours == 30 && l.Rungs[1].HoursOf[1] == 0 && l.Rungs[1].Left.Count == 1 && l.Rungs[1].Left[0].Worker == 1 && l.Rungs[1].Left[0].Why == RotaClash.Closed,
             "rota plans: staff first, the best week with the people opens only the cashier's 30 hours and leaves the cleaner out, because it closed the hours they need");
         var chosen = new int[RotaCatalogue.Cells];
@@ -433,10 +434,13 @@ internal static partial class Program
         RotaLadderResult lean = RotaClimb(c2, RotaMode.Lean);
         Check(staff.Mode == RotaMode.StaffFirst && !staff.ModeAuto && lean.Mode == RotaMode.Lean && !lean.ModeAuto, "rota plans: the player's choice of staff first or lean is the one the plans are made in");
         Check(staff.Rungs[2].Sum.Demands == 0 && staff.Rungs[2].Plan.UnmetCount == 0, "rota plans: staff first, the first hire's week leaves no demand unmet where the hours hold them");
+        Check(staff.Rungs[1].Left.Count == 1 && staff.Rungs[1].Plan.UnmetCount == staff.Rungs[1].Left.Count,
+            "rota plans: staff first, the best week with the people leaves unmet only the hours of the cleaner it leaves out (" + staff.Rungs[1].Plan.UnmetCount + ")");
         Check(staff.FillSum.Wages > lean.Rungs[0].Sum.Wages, "rota plans: staff first pays the wages that meet the demands (" + staff.FillSum.Wages + ")");
         RotaCase c3 = RotaSouvenirs();
         RotaLadderResult auto = RotaClimb(c3);
         Check(auto.ModeAuto && auto.ModeMatters && auto.Mode == (auto.StaffNet > auto.LeanNet ? RotaMode.StaffFirst : RotaMode.Lean), "rota plans: left alone, the mode is whichever week comes to more (lean " + auto.LeanNet + ", staff first " + auto.StaffNet + ")");
+        Check(lean.Rungs[1].HoursOf[0] <= 30, "rota plans: lean, the best week with the people gives the cashier no more than 30 hours (" + lean.Rungs[1].HoursOf[0] + ")");
         Check(lean.Rungs[2].HoursOf[0] <= 30 && lean.Rungs[2].HoursOf[1] >= 35 && lean.Rungs[2].Sum.Demands == 0, "rota plans: lean too, the hours a week people ask for are kept at both ends (" + lean.Rungs[2].HoursOf[0] + ", " + lean.Rungs[2].HoursOf[1] + ")");
         bool within = true;
         for (int i = 1; i < staff.Count; i++)
@@ -467,6 +471,8 @@ internal static partial class Program
         // closes those hours, the cleaner with them, and the dirtier floor makes it worse. The hires make it good.
         Check(best.Sum.Hours == 30 && best.Sum.Manned == 30 && best.Sum.Net < now.Sum.Net && l.Rungs[2].Sum.Net >= now.Sum.Net,
             "rota plans: the best week with the people keeps no hour without a cashier even where that comes to less than the week as it is, which keeps one outside their range (" + best.Sum.Net + " against " + now.Sum.Net + ")");
+        Check(RotaLadder.ClosesWork(c.Problem, l, best) && !RotaLadder.ClosesWork(c.Problem, l, l.Rungs[2]),
+            "rota plans: so the page says it is worth less because it closes the hours nobody sells in, not because more people get their hours; the hire's week is worth more");
         bool gains = true, pays = true, rising = true, capped = true, never = true;
         for (int i = 1; i < l.Count; i++)
         {

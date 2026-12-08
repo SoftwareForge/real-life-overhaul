@@ -1,3 +1,5 @@
+using System;
+
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
@@ -10,6 +12,44 @@ namespace RealLifeOverhaul.Economy
     {
         /// <summary>For the checks: the ladder as it was before the rule, keeping hours nobody crews where that keeps people's hours.</summary>
         internal bool KeepGaps { get; set; }
+
+        // Rounds that lay the advised blocks again; after these a run only closes the hours still without a crew.
+        private const int CutBlockRounds = 3;
+
+        private int _cutRounds;
+
+        private void ClearCut()
+        {
+            Array.Clear(_blocked, 0, Cells);
+            _cutRounds = 0;
+        }
+
+        /// <summary>
+        /// True where a plan worth less than the week as it is is so because it closes hours nobody can sell in (and the work
+        /// done in them), not because more people get the hours they ask for: the week as it is keeps such hours, and the plan
+        /// gives no more people a week inside their range than it does.
+        /// </summary>
+        public static bool ClosesWork(RotaProblem problem, RotaLadderResult ladder, RotaRung rung)
+        {
+            if (problem == null || ladder == null || rung == null || ladder.Count < 1)
+            {
+                return false;
+            }
+            RotaRung now = ladder.Rungs[0];
+            return rung.Sum.Net < now.Sum.Net && now.Sum.Hours > now.Sum.Manned && InRange(problem, rung) <= InRange(problem, now);
+        }
+
+        // Those who ask for a least number of hours and are given a week inside their range.
+        private static int InRange(RotaProblem problem, RotaRung rung)
+        {
+            int n = 0, workers = Math.Min(Math.Min(rung.Staff, problem.Workers), rung.HoursOf.Length);
+            for (int w = 0; w < workers; w++)
+            {
+                RotaFit.Range(problem.Worker[w], out int least, out _);
+                n += least > 0 && rung.HoursOf[w] > 0 && RotaFit.Inside(problem.Worker[w], rung.HoursOf[w]) ? 1 : 0;
+            }
+            return n;
+        }
 
         // True for a week the rule allows: nothing advised, or no open hour without the smallest crew.
         private bool Gapless(RotaRung rung)
@@ -40,7 +80,10 @@ namespace RealLifeOverhaul.Economy
         }
 
         // The hours nobody keeps the smallest crew for are closed, and the week is made once more without them, until none is
-        // left (each round closes one hour more at least). Hours closed stay closed when the advised blocks are laid again.
+        // left (each round closes one hour more at least). Hours closed stay closed when the advised blocks are laid again, so
+        // an hour one round left without a crew does not come back when a later round frees somebody for it. After
+        // CutBlockRounds rounds the blocks are no longer laid again: later rounds only close the hours still without a crew,
+        // and where nobody at all stands in them the week is kept as it is with them closed, without another round.
         private void Cut()
         {
             if (_cut == CutNone)
@@ -62,17 +105,38 @@ namespace RealLifeOverhaul.Economy
             }
             if (_cut == CutPlain)
             {
+                bool empty = _cutRounds >= CutBlockRounds;
                 for (int cell = 0; cell < Cells; cell++)
                 {
+                    empty &= !_open[cell] || !_blocked[cell] || Empty(cell);
                     _open[cell] &= !_blocked[cell];
+                }
+                if (empty)
+                {
+                    // Nobody stands in the hours left without a crew, so closing them changes nobody's rota: no new round.
+                    _phase = PhaseSum;
+                    return;
                 }
             }
             else
             {
                 _advisor.Blocks(_outlook.Net, _blocked, _shop.DayFee, _open);
             }
-            _cut = KeepGaps ? CutNone : _cut;
+            _cutRounds++;
+            _cut = KeepGaps ? CutNone : _cut == CutBlocks && _cutRounds >= CutBlockRounds ? CutPlain : _cut;
             _phase = PhaseGrid;
+        }
+
+        private bool Empty(int cell)
+        {
+            for (int s = 0; s < _work.Stations; s++)
+            {
+                if (_plan.At[cell * _work.Stations + s] >= 0)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 }

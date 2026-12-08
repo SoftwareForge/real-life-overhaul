@@ -41247,5 +41247,8 @@
   "reallife_rota_sv_short": "{count} {role}",
   "reallife_rota_sv_surplus": "{count}: {names}",
   "reallife_keys_staff_overview": "Staff overview: open Company, Rota",
-  "reallife_rota_range_closed": "Asks {asks}. This plan closes the hours nobody can staff a till in, which leaves {room} hours open to them, so it gives them none. Another cashier would open those hours again; otherwise you can let them go."
+  "reallife_rota_range_closed": "Asks {asks}. This plan closes the hours nobody can sell in, which leaves {room} hours open to them, so it gives them none. Another person for the selling stations would open those hours again; otherwise you can let them go.",
+  "reallife_rota_advice_best_closed": "Advised: the best week with the people you have. It is worth about {amount} a week less than the week as it is: it closes the hours nobody can sell in, and with them the work some of your people did there.",
+  "reallife_rota_confirm_plan_closed": "Use this plan? The business is open {now} hours a week now and will be open {after}. The plan is worth about {gain} a week less: it closes the hours nobody can sell in, and with them the work some of your people did there. The opening hours and the rota are written over. You can put the old rota back until you close the Company app.",
+  "reallife_rota_advice_hire_less": "Advised: {plan}. It is worth about {amount} a week less than the week as it is, which keeps hours open that nobody can sell in or gives fewer of your people the hours they ask for."
 }

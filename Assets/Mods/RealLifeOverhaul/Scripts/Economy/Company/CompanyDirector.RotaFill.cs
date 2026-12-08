@@ -98,9 +98,11 @@ namespace RealLifeOverhaul.Economy
                     return;
                 }
                 // A plan that changes the opening hours is always asked about, with the hours now and after and what it brings;
-                // one that keeps more people within their hours may bring less, and says so.
+                // one that keeps more people within their hours, or closes hours nobody sells in, may bring less, and says which.
                 long gain = plan.Sum.Net - sheet.Ladder.Rungs[0].Sum.Net;
-                GameConfirm.Show("reallife_rota_tab".Localize(), (gain < 0 ? "reallife_rota_confirm_plan_less" : "reallife_rota_confirm_plan").Localize(new
+                string key = gain >= 0 ? "reallife_rota_confirm_plan" : RotaLadder.ClosesWork(sheet.Problem, sheet.Ladder, plan) ? "reallife_rota_confirm_plan_closed"
+                    : "reallife_rota_confirm_plan_less";
+                GameConfirm.Show("reallife_rota_tab".Localize(), key.Localize(new
                 {
                     now = sheet.Ladder.Rungs[0].Sum.Hours, after = plan.Sum.Hours, gain = CompanyText.Money(Math.Abs(gain) / 100f)
                 }), () => RotaConfirmed(place, kind, rung, stamp), null, null, null, false, false);

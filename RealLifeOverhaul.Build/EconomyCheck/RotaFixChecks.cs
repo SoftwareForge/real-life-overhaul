@@ -196,11 +196,18 @@ internal static partial class Program
         RotaLadderResult fits = RotaClimb(lesser);
         Check(fits.Recommended == 1 && fits.Rungs[1].Source == 4 && fits.Rungs[1].Sum.Net < fits.Rungs[0].Sum.Net && fits.Rungs[1].Out == 0 && fits.Rungs[0].Out == 1,
             "rota ladder: the plan that gives a cashier the 30 hours they ask for is advised though it is worth less (" + fits.Rungs[1].Sum.Net + " against " + fits.Rungs[0].Sum.Net + ")");
-        Check(CompanySource("CompanyApp.RotaPlans.cs").Contains("more < 0 ? \"reallife_rota_advice_best_less\" : \"reallife_rota_advice_best\"")
-              && CompanySource("CompanyDirector.RotaFill.cs").Contains("gain < 0 ? \"reallife_rota_confirm_plan_less\" : \"reallife_rota_confirm_plan\"")
+        Check(!RotaLadder.ClosesWork(lesser.Problem, fits, fits.Rungs[1]), "rota ladder: that plan is worth less because the cashier gets their hours, and the page says so, not that it closes hours");
+        string plans = CompanySource("CompanyApp.RotaPlans.cs"), live = CompanySource(@"..\..\Ui\Company\CompanyLive.Rota.cs");
+        Check(plans.Contains("? \"reallife_rota_advice_best_closed\" : \"reallife_rota_advice_best_less\"")
+              && plans.Contains("RotaLadder.ClosesWork(sheet.Problem, sheet.Ladder, advised)")
+              && plans.Contains("more < 0 ? \"reallife_rota_advice_hire_less\" : \"reallife_rota_advice_hire\"") && plans.Contains("RotaMoney(System.Math.Abs(more))")
+              && plans.Contains("CompanyText.T(RotaHireAdvice(more)") && live.Contains("CompanyApp.RotaBestAdvice(sheet, advised, more)")
+              && live.Contains("CompanyText.T(CompanyApp.RotaHireAdvice(more)")
+              && CompanySource("CompanyDirector.RotaFill.cs").Contains("gain >= 0 ? \"reallife_rota_confirm_plan\" : RotaLadder.ClosesWork(sheet.Problem, sheet.Ladder, plan) ? \"reallife_rota_confirm_plan_closed\"")
               && CompanySource("CompanyDirector.RotaFill.cs").Contains("CompanyText.Money(Math.Abs(gain) / 100f)"),
             "rota ladder: a plan worth less is said to be worth less, never \"-59.40 a week more\"");
-        Check(RotaFixKeys("reallife_rota_advice_best_less", "reallife_rota_confirm_plan_less"), "rota ladder: the words for a plan worth less are in English, Portuguese and Chinese");
+        Check(RotaFixKeys("reallife_rota_advice_best_less", "reallife_rota_confirm_plan_less") && RotaFixKeys("reallife_rota_advice_best_closed", "reallife_rota_confirm_plan_closed")
+              && RotaFixKeys("reallife_rota_advice_hire_less", "reallife_rota_range_closed"), "rota ladder: the words for a plan worth less are in English, Portuguese and Chinese");
 
         // An hour with nobody coming is closed because it does not pay, not because nobody can be at the till.
         RotaCase quiet = RotaOneTill();

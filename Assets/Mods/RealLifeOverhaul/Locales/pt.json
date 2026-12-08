@@ -41247,5 +41247,8 @@
   "reallife_rota_sv_short": "{count} {role}",
   "reallife_rota_sv_surplus": "{count}: {names}",
   "reallife_keys_staff_overview": "Visão do pessoal: abrir a Escala em Empresa",
-  "reallife_rota_range_closed": "Pede {asks}. Este plano fecha as horas em que ninguém pode atender no caixa, o que deixa {room} horas disponíveis para essa pessoa, então não dá nenhuma a ela. Outro caixa reabriria essas horas; senão, você pode dispensá-la."
+  "reallife_rota_range_closed": "Pede {asks}. Este plano fecha as horas em que ninguém pode vender, o que deixa {room} horas disponíveis para essa pessoa, então não dá nenhuma a ela. Outra pessoa para os postos de venda reabriria essas horas; senão, você pode dispensá-la.",
+  "reallife_rota_advice_best_closed": "Recomendado: a melhor semana com as pessoas que você tem. Vale cerca de {amount} a menos por semana do que a semana como está: fecha as horas em que ninguém pode vender e, com elas, o trabalho que parte do seu pessoal fazia nelas.",
+  "reallife_rota_confirm_plan_closed": "Usar este plano? O negócio fica aberto {now} horas por semana agora e ficará aberto {after}. O plano vale cerca de {gain} a menos por semana: fecha as horas em que ninguém pode vender e, com elas, o trabalho que parte do seu pessoal fazia nelas. O horário de funcionamento e a escala serão sobrescritos. Você pode restaurar a escala antiga até fechar o app Empresa.",
+  "reallife_rota_advice_hire_less": "Recomendado: {plan}. Vale cerca de {amount} a menos por semana do que a semana como está, que mantém abertas horas em que ninguém pode vender ou dá a menos pessoas do seu pessoal as horas que pedem."
 }

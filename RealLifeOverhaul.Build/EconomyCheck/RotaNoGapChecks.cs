@@ -146,10 +146,13 @@ internal static partial class Program
 
     // Generated shops in every mode: no rung above the week as it is keeps an hour without the crew, nobody in one works outside
     // their range, and a ladder that kept the rule already is the very ladder it was, "Fill the rota" too.
+    private const int RotaStepsFactor = 4;
+
     private static void RotaNoGapGenerated()
     {
-        int ladders = 0, gaps = 0, outside = 0, alike = 0, kept = 0, hadGaps = 0, extended = 0, fillMoved = 0;
-        string firstGap = null, firstUnlike = null;
+        int ladders = 0, gaps = 0, outside = 0, alike = 0, kept = 0, hadGaps = 0, extended = 0, fillMoved = 0, ties = 0, worse = 0, slow = 0, fair = 0;
+        long steps = 0, stepsBefore = 0, most = 0;
+        string firstGap = null, firstUnlike = null, firstWorse = null, firstSlow = null;
         foreach (int mode in new[] { RotaMode.Auto, RotaMode.Lean, RotaMode.StaffFirst })
         {
             for (int seed = 1; seed <= 455; seed++)
@@ -163,6 +166,35 @@ internal static partial class Program
                     continue;
                 }
                 ladders++;
+                steps += l.Steps;
+                stepsBefore += before.Steps;
+                most = Math.Max(most, l.Steps * 100 / Math.Max(1, before.Steps));
+                if (l.Steps > RotaStepsFactor * before.Steps)
+                {
+                    slow++;
+                    firstSlow = firstSlow ?? "seed " + seed + ", mode " + mode + ": " + l.Steps + " against " + before.Steps;
+                }
+                // The generated weeks as they are have no rota; the best week, written, is one with a crew in every open hour.
+                // Where it also has nobody outside their range and nobody left out, the ladder may not advise a week that brings less.
+                RotaRung advised = l.Rungs[1];
+                if (seed % 5 == 0 && advised.Hires == 0 && advised.Sum.Hours > 0 && advised.Usable)
+                {
+                    RotaCase a = seed <= 400 ? RotaHireRandom(seed) : RotaRangeCase(seed - 400, true, 3);
+                    a.Now.At = (short[])advised.Plan.At.Clone();
+                    a.Now.Stations = advised.Plan.Stations;
+                    Array.Copy(advised.Open, a.Shop.Open, RotaCatalogue.Cells);
+                    RotaLadderResult again = RotaClimb(a, mode);
+                    RotaRung now = again.Rungs[0];
+                    if (a.Shop.HasCustomers && now.Sum.Hours == now.Sum.Manned && now.Out == 0 && now.Left.Count == 0)
+                    {
+                        fair++;
+                        if (again.Rungs[1].Sum.Net < now.Sum.Net)
+                        {
+                            worse++;
+                            firstWorse = firstWorse ?? "seed " + seed + ", mode " + mode + ": " + RotaGapLadderText(again);
+                        }
+                    }
+                }
                 for (int i = 1; i < l.Count; i++)
                 {
                     outside += l.Rungs[i].Usable ? 0 : 1;
@@ -180,11 +212,21 @@ internal static partial class Program
                     continue;
                 }
                 kept++;
-                bool same = RotaLadderHash(l) == RotaLadderHash(before) && l.Fill.At.Length == before.Fill.At.Length;
+                bool hashed = RotaLadderHash(l) == RotaLadderHash(before), same = l.Fill.At.Length == before.Fill.At.Length;
                 for (int i = 0; same && i < l.Fill.At.Length; i++)
                 {
                     same = l.Fill.At[i] == before.Fill.At[i];
                 }
+                // A week the rule made a candidate of (a lengthened week cut) may tie with the one chosen before: equal in every
+                // figure, an hour elsewhere. The earlier candidate keeps a tie, as always.
+                bool tied = !hashed && l.Count == before.Count && l.Stop == before.Stop && l.Recommended == before.Recommended;
+                for (int i = 0; tied && i < l.Count; i++)
+                {
+                    RotaWeekSum a = l.Rungs[i].Sum, b = before.Rungs[i].Sum;
+                    tied = a.Net == b.Net && a.Hours == b.Hours && a.Manned == b.Manned && a.Served == b.Served && l.Rungs[i].Hires == before.Rungs[i].Hires;
+                }
+                same &= hashed || tied;
+                ties += tied && same ? 1 : 0;
                 alike += same ? 1 : 0;
                 firstUnlike = firstUnlike ?? (same ? null : "seed " + seed + ", mode " + mode);
             }
@@ -194,8 +236,13 @@ internal static partial class Program
         Check(gaps == 0, "rota no gaps: no rung above the week as it is opens an hour without the smallest selling crew, in any mode (" + gaps + (firstGap != null ? ", " + firstGap : "") + ")");
         Check(outside == 0, "rota no gaps: nobody in those rungs works outside their range: whoever the closed hours leave short has none (" + outside + ")");
         Check(hadGaps > 0 && extended > 0, "rota no gaps: (the rule had something to do: " + hadGaps + " ladders, " + extended + " of them a week lengthened for somebody's least hours)");
-        Check(kept > 0 && alike == kept, "rota no gaps: a ladder that kept the rule already is the very ladder it was, rung for rung, with the same \"Fill the rota\" (" + alike + " of " + kept
+        Check(kept > 0 && alike == kept, "rota no gaps: a ladder that kept the rule already is the very ladder it was, rung for rung (or one of equal figures: " + ties + "), with the same \"Fill the rota\" (" + alike + " of " + kept
                                           + (firstUnlike != null ? ", " + firstUnlike : "") + ")");
+        Check(fair > 0 && worse == 0, "rota no gaps: where the week as it is has a crew in every open hour, nobody outside their range and nobody left out, the best week brings no less ("
+                                      + worse + " of " + fair + (firstWorse != null ? ", " + firstWorse : "") + ")");
+        Check(slow == 0 && steps * 2 < stepsBefore * 3, "rota no gaps: the cut rounds take no ladder past " + RotaStepsFactor + " times the steps it took without the rule, and all of them less than half as many again ("
+                         + steps + " steps against " + stepsBefore + ", at most " + most + "%, " + slow + " over"
+                         + (firstSlow != null ? ", " + firstSlow : "") + ")");
         Check(fillMoved == 0, "rota no gaps: \"Fill the rota\" keeps today's opening hours and is the rota it was (" + fillMoved + " moved)");
     }
 }

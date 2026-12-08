@@ -36,7 +36,10 @@ Stand 2026-12-08. Das Design schließt an den Planer-Fix in `2026-12-08-personal
    - Die bisherige Ausnahme entfällt, nach der Stunden nur für Mindeststunden offen bleiben oder dazu geöffnet werden
      (`Extend`, Vorrang „keeps more people within the hours they ask for“). Das gilt nur, wenn dadurch eine Stunde ohne
      besetzte Kasse entstünde.
-   - Reinigungsschichten dürfen wie bisher außerhalb der Öffnungszeiten liegen.
+   - Korrektur (Review, Fix-Runde 1): Die Leiter plant Reinigung heute nur in offenen Stunden (`Grid`, `RotaShiftRules.Lanes`,
+     `RotaFit.Room`), legt also keine Reinigungsschichten außerhalb der Öffnungszeiten. Ob sie das tun soll, damit Reiniger
+     ihre Mindeststunden behalten, wenn Stunden schließen (das Spiel erlaubt es, `RotaGapShift.Cleaning`), ist eine offene
+     Frage an den Owner.
    - Wer trotzdem unter seine Mindeststunden fällt, wird wie heute aus der Woche genommen, bekommt also 0 Stunden, und
      mit Grund genannt.
 3. **Einstellungen bleiben sichtbar:**

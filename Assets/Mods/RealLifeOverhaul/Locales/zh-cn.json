@@ -41247,5 +41247,8 @@
   "reallife_rota_sv_short": "{count} {role}",
   "reallife_rota_sv_surplus": "{count}: {names}",
   "reallife_keys_staff_overview": "员工总览：在公司中打开排班表",
-  "reallife_rota_range_closed": "要求 {asks}。此方案关闭了没有人能守收银台的时段，只剩 {room} 小时对他们开放，因此不给他们任何工时。再雇一名收银员可以重新开放这些时段；否则你可以让他们离开。"
+  "reallife_rota_range_closed": "要求 {asks}。此方案关闭了没有人能销售的时段，只剩 {room} 小时对他们开放，因此不给他们任何工时。再为销售岗位雇一人可以重新开放这些时段；否则你可以让他们离开。",
+  "reallife_rota_advice_best_closed": "建议：用你现有人员的最佳一周。它每周比现状少约 {amount}：它关闭了没有人能销售的时段，也去掉了部分员工在这些时段的工作。",
+  "reallife_rota_confirm_plan_closed": "使用此方案？该商家现在每周营业 {now} 小时，之后将营业 {after} 小时。此方案每周少约 {gain}：它关闭了没有人能销售的时段，也去掉了部分员工在这些时段的工作。营业时间和排班表将被覆盖。在关闭公司应用之前，你可以恢复旧的排班表。",
+  "reallife_rota_advice_hire_less": "建议：{plan}。它每周比现状少约 {amount}，而现状保留了没有人能销售的营业时段，或让更少的员工得到他们要求的工时。"
 }

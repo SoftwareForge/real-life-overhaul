@@ -575,8 +575,8 @@ namespace RealLifeOverhaul.Ui
                 RotaRung advised = l.Rungs[l.Recommended];
                 long more = advised.Sum.Net - l.Rungs[0].Sum.Net;
                 p.AdviceNote = l.Recommended == 0 ? CompanyText.T("reallife_rota_advice_none")
-                    : advised.Hires > 0 ? CompanyText.T("reallife_rota_advice_hire", "plan", CompanyApp.RotaPlanWords(sheet, advised), "amount", CompanyApp.RotaMoneyWords(more))
-                    : CompanyText.T(more < 0 ? "reallife_rota_advice_best_less" : "reallife_rota_advice_best", "amount", CompanyApp.RotaMoneyWords(Math.Abs(more)));
+                    : advised.Hires > 0 ? CompanyText.T(CompanyApp.RotaHireAdvice(more), "plan", CompanyApp.RotaPlanWords(sheet, advised), "amount", CompanyApp.RotaMoneyWords(Math.Abs(more)))
+                    : CompanyText.T(CompanyApp.RotaBestAdvice(sheet, advised, more), "amount", CompanyApp.RotaMoneyWords(Math.Abs(more)));
             }
             var rungs = new CompanyRung[l.Count];
             for (int i = 0; i < l.Count; i++)

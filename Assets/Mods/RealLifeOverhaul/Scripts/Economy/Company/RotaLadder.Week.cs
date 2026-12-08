@@ -6,12 +6,14 @@ namespace RealLifeOverhaul.Economy
     public sealed partial class RotaLadder
     {
         private const int BenchMost = 8;    // people one week may leave out, one after another, before whoever is still short gets no hours
+        private const int CleanRun = 3;     // the longest run of hours a cleaning move puts on every day
+        private const int CleanMoves = Cells + Hours * CleanRun;
 
         private readonly bool[] _blocked = new bool[Cells];
         private readonly int[] _servedEst = new int[Cells], _clean = new int[Cells], _cleanFree = new int[Cells], _cellOrder = new int[Cells];
         private readonly int[] _dayClean = new int[Days];
         private readonly int[] _dayPaid = new int[Days];   // cleaning hours each day picked for what they bring, before the cleaners' least hours
-        private readonly bool[] _moved = new bool[Days];
+        private readonly bool[] _moved = new bool[Days * CleanRun];
         private int _moveAt, _moveWarm, _moveBest;
         private long _moveNow, _moveMost;
         private int _cleanCount, _cleanTarget, _cleanWage;
@@ -20,9 +22,7 @@ namespace RealLifeOverhaul.Economy
         private bool[] _benched = new bool[0];
         private bool _rescuing;             // whoever has no hours is having the last try, a person a step
         private bool _rescued;              // the last try gave somebody a week: the fit runs once more
-        private readonly bool[] _ext = new bool[Cells], _added = new bool[Cells], _runOpen = new bool[Cells];
-        private int _benchRounds, _extFor;
-        private int[] _groupAsked = new int[0], _groupHeld = new int[0];
+        private int _benchRounds;
 
         private void Grid()
         {
@@ -74,8 +74,8 @@ namespace RealLifeOverhaul.Economy
             RotaShop shop = _shop;
             if (_cleanPays && _cleanCount < CleanMost)
             {
-                // A move is one hour more, or the same hour more on every day (one hour alone may change nothing where the
-                // floor is dirtier than an hour cleans). A step tries a day's worth of moves, so no step is long.
+                // A move is one hour more, or the same run of one to three hours more on every day (one hour alone may change
+                // nothing where the floor is dirtier than an hour cleans). A step tries a day's worth of moves, so no step is long.
                 int end;
                 if (_moveAt == 0)
                 {
@@ -84,7 +84,7 @@ namespace RealLifeOverhaul.Economy
                     _moveMost = 0;
                     _moveBest = -1;
                 }
-                for (int n = 0; n < Hours && _moveAt < Cells + Hours; n++, _moveAt++)
+                for (int n = 0; n < Hours && _moveAt < CleanMoves; n++, _moveAt++)
                 {
                     int added = CleanMove(_moveAt, 1);
                     if (added > 0)
@@ -98,7 +98,7 @@ namespace RealLifeOverhaul.Economy
                     }
                     CleanMove(_moveAt, -1);
                 }
-                if (_moveAt < Cells + Hours)
+                if (_moveAt < CleanMoves)
                 {
                     return;
                 }
@@ -226,11 +226,11 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // A move of the cleaning hours, done (1) or undone (-1): below Cells one hour of the week, from there the same hour of
-        // every day. Returns the hours it adds; undoing takes back the cells it marked.
+        // A move of the cleaning hours, done (1) or undone (-1): below Cells one hour of the week, from there the same run of
+        // one to CleanRun hours (a block of Hours moves each) from an hour of every day. Returns the hours it adds; undoing takes
+        // back the cells it marked.
         private int CleanMove(int move, int way)
         {
-            int added = 0;
             if (move < Cells)
             {
                 if (way > 0)
@@ -247,19 +247,26 @@ namespace RealLifeOverhaul.Economy
                 }
                 return 0;
             }
+            int length = (move - Cells) / Hours + 1, from = (move - Cells) % Hours, added = 0;
             for (int d = 0; d < Days; d++)
             {
-                int cell = d * Hours + (move - Cells);
-                if (way > 0)
+                for (int k = 0; k < length; k++)
                 {
-                    _moved[d] = _clean[cell] < _cleanFree[cell];
-                    _clean[cell] += _moved[d] ? 1 : 0;
-                    added += _moved[d] ? 1 : 0;
-                }
-                else if (_moved[d])
-                {
-                    _clean[cell]--;
-                    _moved[d] = false;
+                    int slot = d * CleanRun + k, cell = d * Hours + from + k;
+                    if (way > 0)
+                    {
+                        _moved[slot] = from + k < Hours && _clean[cell] < _cleanFree[cell];
+                        if (_moved[slot])
+                        {
+                            _clean[cell]++;
+                            added++;
+                        }
+                    }
+                    else if (_moved[slot])
+                    {
+                        _clean[cell]--;
+                        _moved[slot] = false;
+                    }
                 }
             }
             return added;
@@ -414,119 +421,6 @@ namespace RealLifeOverhaul.Economy
             }
             _solver.Rate(_work, _plan);
             _phase = PhaseCut;
-        }
-
-        // Who a week gives no hours although they ask for some, and why (RotaClash); before: the hours the week began with.
-        private void Leftover(RotaRung rung, bool[] open, bool[] before = null)
-        {
-            RotaShop shop = _shop;
-            int stations = shop.Stations;
-            rung.Left.Clear();
-            if (_groupAsked.Length < shop.Groups)
-            {
-                _groupAsked = new int[shop.Groups];
-                _groupHeld = new int[shop.Groups];
-            }
-            bool counted = false;
-            for (int w = 0; w < _base.Workers; w++)
-            {
-                int least, most, home = Home(_base, w);
-                RotaFit.Range(_base.Worker[w], out least, out most);
-                if (least <= 0 || rung.HoursOf[w] > 0 || home < 0)
-                {
-                    continue;
-                }
-                if (!counted)
-                {
-                    counted = true;
-                    Array.Clear(_groupAsked, 0, _groupAsked.Length);
-                    Array.Clear(_groupHeld, 0, _groupHeld.Length);
-                    for (int v = 0; v < _base.Workers; v++)
-                    {
-                        int group = Home(_base, v);
-                        _groupAsked[group < 0 ? 0 : group] += group < 0 ? 0 : Least(_base.Worker[v]);
-                    }
-                    for (int i = 0; i < Cells * stations; i++)
-                    {
-                        _groupHeld[shop.Group[i % stations]] += open[i / stations] && !shop.Taken[i] ? 1 : 0;
-                    }
-                }
-                var left = new RotaLeft { Worker = w, Least = least, Room = RotaFit.Room(shop, _base, open, w), Why = RotaClash.Hours };
-                if (shop.Cleaned && shop.GroupKind[home] == RotaGroupKind.Cleaning && left.Room < least)
-                {
-                    left.Why = RotaClash.Service;
-                }
-                else if (left.Room >= least)
-                {
-                    left.Why = RotaClash.Shared;
-                    left.Asked = _groupAsked[home];
-                    left.Held = _groupHeld[home];
-                }
-                else if (before != null && RotaFit.Room(shop, _base, before, w) >= least)
-                {
-                    left.Why = RotaClash.Closed;
-                }
-                rung.Left.Add(left);
-            }
-        }
-
-        // The hours kept and more: the best paying hour beside an open one (or the best of a shut day), one at a time, until
-        // the opening hours hold the least hours of everybody the week left out. False if no hour was added.
-        private bool Extend(RotaRung from)
-        {
-            RotaShop shop = _shop;
-            int stations = shop.Stations, added = 0;
-            Array.Copy(shop.Open, _ext, Cells);
-            Array.Clear(_added, 0, Cells);
-            _extFor = from.Left.Count > 0 ? from.Left[0].Worker : -1;
-            for (int round = 0; round < Cells; round++)
-            {
-                bool holds = true;
-                for (int i = 0; i < from.Left.Count && holds; i++)
-                {
-                    RotaLeft left = from.Left[i];
-                    int home = Home(_base, left.Worker), asked = 0, held = 0;
-                    holds &= RotaFit.Room(shop, _base, _ext, left.Worker) >= left.Least;
-                    for (int v = 0; v < _base.Workers; v++)
-                    {
-                        asked += Home(_base, v) == home ? Least(_base.Worker[v]) : 0;
-                    }
-                    for (int k = 0; k < Cells * stations; k++)
-                    {
-                        held += _ext[k / stations] && shop.Group[k % stations] == home && !shop.Taken[k] ? 1 : 0;
-                    }
-                    holds &= held >= asked;
-                }
-                if (holds)
-                {
-                    break;
-                }
-                int best = -1;
-                for (int cell = 0; cell < Cells; cell++)
-                {
-                    if (_ext[cell] || (_barred != null && _barred[cell]))
-                    {
-                        continue;
-                    }
-                    int d = cell / Hours, h = cell % Hours;
-                    bool beside = (h > 0 && _ext[cell - 1]) || (h < Hours - 1 && _ext[cell + 1]), any = false;
-                    for (int k = 0; k < Hours && !beside; k++)
-                    {
-                        any |= _ext[d * Hours + k];
-                    }
-                    if ((beside || !any) && (best < 0 || _outlook.Net[cell] > _outlook.Net[best]))
-                    {
-                        best = cell;
-                    }
-                }
-                if (best < 0)
-                {
-                    break;
-                }
-                _ext[best] = _added[best] = true;
-                added++;
-            }
-            return added > 0;
         }
     }
 }

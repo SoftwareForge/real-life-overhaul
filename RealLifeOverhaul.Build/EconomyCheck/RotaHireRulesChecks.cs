@@ -33,13 +33,13 @@ internal static partial class Program
             "rota hire gaps: a gap group that wins on people kept but adds too little does not end the ladder while another candidate adds enough; the head count's own rungs stay as they were (" + text + ")");
     }
 
-    // Generated shop 67: in the third round the head count's group keeps most people in their hours but adds too little; the
+    // Generated shop 192: in the third round the head count's group keeps most people in their hours but adds too little; the
     // till, a gap group, adds enough, so a third cashier is advised where the head count alone stopped at two. (Shop 499 was
-    // this case until the no-gap rule closed its uncrewed hours: its ladder is now the head count's own.)
+    // this case until the no-gap rule closed its uncrewed hours, and shop 67 until a cut round closed empty hours in place.)
     private static void RotaHireHeadFails()
     {
-        RotaLadderResult l = RotaClimb(RotaHireRandom(67));
-        RotaCase head = RotaHireRandom(67);
+        RotaLadderResult l = RotaClimb(RotaHireRandom(192));
+        RotaCase head = RotaHireRandom(192);
         head.Maker.HeadCountOnly = true;
         RotaLadderResult h = RotaClimb(head);
         string text = RotaGapLadderText(l) + " against the head count alone: " + RotaGapLadderText(h);
@@ -339,7 +339,7 @@ internal static partial class Program
             }
             gapped += any ? 1 : 0;
             int hiresGap = l.Rungs[l.Count - 1].Hires, hiresHead = h.Rungs[h.Count - 1].Hires;
-            if (hiresGap < hiresHead && seed != 119 && seed != 157)
+            if (hiresGap < hiresHead)
             {
                 fewer++;
                 firstFewer = firstFewer ?? "seed " + seed + ": " + hiresGap + " against " + hiresHead;
@@ -350,10 +350,7 @@ internal static partial class Program
         Check(coveredOpen == 0, "rota hire gaps: no generated ladder ends as covered with paying hours uncovered in its last rung" + (firstCovered != null ? " (" + firstCovered + ")" : ""));
         Check(kept > 0 && keptAlike == kept, "rota hire gaps: a generated shop with no paying hour uncovered keeps the very ladder of the head count alone, rung for rung (" + keptAlike + " of " + kept
             + (firstChanged != null ? ", " + firstChanged : "") + ")");
-        // Shops 119 and 157 do (since the no-gap rule): a cleaner, a gap group, wins a round by a few cents over a till; with the
-        // longer hours of the next till the cleaning picked by worth finds no single hour that pays (the floor is past what one
-        // hour cleans), so the cleaner gets none and that till adds too little.
-        Check(fewer == 0, "rota hire gaps: the gap groups never cost a generated ladder a hire the head count alone advises, but in shops 119 and 157" + (firstFewer != null ? " (" + firstFewer + ")" : ""));
+        Check(fewer == 0, "rota hire gaps: the gap groups never cost a generated ladder a hire the head count alone advises" + (firstFewer != null ? " (" + firstFewer + ")" : ""));
         Check(shortLow == 0, "rota hire gaps: and Short is never below the hires advised for a role (" + shortLow + ")");
     }
 }

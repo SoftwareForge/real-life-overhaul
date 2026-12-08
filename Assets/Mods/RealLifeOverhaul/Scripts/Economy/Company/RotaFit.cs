@@ -9,7 +9,8 @@ namespace RealLifeOverhaul.Economy
         public const int Hours = 1;     // too few hours they may work here: open, on days and at hours they allow, a day within the game's
         public const int Shared = 2;    // those who can stand at the same stations ask for more hours between them than the stations hold
         public const int Service = 3;   // the cleaning service cleans the business: there is no cleaning for them to do
-        public const int Closed = 4;    // enough hours before the plan closed those nobody can sell in; too few after (the no-gap rule)
+        public const int Closed = 4;    // enough hours before the plan closed those nobody can sell in, too few after (the no-gap rule); only
+                                        // for somebody who cannot stand at a selling station, so could not have kept those hours open
     }
 
     /// <summary>

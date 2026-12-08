@@ -204,6 +204,20 @@ namespace RealLifeOverhaul.Economy
             return text;
         }
 
+        // The advice for the best week with the people: worth more, or less because it closes hours nobody sells in, or less
+        // because more people get their hours.
+        internal static string RotaBestAdvice(RotaSheet sheet, RotaRung advised, long more)
+        {
+            return more >= 0 ? "reallife_rota_advice_best"
+                : RotaLadder.ClosesWork(sheet.Problem, sheet.Ladder, advised) ? "reallife_rota_advice_best_closed" : "reallife_rota_advice_best_less";
+        }
+
+        // A hire's week can be advised and still be worth less than the week as it is, where that week keeps uncrewed hours.
+        internal static string RotaHireAdvice(long more)
+        {
+            return more < 0 ? "reallife_rota_advice_hire_less" : "reallife_rota_advice_hire";
+        }
+
         // Which plan is advised and why the ladder ends where it does.
         private void RotaAdvice(InfoBox box, RotaSheet sheet)
         {
@@ -215,8 +229,8 @@ namespace RealLifeOverhaul.Economy
             RotaRung advised = l.Rungs[l.Recommended];
             long more = advised.Sum.Net - l.Rungs[0].Sum.Net;
             box.Line(l.Recommended == 0 ? CompanyText.T("reallife_rota_advice_none")
-                : advised.Hires > 0 ? CompanyText.T("reallife_rota_advice_hire", "plan", RotaPlanName(sheet, advised), "amount", RotaMoney(more))
-                : CompanyText.T(more < 0 ? "reallife_rota_advice_best_less" : "reallife_rota_advice_best", "amount", RotaMoney(System.Math.Abs(more))),
+                : advised.Hires > 0 ? CompanyText.T(RotaHireAdvice(more), "plan", RotaPlanName(sheet, advised), "amount", RotaMoney(System.Math.Abs(more)))
+                : CompanyText.T(RotaBestAdvice(sheet, advised, more), "amount", RotaMoney(System.Math.Abs(more))),
                 l.Recommended == 0 ? CellTone.Plain : CellTone.Green);
             if (RotaLadder.Loses(l))
             {
