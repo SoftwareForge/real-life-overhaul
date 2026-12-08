@@ -354,6 +354,7 @@ namespace RealLifeOverhaul.Economy
             {
                 t.Stops[k].Arrive = arrive[k];
             }
+            Remember(t);
             t.Out = true;
             t.Vehicle = slot.Vehicle;
             t.Driver = slot.Driver;

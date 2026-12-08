@@ -211,6 +211,7 @@ namespace RealLifeOverhaul.Economy
             _running = false;
             _tripsOn = _spoilOn = false;
             _trips = null;
+            _drive.Clear();
             _spoil = null;
             TripsStop();
             SpoilStop();

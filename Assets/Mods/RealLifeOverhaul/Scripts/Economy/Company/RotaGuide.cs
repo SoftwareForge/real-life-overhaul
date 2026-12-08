@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Economy
                 .Fact("rota_gain_least", () => CompanyText.Money(RotaLadder.GainLeast / 100f))
                 .Fact("rota_replace_days", () => Whole(RotaLadder.ReplaceDays))
                 .Fact("rota_delivery_hour", () => RotaStock.DeliveryHour.ToString("00", Inv))
+                // the game's own round; a route this mod runs as trips brings goods at its departures instead (RotaStock.Round)
                 .Fact("rota_round_hour", () => RotaStock.RoundHour.ToString("00", Inv));
         }
 

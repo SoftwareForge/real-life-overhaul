@@ -190,7 +190,7 @@ Staff first, the hours a cleaner asks for beyond those are added from closing ti
 
 Where the mod's cleaning service cleans a business (`CompanyBridges.Cleaned`, set in `Wiring/ServicesLinks.cs` from `CleaningService.Covers`) no cleaning hour is wanted and the floor is taken to stay as it is.
 
-**Goods** (`RotaStock.cs`, read by `RotaGame.Stock.cs`).
+**Goods** (`RotaStock.cs` and `RotaStockRun.cs`, read by `RotaGame.Stock.cs` and `RotaGame.Rounds.cs`).
 
 In a shop of the game's retail simulators, every product sold off a shelf (and, where the business type needs paper bags, the bags at the tills) is counted one by one:
 
@@ -201,7 +201,17 @@ In a shop of the game's retail simulators, every product sold off a shelf (and, 
 - what the delivery contracts that repeat bring on a Monday (`DeliveryContractItem.amount`, with the weekly limit `Item.maxWholesaleOrderAmount`, which each contract line has of its own);
 - what the logistics managers' delivery plans top it up to each morning (`ItemAmountTarget.targetAmount`, read as `LogisticsManagerPlan.GetPlannedDeliveries` would run it, without its side effects), what the warehouse of the plan holds, and what that warehouse's own repeating contracts bring it a week; a warehouse two plans come from is counted once.
 
-Each week of a plan is run hour by hour (`RotaStockRun`): the delivery plan at 2, with no more than its warehouse holds (`LogisticsManagerPlanDestination.ProcessStockTarget` takes only what is there; what finds no room goes back to the warehouse), the contract at 8 on a Monday (onto the shelves, then into storage a box at a time; what finds no room goes back, as `ItemHelper.DeliverCargoToBuilding` refunds it) and the warehouse's own at the same hour, then the hour's customers buy what is there.
+Each week of a plan is run hour by hour (`RotaStockRun`): the delivery plan at its delivery hours (below; 2 where the game runs the round), with no more than its warehouse holds (`LogisticsManagerPlanDestination.ProcessStockTarget` takes only what is there; what finds no room goes back to the warehouse), the contract at 8 on a Monday (onto the shelves, then into storage a box at a time; what finds no room goes back, as `ItemHelper.DeliverCargoToBuilding` refunds it) and the warehouse's own at the same hour, then the hour's customers buy what is there.
+A delivery plan's delivery hours (`RotaStock.Round`, a bit for each hour of the day, per product; none set: 2).
+Where the mod runs the route as trips (`LogisticsDirector.TripsOn` and `LogisticsGame.From(plan)`; the game's own 2:00 round is held for such a route), the goods reach the stop at the route's departures (`TripRules.Hours` of its first run, runs and gap, or the defaults) plus the drive to that stop, at least one hour and wrapped to the day.
+The drive is the minutes the stop's last trip took from leaving (`LogisticsDirector.ArriveHours`, remembered per route and stop, not saved; one hour until a trip has run).
+`LogisticsDirector.Departures` reads the departures without making an entry for the route.
+Where the mod does not run the route (another player's stop, trips off) the round is the game's, at 2.
+A product two plans bring keeps the hours of both.
+The hours are in the shop's stamp, so a change of departures plans again at once.
+Each arrival is a round: it tops the product up to its target from the warehouse, ends the gap before it and counts what the warehouse lacked (`Dry`), so two runs a day give a Monday afternoon run that carries the Monday 8:00 restock.
+Not counted: a vehicle too small for the load, a manager or driver away at a departure (the guide says so).
+
 The warehouse is taken to serve this business alone: what other businesses' plans take from it is not counted.
 The shelves are filled again from storage the moment they run empty (`ItemHelper.SubtractFromStock`, `RefillSingleItemWithLimit`), so what sells out is everything on site.
 

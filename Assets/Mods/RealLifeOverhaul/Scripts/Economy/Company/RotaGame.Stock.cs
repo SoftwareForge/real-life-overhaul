@@ -303,7 +303,7 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The logistics managers' rounds to here: each target and the warehouse's stock, counted only where the game
+        // The logistics managers' rounds to here: each target, the hours it arrives at and the warehouse's stock, counted only where the game
         // would run the round (LogisticsManagerPlan.GetPlannedDeliveries): a manager at work, a destination served. A
         // warehouse is counted once for a product, with what its own repeating contracts bring it a week.
         private static void ReadRounds(RotaSheet sheet, BuildingRegistration reg)
@@ -333,6 +333,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         continue;
                     }
+                    uint arrives = RoundBits(plan, destination);
                     for (int t = 0; t < destination.stockTargets.Count; t++)
                     {
                         ItemAmountTarget target = destination.stockTargets[t];
@@ -341,6 +342,7 @@ namespace RealLifeOverhaul.Economy
                             continue;
                         }
                         stock.Target[p] = Math.Max(stock.Target[p], target.targetAmount);
+                        stock.Round[p] |= arrives;
                         StockCounted.TryGetValue(warehouse, out uint counted);
                         if ((counted & (1u << p)) == 0)
                         {
@@ -396,6 +398,7 @@ namespace RealLifeOverhaul.Economy
                     stock.Weekly[to] = stock.Weekly[p];
                     stock.Target[to] = stock.Target[p];
                     stock.Most[to] = stock.Most[p];
+                    stock.Round[to] = stock.Round[p];
                     stock.Warehouse[to] = stock.Warehouse[p];
                     stock.Restock[to] = stock.Restock[p];
                     stock.Bag[to] = stock.Bag[p];
@@ -440,6 +443,7 @@ namespace RealLifeOverhaul.Economy
                     }
                     h = RotaLedger.Mix(h, plan.assignedEmployeeId);
                     h = RotaLedger.Mix(h, k);
+                    h = RotaLedger.Mix(h, (int)RoundBits(plan, d));   // the departures and the drive: a change plans again at once
                     for (int t = 0; t < d.stockTargets.Count; t++)
                     {
                         h = RotaLedger.Mix(h, d.stockTargets[t] != null ? d.stockTargets[t].itemName : null);

@@ -18,6 +18,7 @@ internal static partial class Program
         RotaFixState();
         RotaFixLadder();
         RotaFixGoods();
+        RotaRoundChecks();
         RotaFixPage();
     }
 
