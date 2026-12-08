@@ -63,7 +63,9 @@ internal static partial class Program
             "RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);", string.Empty);
         BriefRule("a hire rung's first row is To hire in plain tone, any other rung's is Missing; the note for a hire worth more follows it", brief,
             c => SurveyOrder(MemberText(c, "private void RotaSummary("), "RotaBrief.FirstRow(r) == RotaBrief.FirstHire", "box.Row(\"reallife_rota_brief_tohire\", missing ?? nobody);",
-                "box.Row(\"reallife_rota_brief_missing\", missing ?? nobody, missing != null ? CellTone.Yellow : CellTone.Green);",
+                "bool warns = RotaBrief.MissingWarns(l, index);",
+                "box.Row(\"reallife_rota_brief_missing\", missing ?? nobody, missing == null ? CellTone.Green : warns ? CellTone.Yellow : CellTone.Plain);",
+                "if (missing != null && !warns)", "box.Note(CompanyText.T(\"reallife_rota_brief_no_better\"));",
                 "int pays = RotaBrief.HirePaysMore(l, index);", "box.Note(CompanyText.T(\"reallife_rota_brief_pays_more\", \"plan\", RotaPlanName(sheet, l.Rungs[pays])));",
                 "string unneeded = RotaUnneededWords(sheet, r);"),
             "RotaBrief.FirstRow(r) == RotaBrief.FirstHire", "false");
@@ -118,7 +120,7 @@ internal static partial class Program
     private static readonly string[] BriefKeys =
     {
         "reallife_rota_st_hire_item", "reallife_rota_brief_sec", "reallife_rota_brief_missing", "reallife_rota_brief_unneeded", "reallife_rota_brief_plan",
-        "reallife_rota_brief_nobody", "reallife_rota_brief_hire", "reallife_rota_brief_tohire", "reallife_rota_brief_pays_more", "reallife_rota_brief_open_all", "reallife_rota_brief_person",
+        "reallife_rota_brief_nobody", "reallife_rota_brief_hire", "reallife_rota_brief_tohire", "reallife_rota_brief_pays_more", "reallife_rota_brief_no_better", "reallife_rota_brief_open_all", "reallife_rota_brief_person",
         "reallife_rota_brief_person_any", "reallife_rota_brief_covered", "reallife_rota_brief_do_now", "reallife_rota_brief_do_same", "reallife_rota_brief_do_fill",
         "reallife_rota_brief_do_use", "reallife_rota_brief_do_hours", "reallife_rota_brief_do_hire", "reallife_rota_brief_do_none", "reallife_rota_brief_sec_person",
         "reallife_rota_brief_skills", "reallife_rota_brief_wage", "reallife_rota_brief_asks", "reallife_rota_brief_hours", "reallife_rota_brief_sec_why",

@@ -67,6 +67,20 @@ namespace RealLifeOverhaul.Economy
         public static int FirstRow(RotaRung r) => r != null && r.Kind == RotaRungKind.AsItIs ? FirstMissing : Hiring(r) ? FirstHire : FirstNobody;
 
         /// <summary>
+        /// True when the ladder's advised plan is the week as it is (the page titles it "As it is (advised)"): there is more than the
+        /// one rung and none of them does better, so what the week lacks cannot be bettered.
+        /// </summary>
+        public static bool AsItIsAdvised(RotaLadderResult l) =>
+            l != null && l.Count > 1 && l.Recommended == 0 && l.Rungs.Length > 0 && l.Rungs[0].Kind == RotaRungKind.AsItIs;
+
+        /// <summary>
+        /// True when the first row of rung <paramref name="index"/> warns of what is missing: the week as it is, unless it is the
+        /// advised plan (then nothing does better, and what is missing is no warning).
+        /// </summary>
+        public static bool MissingWarns(RotaLadderResult l, int index) =>
+            l != null && index >= 0 && index < l.Count && FirstRow(l.Rungs[index]) == FirstMissing && !AsItIsAdvised(l);
+
+        /// <summary>
         /// The rung of a ladder that says hiring pays more than rung <paramref name="index"/> (the best week with the people there are):
         /// the hire rung worth most a week, if it is worth more than that rung; -1 for none or for any other rung.
         /// </summary>

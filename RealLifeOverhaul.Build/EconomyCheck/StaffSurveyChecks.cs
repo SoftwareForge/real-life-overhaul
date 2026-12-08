@@ -39,6 +39,7 @@ internal static partial class Program
             }
         }
         l.Count = 2 + hires;
+        l.Recommended = l.Count - 1;   // the ladder advises its last rung, as a ladder whose every rung pays does
         l.Stop = stop;
         return l;
     }
@@ -48,6 +49,8 @@ internal static partial class Program
     private static void SurveyHires()
     {
         StaffSurvey none = StaffSurvey.Summarize("p", 5, 0, SurveyLadder(0, RotaEnd.Covered), null, SurveyRoles, new string[0], null);
+        Check(!none.AsItIsAdvised && !StaffSurvey.Summarize("p", 5, 0, null, null, null, null, null).AsItIsAdvised && !StaffSurvey.None("p", 5, 0).AsItIsAdvised,
+            "staff survey: the week as it is is advised only where the ladder says so, never for no ladder or a row not made");
         Check(none.Ready && none.HireCount == 0 && !none.HireMore && none.HireGroups.Length == 0 && none.HireSort == 0,
             "staff survey: no hire rung, no hire (shown as the dash)");
         StaffSurvey two = StaffSurvey.Summarize("p", 5, 0, SurveyLadder(2, RotaEnd.TooLittle, 0, 1), null, SurveyRoles, new string[0], null);

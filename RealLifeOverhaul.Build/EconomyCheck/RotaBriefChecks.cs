@@ -133,6 +133,31 @@ internal static partial class Program
         Check(RotaBrief.HirePaysMore(l, 1) == -1 && RotaBrief.HirePaysMore(l, 0) == -1 && RotaBrief.HirePaysMore(l, 2) == -1
               && RotaBrief.HirePaysMore(l, 9) == -1 && RotaBrief.HirePaysMore(null, 1) == -1,
             "rota brief: the note is for the best week only, and equal worth is no note");
+        RotaBriefAdvisedNow();
+    }
+
+    // The week as it is warns of what it lacks unless it is itself the advised plan (nothing does better).
+    private static void RotaBriefAdvisedNow()
+    {
+        RotaLadderResult l = SurveyLadder(0, RotaEnd.TooLittle);   // as it is, best; the best is advised
+        Check(!RotaBrief.AsItIsAdvised(l) && RotaBrief.MissingWarns(l, 0) && !RotaBrief.MissingWarns(l, 1),
+            "rota brief: where a better plan is advised the week as it is still warns, the best week never does");
+        l.Recommended = 0;
+        Check(RotaBrief.AsItIsAdvised(l) && !RotaBrief.MissingWarns(l, 0) && !RotaBrief.MissingWarns(l, 1),
+            "rota brief: where the week as it is is the advised plan, what it lacks is no warning (GM Foods II)");
+        RotaLadderResult hires = SurveyLadder(2, RotaEnd.TooLittle, 0, 1);
+        hires.Recommended = 0;
+        Check(RotaBrief.AsItIsAdvised(hires) && !RotaBrief.MissingWarns(hires, 0) && !RotaBrief.MissingWarns(hires, 2),
+            "rota brief: advised as it is also with hire rungs in the ladder that do not pay enough to be advised");
+        hires.Recommended = 3;
+        Check(!RotaBrief.AsItIsAdvised(hires) && RotaBrief.MissingWarns(hires, 0) && !RotaBrief.MissingWarns(hires, 3), "rota brief: a hire rung advised keeps the warning");
+        RotaLadderResult one = SurveyLadder(0, RotaEnd.NoAdvice);
+        one.Count = 1;
+        one.Recommended = 0;
+        Check(!RotaBrief.AsItIsAdvised(one) && RotaBrief.MissingWarns(one, 0),
+            "rota brief: a ladder of the one rung advises nothing (the page does not title it advised): the warning stays");
+        Check(!RotaBrief.AsItIsAdvised(null) && !RotaBrief.MissingWarns(null, 0) && !RotaBrief.MissingWarns(l, -1) && !RotaBrief.MissingWarns(l, 9),
+            "rota brief: no ladder or a rung that is not there warns of nothing, never a fault");
     }
 
     private static void RotaBriefUnneeded()

@@ -39,7 +39,12 @@ namespace RealLifeOverhaul.Economy
             }
             else
             {
-                box.Row("reallife_rota_brief_missing", missing ?? nobody, missing != null ? CellTone.Yellow : CellTone.Green);
+                bool warns = RotaBrief.MissingWarns(l, index);   // not where the week as it is is the advised plan: nothing does better
+                box.Row("reallife_rota_brief_missing", missing ?? nobody, missing == null ? CellTone.Green : warns ? CellTone.Yellow : CellTone.Plain);
+                if (missing != null && !warns)
+                {
+                    box.Note(CompanyText.T("reallife_rota_brief_no_better"));
+                }
             }
             int pays = RotaBrief.HirePaysMore(l, index);
             if (pays >= 0)

@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Economy
 
     /// <summary>
     /// A business's status in the Rota list's Rota column: its worst open issue in that issue's tone, the others after
-    /// <see cref="Join"/>. Worst first: red uncovered hours, orange a hire worth it, orange surplus, yellow a better plan with the
+    /// <see cref="Join"/>. Worst first: red uncovered hours (not where the ladder advises the week as it is), orange a hire worth it, orange surplus, yellow a better plan with the
     /// people there are; green "Optimal" when none; a grey dash without staff or before the row is worked out. Heads short
     /// where no hire pays colour nothing. Game-free.
     /// </summary>
@@ -29,6 +29,12 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>True when the row's best week with the people there are is a better plan than the week as it is.</summary>
         public static bool Better(StaffSurvey s) => s != null && s.Ready && s.BestGain >= BetterLeast(s.AsItIs);
+
+        /// <summary>
+        /// True when uncovered hours are an issue: always before the row is worked out (or where the planner cannot plan), but not
+        /// where the ladder advises the week as it is, since nothing could be changed for the better.
+        /// </summary>
+        public static bool GapsMatter(StaffSurvey s) => s == null || !s.Ready || !s.AsItIsAdvised;
 
         /// <summary>The column's sort key: the worst highest; NaN (last) for the grey dash.</summary>
         public static double Rank(CellTone tone)
@@ -76,7 +82,7 @@ namespace RealLifeOverhaul.Economy
                 return StaffSurveyCells.Dash;
             }
             var text = new StringBuilder();
-            if (gapHours > 0)
+            if (gapHours > 0 && GapsMatter(s))
             {
                 Add(text, w.Gaps.Replace("{hours}", Count(gapHours)), CellTone.Red, ref tone);
             }

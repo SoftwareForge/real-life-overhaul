@@ -19,6 +19,7 @@ internal static partial class Program
         SurveyStatusOrder();
         SurveyStatusThreshold();
         SurveyStatusGrey();
+        SurveyStatusAdvised();
         SurveyStatusSources();
         SurveyNeedsStop();
     }
@@ -107,6 +108,33 @@ internal static partial class Program
         Check(StaffSurveyStatus.Better(StatusRow(-300000, -290000)) && !StaffSurveyStatus.Better(StatusRow(-300000, -290001)),
             "staff survey status: a business at a loss needs $100 more");
         Check(!StaffSurveyStatus.Better(null) && !StaffSurveyStatus.Better(StaffSurvey.None("p", 1, 0)), "staff survey status: no row, or one not worked out, has no better plan");
+    }
+
+    // Where the ladder advises the week as it is, its uncovered hours are no issue: nothing could be changed for the better.
+    private static void SurveyStatusAdvised()
+    {
+        StaffSurvey advised = StatusRow(100000, 100000);
+        Check(!advised.AsItIsAdvised && StaffSurveyStatus.GapsMatter(advised), "staff survey status: a ladder that advises a better plan keeps its row's flag off");
+        RotaLadderResult l = SurveyLadder(0, RotaEnd.Covered);
+        l.Recommended = 0;
+        StaffSurvey now = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        Check(now.Ready && now.AsItIsAdvised && !StaffSurveyStatus.GapsMatter(now), "staff survey status: the row of a ladder advising the week as it is says so");
+        Check(SvStatus(now, 4, 2, out CellTone t1) == "Optimal" && t1 == CellTone.Green,
+            "staff survey status: advised as it is with 2 uncovered hours is optimal, green, not red (GM Foods II)");
+        Check(SvStatus(StatusRow(100000, 100000), 4, 2, out CellTone t2) == "Uncovered hours: 2" && t2 == CellTone.Red,
+            "staff survey status: a better plan advised: the uncovered hours stay red");
+        StaffSurvey surplus = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        surplus.Surplus = new[] { "Neil" };
+        Check(SvStatus(surplus, 4, 2, out CellTone t3) == "Surplus: 1" && t3 == CellTone.Orange,
+            "staff survey status: advised as it is, the other issues still show without the hours");
+        StaffSurvey notReady = StaffSurvey.None("p", 5, 0);
+        notReady.AsItIsAdvised = true;   // never set for a row the planner could not make; even so a row not ready keeps the red
+        Check(SvStatus(notReady, 4, 2, out CellTone t4) == "Uncovered hours: 2" && t4 == CellTone.Red && SvStatus(null, 4, 2, out CellTone t5) == "Uncovered hours: 2" && t5 == CellTone.Red
+              && StaffSurveyStatus.GapsMatter(null) && StaffSurveyStatus.GapsMatter(StaffSurvey.GaveUp("p", 1, 0)),
+            "staff survey status: a row not worked out (or not there) keeps the red uncovered hours as before");
+        double R(StaffSurvey s, int gaps) { StaffSurveyStatus.Text(s, 4, gaps, StatusWords, out CellTone t); return StaffSurveyStatus.Rank(t, s, gaps); }
+        Check(R(now, 30) == StaffSurveyStatus.Rank(CellTone.Green) * StaffSurveyStatus.Band && R(now, 30) < R(StatusRow(100000, 200000), 0) && R(now, 30) < R(StatusRow(100000, 100000), 1),
+            "staff survey status: the sort key follows the shown tone: advised as it is sorts as green whatever the hours, below every yellow and red");
     }
 
     private static void SurveyStatusGrey()

@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Economy
         public int Day;                 // the game day it was worked out on
         public int Roster;              // who worked there then (RosterAdd over their ids)
         public bool Ready;              // the figures were worked out; false: the planner cannot plan it (too large, unread, failed)
+        public bool AsItIsAdvised;      // the ladder advises the week as it is: nothing does better, so its uncovered hours are no issue
         public bool Stale;              // set when asked for: an older day or other staff since; it is worked out again
         public bool Retry;              // a dash row of a survey that gave up: worked out again at the next reading of the places
         public int HireCount;           // hire rungs of the ladder
@@ -138,7 +139,7 @@ namespace RealLifeOverhaul.Economy
         public static StaffSurvey Summarize(string place, int day, int roster, RotaLadderResult ladder, int[] shortOf,
             string[] groupNames, string[] workers, bool[] fixedOf)
         {
-            var s = new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster, Ready = true };
+            var s = new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster, Ready = true, AsItIsAdvised = RotaBrief.AsItIsAdvised(ladder) };
             RotaRung last = null, best = null;
             int count = ladder != null ? Math.Min(ladder.Count, ladder.Rungs.Length) : 0;
             for (int i = 0; i < count; i++)
