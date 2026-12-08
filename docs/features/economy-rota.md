@@ -393,9 +393,9 @@ The status (`StaffSurveyStatus`, game-free), worst first; the cell takes the col
 
 - **Red** "Uncovered hours: N": the rota as it is leaves hours unmanned (from the places' reading, so shown before the business's row is worked out too; not for a warehouse or a business the game has temporarily closed).
 - **Orange** "Hire 2 Cashier, 1 Stocker": a hire is worth it (as "Hire (worth it)"), counted by role (its own words, `reallife_rota_st_hire_item`, not the Short column's); one "+" after the whole entry ("Hire 2 Cashier, 1 Stocker+") when the ladder ended at its limit.
-- **Orange** "Surplus: N": people the best week has no use for (as "Surplus").
+- **Orange** "Surplus: N": people the best week has no use for (as "Surplus"). Where a hire is worth it the page's summary speaks of the advised hire plan instead, so its Not needed can name people this list does not (the hire plan idles somebody the best week with your people still uses: the "replace" case).
 - **Yellow** "Better plan: +$X a week": the ladder's "Best with the people you have" adds at least max(2 % of the week as it is, $100) to the week as it is (`StaffSurveyStatus.BetterLeast`: 2 % of a loss is below $100, so a business at a loss needs $100). The figure is the same climb that gives Hire, Short and Surplus (`RotaRung.Sum.Net` of the best and the as-it-is rung), so it costs nothing more.
-- **Green** "Optimal": none of these.
+- **Green** "Optimal": none of these. A best week that adds less than that threshold still reads "Optimal" here, while the business's page advises it (the ladder advises any better week) and says Fill the rota writes it: the list flags only a gain worth the trouble.
 - **Grey** "–": no staff, a warehouse, a business the planner cannot plan, or no row yet (and no uncovered hours to say).
 
 "Short" (hours where no hire pays) colours nothing and stays in its own column.
@@ -421,7 +421,7 @@ F9 opens the overview (`KeyAction.StaffOverview`, `StaffOverviewKey`; it works w
 
 The page of one business (game look; `CompanyApp.RotaPlans.cs`, `CompanyApp.RotaBrief.cs`, `CompanyApp.RotaShort.cs`, `CompanyApp.RotaLink.cs`; the game-free part in `RotaBrief`) leads its white box with a summary in the manner of BAScheduler, before Customers. It is for the advised plan; a plan's own page (a rung clicked) has the same summary for that plan, after the plan's note.
 
-- **Missing**: the people the plan hires, by job with their hours in it ("1 Cashier for 32 h"), and the paying hours of a job nobody stands at (`RotaRung.Uncovered`, "Cleaner: 6 h nobody covers"); the week as it is says its uncovered hours in sum. Otherwise "Nobody".
+- **Missing**: the people the plan hires, by job with their hours in it ("1 Cashier for 32 h"), and the paying hours of a job nobody stands at (`RotaRung.Uncovered`, "Cleaner: 6 h nobody covers"); the week as it is says its uncovered hours in sum. These are station hours ("6 station hours nobody covers": an hour with two empty tills counts two), not the list's red "Uncovered hours", which counts open hours with nobody at work at all, so the two figures can differ. Otherwise "Nobody". A profession that two station groups share is one entry, counts and hours summed (`RotaBrief.MergeByName`), as the list's Hire counts by role.
 - **Not needed**: the people the plan has no use for (`RotaBrief.NotNeeded`, the same rule as the list's Surplus, which now calls it), with their hours in the plan and their ask: "Neil Bruno: 0 h, asks 10-30 h". The first six names are buttons that open the person (below); past six a note says how many more there are, to pick from the table's rows. Otherwise "Nobody".
 - **Plan**: covered of wanted station hours and what a button does with it (`RotaBrief.Does`): the week as it is is the rota you have; nothing better; Fill the rota writes it (the best week of the same hours: it is the rota Fill writes, `RotaLadder.Moded`, also when it puts somebody outside their hours, which Fill asks about first); Use this plan writes it, or writes it and changes the opening hours; no button writes it until you have hired; no button writes it. Under it the plan's whole sentence of what it needs (`RotaNeedsLine`).
 
@@ -498,6 +498,9 @@ That six tabs fit the Company app's bar.
 That the Rota list's status column (380 wide) holds a status of two or more issues, and how the game's orange and greys read on its rows.
 That the week's box, with its lines and up to three rows of buttons, fits the white box, and that "Use these hours and fill the rota" fits a button.
 That the game's confirm dialogue shows over the phone.
+That the Rota page summary's name buttons, a row of buttons inside a section (no other page has one), sit and wrap well there.
+How the Rota page's person box reads: its rows, the hours by day and its two buttons in the foot.
+That "Open in MyEmployees" switches from the Company app to the game's app with the person shown, and what the back history and the Company app look like on the way back.
 That each of the game's demands answers the made-up week as its decompiled code says.
 
 That the game's schedule screen shows a written rota as it shows its own.

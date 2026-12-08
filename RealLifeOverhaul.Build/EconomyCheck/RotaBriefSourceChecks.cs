@@ -71,6 +71,10 @@ internal static partial class Program
             c => SurveyOrder(MemberText(c, "partial void WriteRota("), "out string whoId);", "int who = onWho ? RotaWorkerOf(sheet, whoId) : -1;",
                 "RotaPlan(box, sheet, rung, who, ref selected);", "RotaPlans(box, sheet, who, ref selected);"),
             "RotaWorkerOf(sheet, whoId)", "0");
+        BriefRule("Missing merges the groups of one profession before it is written", brief,
+            c => SurveyOrder(MemberText(c, "private string RotaMissingWords("), "RotaBrief.Missing(r, sheet.Workers.Count, sheet.Shop.Groups, _rotaShort);",
+                "RotaBrief.MergeByName(_rotaShort, g => RotaGame.GroupSkill(sheet, g));", "for (int i = 0; i < _rotaShort.Count; i++)"),
+            "RotaBrief.MergeByName(_rotaShort, g => RotaGame.GroupSkill(sheet, g));", string.Empty);
         BriefRule("past the summary's buttons the rest are said, not dropped", brief,
             c => SurveyOrder(MemberText(c, "private void RotaSummary("), "i < _rotaUnneeded.Count && i < RotaBriefNames", "if (_rotaUnneeded.Count > RotaBriefNames)",
                 "\"reallife_rota_brief_more\""),

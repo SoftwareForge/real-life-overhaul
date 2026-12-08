@@ -66,6 +66,7 @@ namespace RealLifeOverhaul.Economy
         private string RotaMissingWords(RotaSheet sheet, RotaRung r)
         {
             int open = RotaBrief.Missing(r, sheet.Workers.Count, sheet.Shop.Groups, _rotaShort);
+            RotaBrief.MergeByName(_rotaShort, g => RotaGame.GroupSkill(sheet, g));   // one line a profession, as the list's Hire
             string words = null;
             for (int i = 0; i < _rotaShort.Count; i++)
             {

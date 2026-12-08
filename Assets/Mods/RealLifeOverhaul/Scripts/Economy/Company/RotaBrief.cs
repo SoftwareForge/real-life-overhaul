@@ -90,6 +90,31 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
+        /// Merges the shortages of groups whose profession has the same name into the first of them, counts and hours summed, as
+        /// the list counts hires by role (StaffSurvey.Tally): two till groups are one "Cashier".
+        /// </summary>
+        public static void MergeByName(List<RotaShortage> into, System.Func<int, string> nameOf)
+        {
+            for (int i = 0; i < into.Count; i++)
+            {
+                string name = nameOf(into[i].Group);
+                for (int j = into.Count - 1; j > i; j--)
+                {
+                    if (nameOf(into[j].Group) != name)
+                    {
+                        continue;
+                    }
+                    RotaShortage a = into[i], b = into[j];
+                    a.Hires += b.Hires;
+                    a.HireHours += b.HireHours;
+                    a.Open += b.Open;
+                    into[i] = a;
+                    into.RemoveAt(j);
+                }
+            }
+        }
+
+        /// <summary>
         /// True when a rung has no use for worker <paramref name="w"/>: left out for Shared, Service or Closed, or given no hours
         /// without being fixed; left out for their own Hours is not (they are wanted, the hours do not fit). StaffSurvey's Surplus.
         /// </summary>

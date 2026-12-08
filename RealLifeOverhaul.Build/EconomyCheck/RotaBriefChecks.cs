@@ -79,6 +79,16 @@ internal static partial class Program
         now.Plan.CoveredHours = 44;
         now.Uncovered = new[] { 9, 9, 9 };
         Check(RotaBrief.Missing(now, 3, 3, into) == 6 && into.Count == 0, "rota brief: the week as it is says its uncovered hours in sum");
+        // Two till groups and a cleaning group: the two tills are one Cashier line, counts and hours summed.
+        string[] jobs = { "Cashier", "Cleaner", "Cashier" };
+        RotaBrief.Missing(hire, 3, 3, into);
+        RotaBrief.MergeByName(into, g => jobs[g]);
+        Check(into.Count == 2 && into[0].Group == 0 && into[0].Hires == 3 && into[0].HireHours == 60 && into[0].Open == 0
+              && into[1].Group == 1 && into[1].Hires == 0 && into[1].Open == 6,
+            "rota brief: Missing names a profession once where two groups share it, as the list's Hire counts by role");
+        var none = new List<RotaShortage>();
+        RotaBrief.MergeByName(none, g => jobs[g]);
+        Check(none.Count == 0, "rota brief: merging nothing is nothing");
         RotaRung best = BriefRung(RotaRungKind.Best, 1);
         Check(RotaBrief.Missing(best, 3, 3, into) == 0 && into.Count == 0 && RotaBrief.Missing(null, 3, 3, into) == 0, "rota brief: nothing missing is Nobody, never a fault");
     }
