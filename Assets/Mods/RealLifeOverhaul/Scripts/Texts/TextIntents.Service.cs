@@ -5,17 +5,11 @@ namespace RealLifeOverhaul.Texts
     /// <summary>
     /// The intents only Your own AI is asked: the city's posts about an accident, the market, a policy, a fire and a visit. The pack has
     /// no card for them, so they are kept apart from <see cref="All"/>: the pack's Find, the spec writer, the fixtures and the contract
-    /// never see them. Game-free. COST: a pass over five cards.
+    /// never see them. Game-free. COST: a pass over the cards (a few hundred key compares) a request.
     /// </summary>
     public static partial class TextIntents
     {
         private static readonly List<TextIntent> ServiceCards = new List<TextIntent>(5);
-
-        /// <summary>The service-only intents, in the order of the topics' numbers.</summary>
-        public static readonly string[] ServiceOnlyKeys =
-        {
-            "citizen.post.accident", "citizen.post.market", "citizen.post.policy", "citizen.post.fire", "citizen.post.visit"
-        };
 
         private static void ServiceOnlyCards()
         {
@@ -35,16 +29,23 @@ namespace RealLifeOverhaul.Texts
             ServiceCards.Add(t);
         }
 
-        /// <summary>True for an intent only Your own AI is asked (the pack's cards never include it).</summary>
-        public static bool IsServiceOnly(string key)
+        /// <summary>True for an intent only Your own AI is asked: it has a service card and the pack has none of its key (a pack card added later takes it over).</summary>
+        public static bool IsServiceOnly(string key) => IsServiceOnly(key, ServiceCards, List);
+
+        internal static bool IsServiceOnly(string key, IReadOnlyList<TextIntent> service, IReadOnlyList<TextIntent> pack)
         {
-            if (key == null)
+            if (key == null || !Has(service, key))
             {
                 return false;
             }
-            for (int i = 0; i < ServiceOnlyKeys.Length; i++)
+            return !Has(pack, key);
+        }
+
+        private static bool Has(IReadOnlyList<TextIntent> cards, string key)
+        {
+            for (int i = 0; i < cards.Count; i++)
             {
-                if (ServiceOnlyKeys[i] == key)
+                if (cards[i].Key == key)
                 {
                     return true;
                 }

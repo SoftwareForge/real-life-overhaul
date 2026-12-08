@@ -24,7 +24,7 @@ internal static partial class Program
                               + "and that the examples only show the form; never a \"!\" or a dash (" + (odd.Count == 0 ? "7 languages" : string.Join(", ", odd)) + ")");
         string rules = TextServicePrompt.Rules;
         Check(rules.Contains("reply to its last line and pick up one concrete detail from it") && rules.Contains("its last line is the message you answer")
-              && rules.Contains("a feeling, an opinion, something they noticed") && rules.Contains("Never invent figures, prices, times, dates, people's names, businesses, places or events")
+              && rules.Contains("a feeling, an opinion, something they noticed") && rules.Contains("Never invent figures, prices, times, dates, appointments, promises, people's names, businesses, places or events")
               && rules.Contains("Write in the language the lang line names; English in plain British English") && rules.Contains("No dashes and no exclamation marks")
               && rules.Contains("never say you are an AI") && rules.Contains("history:") && rules.Contains("facts:") && rules.Contains("must:")
               && rules.Contains(TextServicePrompt.CopyRule) && TextServicePrompt.CopyRule.Contains("never reuse their phrases") && TextServicePrompt.CopyRule.Contains("never start with the same word"),

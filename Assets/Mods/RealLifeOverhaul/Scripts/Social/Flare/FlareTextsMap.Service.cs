@@ -25,11 +25,11 @@ namespace RealLifeOverhaul.Flare
 
         /// <summary>
         /// Adds the facts of a service-only post: the stock that moved and which way, the policy, the business and its kind. The name is
-        /// what the director handed in (null: none to tell); the place of an accident or a fire is the card's district.
+        /// what the director handed in (null, or one with a digit: none to tell, and no fact about it either); the place of an accident or a fire is the card's district.
         /// </summary>
         public static void ServiceFacts(FlarePost p, TextRequest r, string name)
         {
-            bool named = !string.IsNullOrWhiteSpace(name);
+            bool named = !string.IsNullOrWhiteSpace(name) && !TextServiceExtras.HasDigit(name);   // a figure in a name would not reach the card: nor does a fact about it
             switch ((FlareTalk)(p.Arg / 10))
             {
                 case FlareTalk.Market:

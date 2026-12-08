@@ -20,7 +20,7 @@ internal static partial class Program
         "facts: what is true here: weather, event, candidate, the reaction the game chose; name it as it is and keep to it.",
         "Earlier lines are the chat so far; answer only the last one; do not repeat what was said.",
         "You may invent harmless everyday detail that fits the character (a feeling, an opinion, something they noticed). "
-            + "Never invent figures, prices, times, dates, people's names, businesses, places or events that are not on the card, not even written out in words."
+            + "Never invent figures, prices, times, dates, appointments, promises, people's names, businesses, places or events that are not on the card, not even written out in words."
     };
 
     // The rules say what the persona, the facts and the earlier lines are for; the pack's prompt never does.

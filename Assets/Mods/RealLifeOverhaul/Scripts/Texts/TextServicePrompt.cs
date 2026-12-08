@@ -36,7 +36,7 @@ namespace RealLifeOverhaul.Texts
             + "When there is a history, reply to its last line and pick up one concrete detail from it. "
             + "Earlier lines are the chat so far; answer only the last one; do not repeat what was said.\n"
             + "You may invent harmless everyday detail that fits the character (a feeling, an opinion, something they noticed). "
-            + "Never invent figures, prices, times, dates, people's names, businesses, places or events that are not on the card, not even written out in words.\n"
+            + "Never invent figures, prices, times, dates, appointments, promises, people's names, businesses, places or events that are not on the card, not even written out in words.\n"
             + "Write in the language the lang line names; English in plain British English.\n"
             + "No dashes and no exclamation marks. One short message on one line and nothing else: no quotes around it, no name in front, no notes.\n"
             + CopyRule + "\n"

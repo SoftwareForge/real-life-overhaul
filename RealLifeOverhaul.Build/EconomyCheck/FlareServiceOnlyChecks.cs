@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RealLifeOverhaul.Flare;
 using RealLifeOverhaul.Texts;
 using Talk = RealLifeOverhaul.Flare.FlareTalk;
@@ -44,6 +45,20 @@ internal static partial class Program
         Check(!listed, "service-only intents: the table the spec writer, the fixtures and the contract read does not list them");
         Check(TextIntents.IsServiceOnly("citizen.post.fire") && !TextIntents.IsServiceOnly("citizen.post.weather") && !TextIntents.IsServiceOnly(null) && !TextIntents.IsServiceOnly("citizen.thread.fire"),
             "service-only intents: only the five are service-only");
+        // service-only is derived: a card of the service and none of the pack's with its key; a pack card of the same key later takes it back
+        TextIntent fire = TextIntents.FindService("citizen.post.fire", null, TextsHub.Newest), weather = TextIntents.Find("citizen.post.weather", null, TextsHub.Newest);
+        var serviceCards = new List<TextIntent> { fire };
+        Check(TextIntents.IsServiceOnly("citizen.post.fire", serviceCards, new List<TextIntent> { weather })
+              && !TextIntents.IsServiceOnly("citizen.post.fire", serviceCards, new List<TextIntent> { weather, fire })
+              && !TextIntents.IsServiceOnly("citizen.post.weather", serviceCards, new List<TextIntent> { weather }) && !TextIntents.IsServiceOnly("citizen.post.fire", new List<TextIntent>(), new List<TextIntent>())
+              && !TextIntents.IsServiceOnly(null, serviceCards, new List<TextIntent>()) && fire != null && weather != null,
+            "service-only intents: derived from the cards, not a list: in the service's cards and not in the pack's, so a pack card added later with the same key is asked of the pack");
+        bool each = true;
+        foreach (string key in ServiceOnlyKeys)
+        {
+            each &= TextIntents.IsServiceOnly(key);
+        }
+        Check(each, "service-only intents: each of the five is service-only by the real tables");
         Check(TextIntents.FindService("citizen.post.weather", null, TextsHub.Newest) == TextIntents.Find("citizen.post.weather", null, TextsHub.Newest)
               && TextIntents.FindService("friend.crash", null, TextsHub.Newest) == TextIntents.Find("friend.crash", null, TextsHub.Newest) && TextIntents.FindService("nope", null, TextsHub.Newest) == null,
             "service-only intents: every other card is the same one for the service as for the pack");
@@ -72,6 +87,9 @@ internal static partial class Program
         Check(ServiceFactsOf(ServicePost(Talk.Market, 0, "stocks"), "Acme Foods") == "stock in the news: Acme Foods|it rose today"
               && ServiceFactsOf(ServicePost(Talk.Market, 1, "stocks"), "Acme Foods") == "stock in the news: Acme Foods|it fell today",
             "service-only facts: the market names the stock and which way the game says it went");
+        Check(ServiceFactsOf(ServicePost(Talk.Market, 0, "stocks"), "Fund 7") == null && ServiceFactsOf(ServicePost(Talk.Market, 1, "stocks"), "Route 66 Holdings") == null
+              && ServiceFactsOf(ServicePost(Talk.Policy, 0, "council"), "Rule 9") == null && ServiceFactsOf(ServicePost(Talk.Visit, 3, "food"), "Studio 54") == "kind of business: food and drink",
+            "service-only facts: a name with a digit adds no fact about it (no 'it rose today' left without its stock), a visit keeps its kind");
         Check(ServiceFactsOf(ServicePost(Talk.Market, 1, "stocks"), null) == null && ServiceFactsOf(ServicePost(Talk.Market, 0, "stocks"), "  ") == null,
             "service-only facts: a market post with no mover adds no fact");
         Check(ServiceFactsOf(ServicePost(Talk.Policy, 0, "council"), "Litter Fines") == "the new rule: Litter Fines" && ServiceFactsOf(ServicePost(Talk.Policy, 0, "council"), null) == null,
