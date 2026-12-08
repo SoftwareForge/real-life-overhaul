@@ -30,6 +30,7 @@ namespace RealLifeOverhaul
                 FlareBridges.TextWhen = TextsGame.When;
                 FlareBridges.TextWhenAt = TextsGame.WhenAt;
                 FlareBridges.TextAbout = key => TextsDirector.Words.Store.Get(key)?.About;
+                FlareBridges.TextFrom = key => TextsDirector.Words.Store.Get(key)?.From;
                 FlareBridges.TextTag = (key, about) => TextsDirector.Words.Store.Tag(key, about);
                 FlareBridges.TextForget = key => TextsDirector.Words.Store.Forget(key);
                 FlareBridges.TextSeconds = TextsGame.SecondsFor;
@@ -60,6 +61,7 @@ namespace RealLifeOverhaul
                 FlareBridges.TextWhen = null;
                 FlareBridges.TextWhenAt = null;
                 FlareBridges.TextAbout = null;
+                FlareBridges.TextFrom = null;
                 FlareBridges.TextTag = null;
                 FlareBridges.TextForget = null;
                 FlareBridges.TextSeconds = null;

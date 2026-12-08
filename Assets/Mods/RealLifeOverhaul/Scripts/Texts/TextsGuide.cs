@@ -61,7 +61,8 @@ namespace RealLifeOverhaul.Texts
                 .Fact("textsai_local_ahead", () => TextServiceLocal.BackgroundTimeOut.ToString("0", Inv))
                 .Fact("textsai_in_flight", () => TextService.Workers.ToString(Inv))
                 .Fact("textsai_per_minute", () => TextService.PerMinute.ToString(Inv))
-                .Fact("textsai_spoken", () => TextsHub.SpokenMost.ToString("0.0", Inv));
+                .Fact("textsai_spoken", () => TextsHub.SpokenMost.ToString("0.0", Inv))
+                .HelpLine("textsai_spoken", "reallife_guide_flare_source");   // with diagnostics on, Flare names each text's source
         }
     }
 

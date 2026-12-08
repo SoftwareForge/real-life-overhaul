@@ -315,7 +315,7 @@ namespace RealLifeOverhaul.Flare
                     FlareKit.Place(_check.rectTransform, mx, y + 6f, 30f, 30f);
                     mx += 38f;
                 }
-                FlareKit.Set(_meta, handle + "  ·  " + FlareText.Ago(p.At, now));
+                FlareKit.Set(_meta, handle + "  ·  " + FlareWordingRules.Tagged(FlareText.Ago(p.At, now), App._director.PostTag(p)));   // the source tag with diagnostics on
                 FlareKit.Place(_meta.rectTransform, mx, y + 6f, Mathf.Max(60f, x0 + tw - mx), 36f);
                 y += 46f;
                 string context = App.ContextOf(p);
@@ -618,7 +618,7 @@ namespace RealLifeOverhaul.Flare
                 _words.color = m.Mine ? Color.white : Look.Text;
                 FlareKit.Set(_words, words);
                 FlareKit.Place(_words.rectTransform, 28f, 20f, tw, th + 2f);
-                FlareKit.Set(_time, FlareText.Ago(m.At, App._director.Now));
+                FlareKit.Set(_time, FlareWordingRules.Tagged(FlareText.Ago(m.At, App._director.Now), App._director.DmTag(m)));
                 _time.alignment = m.Mine ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
                 FlareKit.Place(_time.rectTransform, m.Mine ? width - 300f : 10f, bh + 4f, 290f, 30f);
                 float h = bh + 38f;

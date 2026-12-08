@@ -41270,5 +41270,9 @@
   "reallife_phone_pin_cannot": "该应用无法固定。",
   "reallife_phone_unpinned_other": "{app} 已取消固定。",
   "reallife_guide_textsai_local": "- 在这台电脑上（Ollama、LM Studio），提前请求的消息最多可用 {textsai_local_ahead} 秒，每次只处理一条，因此你正在等待的回复不会被它卡住；该应用也会被要求在回答前不要先进行思考。",
-  "reallife_rota_confirm_outside": "此排班表每周有 {hours} 小时的清洁安排在营业时间之外（在企业营业的日子里）。游戏会在这些时间清洁并支付工资，但如果你使用人力资源经理的自动填充，这些班次将被删除。"
+  "reallife_rota_confirm_outside": "此排班表每周有 {hours} 小时的清洁安排在营业时间之外（在企业营业的日子里）。游戏会在这些时间清洁并支付工资，但如果你使用人力资源经理的自动填充，这些班次将被删除。",
+  "reallife_flare_source_ai": "AI",
+  "reallife_flare_source_pack": "文本包",
+  "reallife_flare_source_written": "预写",
+  "reallife_guide_flare_source": "- 开启“开发者诊断”时，Flare 会在文字的时间后面注明其内容的来源：AI 表示你自己的 AI，文本包表示 RLO Texts 文本包，预写表示预先写好的文字。帖子、评论、回复和消息都会显示；旧版本存档保存的文字不显示。"
 }

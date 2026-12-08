@@ -267,6 +267,7 @@ namespace RealLifeOverhaul.Flare
             _textAnswers.Clear();
             CommentsForget();
             HoldForget();
+            _writtenShown.Clear();
         }
 
         private void Install()

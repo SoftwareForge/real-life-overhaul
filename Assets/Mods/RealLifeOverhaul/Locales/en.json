@@ -41270,5 +41270,9 @@
   "reallife_phone_pin_cannot": "That app cannot be pinned.",
   "reallife_phone_unpinned_other": "{app} is no longer pinned.",
   "reallife_guide_textsai_local": "- On this PC (Ollama, LM Studio) a message asked ahead may take up to {textsai_local_ahead} s, one at a time, so a reply you wait for is not stuck behind it; the app is also asked not to think before it answers.",
-  "reallife_rota_confirm_outside": "This rota has {hours} hours a week of cleaning outside the opening hours, on days the business opens. The game cleans then and pays for them, but the HR manager's auto fill would delete those shifts if you ran it."
+  "reallife_rota_confirm_outside": "This rota has {hours} hours a week of cleaning outside the opening hours, on days the business opens. The game cleans then and pays for them, but the HR manager's auto fill would delete those shifts if you ran it.",
+  "reallife_flare_source_ai": "AI",
+  "reallife_flare_source_pack": "Pack",
+  "reallife_flare_source_written": "Written",
+  "reallife_guide_flare_source": "- With 'Developer diagnostics' on, Flare names after a text's time where its words came from: AI for your own AI, Pack for the RLO Texts pack, Written for its written line. Posts, comments, replies and messages show it; words kept by a save from an older version show none."
 }

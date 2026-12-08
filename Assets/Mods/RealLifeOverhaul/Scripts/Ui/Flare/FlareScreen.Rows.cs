@@ -111,7 +111,7 @@ namespace RealLifeOverhaul.Ui
             r.Name = name;
             r.Handle = handle;
             r.Hue = UiColour.HueOf(key ?? name);
-            r.Time = Ago(p.At, now);
+            r.Time = PostTime(p, now);
             r.Flags = (verified ? FlareRowFlags.Verified : FlareRowFlags.None) | (p.Liked ? FlareRowFlags.Liked : FlareRowFlags.None)
                       | (p.Reposted ? FlareRowFlags.Reposted : FlareRowFlags.None) | (comment ? FlareRowFlags.Comment : FlareRowFlags.None)
                       | (p.Author == FlareAuthor.Player ? FlareRowFlags.Mine : FlareRowFlags.None);
@@ -457,6 +457,9 @@ namespace RealLifeOverhaul.Ui
                 default: return FlareText.Fill("reallife_flare_day", "day", count);
             }
         }
+
+        // A post's time, with its source tag ("AI", "Pack", "Written") while Developer diagnostics is on: in the time's own small, muted line.
+        private string PostTime(FlarePost p, long now) => FlareWordingRules.Tagged(Ago(p.At, now), _flare.PostTag(p));
 
         // ------------------------------------------------------------------------------------------------ the rows' presses
 

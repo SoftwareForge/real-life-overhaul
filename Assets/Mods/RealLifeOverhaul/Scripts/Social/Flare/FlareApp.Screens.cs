@@ -390,7 +390,7 @@ namespace RealLifeOverhaul.Flare
                 {
                     Id = FlareCommentRules.DisplayId(p.Id, c.Slot), Author = c.Kind == 'f' ? FlareAuthor.Friend : c.Kind == 'i' ? FlareAuthor.Influencer : FlareAuthor.Citizen,
                     Who = c.Who, Source = FlareSource.Reply, ReplyTo = p.Id, Text = words, Likes = c.Likes, Reach = 30, Slot = c.Slot,
-                    Liked = _director.IsCommentLiked(p.Id, c.Slot, c.Kind, c.Who)
+                    Liked = _director.IsCommentLiked(p.Id, c.Slot, c.Kind, c.Who), Worded = _director.CommentTag(p, c)
                 };
                 FlareLiveRules.SetAt(comment, c.At);
                 _synthetic.Add(comment);
@@ -427,7 +427,7 @@ namespace RealLifeOverhaul.Flare
                     {
                         Id = -1000 - p.Id * 32 - i, Author = FlareAuthor.Friend, Who = index, Source = FlareSource.Reply, ReplyTo = p.Id,
                         Text = words ?? _director.FriendLine(p, index, people[k]), Seed = p.Seed + i, Slot = i,
-                        Liked = _director.IsReplyLiked(p.Id, i)
+                        Liked = _director.IsReplyLiked(p.Id, i), Worded = _director.FriendTag(p.Id, index)
                     };
                     FlareLiveRules.SetAt(reply, p.At + r.Delay);
                     _synthetic.Add(reply);

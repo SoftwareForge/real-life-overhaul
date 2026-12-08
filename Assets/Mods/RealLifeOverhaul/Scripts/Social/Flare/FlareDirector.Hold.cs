@@ -163,6 +163,10 @@ namespace RealLifeOverhaul.Flare
                     }
                     Release(h, now, step == FlareHoldStep.Show);
                     _wordsHold.Let(h, step == FlareHoldStep.Show);
+                    if (step == FlareHoldStep.Written)
+                    {
+                        _writtenShown.Mark(h.Item is FlareDm m ? FlareTextsMap.DmKey(m) : h.AskKey ?? h.Key);   // a message's key follows its new minute
+                    }
                     continue;
                 }
                 Push(h, now);

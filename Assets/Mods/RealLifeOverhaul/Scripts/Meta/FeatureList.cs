@@ -487,6 +487,7 @@ namespace RealLifeOverhaul.Meta
 
             Features.Add("diagnostics", "reallife_meta_title_diagnostics")
                 .About("reallife_guide_diagnostics_about").Help("reallife_guide_diagnostics")
+                .HelpLine("key_character_report", "reallife_guide_flare_source")   // Flare's source tag (FlareWordingRules)
                 .Row(new ToggleOption(Settings.DevDiagnosticsId, "reallife_meta_dev_diagnostics", false, on =>
                 {
                     Settings.DevDiagnostics = on;

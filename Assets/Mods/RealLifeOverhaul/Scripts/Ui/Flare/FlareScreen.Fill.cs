@@ -738,7 +738,7 @@ namespace RealLifeOverhaul.Ui
                 r.Icon = UiIcon.Star;
                 r.Tint = UiRole.Gold;
                 r.Name = name;
-                r.Time = Ago(p.At, now);
+                r.Time = PostTime(p, now);
                 r.Text = FlareFeedRules.Plain(p.Text ?? _flare.WordsFor(p, name));
                 r.Line = p.Name;
                 r.Button = FlareText.T("reallife_flare_kit_reply");
@@ -990,7 +990,7 @@ namespace RealLifeOverhaul.Ui
                 ref FlareRow r = ref _m.Detail.Add();
                 r.Kind = FlareRowKind.Bubble;
                 r.Text = _flare.DmLine(d);
-                r.Time = Ago(d.At, now);
+                r.Time = FlareWordingRules.Tagged(Ago(d.At, now), _flare.DmTag(d));   // the source tag with diagnostics on
                 r.Flags = d.Mine ? FlareRowFlags.Mine : FlareRowFlags.None;
             }
             if (unread)
@@ -1231,7 +1231,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     Id = FlareCommentRules.DisplayId(p.Id, c.Slot), Author = c.Kind == 'f' ? FlareAuthor.Friend : c.Kind == 'i' ? FlareAuthor.Influencer : FlareAuthor.Citizen,
                     Who = c.Who, Source = FlareSource.Reply, ReplyTo = p.Id, Text = words, Likes = c.Likes, Reach = 30, Slot = c.Slot,
-                    Liked = _flare.IsCommentLiked(p.Id, c.Slot, c.Kind, c.Who)
+                    Liked = _flare.IsCommentLiked(p.Id, c.Slot, c.Kind, c.Who), Worded = _flare.CommentTag(p, c)
                 };
                 FlareLiveRules.SetAt(comment, c.At);
                 _synthetic.Add(comment);
@@ -1264,7 +1264,8 @@ namespace RealLifeOverhaul.Ui
                     var reply = new FlarePost
                     {
                         Id = -1000 - p.Id * 32 - i, Author = FlareAuthor.Friend, Who = index, Source = FlareSource.Reply, ReplyTo = p.Id,
-                        Text = words ?? _flare.FriendLine(p, index, people[k]), Seed = p.Seed + i, Slot = i, Liked = _flare.IsReplyLiked(p.Id, i)
+                        Text = words ?? _flare.FriendLine(p, index, people[k]), Seed = p.Seed + i, Slot = i, Liked = _flare.IsReplyLiked(p.Id, i),
+                        Worded = _flare.FriendTag(p.Id, index)
                     };
                     FlareLiveRules.SetAt(reply, p.At + r.Delay);
                     _synthetic.Add(reply);

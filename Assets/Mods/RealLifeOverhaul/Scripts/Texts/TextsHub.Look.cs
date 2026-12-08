@@ -393,6 +393,10 @@ namespace RealLifeOverhaul.Texts
                 if ((r.Keep || r.Shared) && r.Key != null)
                 {
                     TextKept k = Store.Keep(r.Key, r.Day, w.Intent.Key, words, r.Shared, false, w.Lang);
+                    if (k != null)
+                    {
+                        k.From = r.Source;   // Flare's diagnostics tag (FlareWordingRules)
+                    }
                     if (r.Shared)
                     {
                         SharedKept?.Invoke(k);

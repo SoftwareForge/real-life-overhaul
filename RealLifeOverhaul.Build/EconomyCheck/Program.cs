@@ -1685,6 +1685,7 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--flare-seen")
         {
             FlareSeenPost();   // (replies and comments written to the post the player sees, alone: FlareSeenPostChecks.cs)
+            FlareSourceTag();  // (and the source tag with diagnostics on: FlareWordingChecks.cs)
             FlareCommentsAsked();
             FlareComments();
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
@@ -2120,6 +2121,7 @@ internal static partial class Program
         StreetTextsV5();   // RLO Texts data v5 in street talk: v5's cards for a data 5 pack, v4's exact cards for a data 4 one, the moment, the name only when told, thanks, the packs' licences (StreetTextsV5Checks.cs)
         StreetConversation();   // street talk that feels alive: the order by the moment and the person, no repeats, follow-ups, patience, warmth, the panel and Esc, the turn's log line, the card's three lines, written lines once a day (StreetChatChecks.cs)
         FlareComments();   // the comments under posts that are not the player's: never more than the count, in time, the same after a save and on a guest, the cards, the texts, the cost (FlareCommentChecks.cs)
+        FlareSourceTag();  // the source tag in Flare with Developer diagnostics on: by source, none when not known, the save, the hub, the views (FlareWordingChecks.cs)
         FlareWordsHolds();      // Flare with a model present: an item shows only with its words, held until they come; the written line only for a real failure, counted (FlareWordsHoldChecks.cs)
         FlareCommentsAsked();   // every comment the count promises written and shown: each asked again after a miss, the open thread first, the budget not locked by what the queue held back, the times, the post's own words (FlareCommentAskChecks.cs)
         FlareSeenPost();   // replies and comments written to the post the player sees: the account's answer, the wait for the post's words, a stale comment asked again, the comment's own time, the service-only post line (FlareSeenPostChecks.cs)

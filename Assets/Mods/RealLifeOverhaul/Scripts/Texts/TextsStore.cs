@@ -16,11 +16,12 @@ namespace RealLifeOverhaul.Texts
         public bool Received;     // ...sent by the host of a session to this guest: shown, never saved and never sent on
         public string Lang;       // data v6: the language the words are in; null: English, as every pack before wrote
         public string About;      // a mark of the text the words answer (a Flare comment's post, FlareCommentRules.About); null: none kept
+        public TextSource? From;  // where the words came from (the pack or the player's own AI); null: not known (a save from before, the host's)
     }
 
     /// <summary>
     /// What RLO Texts keeps in a save, the words of what is worded again each time it is shown, so a load shows the same:
-    /// v=1^w=key|day|intent|shared|words[|lang[|about]]^... A line that cannot be read is kept as it was. Game-free.
+    /// v=1^w=key|day|intent|shared|words[|lang[|about[|from]]]^... A line that cannot be read is kept as it was. Game-free.
     /// COST: nothing unless a save is loaded or written, or words come back.
     /// </summary>
     public sealed class TextsStore
@@ -96,7 +97,9 @@ namespace RealLifeOverhaul.Texts
             }
             _byKey.Remove(from);
             _order.Remove(k);
-            Keep(to, k.Day, k.Intent, k.Words, k.Shared, k.Received, k.Lang).About = k.About;
+            TextKept moved = Keep(to, k.Day, k.Intent, k.Words, k.Shared, k.Received, k.Lang);
+            moved.About = k.About;
+            moved.From = k.From;
             return true;
         }
 
@@ -178,15 +181,20 @@ namespace RealLifeOverhaul.Texts
                 Escape(k.Intent ?? string.Empty, t);
                 t.Append('|').Append(k.Shared ? '1' : '0').Append('|');
                 Escape(k.Words, t);
-                if (k.Lang != null || k.About != null)
+                bool from = k.From == TextSource.Pack || k.From == TextSource.Service;
+                if (k.Lang != null || k.About != null || from)
                 {
                     t.Append('|');
                     Escape(k.Lang ?? string.Empty, t);   // at the record's end: an older RLO reads the five fields before it
                 }
-                if (k.About != null)
+                if (k.About != null || from)
                 {
                     t.Append('|');
-                    Escape(k.About, t);   // after the language, empty when there is none: an older RLO reads neither
+                    Escape(k.About ?? string.Empty, t);   // after the language, empty when there is none: an older RLO reads neither
+                }
+                if (from)
+                {
+                    t.Append('|').Append(((int)k.From.Value).ToString(Inv));   // last: an older RLO reads none of the three
                 }
             }
             return t.ToString();
@@ -229,9 +237,16 @@ namespace RealLifeOverhaul.Texts
                 if (k != null)
                 {
                     k.About = string.IsNullOrEmpty(about) ? null : about;
+                    k.From = f.Length > 7 ? FromOf(f[7]) : null;   // a save from before: not known
                 }
             }
             return true;
+        }
+
+        // The source field: the pack or the player's own AI; anything else is not known.
+        private static TextSource? FromOf(string field)
+        {
+            return field == "1" ? TextSource.Pack : field == "2" ? TextSource.Service : (TextSource?)null;
         }
 
         /// <summary>Appends text with % ^ | and line breaks escaped, so it sits in one field of one record.</summary>

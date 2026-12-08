@@ -200,6 +200,7 @@ namespace RealLifeOverhaul.Flare
         public int PlayerLikes;      // likes from other players of the session
         public int Case = -1;        // the City Office's case it opened (FlareCase.Id); -1 for none
         public int Slot = -1;        // display only, never saved: a reply's place among its post's reactions, or a comment's FlareComment.Slot; -1 otherwise
+        public string Worded;        // display only, never saved: a comment's, a friend's reply's or an answer's diagnostics tag (FlareDirector.Wording); null for none
         public bool Liked;           // the player liked it
         public bool Reposted;        // the player shared it
         public bool Shared;          // it came from the session's shared feed (a guest's copy of the host's)

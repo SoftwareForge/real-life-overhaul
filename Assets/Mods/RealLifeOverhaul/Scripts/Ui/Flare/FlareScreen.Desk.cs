@@ -170,7 +170,7 @@ namespace RealLifeOverhaul.Ui
             LookOfPost(p, ref r, key);
             r.Flags |= FlareRowFlags.Person;   // someone wrote it, a person: their face is ringed by how they left
             r.Ring = FlareFace.StarRing(r.Stars);
-            r.Time = Ago(p.At, now);
+            r.Time = PostTime(p, now);
             r.Text = FlareFeedRules.Plain(p.Text ?? _flare.WordsFor(p, name));
             FlarePost answer = MyAnswer(file, p.Id);
             if (answer != null)
@@ -718,7 +718,7 @@ namespace RealLifeOverhaul.Ui
                 r.Icon = attack ? UiIcon.Warning : UiIcon.Megaphone;
                 r.Tint = attack ? UiRole.DangerText : UiRole.Chart2;
                 r.Name = p.Name ?? "?";
-                r.Time = Ago(p.At, now);
+                r.Time = PostTime(p, now);
                 r.Text = FlareText.Fill(attack ? "reallife_flare_kit_rival_attack" : "reallife_flare_kit_rival_promo", "district", FlareText.District(p.District));
                 r.Line = FlareFeedRules.Plain(_flare.WordsFor(p, p.Name));
                 r.Button = FlareText.T(attack ? "reallife_flare_kit_answer" : "reallife_flare_kit_view");
@@ -746,7 +746,7 @@ namespace RealLifeOverhaul.Ui
                 r.Icon = UiIcon.Calendar;
                 r.Tint = UiRole.AccentText;
                 r.Name = FlareText.InviteName(p) ?? name;
-                r.Time = Ago(p.At, now);
+                r.Time = PostTime(p, now);
                 r.Text = FlareFeedRules.Plain(p.Text ?? _flare.WordsFor(p, name));
                 r.Line = name;
                 r.Button = FlareText.T(going ? "reallife_flare_kit_going" : "reallife_flare_kit_go");
@@ -794,7 +794,7 @@ namespace RealLifeOverhaul.Ui
                 r.Icon = p.Author == FlareAuthor.Official ? UiIcon.Building : UiIcon.Briefcase;
                 r.Tint = UiRole.Text2;
                 r.Name = name;
-                r.Time = Ago(p.At, now);
+                r.Time = PostTime(p, now);
                 r.Text = FlareFeedRules.Plain(p.Text ?? _flare.WordsFor(p, name));
                 r.Button = FlareText.T("reallife_flare_kit_view");
             }

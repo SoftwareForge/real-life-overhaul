@@ -12,6 +12,9 @@ namespace RealLifeOverhaul.Flare
         /// <summary>Words kept for a key, or null.</summary>
         public static Func<string, string> TextKept;
 
+        /// <summary>Where the words kept for a key came from (TextKept.From); null with none, or when not known.</summary>
+        public static Func<string, TextSource?> TextFrom;
+
         /// <summary>Whether a use may ask now (shared: the session's shared feed, which only the host or a player alone writes).</summary>
         public static Func<TextUse, bool, bool> TextWants;
 
@@ -207,9 +210,14 @@ namespace RealLifeOverhaul.Flare
             r.Seconds = seconds;
             r.HoldsLine = _wordsHold.Holds(key);
             r.Wanted = () => Now < at || _wordsHold.Holds(key);
-            r.Done = words => HoldEnded(key, words != null, r.Shown);
+            r.Done = words =>
+            {
+                HoldEnded(key, words != null, r.Shown);
+                WrittenShown(key, words != null);
+            };
             bool asked = FlareBridges.TextAsk(r);
             HoldAsked(key, asked, key, r.Shown);
+            WrittenShown(key, asked);
             return asked;
         }
 
@@ -239,6 +247,7 @@ namespace RealLifeOverhaul.Flare
             {
                 _textAsked.Ended(id, words != null);   // kept by the hub under the post's key; none: asked again on the next event, or by the hold
                 HoldEnded(key, words != null, r.Shown);
+                WrittenShown(key, words != null);
                 if (words != null)
                 {
                     _commentAsks.Reopen(id);   // comments written to its line before are looked at again (FlareDirector.CommentsSeen)
@@ -251,6 +260,7 @@ namespace RealLifeOverhaul.Flare
                 _textAsked.Asked(id);   // not again while it waits
             }
             HoldAsked(key, asked, key, r.Shown);
+            WrittenShown(key, asked);
             return asked;
         }
 
@@ -305,6 +315,7 @@ namespace RealLifeOverhaul.Flare
             {
                 _textDms.Ended(key, words != null);   // kept by the hub under its key; none: asked again on the next event, or by the hold
                 HoldEnded(hold, words != null, r.Shown);
+                WrittenShown(key, words != null);
             };
             bool asked = FlareBridges.TextAsk(r);
             if (asked)
@@ -312,6 +323,7 @@ namespace RealLifeOverhaul.Flare
                 _textDms.Asked(key);
             }
             HoldAsked(hold, asked, key, r.Shown);
+            WrittenShown(key, asked);
             return asked;
         }
 

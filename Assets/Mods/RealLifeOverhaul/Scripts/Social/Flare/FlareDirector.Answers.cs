@@ -114,7 +114,8 @@ namespace RealLifeOverhaul.Flare
             {
                 return null;
             }
-            string words = FlareBridges.TextKept(FlareCommentRules.AnswerKey(reply));
+            string key = FlareCommentRules.AnswerKey(reply);
+            string words = FlareBridges.TextKept(key);
             if (words == null)
             {
                 return null;
@@ -122,7 +123,7 @@ namespace RealLifeOverhaul.Flare
             var answer = new FlarePost
             {
                 Id = FlareCommentRules.AnswerDisplayId(reply.Id), Author = parent.Author, Who = parent.Who, Name = parent.Name, Place = parent.Place, Source = FlareSource.Reply,
-                ReplyTo = parent.Id, Text = words, Reach = 30, Likes = FlareRules.Roll(reply.Seed, reply.Id, 853) % 6
+                ReplyTo = parent.Id, Text = words, Reach = 30, Likes = FlareRules.Roll(reply.Seed, reply.Id, 853) % 6, Worded = WordedTag(key)
             };
             FlareLiveRules.SetAt(answer, at);
             return answer;
