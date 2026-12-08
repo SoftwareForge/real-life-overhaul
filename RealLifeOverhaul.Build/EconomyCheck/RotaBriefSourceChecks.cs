@@ -69,6 +69,23 @@ internal static partial class Program
                 "int pays = RotaBrief.HirePaysMore(l, index);", "box.Note(CompanyText.T(\"reallife_rota_brief_pays_more\", \"plan\", RotaPlanName(sheet, l.Rungs[pays])));",
                 "string unneeded = RotaUnneededWords(sheet, r);"),
             "RotaBrief.FirstRow(r) == RotaBrief.FirstHire", "false");
+        // The owner's rule: what the advised week as it is leaves open is no warning anywhere on the page, nor in the weekly alert.
+        BriefRule("the page's header chip with the uncovered hours is plain where the week as it is is advised", plans,
+            c => MemberText(c, "private void RotaPlans(").Contains("bool nowAdvised = RotaBrief.AsItIsAdvised(l);")
+                 && MemberText(c, "private void RotaPlans(").Contains("at.Staff == 0 ? CellTone.Red : gaps ? (nowAdvised ? CellTone.Plain : CellTone.Yellow) : CellTone.Green);"),
+            "gaps ? (nowAdvised ? CellTone.Plain : CellTone.Yellow)", "gaps ? CellTone.Yellow");
+        BriefRule("the page's covered-hours meter is plain, not yellow, where the week as it is is advised", plans,
+            c => MemberText(c, "private void RotaPlans(").Contains("sheet.Now.CoveredHours >= sheet.Now.WantedHours ? CellTone.Green : nowAdvised ? CellTone.Plain : CellTone.Yellow);"),
+            "? CellTone.Green : nowAdvised ? CellTone.Plain : CellTone.Yellow);", "? CellTone.Green : CellTone.Yellow);");
+        BriefRule("the plans table's unmanned hours of the advised week as it is are plain, the other rungs' stay yellow", plans,
+            c => SurveyOrder(MemberText(c, "private void RotaPlans("), "bool unmannedWarns = unmanned && !(nowAdvised && i == 0);", "unmannedWarns ? TableRow.Yellow : TableRow.Plain);"),
+            "unmanned && !(nowAdvised && i == 0)", "unmanned");
+        BriefRule("the page's line of unmanned open hours is plain where the week as it is is advised", plans,
+            c => MemberText(c, "private void RotaPlans(").Contains("now.LostUnmanned.ToString()),\n                        nowAdvised ? CellTone.Plain : CellTone.Yellow);"),
+            "now.LostUnmanned.ToString()),\n                        nowAdvised ? CellTone.Plain : CellTone.Yellow);", "now.LostUnmanned.ToString()),\n                        CellTone.Yellow);");
+        BriefRule("the weekly alert of open hours with nobody at work skips a business whose survey advises the week as it is", SurveySource("CompanyDirector.Rota.cs"),
+            c => SurveyOrder(MemberText(c, "partial void RotaAlerts("), "place.GapHours > 0", "StaffSurveyStatus.GapsMatter(SurveyOf(place.Place))", "Alert(RotaAlertKind,"),
+            "&& StaffSurveyStatus.GapsMatter(SurveyOf(place.Place))", string.Empty);
         BriefRule("Missing never lists the paying station hours nobody covers; only the week as it is says its hours, in sum", brief,
             c => !MemberText(c, "private string RotaMissingWords(").Contains("\"reallife_rota_brief_open\"") && MemberText(c, "private string RotaMissingWords(").Contains("\"reallife_rota_brief_open_all\""),
             "\"reallife_rota_brief_open_all\"", "\"reallife_rota_brief_open\"");

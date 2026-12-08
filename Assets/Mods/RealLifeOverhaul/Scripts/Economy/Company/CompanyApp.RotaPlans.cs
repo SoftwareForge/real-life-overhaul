@@ -13,6 +13,7 @@ namespace RealLifeOverhaul.Economy
             RotaShop shop = sheet.Shop;
             RotaOutlook o = sheet.Outlook;
             RotaLadderResult l = sheet.Ladder;
+            bool nowAdvised = RotaBrief.AsItIsAdvised(l);   // the week as it is does best: what it leaves open is no warning
             string place = at.Place;
             string refusal = CompanyDirector.RotaRefusal(sheet);
             if (at.Type == RotaType.Warehouse || sheet.Stations.Count == 0)
@@ -33,11 +34,12 @@ namespace RealLifeOverhaul.Economy
                 bool advised = i == l.Recommended && l.Count > 1;
                 string name = RotaPlanName(sheet, r);
                 bool unmanned = shop.HasCustomers && r.Sum.Manned != r.Sum.Hours;
+                bool unmannedWarns = unmanned && !(nowAdvised && i == 0);
                 TableRow row = Row(person ? RotaBrief.PersonIn(place, i, RotaIdOf(sheet, who)) : "rung:" + place + ":" + i);
                 row.Pick = true;
                 row.Set(0, advised ? CompanyText.T("reallife_rota_plan_advised", "plan", name) : name, advised ? TableRow.Green : TableRow.Plain);
                 row.Set(1, unmanned ? CompanyText.T("reallife_rota_plan_hours", "hours", r.Sum.Hours.ToString(), "manned", r.Sum.Manned.ToString())
-                    : CompanyText.T("reallife_rota_plan_hours_all", "hours", r.Sum.Hours.ToString()), unmanned ? TableRow.Yellow : TableRow.Plain);
+                    : CompanyText.T("reallife_rota_plan_hours_all", "hours", r.Sum.Hours.ToString()), unmannedWarns ? TableRow.Yellow : TableRow.Plain);
                 row.Set(2, r.Hires > 0 ? CompanyText.T("reallife_rota_plan_staff_hire", "count", r.Staff.ToString(), "hire", r.Hires.ToString()) : r.Staff.ToString());
                 row.Set(3, shop.HasCustomers ? RotaMoney(r.Sum.Net) : RotaMoney(-r.Sum.Wages));
                 string gain = i == 0 ? string.Empty
@@ -58,7 +60,7 @@ namespace RealLifeOverhaul.Economy
             bool gaps = !at.Shut && at.Staff > 0 && at.GapHours > 0;
             box.Chip(at.Staff == 0 ? CompanyText.T("reallife_rota_row_no_staff") : gaps ? CompanyText.T("reallife_rota_row_gaps", "hours", at.GapHours.ToString())
                     : CompanyText.T("reallife_rota_row_covered"),
-                at.Staff == 0 ? CellTone.Red : gaps ? CellTone.Yellow : CellTone.Green);
+                at.Staff == 0 ? CellTone.Red : gaps ? (nowAdvised ? CellTone.Plain : CellTone.Yellow) : CellTone.Green);
             RotaSummary(box, sheet, l.Recommended, false);
             if (shop.HasCustomers)
             {
@@ -75,7 +77,7 @@ namespace RealLifeOverhaul.Economy
                 if (now.Hours > now.Manned)
                 {
                     box.Line(CompanyText.T("reallife_rota_box_unmanned", "hours", (now.Hours - now.Manned).ToString(), "customers", now.LostUnmanned.ToString()),
-                        CellTone.Yellow);
+                        nowAdvised ? CellTone.Plain : CellTone.Yellow);
                 }
                 RotaGoodsLine(box, sheet);
                 box.Section("reallife_ibox_sec_advice");
@@ -123,7 +125,7 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Meter("reallife_ibox_covered", LookRules.Fill(sheet.Now.CoveredHours, sheet.Now.WantedHours),
                     CompanyText.T("reallife_ibox_of", "value", sheet.Now.CoveredHours.ToString(), "most", sheet.Now.WantedHours.ToString()),
-                    sheet.Now.CoveredHours >= sheet.Now.WantedHours ? CellTone.Green : CellTone.Yellow);
+                    sheet.Now.CoveredHours >= sheet.Now.WantedHours ? CellTone.Green : nowAdvised ? CellTone.Plain : CellTone.Yellow);
                 box.Note(CompanyText.T("reallife_rota_box_rota", "covered", sheet.Now.CoveredHours.ToString(), "wanted", sheet.Now.WantedHours.ToString(),
                     "unmet", sheet.Now.UnmetCount.ToString()));
             }

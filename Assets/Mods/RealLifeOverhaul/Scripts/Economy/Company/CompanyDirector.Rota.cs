@@ -114,7 +114,8 @@ namespace RealLifeOverhaul.Economy
                 for (int i = 0; RotaOn && i < _rotaPlaces.Count; i++)
                 {
                     RotaPlace place = _rotaPlaces[i];
-                    if (place.Type != RotaType.Warehouse && !place.Shut && place.Staff > 0 && place.GapHours > 0)
+                    if (place.Type != RotaType.Warehouse && !place.Shut && place.Staff > 0 && place.GapHours > 0
+                        && StaffSurveyStatus.GapsMatter(SurveyOf(place.Place)))   // none where the ladder advises the week as it is: nothing to change
                     {
                         Alert(RotaAlertKind, PlaceNumber(place.Place), day, CompanyText.T("reallife_rota_plan_title", "business", place.Name),
                             CompanyText.T("reallife_rota_plan_what", "hours", place.GapHours.ToString()), null, null);
