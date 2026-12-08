@@ -197,6 +197,17 @@ internal static partial class Program
         Check(fits.Recommended == 1 && fits.Rungs[1].Source == 4 && fits.Rungs[1].Sum.Net < fits.Rungs[0].Sum.Net && fits.Rungs[1].Out == 0 && fits.Rungs[0].Out == 1,
             "rota ladder: the plan that gives a cashier the 30 hours they ask for is advised though it is worth less (" + fits.Rungs[1].Sum.Net + " against " + fits.Rungs[0].Sum.Net + ")");
         Check(!RotaLadder.ClosesWork(lesser.Problem, fits, fits.Rungs[1]), "rota ladder: that plan is worth less because the cashier gets their hours, and the page says so, not that it closes hours");
+        // A place whose hours are not advised (a factory, the headquarters): its best week fills more of the hours kept, at more
+        // wages, and closes none, so neither the kit page nor the dialogue may say it closes the hours nobody sells in.
+        RotaCase works = RotaOneTill();
+        works.Shop.HasCustomers = false;
+        RotaRoster(works, 0, 0, 0x7F, 9, 12);
+        RotaLadderResult kept = RotaClimb(works);
+        RotaRung keptNow = kept.Rungs[0], keptBest = kept.Rungs[kept.Count > 1 ? 1 : 0];
+        Check(!works.Outlook.Advised && kept.Count > 1 && keptNow.Sum.Hours > keptNow.Sum.Manned && keptBest.Sum.Net < keptNow.Sum.Net && keptBest.Sum.Hours == keptNow.Sum.Hours
+              && !RotaLadder.ClosesWork(works.Problem, kept, keptBest),
+            "rota ladder: a place with fixed hours whose best week is worth less is not said to close hours (" + keptBest.Sum.Hours + " of " + keptNow.Sum.Hours + " h, "
+            + keptBest.Sum.Net + " against " + keptNow.Sum.Net + ")");
         string plans = CompanySource("CompanyApp.RotaPlans.cs"), live = CompanySource(@"..\..\Ui\Company\CompanyLive.Rota.cs");
         Check(plans.Contains("? \"reallife_rota_advice_best_closed\" : \"reallife_rota_advice_best_less\"")
               && plans.Contains("RotaLadder.ClosesWork(sheet.Problem, sheet.Ladder, advised)")

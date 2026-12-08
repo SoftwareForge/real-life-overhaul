@@ -26,8 +26,8 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// True where a plan worth less than the week as it is is so because it closes hours nobody can sell in (and the work
-        /// done in them), not because more people get the hours they ask for: the week as it is keeps such hours, and the plan
-        /// gives no more people a week inside their range than it does.
+        /// done in them), not because more people get the hours they ask for: the week as it is keeps such hours, the plan
+        /// opens fewer hours, and it gives no more people a week inside their range than it does.
         /// </summary>
         public static bool ClosesWork(RotaProblem problem, RotaLadderResult ladder, RotaRung rung)
         {
@@ -36,17 +36,17 @@ namespace RealLifeOverhaul.Economy
                 return false;
             }
             RotaRung now = ladder.Rungs[0];
-            return rung.Sum.Net < now.Sum.Net && now.Sum.Hours > now.Sum.Manned && InRange(problem, rung) <= InRange(problem, now);
+            return rung.Sum.Net < now.Sum.Net && now.Sum.Hours > now.Sum.Manned && rung.Sum.Hours < now.Sum.Hours && InRange(problem, rung) <= InRange(problem, now);
         }
 
-        // Those who ask for a least number of hours and are given a week inside their range.
+        // Those who ask for hours a week (a least, a most or both) and work a week inside that range.
         private static int InRange(RotaProblem problem, RotaRung rung)
         {
             int n = 0, workers = Math.Min(Math.Min(rung.Staff, problem.Workers), rung.HoursOf.Length);
             for (int w = 0; w < workers; w++)
             {
-                RotaFit.Range(problem.Worker[w], out int least, out _);
-                n += least > 0 && rung.HoursOf[w] > 0 && RotaFit.Inside(problem.Worker[w], rung.HoursOf[w]) ? 1 : 0;
+                RotaFit.Range(problem.Worker[w], out int least, out int most);
+                n += (least > 0 || most < int.MaxValue) && rung.HoursOf[w] > 0 && RotaFit.Inside(problem.Worker[w], rung.HoursOf[w]) ? 1 : 0;
             }
             return n;
         }
