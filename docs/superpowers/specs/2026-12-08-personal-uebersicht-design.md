@@ -1,0 +1,73 @@
+# Personal-Übersicht über alle Betriebe (F9): Kurzdesign
+
+Stand 2026-12-08. Ausgangslage ist die Recherche `.superpowers/sdd/2026-12-07-ui-cards-compact/staff-overview-recon.md`.
+
+## Warum
+- Der Owner muss in vielen Betrieben Leute einstellen oder entlassen.
+- BAScheduler (wird deinstalliert) zeigte das per F9 auf einen Blick. RLO rechnet es schon, zeigt es aber nur je Betrieb
+  und versteckt.
+
+## Entscheidungen des Owners
+- **Ort:** der Reiter Rota der Company-App (Spieloptik). Die Liste wird zur Übersicht ausgebaut, es gibt keine neue App
+  (Variante A, 2026-12-07).
+- **F9** öffnet sie. Empire Motors ist nicht installiert.
+- **„Einstellen“ in zwei Spalten** (2026-12-08, „beide anzeigen“):
+  - **A, „Hire (worth it)“:** lohnende Einstellungen aus der Planer-Leiter. Höchstens 4, dann „4+“, mit Rolle.
+  - **B, „Short“:** fehlende Köpfe für volle Abdeckung je Rolle (`RotaRole.Hire`). Das ist grob und ohne Deckel.
+- **Daneben „Surplus“:** wer überflüssig ist.
+- **Bonus „welchen Wunsch streichen“:** kommt später, als eigener Schritt.
+
+## Ansätze
+- **Rechnen beim Öffnen:** verworfen. Bei rund 45 Betrieben bräuchte das Sekunden bis etwa eine Minute (Recherche §2.3).
+- **Gewählt:** ein Tagescache mit Nachrechnen im Hintergrund. Beim Öffnen steht sofort da, was schon gerechnet ist, und
+  der Rest füllt sich nach und nach.
+
+## Design
+1. **Tabelle** (`CompanyTables.Rota`, je Betrieb eine Zeile):
+
+   | Spalte | Inhalt |
+   |---|---|
+   | Business | wie heute |
+   | Type | wie heute |
+   | Staff | wie heute |
+   | Open hours | offene Stunden ohne Schicht, wie heute (`GapHours`) |
+   | Hire (worth it) | Zahl und Rollen, z. B. „2 · Cashier, Stocker“. „4+“, wenn die Leiter am Deckel endet. „–“, wenn keine lohnt. |
+   | Short | Köpfe je Rolle, z. B. „3 Cashier, 1 Stocker“. „–“, wenn nichts fehlt. |
+   | Surplus | Zahl und Namen, z. B. „2: Anna, Ben“ |
+   | As of | Tag der Rechnung, oder „…“, solange sie noch läuft |
+
+   Sortieren ist wie in den anderen Tabellen möglich. Ein Klick auf eine Zeile öffnet wie heute die Seiten dieses Betriebs.
+2. **Wer als überflüssig gilt:**
+   - wer mit Grund `Shared` oder `Service` aus der Woche fällt;
+   - wer in der besten Woche 0 Stunden bekommt, ohne `sheet.Fixed`.
+
+   Nicht überflüssig ist, wer mit Grund `Hours` herausfällt, weil ihn seine eigenen Wünsche blockieren. Das gehört zum
+   Bonus.
+3. **Cache:**
+   - Eine eigene Job-Art „Survey“ im vorhandenen Rota-Job-Ablauf, mit 2 ms pro Frame.
+   - Direkt nach der Leiter wird je Betrieb eine kleine Zusammenfassung gesichert (Hire-Liste, Short je Rolle, Surplus,
+     Tag und Stempel). Die vollen Blätter werden nicht vorgehalten.
+   - Der Cache wird neu gerechnet:
+     - nach dem Tageswechsel, verteilt im Leerlauf;
+     - sofort bei Personaländerungen (Einstellen, Entlassen, Versetzen) für den betroffenen Betrieb;
+     - beim Öffnen der Übersicht für alles Veraltete.
+   - Ein Klick des Spielers auf einen Betrieb darf sich vordrängen.
+   - Gespeichert wird nichts im Spielstand. Nach dem Laden wird neu gerechnet.
+4. **F9:**
+   - Eine neue Tastenbelegung „staff_overview“ mit Standard F9. Sie öffnet Company › Rota
+     (`CompanyDirector.Open(TabRota, null)`).
+   - Die Diagnosetaste `character_report` zieht auf Shift+F9 um.
+   - KeyClashChecks prüfen F9 als frei für die neue Belegung.
+5. **Kit:** Ist die RLO-Oberfläche an, öffnet F9 die Kit-Seite Company › Rota. Neue Spalten gibt es dort nicht. Es geht
+   nur um die Spieloptik.
+6. **Texte:** neue Locale-Keys für die Spaltenköpfe und das Tastenlabel. Sie kommen nur ans Ende von en/pt/zh-cn, per
+   Skript.
+
+## Nicht-Ziele
+- Keine Änderung an der Rechnung von Leiter oder Solver.
+- Keine automatische Einstellung oder Entlassung.
+- Kein achter Reiter.
+
+## Dem Umsetzer überlassen
+- Die Spaltenbreiten (Tabellenbreite misst inzwischen am Inhalt) und wie Namen und Rollen gekürzt werden.
+- Die genaue Leerlauf-Taktung nach dem Tageswechsel. Sie darf nicht spürbar ruckeln, Messung über HotSpots/BizPace.
