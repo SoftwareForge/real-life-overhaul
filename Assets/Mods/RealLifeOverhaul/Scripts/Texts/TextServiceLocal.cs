@@ -22,11 +22,11 @@ namespace RealLifeOverhaul.Texts
         public static bool ThinkOff(TextProviderInfo p, bool noReasoning) => p != null && p.ThinkOff && !noReasoning;
 
         /// <summary>
-        /// True when the request asks the model to stop at its first line break: with the switch and the short reply only, since
-        /// a model that thinks would stop inside its thinking. Two replies in a row empty at the stop count as thinking anyway
-        /// (TextService), so a model that begins with a line break gets its replies back without the stop.
+        /// True when the request asks for the short reply: 120 tokens and a stop at the first line break, with the switch on and
+        /// the model not found thinking anyway, since a model that thinks would stop inside its thinking. Two replies in a row
+        /// empty at the stop count as thinking anyway (TextService), so a model that begins with a line break gets its replies back.
         /// </summary>
-        public static bool Stops(TextProviderInfo p, bool noReasoning, bool thinksAnyway) => ThinkOff(p, noReasoning) && !thinksAnyway;
+        public static bool ShortReply(TextProviderInfo p, bool noReasoning, bool thinksAnyway) => ThinkOff(p, noReasoning) && !thinksAnyway;
 
         /// <summary>The system turn with Qwen3's switch added for a model of that name.</summary>
         public static string System(string system, string model)

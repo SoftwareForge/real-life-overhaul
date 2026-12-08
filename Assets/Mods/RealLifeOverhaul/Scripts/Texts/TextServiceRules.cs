@@ -123,7 +123,7 @@ namespace RealLifeOverhaul.Texts
                     t.Append(",\"instructions\":");
                     TextJson.Quote(system, t);
                     t.Append(",\"input\":[");
-                    TextServicePrompt.Turns(examples, t);
+                    TextServicePrompt.Turns(examples, t, true);   // the assistant's words as output_text parts, as the ChatGPT plan's route reads them
                     t.Append("{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
                     t.Append("}],\"store\":false,\"stream\":true");   // the ChatGPT plan's route: never stored, always streamed
@@ -136,7 +136,8 @@ namespace RealLifeOverhaul.Texts
                     break;
                 default:
                     r.Url = baseUrl + "/chat/completions";
-                    bool thinkOff = TextServiceLocal.ThinkOff(p, noReasoning);   // a program on this PC: short, and no thinking
+                    bool thinkOff = TextServiceLocal.ThinkOff(p, noReasoning);   // a program on this PC: no thinking
+                    bool shortReply = TextServiceLocal.ShortReply(p, noReasoning, thinksAnyway);   // ...and a short reply of one line
                     t.Append('{');
                     if (!p.NoModel)
                     {
@@ -150,7 +151,7 @@ namespace RealLifeOverhaul.Texts
                     TextServicePrompt.Turns(examples, t);
                     t.Append("{\"role\":\"user\",\"content\":");
                     TextJson.Quote(card, t);
-                    t.Append("}],\"").Append(p.TokensField).Append("\":").Append((thinkOff && !thinksAnyway ? TextServiceLocal.Tokens : ReplyTokens).ToString(CultureInfo.InvariantCulture));
+                    t.Append("}],\"").Append(p.TokensField).Append("\":").Append((shortReply ? TextServiceLocal.Tokens : ReplyTokens).ToString(CultureInfo.InvariantCulture));
                     if (p.Temperature && !noTemperature)
                     {
                         t.Append(",\"temperature\":").Append(Temperature.ToString("0.0#", CultureInfo.InvariantCulture));
@@ -163,7 +164,7 @@ namespace RealLifeOverhaul.Texts
                     {
                         TextServiceLocal.Append(t);
                     }
-                    if (TextServiceLocal.Stops(p, noReasoning, thinksAnyway))
+                    if (shortReply)
                     {
                         t.Append(TextServiceLocal.StopField);   // one line: the card's pattern is never written on
                     }

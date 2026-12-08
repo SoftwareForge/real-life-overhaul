@@ -328,7 +328,7 @@ namespace RealLifeOverhaul.Texts
             TextServiceResult result = TextServiceRules.Read(_start.Provider.Api, answer, app);
             double took = TextClock.Now - begun;
             bool switchOn = TextServiceLocal.ThinkOff(_start.Provider, _noReasoning);
-            bool emptyAtStop = result.Fault == TextFault.NoWords && TextServiceLocal.Stops(_start.Provider, _noReasoning, thinksAnyway);   // a <think> or a line break first
+            bool emptyAtStop = result.Fault == TextFault.NoWords && TextServiceLocal.ShortReply(_start.Provider, _noReasoning, thinksAnyway);   // a <think> or a line break first
             if (switchOn && _gate.Thought(result.ThoughtOut || emptyAtStop))
             {
                 Log("Your own AI: " + _start.Provider.Name + "'s model thinks despite the switch, or stops before its first word; its replies get " + TextServiceRules.ReplyTokens

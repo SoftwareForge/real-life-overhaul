@@ -30,6 +30,7 @@ internal static partial class Program
         OwnAiStopTurns();
         OwnAiFirstLine();
         OwnAiLoggedThroughHub();
+        OwnAiLoggedComment();
         OwnAiFieldThroughHub();
         OwnAiEmptyAtStop();
     }
@@ -95,7 +96,12 @@ internal static partial class Program
             for (int t = 0; ok && t < 5; t++)
             {
                 JsonElement turn = turns[from + t];
-                ok = turn.GetProperty("role").GetString() == (t % 2 == 0 ? "user" : "assistant") && turn.GetProperty("content").GetString() == (t < 4 ? examples[t] : card);
+                JsonElement content = turn.GetProperty("content");
+                bool parts = p.Api == TextApi.Responses && t % 2 == 1;   // the Responses API: the assistant's words as an output_text part
+                string said = parts ? (content.ValueKind == JsonValueKind.Array && content.GetArrayLength() == 1 && content[0].GetProperty("type").GetString() == "output_text"
+                        ? content[0].GetProperty("text").GetString() : null)
+                    : content.ValueKind == JsonValueKind.String ? content.GetString() : null;
+                ok = turn.GetProperty("role").GetString() == (t % 2 == 0 ? "user" : "assistant") && said == (t < 4 ? examples[t] : card);
             }
             if (!ok)
             {
@@ -146,9 +152,11 @@ internal static partial class Program
               && TextServiceNormal.Normal("Message: Fair enough.\nhistory:", 200, "en", ref f) == "Fair enough." && TextServiceNormal.Normal("Message:\nFine by me.", 200, "en", ref f) == "Fine by me."
               && TextServiceNormal.Normal("message\uff1a\u597d\u7684\u3002", 200, "zh-cn", ref f) == "\u597d\u7684\u3002" && TextServiceNormal.Normal("\n\nHello there.", 200, "en", ref f) == "Hello there."
               && TextServiceNormal.Normal("Note: the bakery is open.", 200, "en", ref f) == "Note: the bakery is open." && TextServiceNormal.Normal("Whoa: that was quick.", 200, "en", ref f) == "Whoa: that was quick."
-              && TextServiceNormal.Normal("Message:", 200, "en", ref f) == string.Empty,
+              && TextServiceNormal.Normal("Message:", 200, "en", ref f) == string.Empty && TextServiceNormal.Normal("Hey Noor,\nSaw the shop is busy.", 200, "en", ref f) == string.Empty
+              && TextServiceNormal.Normal("So here is the thing:\nIt works.", 200, "en", ref f) == string.Empty && TextServiceNormal.Normal("Fine; \nmore", 200, "en", ref f) == string.Empty
+              && TextServiceNormal.Normal("\u597d\u7684\uff0c\n\u8fd8\u6709", 200, "zh-cn", ref f) == string.Empty && TextServiceNormal.Normal("Hey Noor,", 200, "en", ref f) == "Hey Noor,",
             "your own AI, mended: a first line that is a field of the card (\"history:\", \"who: ...\") is refused; a \"Message:\" in front is taken off, the message below one alone kept; "
-            + "an empty line first skipped; any other word before a colon kept");
+            + "an empty line first skipped; any other word before a colon kept; a first line ending on a comma, a semicolon or a colon with more below is only a start, refused");
     }
 
     // The logged answers through the hub: their first line shown as your own AI's, never refused as cut or as more than one line.
@@ -179,6 +187,29 @@ internal static partial class Program
             }
         }
         Check(odd.Count == 0, "your own AI through the hub: the owner's three logged answers are shown as their first line, mended, not refused as Cut or Lines (" + string.Join(" | ", odd) + ")");
+    }
+
+    // The second logged answer as the comment it was: its first line, 142 characters with no sentence end before, is over a
+    // comment's 140 and refused as too long (the checker's rule, unchanged), never as more than one line or cut.
+    private static void OwnAiLoggedComment()
+    {
+        var serviceQ = new TextQueue();
+        var lines = new List<string>();
+        TextsHub hub = OwnAiHub(new TextQueue(), serviceQ, lines, () => true);
+        string got = "(none)";
+        TextRequest r = TextsAskOf("log:comment", "citizen.comment.words", null, w => got = w);
+        r.Slots.Set("other", "@blockpixels11");
+        bool asked = hub.Ask(r, 0);
+        TextJob job = serviceQ.Take(0.1, true);
+        if (job != null)
+        {
+            serviceQ.Done(job, LoggedHistory, 0.5, null);
+        }
+        hub.Look(1.0);
+        TextIntent comment = TextIntents.Find("citizen.comment.words", null, TextIntents.DataV6);
+        Check(asked && job != null && comment != null && comment.MaxLen == 140 && FirstOf(LoggedHistory).Length == 142 && hub.Verdicts(TextVerdict.Long) == 1
+              && hub.Verdicts(TextVerdict.Lines) == 0 && hub.Verdicts(TextVerdict.Cut) == 0 && got != FirstOf(LoggedHistory),
+            "your own AI through the hub: the second logged answer as a comment (140) is refused as too long, not as more than one line or cut");
     }
 
     // A first line that is the card's history: refused (Empty), so the pack words it; never shown.

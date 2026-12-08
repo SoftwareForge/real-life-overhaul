@@ -31,6 +31,10 @@ namespace RealLifeOverhaul.Texts
             }
             if (more)
             {
+                if (Open(first[first.Length - 1]))
+                {
+                    return string.Empty;   // "Hey Noor," then more: a line that goes on below, never whole alone
+                }
                 cut = false;   // the model ended this line itself and went on: only what came after it ran out of tokens
             }
             bool han = TextLanguages.Script(lang) == TextScript.Han;
@@ -87,6 +91,9 @@ namespace RealLifeOverhaul.Texts
             }
             return string.Empty;
         }
+
+        // A mark that leaves a line open: a first line ending on one, with more below, was only the start of the message.
+        private static bool Open(char c) => c == ',' || c == ';' || c == ':' || c == '，' || c == '；' || c == '：' || c == '、';
 
         // The line breaks TextCheck refuses (Lines).
         private static bool Break(char c) => c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029' || c == '\v' || c == '\f';

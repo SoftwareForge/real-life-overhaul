@@ -107,8 +107,11 @@ namespace RealLifeOverhaul.Texts
             return intent == null || intent.Data < TextIntents.DataV6 ? null : Examples(KindOf(intent.Shape));
         }
 
-        /// <summary>Appends the examples as JSON turns, each with a comma after it: a card as the user's, its message as the assistant's.</summary>
-        public static void Turns(string[] examples, StringBuilder t)
+        /// <summary>
+        /// Appends the examples as JSON turns, each with a comma after it: a card as the user's, its message as the assistant's;
+        /// with <paramref name="parts"/> the message as an output_text part (the Responses API), else as a string.
+        /// </summary>
+        public static void Turns(string[] examples, StringBuilder t, bool parts = false)
         {
             if (examples == null)
             {
@@ -118,9 +121,9 @@ namespace RealLifeOverhaul.Texts
             {
                 t.Append("{\"role\":\"user\",\"content\":");
                 TextJson.Quote(examples[i], t);
-                t.Append("},{\"role\":\"assistant\",\"content\":");
+                t.Append(parts ? "},{\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":" : "},{\"role\":\"assistant\",\"content\":");
                 TextJson.Quote(examples[i + 1], t);
-                t.Append("},");
+                t.Append(parts ? "}]}," : "},");
             }
         }
 
