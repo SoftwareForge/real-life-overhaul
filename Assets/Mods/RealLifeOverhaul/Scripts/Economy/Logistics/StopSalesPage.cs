@@ -298,14 +298,14 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < Cards.Count; i++)
             {
                 Card c = Cards[i];
-                Unhook(c);
-                Drop(c.HeadA);
+                Drop(c.HeadA);   // the labels first: a card the game half took down still loses them
                 Drop(c.HeadB);
                 for (int k = 0; k < c.Lines.Count; k++)
                 {
                     Drop(c.Lines[k].A);
                     Drop(c.Lines[k].B);
                 }
+                Unhook(c);
             }
             Cards.Clear();
             Sold.Clear();

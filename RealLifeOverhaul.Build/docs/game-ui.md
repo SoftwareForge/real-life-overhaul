@@ -1589,8 +1589,14 @@ runs under the room right of its words. On a factory route `RunsOutIn` is switch
   ties keeping the order they stand in, again whenever rows came or a figure changed. Our copy of the game's `Arrow` (a child of each head
   label, anchored as the game's) shows with the same turn and margin, and the game's arrow is hidden (margin 0) while ours shows; a head keeps
   room for the arrow in its measured width, so the words never run under it. A runtime listener on each of the game's head buttons runs after
-  the saved `SortBy` (a `UnityEvent` runs saved calls first): it ends our sort and shows the arrow of the head the game sorts by now. A hidden
-  form ends our sort the same way; the city going takes the listeners off.
+  the saved `SortBy` (a `UnityEvent` runs saved calls first): it lays the card out again (any game sort moves a head's words by the arrow's
+  room), ends our sort and shows the arrow of the head the game sorts by now. Where that head was the game's own sort before ours, `SortBy`
+  only turned it round; to the player it is a fresh head, so the listener calls the public `SortBy(head.name)` once more where the arrow
+  reads smallest first, and it starts largest first as any other head. A hidden form, a fault or the city going end our sort without a
+  click: the game's arrow comes back and `SortBy` runs twice on its head, which keeps its direction and puts its order back. Teardown drops
+  the labels before it hands back, and a fault in handing back is caught, so it always completes. Our arrow (the game's `Arrow` copied, its
+  game scripts taken off, raycast off) stands just left of the centred words (`StopSales.ArrowAt`), as the game's stands left of its
+  left-aligned ones.
 - **Measure only the mod's own copies.** `TMP_Text.GetPreferredValues(string)` takes the label's own words for the moment, so a measure
   on the game's labels could show the sample; the copies measured have their words written again after it.
 - **When.** From the interface director's one-second tick, `Keep(!BizManKit.Showing)`, only while the full menu is open and the page

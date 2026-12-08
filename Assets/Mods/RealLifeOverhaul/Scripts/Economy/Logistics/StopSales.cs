@@ -114,6 +114,16 @@ namespace RealLifeOverhaul.Economy
         public const float ArrowDown = -90f, ArrowUp = 90f;   // the game's head arrow (z), largest first and smallest first
         public const float ArrowUnits = 40f;                   // the room the game makes left of a sorted head's words for its arrow
 
+        /// <summary>Whether the game's arrow turned to <paramref name="z"/> degrees shows smallest first.</summary>
+        public static bool Ascending(float z)
+        {
+            float off = ((z - ArrowUp) % 360f + 540f) % 360f - 180f;
+            return Math.Abs(off) < 1f;
+        }
+
+        /// <summary>Where our arrow's centre stands in a centred label <paramref name="width"/> wide: just left of its words, the arrow's room kept left of them.</summary>
+        public static float ArrowAt(float width, float words) => Math.Max(ArrowUnits / 2f, ArrowUnits + (width - ArrowUnits - words) / 2f - ArrowUnits / 2f);
+
         /// <summary>A head clicked: the column sorted already turns round, another sorts largest first, as the game's heads do.</summary>
         public static void Click(int column, ref int by, ref bool down)
         {

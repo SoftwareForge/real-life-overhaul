@@ -30,6 +30,12 @@ namespace RealLifeOverhaul.Economy
             if (_arrow == null && arrow != null)
             {
                 _arrow = UiClone.Asleep(arrow.gameObject, _holder, NameArrow);
+                UiClone.StripGameScripts(_arrow, null);
+                var look = _arrow.GetComponent<Graphic>();
+                if (look != null)
+                {
+                    look.raycastTarget = false;   // the label under it takes the click
+                }
                 _arrow.SetActive(true);   // the holder keeps it asleep
             }
             return new Card { Ui = ui, Rows = rows, Header = header, HeadRuns = headRuns, Dirty = true };

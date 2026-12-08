@@ -1,5 +1,6 @@
 using System;
 using TMPro;
+using UI.Smartphone.Apps.BizMan.LogisticsManagers;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -75,9 +76,20 @@ namespace RealLifeOverhaul.Economy
             }
             card.Hooked.Clear();
             card.Hooks.Clear();
-            if (card.By != StopSales.ByNone)
+            if (card.By == StopSales.ByNone)
             {
-                Leave(card, card.GameHead);   // the page as the game left it
+                return;
+            }
+            try
+            {
+                Return(card);   // the page as the game left it
+            }
+            catch (Exception e)
+            {
+                if (!_failed)
+                {
+                    LogisticsDirector.Logger?.Error(e);   // best effort on a card going: the rest are still taken down
+                }
             }
         }
 
@@ -89,6 +101,7 @@ namespace RealLifeOverhaul.Economy
             }
             try
             {
+                card.Dirty = true;   // the game's arrow and its room go: the head laid out again
                 card.By = StopSales.Key(card.Form, card.By);
                 StopSales.Click(StopSales.Key(card.Form, column), ref card.By, ref card.Down);
                 HideGameArrow(card);
@@ -103,14 +116,25 @@ namespace RealLifeOverhaul.Economy
 
         private static void Back(Card card, Transform head)
         {
-            if (_failed || card.By == StopSales.ByNone)
+            if (_failed)
+            {
+                return;
+            }
+            card.Dirty = true;   // any of the game's sorts moves a head's words by its arrow's room
+            if (card.By == StopSales.ByNone)
             {
                 return;   // the game's click alone, as it always was
             }
             try
             {
+                bool resumed = head == card.GameHead;
                 card.GameHead = null;
                 Leave(card, head);   // the head the game sorts by now: its arrow shown again (it only turned it, hidden)
+                Transform arrow = resumed ? head.Find(GameArrow) : null;
+                if (arrow != null && StopSales.Ascending(arrow.eulerAngles.z))
+                {
+                    GameSort(card, head);   // the game turned its old sort round; to the player a fresh head, so largest first as on any other
+                }
             }
             catch (Exception e)
             {
@@ -133,6 +157,29 @@ namespace RealLifeOverhaul.Economy
             if (words != null)
             {
                 words.margin = new Vector4(StopSales.ArrowUnits, 0f, 0f, 0f);
+            }
+        }
+
+        // Our sort ended with no click on the game's heads (a hidden form, a fault, the city going): the game's arrow back, and its order with it.
+        private static void Return(Card card)
+        {
+            Transform head = card.GameHead;
+            card.GameHead = null;
+            Leave(card, head);
+            if (head != null)
+            {
+                GameSort(card, head);   // twice: the game's own direction kept, its order put back
+                GameSort(card, head);
+            }
+        }
+
+        // The game's own SortBy, as its head's saved call makes it (the head's name is the option's).
+        private static void GameSort(Card card, Transform head)
+        {
+            LogisticsManagerListSortable list = card.Ui != null ? card.Ui.productsList : null;
+            if (list != null && !list.IsEmpty())
+            {
+                list.SortBy(head.name);
             }
         }
 
@@ -166,8 +213,7 @@ namespace RealLifeOverhaul.Economy
             int by = StopSales.Key(card.Form, card.By);
             if (by == StopSales.ByNone)
             {
-                Leave(card, card.GameHead);
-                card.GameHead = null;
+                Return(card);
                 return;
             }
             card.Sorted &= by == card.By;
@@ -204,6 +250,9 @@ namespace RealLifeOverhaul.Economy
             if (on)
             {
                 arrow.eulerAngles = new Vector3(0f, 0f, down ? StopSales.ArrowDown : StopSales.ArrowUp);
+                Vector2 at = arrow.anchoredPosition;   // beside the centred words, as the game's sits beside its left-aligned ones
+                at.x = StopSales.ArrowAt(label.rectTransform.rect.width, label.GetPreferredValues(label.text).x - room);
+                arrow.anchoredPosition = at;
             }
         }
 
