@@ -30,6 +30,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - **LLM-Texte Stufe 3:** Karten mit mehr Inhalt (Persona, Wetter, Ereignis, DM-Verlauf) und neues Pack (Contract v7,
   Trainingsdaten ohne Platzhalter). Recherche `.superpowers/research/2026-12-08-llm-messages.md`.
 - **Rota-Kleinigkeiten (Reinigung außerhalb):** Tagestabelle nennt die Reinigungskraft in geschlossenen Stunden nicht; Live-Tagesansicht zeigt nur ±1 h um die Öffnung; `lone`-Sperre in `RotaFit.cs` nur bei 0 Stunden; Timing-Fixture mit Reiniger, den die Öffnung nicht hält.
+- **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
   noch viele Texte werden mit „…“ gekürzt. Für die Rota-Seite in Arbeit (`specs/2026-12-08-rota-uebersicht-design.md`). Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
