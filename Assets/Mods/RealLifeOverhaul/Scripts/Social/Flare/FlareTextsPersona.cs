@@ -18,8 +18,7 @@ namespace RealLifeOverhaul.Flare
     public struct FlarePersonaFacts
     {
         public FlarePersona Kind;
-        public int Age;              // years; 0 not known
-        public string District;      // in words
+        public int Age;              // years, the card's own (the face's); 0 not known. Never the resident's real age: the card says this one
         public bool Resident;        // a real resident of Living population stands behind them
         public Status Status;
         public Field Field;
@@ -34,12 +33,18 @@ namespace RealLifeOverhaul.Flare
 
     /// <summary>
     /// The persona of a city person in the words only your own AI's card carries: a few items about who they are, digit-free and three at most,
-    /// from the real resident when there is one, else from the persona kind, the age band and the district. Game-free.
-    /// COST: a few short strings a request.
+    /// from the real resident when there is one, else from the persona kind. What the card's who and style lines already say (age, district,
+    /// grumpy) is left out, and so is an item that does not fit the card's age. Game-free. COST: a few short strings a request.
     /// </summary>
     public static partial class FlareTextsPersona
     {
         public const int Most = 3;
+
+        // The card's age against the resident's real status and household: an item that would contradict the age is dropped.
+        public const int RetiredLeast = 55;     // "retired" from this age
+        public const int StudentBelow = 35;     // "a student" and "at school" below this age
+        public const int ParentsBelow = 40;     // "lives with their parents" below this age
+        public const int ChildrenLeast = 20;    // children (and "a parent") from this age
 
         private static readonly string[] KindWords =
         {
@@ -61,29 +66,24 @@ namespace RealLifeOverhaul.Flare
 
         private static readonly string[] NicheWords = { "food", "fashion", "fitness", "nightlife", "tech", "local news", "business" };
 
-        /// <summary>The words of a city person, up to <see cref="Most"/> items appended to the list (a resident's work, household, tastes; else the kind, age band, district).</summary>
+        /// <summary>
+        /// The words of a city person, up to <see cref="Most"/> items appended to the list: a resident's work, household and tastes, else the
+        /// persona kind. Items that do not fit <c>f.Age</c> (the card's) are left out; none at all is a fine answer.
+        /// </summary>
         public static void Words(in FlarePersonaFacts f, int seed, List<string> into)
         {
             int from = into.Count;
             if (f.Resident)
             {
-                Add(into, from, WorkWords(f));
-                Add(into, from, HomeWords(f.Home, f.Children));
+                Add(into, from, Fits(WorkWords(f), f.Age));
+                Add(into, from, Fits(HomeWords(f.Home, f.Age >= ChildrenLeast || f.Age <= 0 ? f.Children : 0), f.Age));
                 Add(into, from, LikeWords(f, seed));
-                if (f.Kind == FlarePersona.Grumpy)
+                if (into.Count > from)
                 {
-                    Add(into, from, KindWords[(int)FlarePersona.Grumpy]);
+                    return;
                 }
-                if (into.Count == from)
-                {
-                    Add(into, from, KindOf(f.Kind));
-                    Add(into, from, Band(f.Age));
-                }
-                return;
             }
-            Add(into, from, KindOf(f.Kind));
-            Add(into, from, Band(f.Age));
-            Add(into, from, string.IsNullOrWhiteSpace(f.District) ? null : "lives in " + f.District.Trim());
+            Add(into, from, Fits(KindOf(f.Kind), f.Age));
         }
 
         /// <summary>A friend's words from their own job and tastes; two tastes at most.</summary>
@@ -116,26 +116,26 @@ namespace RealLifeOverhaul.Flare
             }
         }
 
-        /// <summary>An age as its decade in words ("in their thirties"); null when not told.</summary>
-        public static string Band(int age)
+        // The item unless it contradicts the card's age; an age not told (0) contradicts nothing.
+        private static string Fits(string item, int age)
         {
-            if (age <= 0)
+            if (item == null || age <= 0)
             {
-                return null;
+                return item;
             }
-            if (age < 13)
+            switch (item)
             {
-                return "a child";
+                case "retired": return age >= RetiredLeast ? item : null;
+                case "a student":
+                case "at school": return age < StudentBelow ? item : null;
+                case "lives with their parents": return age < ParentsBelow ? item : null;
+                case "a parent": return age >= ChildrenLeast ? item : null;
+                default: return item;
             }
-            if (age < 20)
-            {
-                return "in their teens";
-            }
-            string[] decades = { "twenties", "thirties", "forties", "fifties", "sixties", "seventies" };
-            return age >= 80 ? "in their eighties or older" : "in their " + decades[age / 10 - 2];
         }
 
-        private static string KindOf(FlarePersona kind) => (int)kind >= 0 && (int)kind < KindWords.Length ? KindWords[(int)kind] : null;
+        // The kind's words; none for the grumpy: the card's style line says grumpy already.
+        private static string KindOf(FlarePersona kind) => (int)kind >= 0 && (int)kind < KindWords.Length && kind != FlarePersona.Grumpy ? KindWords[(int)kind] : null;
 
         private static string WorkWords(in FlarePersonaFacts f)
         {

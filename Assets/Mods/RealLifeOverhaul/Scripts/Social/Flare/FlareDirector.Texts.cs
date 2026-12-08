@@ -200,7 +200,10 @@ namespace RealLifeOverhaul.Flare
             r.Who.District = string.IsNullOrEmpty(person.District) ? FlareGame.DistrictName(null) : person.District;
             r.Who.Style = TextWords.CitizenStyle(_file.Seed * 13 + index);
             r.Who.When = When();
-            FriendPersona(person, r.Who);
+            if (OwnAi(r.Use))
+            {
+                FriendPersona(person, r.Who);
+            }
             r.Slots.Set("reaction", reaction);
             r.History.Add(new TextSaid(MyName, PostWords(p)));
             return r;
@@ -306,7 +309,7 @@ namespace RealLifeOverhaul.Flare
         // Up to three earlier messages of the thread, before the asked one, for your own AI's card only (not the pack's, not the kept words' key).
         private void DmHistory(FlareDm answer, FlareDm asked, TextRequest r)
         {
-            int n = FlareTextsMap.DmEarlier(_file.Net.Dms, asked, _dmEarlier);
+            int n = FlareTextsMap.DmEarlier(_file.Net.Dms, asked, _dmEarlier, Now);
             string speaker = !string.IsNullOrEmpty(r.Who.Name) ? r.Who.Name : !string.IsNullOrEmpty(answer.Name) ? answer.Name : AccountName(answer.With);
             for (int i = 0; i < n; i++)
             {

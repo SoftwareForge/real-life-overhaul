@@ -17,10 +17,10 @@ internal static partial class Program
     private static FlareDm DmOf(int id, string with, bool mine, string text) =>
         new FlareDm { Id = id, With = with, At = 100 + id, Mine = mine, Text = mine ? text : null, Key = mine ? null : "reallife_flare_dm_answer_chat", Read = true };
 
-    private static string DmEarlierIds(List<FlareDm> dms, FlareDm asked)
+    private static string DmEarlierIds(List<FlareDm> dms, FlareDm asked, long now = 1000)
     {
         var buffer = new FlareDm[FlareTextsMap.DmHistoryMost];
-        int n = FlareTextsMap.DmEarlier(dms, asked, buffer);
+        int n = FlareTextsMap.DmEarlier(dms, asked, buffer, now);
         var ids = new List<string>();
         for (int i = 0; i < n; i++)
         {
@@ -51,7 +51,11 @@ internal static partial class Program
         Check(DmEarlierIds(mixed, asked) == "0,3", "flare dm history: another account's messages are not in the thread");
         Check(DmEarlierIds(thread, DmOf(9, "c6", true, "gone")) == "" && DmEarlierIds(null, asked) == "" && DmEarlierIds(thread, null) == "",
             "flare dm history: an asked message that has gone, no list or no message gives no history");
-        Check(FlareTextsMap.DmEarlier(thread, asked, new FlareDm[2]) == 2, "flare dm history: a smaller buffer holds the latest that fit");
+        Check(FlareTextsMap.DmEarlier(thread, asked, new FlareDm[2], 1000) == 2, "flare dm history: a smaller buffer holds the latest that fit");
+        // an answer still to be shown (its minute ahead of now) is no part of the thread yet; the player's own messages always are
+        var future = new List<FlareDm> { DmOf(0, "c6", true, "a"), DmOf(1, "c6", false, null), DmOf(2, "c6", true, "b"), DmOf(3, "c6", false, null), DmOf(4, "c6", false, null), asked };
+        Check(DmEarlierIds(future, asked, 1000) == "2,3,4" && DmEarlierIds(future, asked, 103) == "1,2,3" && DmEarlierIds(future, asked, 101) == "0,1,2" && DmEarlierIds(future, asked, 99) == "0,2",
+            "flare dm history: an answer whose time has not come is left out, the player's own messages stay, and the earlier ones fill the places");
     }
 
     private static void DmHistoryLines()
@@ -130,7 +134,7 @@ internal static partial class Program
         string texts = TextsFlareSource(), hold = TextsSource("Social/Flare/FlareDirector.Hold.cs"), map = TextsSource("Social/Flare/FlareTextsMap.History.cs");
         string request = FlareMethod(texts, "private TextRequest DmRequest("), history = FlareMethod(texts, "private void DmHistory(");
         Check(DmRequestGuard(request), "flare dm history sources: the answer's card gets the earlier lines before the typed one, which stays last");
-        int earlier = history.IndexOf("FlareTextsMap.DmEarlier(_file.Net.Dms, asked, _dmEarlier)", System.StringComparison.Ordinal);
+        int earlier = history.IndexOf("FlareTextsMap.DmEarlier(_file.Net.Dms, asked, _dmEarlier, Now)", System.StringComparison.Ordinal);
         int line = history.IndexOf("FlareTextsMap.DmHistoryLine(r, m.Mine ? MyName : speaker, DmLine(m))", System.StringComparison.Ordinal);
         Check(history.Length > 0 && earlier > 0 && line > earlier && history.IndexOf("DmEarlier(", earlier + 30, System.StringComparison.Ordinal) < 0 && !history.Contains(".About") && !history.Contains("TextKept") && !history.Contains("Linq"),
             "flare dm history sources: the thread is walked once, the earlier lines under the player's or the speaker's name by DmLine");

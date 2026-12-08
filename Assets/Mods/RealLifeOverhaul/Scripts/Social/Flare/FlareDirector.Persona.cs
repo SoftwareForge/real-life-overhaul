@@ -1,3 +1,4 @@
+using System;
 using RealLifeOverhaul.Population;
 using RealLifeOverhaul.Texts;
 
@@ -10,10 +11,17 @@ namespace RealLifeOverhaul.Flare
     /// </summary>
     public sealed partial class FlareDirector
     {
-        // A city person: the real resident behind voice 'number', else the kind, the age band and the district.
+        // Only your own AI's card carries a persona: worked out when the service may word a request of this use, never for the pack alone.
+        private static bool OwnAi(TextUse use)
+        {
+            Func<TextUse, bool> wants = FlareBridges.TextWantsService;
+            return wants != null && wants(use);
+        }
+
+        // A city person: the real resident behind voice 'number', else the kind. The age the card names is the face's, whatever the resident's.
         private void CitizenPersona(int number, FlareCitizen c, TextWho who)
         {
-            var facts = new FlarePersonaFacts { Kind = c.Persona, Age = who.Age, District = who.District };
+            var facts = new FlarePersonaFacts { Kind = c.Persona, Age = who.Age };
             PopulationState s = CityOn ? Residents : null;
             if (s != null && number >= 0 && _city != null && number < _city.Voices.Length)
             {

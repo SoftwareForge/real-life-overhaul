@@ -14,6 +14,7 @@ internal static partial class Program
     private static void FlarePersonaChecks()
     {
         FlarePersonaKinds();
+        FlarePersonaAges();
         FlarePersonaResident();
         FlarePersonaHome();
         FlarePersonaOthers();
@@ -44,30 +45,68 @@ internal static partial class Program
         return true;
     }
 
-    // Each persona kind in words; with nothing else known: the kind, the age band and the district.
+    // Each persona kind in words; with nothing else known the kind alone: the age band and the district are on the card's who line, grumpy on its style line.
     private static void FlarePersonaKinds()
     {
-        string[] kinds = { "commutes to work", "loves eating out", "a parent", "a student", "retired", "into fitness", "grumpy", "likes a night out" };
+        string[] kinds = { "commutes to work", "loves eating out", "a parent", "a student", "retired", "into fitness", null, "likes a night out" };
         bool words = true, shape = true;
         for (int k = 0; k < kinds.Length; k++)
         {
-            List<string> items = PersonaOf(new FlarePersonaFacts { Kind = (FlarePersona)k, Age = 34, District = "Midtown" });
-            words &= items.Count > 0 && items[0] == kinds[k];
-            shape &= items.Count == 3 && items[1] == "in their thirties" && items[2] == "lives in Midtown" && PersonaDigitFree(items);
+            List<string> items = PersonaOf(new FlarePersonaFacts { Kind = (FlarePersona)k });
+            words &= kinds[k] == null ? items.Count == 0 : items.Count == 1 && items[0] == kinds[k];
+            shape &= PersonaDigitFree(items);
         }
-        Check(words, "flare persona: each of the eight persona kinds has its own words (a student, retired, a parent, loves eating out, likes a night out, into fitness, commutes to work, grumpy)");
-        Check(shape, "flare persona: with no resident behind them the words are the kind, the age band and the district, and no digit");
-        var bands = new[] { 15, 19, 20, 29, 30, 49, 50, 69, 70, 85, 120 };
-        string[] expect = { "in their teens", "in their teens", "in their twenties", "in their twenties", "in their thirties", "in their forties", "in their fifties", "in their sixties", "in their seventies", "in their eighties or older", "in their eighties or older" };
-        bool band = true;
-        for (int i = 0; i < bands.Length; i++)
+        Check(words, "flare persona: each of the persona kinds has its own words (a student, retired, a parent, loves eating out, likes a night out, into fitness, commutes to work); the grumpy none, the style line says it");
+        Check(shape, "flare persona: with no resident behind them the words are the kind alone and no digit: no age band, no district, no grumpy (the card's who and style lines carry them)");
+        List<string> grumpy = PersonaOf(new FlarePersonaFacts { Kind = FlarePersona.Grumpy, Age = 34 });
+        List<string> nobody = PersonaOf(new FlarePersonaFacts { Kind = (FlarePersona)99, Age = 34 });
+        Check(grumpy.Count == 0 && nobody.Count == 0 && PersonaOf(new FlarePersonaFacts { Kind = FlarePersona.Grumpy, Resident = true, Status = Status.Child }).Count == 0,
+            "flare persona: nothing left after the who and style lines is no item, no empty line and no exception; the same for a resident with nothing to tell");
+    }
+
+    // The persona against the card's age (the face's, not the resident's): "retired" from 55, "a student" and "at school" under 35, "lives with their parents" under 40, children from 20.
+    private static void FlarePersonaAges()
+    {
+        Check(FlareTextsPersona.RetiredLeast == 55 && FlareTextsPersona.StudentBelow == 35 && FlareTextsPersona.ParentsBelow == 40 && FlareTextsPersona.ChildrenLeast == 20,
+            "flare persona age: the cut-offs are 55 for retired, 35 for a student or at school, 40 for living with parents and 20 for children");
+        var retired21 = new FlarePersonaFacts { Kind = FlarePersona.Retiree, Resident = true, Age = 21, Status = Status.Retired, Home = FlareHome.Parents };
+        List<string> r21 = PersonaOf(retired21);
+        Check(r21.Count == 1 && r21[0] == "lives with their parents" && !r21.Contains("retired"),
+            "flare persona age: a retired resident whose card says 21 is not 'retired' (the kind's retired neither); what fits stays");
+        bool retired = true, student = true, school = true, parents = true, kind = true;
+        foreach (int age in new[] { 21, 54, 55, 56, 80 })
         {
-            band &= FlareTextsPersona.Band(bands[i]) == expect[i];
+            retired &= PersonaOf(new FlarePersonaFacts { Resident = true, Age = age, Status = Status.Retired }).Contains("retired") == (age >= 55);
+            kind &= PersonaOf(new FlarePersonaFacts { Kind = FlarePersona.Retiree, Age = age }).Contains("retired") == (age >= 55);
         }
-        Check(band && FlareTextsPersona.Band(0) == null && FlareTextsPersona.Band(-4) == null, "flare persona: an age is told as its decade in words, never a figure, and none for an age not told");
-        List<string> bare = PersonaOf(new FlarePersonaFacts { Kind = FlarePersona.Student });
-        List<string> odd = PersonaOf(new FlarePersonaFacts { Kind = (FlarePersona)99, District = "  " });
-        Check(bare.Count == 1 && bare[0] == "a student" && odd.Count == 0, "flare persona: a kind with no age and no district is one item; a kind of nobody's and a blank district make none, never an empty item");
+        foreach (int age in new[] { 18, 34, 35, 36, 60 })
+        {
+            student &= PersonaOf(new FlarePersonaFacts { Resident = true, Age = age, Status = Status.Student }).Contains("a student") == (age < 35);
+            school &= PersonaOf(new FlarePersonaFacts { Resident = true, Age = age, Status = Status.Pupil }).Contains("at school") == (age < 35);
+            kind &= PersonaOf(new FlarePersonaFacts { Kind = FlarePersona.Student, Age = age }).Contains("a student") == (age < 35);
+        }
+        foreach (int age in new[] { 17, 39, 40, 41, 70 })
+        {
+            parents &= PersonaOf(new FlarePersonaFacts { Resident = true, Age = age, Home = FlareHome.Parents }).Contains("lives with their parents") == (age < 40);
+        }
+        Check(retired && student && school && parents && kind, "flare persona age: retired, a student, at school and living with their parents each stay inside their age band, from the status and from the kind");
+        bool kids = true;
+        foreach (int age in new[] { 16, 19, 20, 35 })
+        {
+            List<string> partner = PersonaOf(new FlarePersonaFacts { Resident = true, Age = age, Home = FlareHome.Partner, Children = 2 });
+            List<string> shared = PersonaOf(new FlarePersonaFacts { Resident = true, Age = age, Home = FlareHome.Shared, Children = 2 });
+            List<string> parent = PersonaOf(new FlarePersonaFacts { Kind = FlarePersona.Parent, Age = age });
+            kids &= age >= 20 ? partner[0] == "lives with a partner and two children" && shared[0] == "a parent of two children" && parent.Count == 1
+                              : partner[0] == "lives with a partner" && shared[0] == "shares a home" && parent.Count == 0;
+        }
+        Check(kids, "flare persona age: under 20 no children (and no 'a parent'), from 20 the household's children and the parent");
+        Check(PersonaOf(new FlarePersonaFacts { Resident = true, Age = 0, Status = Status.Retired, Home = FlareHome.Parents, Children = 1 }).Count == 2,
+            "flare persona age: an age not told drops nothing");
+        var read = new FlarePersonaFacts { Age = 21 };
+        FlareResidentRig rig = FlareResidentCity(42, 2000, (int)FlareTier.Local);
+        int slot = FlareCityRules.Slot(rig.Pass.PersonSlot, rig.S, rig.C.Voices[0]);
+        FlareTextsPersona.Read(rig.S, rig.C, slot, rig.S.Day, ref read);
+        Check(read.Resident && read.Age == 21, "flare persona age: reading the resident leaves the card's age as it is, not the resident's own");
     }
 
     // The resident's work or status first, then the household, then what they like and the shop they are a regular at.
@@ -101,7 +140,8 @@ internal static partial class Program
             status &= PersonaOf(new FlarePersonaFacts { Resident = true, Status = e.Key, Field = PopField.Tech, Employer = "Brightlane Labs" })[0] == e.Value;
         }
         List<string> child = PersonaOf(new FlarePersonaFacts { Resident = true, Status = Status.Child, Kind = FlarePersona.Grumpy });
-        Check(status && child.Count == 1 && child[0] == "grumpy", "flare persona: a status of work-less people has its words and takes no employer; a status with none falls to the persona kind");
+        Check(status && child.Count == 0 && PersonaOf(new FlarePersonaFacts { Resident = true, Status = Status.Child, Kind = FlarePersona.Student }).Count == 1,
+            "flare persona: a status of work-less people has its words and takes no employer; a status with none falls to the persona kind (the grumpy's is on the style line: none)");
         // tastes: two at most, and only those the household has
         var all = new FlarePersonaFacts { Resident = true, Status = Status.Retired, Tastes = (1u << GenerateRules.TasteBits) - 1 };
         bool two = true;
@@ -119,7 +159,8 @@ internal static partial class Program
         var grumpy = new FlarePersonaFacts { Kind = FlarePersona.Grumpy, Resident = true, Status = Status.Retired, Home = FlareHome.Alone, Tastes = 1u << 3 };
         var grumpy3 = new FlarePersonaFacts { Kind = FlarePersona.Grumpy, Resident = true, Status = Status.Retired, Home = FlareHome.Alone };
         List<string> g = PersonaOf(grumpy), g3 = PersonaOf(grumpy3);
-        Check(g.Count == 3 && g[2] == "likes nights out" && g3.Count == 3 && g3[2] == "grumpy", "flare persona: three items at most, the kind's grumpy last of all and dropped when the rest fill the line");
+        Check(g.Count == 3 && g[2] == "likes nights out" && g3.Count == 2 && !g.Contains("grumpy") && !g3.Contains("grumpy"),
+            "flare persona: three items at most; a grumpy resident's grumpy is never an item, the style line says it");
     }
 
     private static void FlarePersonaHome()
@@ -183,7 +224,7 @@ internal static partial class Program
             {
                 continue;
             }
-            var f = new FlarePersonaFacts { Kind = FlareCityRules.PersonaOf(s, slot, s.Day), Age = FlareCityRules.Age(s, slot, s.Day) };
+            var f = new FlarePersonaFacts { Kind = FlareCityRules.PersonaOf(s, slot, s.Day), Age = FlareLiveRules.CitizenAge(42, v) };
             FlareTextsPersona.Read(s, rig.C, slot, s.Day, ref f);
             f.Employer = f.EmployerKey != null ? "Brightlane Labs" : null;
             f.Regular = f.RegularKey != null ? "Fresh Corner" : null;
@@ -287,18 +328,21 @@ internal static partial class Program
             free &= !source.Contains("UnityEngine") && !source.Contains("FlareCityGame") && !source.Contains("Localizor") && !source.Contains("FlareBridges") && !source.Contains("using System.Linq");
         }
         Check(free && persona.Contains("namespace RealLifeOverhaul.Flare") && dir.Contains("FlareCityGame.NameOf("), "flare persona sources: the words and the resident's read are game-free; only the director names a business");
-        int citizen = texts.IndexOf("private bool Citizen(int number, TextRequest r, long at = -1)", StringComparison.Ordinal);
-        int friendReply = texts.IndexOf("private TextRequest FriendReplyRequest(", StringComparison.Ordinal);
-        int commenter = comments.IndexOf("private bool Commenter(", StringComparison.Ordinal);
-        int poster = comments.IndexOf("private FlareCommentPost Poster(", StringComparison.Ordinal);
-        int dmWho = answers.IndexOf("private bool DmWho(", StringComparison.Ordinal);
-        int dmEnd = dmWho >= 0 ? answers.IndexOf("case FlareDmSpeaker.Friend:", dmWho, StringComparison.Ordinal) : -1;
-        Check(citizen >= 0 && texts.IndexOf("CitizenPersona(number, c, r.Who);", citizen, StringComparison.Ordinal) > citizen
-              && friendReply >= 0 && texts.IndexOf("FriendPersona(person, r.Who);", friendReply, StringComparison.Ordinal) > friendReply
-              && commenter >= 0 && poster > commenter && comments.IndexOf("CitizenPersona(c.Who, citizen, who);", commenter, StringComparison.Ordinal) > commenter
-              && comments.IndexOf("FriendPersona(person, who);", commenter, StringComparison.Ordinal) > commenter && comments.IndexOf("InfluencerPersona(inf, who);", commenter, StringComparison.Ordinal) > commenter
-              && dmWho >= 0 && dmEnd > dmWho && answers.IndexOf("CitizenPersona(number, c, r.Who);", dmWho, StringComparison.Ordinal) > dmWho && answers.IndexOf("InfluencerPersona(inf, r.Who);", dmWho, StringComparison.Ordinal) > dmWho,
+        string citizen = FlareMethod(texts, "private bool Citizen(int number, TextRequest r, TextUse use, long at = -1)"), friendReply = FlareMethod(texts, "private TextRequest FriendReplyRequest(");
+        string commenter = FlareMethod(comments, "private bool Commenter("), dmWho = FlareMethod(answers, "private bool DmWho(");
+        Check(citizen.Contains("CitizenPersona(number, c, r.Who);") && friendReply.Contains("FriendPersona(person, r.Who);")
+              && commenter.Contains("CitizenPersona(c.Who, citizen, who);") && commenter.Contains("FriendPersona(person, who);") && commenter.Contains("InfluencerPersona(inf, who);")
+              && dmWho.Contains("CitizenPersona(number, c, r.Who);") && dmWho.Contains("InfluencerPersona(inf, r.Who);"),
             "flare persona sources: a city person's post, a friend's reply, a comment's three writers and a message's citizen and influencer each get their persona");
+        Check(PersonaGuarded(citizen) && PersonaGuarded(friendReply) && PersonaGuarded(commenter) && PersonaGuarded(dmWho) && citizen.Contains("r.Use = use;")
+              && comments.Contains("Commenter(c, r.Who, OwnAi(TextUse.Replies), out home)") && comments.Contains("Commenter(before, them, false, out _)")
+              && dir.Contains("FlareBridges.TextWantsService") && dir.Contains("wants != null && wants(use)"),
+            "flare persona sources: the persona is worked out only when your own AI may word the request (TextWantsService), never for the pack alone nor for an earlier commenter's name");
+        Check(!PersonaGuarded(citizen.Replace("if (OwnAi(use))", "if (true)")) && !PersonaGuarded(friendReply.Replace("if (OwnAi(r.Use))", "if (true)"))
+              && !PersonaGuarded(commenter.Replace("if (persona)", "if (true)")) && !PersonaGuarded(dmWho.Replace("if (OwnAi(r.Use))", "if (true)"))
+              && !PersonaGuarded(ReplaceNth(commenter, "if (persona)", "if (true)", 0)) && !PersonaGuarded(ReplaceNth(commenter, "if (persona)", "if (true)", 1))
+              && !PersonaGuarded(ReplaceNth(commenter, "if (persona)", "if (true)", 2)) && !PersonaGuarded(ReplaceNth(dmWho, "if (OwnAi(r.Use))", "if (true)", 0)) && !PersonaGuarded(ReplaceNth(dmWho, "if (OwnAi(r.Use))", "if (true)", 1)),
+            "flare persona sources: the guard fails on the real source with a persona call left unguarded, in each of the four places");
         Check(dir.Contains("who.ServiceAge = person.Age;") && !texts.Contains("Age = person.Age") && !comments.Contains("Age = person.Age") && !answers.Contains("Age = person.Age"),
             "flare persona sources: a friend's real age goes to the service card only, the pack's age as before");
         int service = hub.IndexOf("private bool ToService(TextRequest r, double now)", StringComparison.Ordinal);
@@ -318,4 +362,34 @@ internal static partial class Program
     }
 
     private static bool PersonaSourceReads(string source) => source.Contains("ServiceAge");
+
+    private static string ReplaceNth(string source, string old, string with, int n)
+    {
+        int at = -1;
+        for (int k = 0; k <= n; k++)
+        {
+            at = source.IndexOf(old, at + 1, StringComparison.Ordinal);
+            if (at < 0)
+            {
+                return source;
+            }
+        }
+        return source.Substring(0, at) + with + source.Substring(at + old.Length);
+    }
+
+    // Every persona call of the method stands right under an 'if' that asks whether your own AI may word the request.
+    private static bool PersonaGuarded(string method)
+    {
+        int calls = 0;
+        bool ok = method.Length > 0;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(method, @"(Citizen|Friend|Influencer)Persona\("))
+        {
+            calls++;
+            string head = method.Substring(0, m.Index).TrimEnd();
+            ok &= head.EndsWith("{", StringComparison.Ordinal);
+            head = ok ? head.Substring(0, head.Length - 1).TrimEnd() : head;
+            ok &= head.EndsWith("if (OwnAi(use))", StringComparison.Ordinal) || head.EndsWith("if (OwnAi(r.Use))", StringComparison.Ordinal) || head.EndsWith("if (persona)", StringComparison.Ordinal);
+        }
+        return ok && calls > 0;
+    }
 }

@@ -5,8 +5,8 @@ namespace RealLifeOverhaul.Flare
     public static partial class FlareTextsPersona
     {
         /// <summary>
-        /// Reads a resident of Living population into the facts: status, field, age, employer and shop (as keys, named by the director), household,
-        /// children and tastes. Nobody (a slot out of the table, or free) leaves the facts as they are. Game-free. COST: a walk over one household.
+        /// Reads a resident of Living population into the facts: status, field, employer and shop (as keys, named by the director), household,
+        /// children and tastes; the age stays the card's own, not the resident's. Nobody (a slot out of the table, or free) leaves the facts as they are. Game-free. COST: a walk over one household.
         /// </summary>
         public static void Read(PopulationState s, FlareCityState c, int slot, int day, ref FlarePersonaFacts f)
         {
@@ -17,7 +17,6 @@ namespace RealLifeOverhaul.Flare
             f.Resident = true;
             f.Status = (Status)s.People.Status[slot];
             f.Field = (Field)s.People.Field[slot];
-            f.Age = FlareCityRules.Age(s, slot, day);
             int job = s.People.Job[slot];
             if (f.Status == Status.Worker && job >= 0 && job < s.Employers.Count)
             {

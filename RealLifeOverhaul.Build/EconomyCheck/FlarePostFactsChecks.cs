@@ -130,8 +130,8 @@ internal static partial class Program
         int tycoon = business >= 0 ? texts.IndexOf("if (p.Author != FlareAuthor.Business", business, StringComparison.Ordinal) : -1;
         Check(official > talk && answer > official && texts.IndexOf("r.Who.When = WhenAt(p.At);", official, StringComparison.Ordinal) is int o && o > official && o < answer
               && end > tycoon && tycoon > business && texts.IndexOf("r.Who.When = WhenAt(p.At);", tycoon, StringComparison.Ordinal) is int b && b > tycoon && b < end
-              && texts.IndexOf("Citizen(p.Who, r, p.At)", reply, StringComparison.Ordinal) > reply && texts.IndexOf("Citizen(p.Who, r, p.At)", talk, StringComparison.Ordinal) > talk
-              && texts.IndexOf("Citizen(p.Who, r, p.At)", review, StringComparison.Ordinal) > review && texts.Contains("WhenAt(at)"),
+              && texts.IndexOf("Citizen(p.Who, r, TextUse.Replies, p.At)", reply, StringComparison.Ordinal) > reply && texts.IndexOf("Citizen(p.Who, r, TextUse.Posts, p.At)", talk, StringComparison.Ordinal) > talk
+              && texts.IndexOf("Citizen(p.Who, r, TextUse.Posts, p.At)", review, StringComparison.Ordinal) > review && texts.Contains("WhenAt(at)"),
             "flare post facts sources: a post's card has its own time (a citizen's, an official's, a business's), not the time it was asked");
         Check(live.Contains("internal static string Named(string name)") && !live.Contains("private static string Named("),
             "flare post facts sources: the director can name the event");

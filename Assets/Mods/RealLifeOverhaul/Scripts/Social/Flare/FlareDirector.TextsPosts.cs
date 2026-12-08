@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Flare
             switch (p.Source)
             {
                 case FlareSource.Reply:
-                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, p.At))
+                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, TextUse.Replies, p.At))
                     {
                         return null;
                     }
@@ -24,7 +24,6 @@ namespace RealLifeOverhaul.Flare
                     {
                         return null;
                     }
-                    r.Use = TextUse.Replies;
                     r.Priority = TextPriority.Soon;
                     if (r.Intent == "citizen.reply.words")
                     {
@@ -47,21 +46,19 @@ namespace RealLifeOverhaul.Flare
                     }
                     return Use(r, shared);
                 case FlareSource.CityTalk:
-                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, p.At))
+                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, TextUse.Posts, p.At))
                     {
                         return null;
                     }
-                    r.Use = TextUse.Posts;
                     r.Intent = FlareTextsMap.Talk(p.Arg / 10);
                     r.Slots.Set("district", r.Who.District);
                     FlareTextsMap.PostFacts(p, r, FlareTextsMap.NamesEvent(p) && !string.IsNullOrEmpty(p.Name) ? FlareText.Named(p.Name) : null);   // the service's card only
                     return r.Intent != null ? Use(r, shared) : ServiceTalkRequest(p, r, shared);
                 case FlareSource.Review:
-                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, p.At) || string.IsNullOrEmpty(p.Name))
+                    if (p.Author != FlareAuthor.Citizen || !Citizen(p.Who, r, TextUse.Posts, p.At) || string.IsNullOrEmpty(p.Name))
                     {
                         return null;
                     }
-                    r.Use = TextUse.Posts;
                     r.Intent = "citizen.review";
                     r.Slots.Set("shop", p.Name).Set("stars", FlareRules.Clamp(p.Arg, 1, 5).ToString());
                     if (TextData >= TextIntents.DataV6 && FlareBridges.TextReview != null && FlareBridges.TextReview(p.Place, FlareRules.Clamp(p.Arg, 1, 5), r.Slots))
@@ -139,8 +136,8 @@ namespace RealLifeOverhaul.Flare
             return FlareBridges.TextWants == null || FlareBridges.TextWants(r.Use, shared) ? r : null;
         }
 
-        // at: the post's own time (a game minute), none (-1) for the time of the ask.
-        private bool Citizen(int number, TextRequest r, long at = -1)
+        // The request's use is set here, as its persona depends on it. at: the post's own time (a game minute), none (-1) for the time of the ask.
+        private bool Citizen(int number, TextRequest r, TextUse use, long at = -1)
         {
             if (number < 0 || number >= _citizens.Count)
             {
@@ -148,7 +145,11 @@ namespace RealLifeOverhaul.Flare
             }
             FlareCitizen c = _citizens[number];
             FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), FlareLiveRules.CitySeed(_file), at >= 0 ? WhenAt(at) : When());
-            CitizenPersona(number, c, r.Who);
+            r.Use = use;
+            if (OwnAi(use))
+            {
+                CitizenPersona(number, c, r.Who);
+            }
             r.Speaker = "c:" + number;
             return true;
         }

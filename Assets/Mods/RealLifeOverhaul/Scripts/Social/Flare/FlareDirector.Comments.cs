@@ -163,7 +163,7 @@ namespace RealLifeOverhaul.Flare
         {
             var r = new TextRequest { Priority = urgent ? TextPriority.Soon : TextPriority.Background, Day = (int)(c.At / 1440), HoldsLine = true };   // never shown without words
             string home;
-            if (!Commenter(c, r.Who, out home))
+            if (!Commenter(c, r.Who, OwnAi(TextUse.Replies), out home))
             {
                 return null;
             }
@@ -172,7 +172,7 @@ namespace RealLifeOverhaul.Flare
             FlareCommentPost post = Poster(p);
             post.Home = home;
             var them = earlier != null ? new TextWho() : null;
-            if (them != null && Commenter(before, them, out _))
+            if (them != null && Commenter(before, them, false, out _))
             {
                 post.EarlierFirst = them.First;
                 post.EarlierHandle = them.Handle;
@@ -204,8 +204,8 @@ namespace RealLifeOverhaul.Flare
             return r;
         }
 
-        // Who writes a comment, as the card's speaker, and their own district in words.
-        private bool Commenter(FlareComment c, TextWho who, out string home)
+        // Who writes a comment, as the card's speaker, and their own district in words; persona: whether the card carries theirs (your own AI's alone).
+        private bool Commenter(FlareComment c, TextWho who, bool persona, out string home)
         {
             home = null;
             switch (c.Kind)
@@ -218,7 +218,10 @@ namespace RealLifeOverhaul.Flare
                     FlareCitizen citizen = _citizens[c.Who];
                     home = FlareGame.DistrictName(citizen.District);
                     FlareTextsMap.Fill(who, citizen, home, FlareLiveRules.CitySeed(_file), When());
-                    CitizenPersona(c.Who, citizen, who);
+                    if (persona)
+                    {
+                        CitizenPersona(c.Who, citizen, who);
+                    }
                     return true;
                 case 'f':
                     if (!Person(c.Who, out FlarePerson person))
@@ -233,7 +236,10 @@ namespace RealLifeOverhaul.Flare
                     who.District = home;
                     who.Style = TextWords.CitizenStyle(_file.Seed * 13 + c.Who);
                     who.When = When();
-                    FriendPersona(person, who);
+                    if (persona)
+                    {
+                        FriendPersona(person, who);
+                    }
                     return true;
                 case 'i':
                     FlareInfluencer inf = _file.Influencer(c.Who);
@@ -249,7 +255,10 @@ namespace RealLifeOverhaul.Flare
                     who.District = home;
                     who.Style = TextWords.CitizenStyle(_file.Seed * 17 + c.Who);
                     who.When = When();
-                    InfluencerPersona(inf, who);
+                    if (persona)
+                    {
+                        InfluencerPersona(inf, who);
+                    }
                     return true;
                 default:
                     return false;

@@ -60,11 +60,10 @@ namespace RealLifeOverhaul.Flare
             switch (parent.Author)
             {
                 case FlareAuthor.Citizen:
-                    if (!Citizen(parent.Who, r))
+                    if (!Citizen(parent.Who, r, TextUse.Replies))
                     {
                         return null;
                     }
-                    r.Use = TextUse.Replies;
                     r.Slots.Set("topic", FlareTextsMap.AnswerTopic(parent));
                     break;
                 case FlareAuthor.Official:
@@ -239,7 +238,10 @@ namespace RealLifeOverhaul.Flare
                     }
                     FlareCitizen c = _citizens[number];
                     FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), citySeed, When());
-                    CitizenPersona(number, c, r.Who);
+                    if (OwnAi(r.Use))
+                    {
+                        CitizenPersona(number, c, r.Who);
+                    }
                     r.Who.Mood = FlareInviteRules.CardMood(answer.Key, FlareTextsMap.Mood(citySeed, number, Save.Day, c.Persona == FlarePersona.Grumpy));
                     r.Speaker = "c:" + number;   // as the city person's posts and replies name them, for the repeat check
                     return true;
@@ -256,7 +258,10 @@ namespace RealLifeOverhaul.Flare
                     r.Who.Style = TextWords.CitizenStyle(_file.Seed * 17 + number);
                     r.Who.Mood = FlareInviteRules.CardMood(answer.Key, FlareTextsMap.Mood(_file.Seed * 17, number, Save.Day, false));
                     r.Who.When = When();
-                    InfluencerPersona(inf, r.Who);
+                    if (OwnAi(r.Use))
+                    {
+                        InfluencerPersona(inf, r.Who);
+                    }
                     r.Speaker = answer.With;
                     return true;
                 case FlareDmSpeaker.Friend:
