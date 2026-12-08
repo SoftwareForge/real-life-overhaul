@@ -86,6 +86,11 @@ internal static partial class Program
         Check(field, "flare persona: each field of work has its words, and a worker with none a plain job");
         Check(PersonaOf(new FlarePersonaFacts { Resident = true, Status = Status.Worker, Field = PopField.Trades, Employer = "Studio 54" })[0] == "works in the trades",
             "flare persona: an employer whose name has a digit is left out, the work stays");
+        string longName = "The Very Long Named Company of Greater Metropolitan Industrial Holdings Limited";
+        List<string> longWork = PersonaOf(new FlarePersonaFacts { Resident = true, Status = Status.Worker, Field = PopField.Tech, Employer = longName });
+        List<string> longNone = PersonaOf(new FlarePersonaFacts { Resident = true, Status = Status.Worker, Employer = longName });
+        Check(longWork.Count == 1 && longWork[0] == "works in tech" && longNone.Count == 1 && longNone[0] == "works in a job",
+            "flare persona: an employer's name too long for the item is left out whole, the work words stay, never cut mid-word");
         var each = new Dictionary<Status, string>
         {
             { Status.Pupil, "at school" }, { Status.Student, "a student" }, { Status.Unemployed, "out of work and looking" }, { Status.Retired, "retired" }, { Status.Home, "stays at home" }
@@ -237,6 +242,24 @@ internal static partial class Program
             "flare persona age: the service's card has the age the request names for it");
         Check(pack != null && before != null && pack.Prompt.Contains("Dana Reyes, 30, nurse") && !pack.Prompt.Contains("44") && pack.Prompt == before.Prompt,
             "flare persona age: the pack's prompt keeps the age on the card, byte for byte as without a service age");
+        // A card that cannot be built throws (no such intent): the pack's age is back on the speaker all the same.
+        TextRequest thrower = TextsAskOf("age:throw", "friend.crash", null, w => { });
+        thrower.Who.ServiceAge = 44;
+        bool threw = false;
+        try
+        {
+            TextsHub.BuildService(null, thrower, new TextSheet());
+        }
+        catch (NullReferenceException)
+        {
+            threw = true;
+        }
+        TextRequest fine = TextsAskOf("age:fine", "friend.crash", null, w => { });
+        fine.Who.ServiceAge = 44;
+        var made = new TextSheet();
+        bool built = TextsHub.BuildService(TextIntents.Find("friend.crash", null, TextIntents.DataV6), fine, made);
+        Check(threw && thrower.Who.Age == 30 && thrower.Who.ServiceAge == 44 && built && fine.Who.Age == 30 && made.Who.Contains(", 44, "),
+            "flare persona age: a card that throws while it is built leaves the pack's age on the speaker; one that is built names the true age and gives the pack's back");
         var who = new TextWho { Age = 20 };
         who.ServiceAge = 50;
         who.Clear();
@@ -281,7 +304,11 @@ internal static partial class Program
         int service = hub.IndexOf("private bool ToService(TextRequest r, double now)", StringComparison.Ordinal);
         int end = service >= 0 ? hub.IndexOf("private string PackLanguage", service, StringComparison.Ordinal) : -1;
         int fill = faces.IndexOf("public static void Fill(", StringComparison.Ordinal);
-        Check(service >= 0 && end > service && hub.IndexOf("ServiceAge", StringComparison.Ordinal) > service && hub.LastIndexOf("ServiceAge", StringComparison.Ordinal) < end
+        int buildAt = hub.IndexOf("internal static bool BuildService(", StringComparison.Ordinal);
+        string built = buildAt > 0 ? hub.Substring(buildAt, hub.IndexOf("private string PackLanguage", buildAt, StringComparison.Ordinal) - buildAt) : string.Empty;
+        Check(service >= 0 && end > service && hub.IndexOf("BuildService(intent, r, sheet)", service, StringComparison.Ordinal) > service && hub.IndexOf("BuildService(intent, r, sheet)", service, StringComparison.Ordinal) < end
+              && built.Contains("finally") && built.IndexOf("r.Who.Age = packAge;", built.IndexOf("finally", StringComparison.Ordinal), StringComparison.Ordinal) > 0
+              && hub.IndexOf("ServiceAge", StringComparison.Ordinal) > buildAt && hub.LastIndexOf("ServiceAge", StringComparison.Ordinal) < buildAt + built.Length
               && fill > 0 && !PersonaSourceReads(faces.Substring(fill)) && !PersonaSourceReads(look) && !PersonaSourceReads(TextsSource("Texts/TextIntents.cs")) && !PersonaSourceReads(TextsSource("Texts/TextsStore.cs")),
             "flare persona sources: only ToService reads the service age; the fallback, the builders and the faces' Fill never do");
         Check(!TextsSource("Social/Flare/FlareCommentRules.cs").Contains("Persona") && !dir.Contains("TextTag") && !dir.Contains("About"),

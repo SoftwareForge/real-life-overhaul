@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RealLifeOverhaul.Population;
+using RealLifeOverhaul.Texts;
 
 namespace RealLifeOverhaul.Flare
 {
@@ -148,7 +149,9 @@ namespace RealLifeOverhaul.Flare
                 case Status.Worker:
                     string employer = Name(f.Employer);
                     string work = (int)f.Field > 0 && (int)f.Field < FieldWords.Length ? FieldWords[(int)f.Field] : null;
-                    return work == null ? (employer != null ? "works at " + employer : FieldWords[0]) : employer != null ? work + " at " + employer : work;
+                    string plain = work ?? FieldWords[0];
+                    string at = employer == null ? null : work == null ? "works at " + employer : work + " at " + employer;
+                    return at != null && at.Length <= TextServiceExtras.ItemMost ? at : plain;   // a name too long for the item is left out, not cut
                 default: return null;
             }
         }
@@ -195,10 +198,8 @@ namespace RealLifeOverhaul.Flare
                 return likes;
             }
             string shop = "a regular at " + regular;
-            return likes == null ? shop : likes.Length + 2 + shop.Length <= TextsMost ? likes + ", " + shop : likes;
+            return likes == null ? shop : likes.Length + 2 + shop.Length <= TextServiceExtras.ItemMost ? likes + ", " + shop : likes;
         }
-
-        private const int TextsMost = 80;   // an item's length the card keeps (TextServiceExtras.ItemMost)
 
         private static int AddTaste(List<string> into, int from, FlareTaste has, FlareTaste taste, string words, int added)
         {
@@ -214,27 +215,15 @@ namespace RealLifeOverhaul.Flare
         // A name without a figure in it, or null.
         private static string Name(string name)
         {
-            return string.IsNullOrWhiteSpace(name) || HasDigit(name) ? null : name.Trim();
+            return string.IsNullOrWhiteSpace(name) || TextServiceExtras.HasDigit(name) ? null : name.Trim();
         }
 
         private static void Add(List<string> into, int from, string item)
         {
-            if (item != null && item.Length > 0 && into.Count - from < Most && !HasDigit(item))
+            if (item != null && item.Length > 0 && into.Count - from < Most && !TextServiceExtras.HasDigit(item))
             {
                 into.Add(item);
             }
-        }
-
-        private static bool HasDigit(string s)
-        {
-            for (int i = 0; i < s.Length; i++)
-            {
-                if (char.IsDigit(s[i]))
-                {
-                    return true;
-                }
-            }
-            return false;
         }
     }
 }

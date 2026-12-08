@@ -268,13 +268,7 @@ namespace RealLifeOverhaul.Texts
         {
             TextIntent intent = TextIntents.Find(r.Intent, r.Branch, Newest);
             var sheet = new TextSheet();
-            int packAge = r.Who.Age;
-            if (r.Who.ServiceAge > 0)
-            {
-                r.Who.Age = r.Who.ServiceAge;   // the service's card names the speaker's true age; the pack's keeps its own
-            }
-            bool built = TextIntents.Build(intent, r.Who, r.Slots, r.History, sheet);
-            r.Who.Age = packAge;
+            bool built = BuildService(intent, r, sheet);
             if (!built)
             {
                 r.Why = "a value the card " + r.Intent + " needs is missing";
@@ -307,6 +301,24 @@ namespace RealLifeOverhaul.Texts
             _waiting.Add(w);
             Service.Nudge();
             return true;
+        }
+
+        // The service's card built with the speaker's true age where there is one, the pack's age back on the speaker whatever happens.
+        internal static bool BuildService(TextIntent intent, TextRequest r, TextSheet sheet)
+        {
+            int packAge = r.Who.Age;
+            if (r.Who.ServiceAge > 0)
+            {
+                r.Who.Age = r.Who.ServiceAge;
+            }
+            try
+            {
+                return TextIntents.Build(intent, r.Who, r.Slots, r.History, sheet);
+            }
+            finally
+            {
+                r.Who.Age = packAge;
+            }
         }
 
         // The language a pack's card of data v6 asks for: the game's when it is one of the seven, else English.

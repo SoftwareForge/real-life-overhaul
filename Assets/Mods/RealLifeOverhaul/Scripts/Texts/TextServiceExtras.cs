@@ -39,7 +39,7 @@ namespace RealLifeOverhaul.Texts
         }
 
         // A figure on the card would let a made-up one through the checker; the words never carry one.
-        private static bool HasDigit(string item)
+        public static bool HasDigit(string item)
         {
             for (int i = 0; i < item.Length; i++)
             {
