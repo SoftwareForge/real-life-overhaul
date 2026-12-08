@@ -344,6 +344,27 @@ namespace RealLifeOverhaul.Economy
             return -1;
         }
 
+        /// <summary>
+        /// How many of the ladder's swaps rung <paramref name="index"/> shows: all of them on the recommended plan, whose week they are
+        /// measured against, none on any other (their figures would not match that plan).
+        /// </summary>
+        public static int ReplaceCount(RotaLadderResult l, int index) =>
+            l != null && index >= 0 && index < l.Count && index == l.Recommended ? System.Math.Min(l.SwapCount, l.Swaps.Length) : 0;
+
+        /// <summary>The place of worker <paramref name="w"/> among the swaps rung <paramref name="index"/> shows (best gain first); -1 for none.</summary>
+        public static int SwapOf(RotaLadderResult l, int index, int w)
+        {
+            int count = ReplaceCount(l, index);
+            for (int i = 0; i < count; i++)
+            {
+                if (l.Swaps[i].Worker == w)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
         /// <summary>Where Back goes from a person: the page they were picked on; null for any other pick.</summary>
         public static string BackOf(string pick)
         {

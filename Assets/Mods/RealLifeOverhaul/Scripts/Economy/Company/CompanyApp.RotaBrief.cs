@@ -60,6 +60,7 @@ namespace RealLifeOverhaul.Economy
                 box.Row("reallife_rota_brief_nohours", noHours, CellTone.Yellow);
                 RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);
             }
+            RotaReplaceRows(box, card, sheet, index, onPlan);
             string does = CompanyText.T(RotaDoKeys[RotaBrief.Does(r, sheet.Workers.Count)]);
             box.Row("reallife_rota_brief_plan", CompanyText.T("reallife_rota_brief_covered", "covered", r.Plan.CoveredHours.ToString(),
                 "wanted", r.Plan.WantedHours.ToString(), "does", does));
@@ -190,6 +191,7 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Line(CompanyText.T("reallife_rota_brief_unneeded_line"), CellTone.Red);
             }
+            RotaReplacePerson(box, sheet, index, w);
             if (fixedHere)
             {
                 box.Line(CompanyText.T("reallife_rota_person_fixed"));

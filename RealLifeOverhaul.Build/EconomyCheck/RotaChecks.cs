@@ -40,6 +40,7 @@ internal static partial class Program
         RotaCleanOutsideChecks();
         RotaStationSkillChecks();
         RotaBriefChecks();
+        RotaBriefReplaceChecks();
         RotaReplaceChecks();
     }
 
