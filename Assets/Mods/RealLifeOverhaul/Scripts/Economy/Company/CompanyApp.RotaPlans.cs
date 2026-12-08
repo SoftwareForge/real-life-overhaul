@@ -394,7 +394,7 @@ namespace RealLifeOverhaul.Economy
                     return CompanyText.T("reallife_rota_ware_room", "refused", w.Refused[p].ToString());
                 case RotaLift.Dry:
                     // This shop's share; with a target import, what an empty warehouse gets in a week.
-                    string restock = RotaWarehouse.Restocked(0, s.Restock[p], s.RestockTo[p]).ToString();
+                    string restock = RotaWarehouse.Restocked(0, s.Restock[p], s.RestockTo[p], s.RestockCap[p]).ToString();
                     return CompanyText.T("reallife_rota_ware_dry", "warehouse", s.Warehouse[p].ToString(), "restock", restock);
                 case RotaLift.Target:
                     return CompanyText.T("reallife_rota_ware_target", "target", s.Target[p].ToString(), "gap", w.GapUnits(p).ToString());

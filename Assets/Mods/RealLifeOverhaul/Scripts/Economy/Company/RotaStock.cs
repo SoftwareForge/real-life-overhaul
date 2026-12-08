@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Economy
         public readonly int[] Warehouse = new int[ProductsMost];    // units the warehouses of its rounds hold now, each counted once, this shop's share by targets
         public readonly int[] Restock = new int[ProductsMost];      // units their contracts, imports and supply contracts bring them at 8 on a Monday, the same share
         public readonly int[] RestockTo = new int[ProductsMost];    // units their target imports then top them up to, the same share; 0: none
+        public readonly int[] RestockCap = new int[ProductsMost];   // units those target imports may bring a week at most, the same share
         public readonly bool[] Fed = new bool[ProductsMost];        // a route of the player's brings it into a warehouse of its rounds: never short there
         public readonly bool[] Bag = new bool[ProductsMost];        // a paper bag
         public readonly bool[] Backorder = new bool[ProductsMost];  // the wholesaler has none this week (said, not counted: a week's event)
@@ -92,6 +93,7 @@ namespace RealLifeOverhaul.Economy
             Array.Clear(Warehouse, 0, ProductsMost);
             Array.Clear(Restock, 0, ProductsMost);
             Array.Clear(RestockTo, 0, ProductsMost);
+            Array.Clear(RestockCap, 0, ProductsMost);
             Array.Clear(Fed, 0, ProductsMost);
             Array.Clear(Bag, 0, ProductsMost);
             Array.Clear(Backorder, 0, ProductsMost);

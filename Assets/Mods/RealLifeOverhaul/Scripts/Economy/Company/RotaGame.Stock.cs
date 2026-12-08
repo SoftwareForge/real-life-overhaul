@@ -311,21 +311,16 @@ namespace RealLifeOverhaul.Economy
             RotaStock stock = sheet.Shop.Stock;
             List<LogisticsManagerPlan> plans = Save.logisticsManagerPlans;
             StockCounted.Clear();
+            ReadRoutes(plans);   // each plan's served stops, once for the read
             for (int i = 0; plans != null && i < plans.Count; i++)
             {
                 LogisticsManagerPlan plan = plans[i];
-                if (plan == null || plan.isFactory || plan.targetAddress == null || plan.targetAddress.IsUndefined() || plan.assignedEmployeeId == null
-                    || plan.destinations == null)
+                int most = PlanServes[i];   // 0: the game runs none of its stops (no manager at work, not the player's)
+                var warehouse = plan != null && !plan.isFactory && most > 0 ? BuildingHelper.GetBuildingRegistration(plan.targetAddress) as Warehouse : null;
+                if (warehouse == null)
                 {
                     continue;
                 }
-                var warehouse = BuildingHelper.GetBuildingRegistration(plan.targetAddress) as Warehouse;
-                EmployeeInstance manager = EmployeeHelper.GetEmployeeById(plan.assignedEmployeeId);
-                if (warehouse == null || !GoingPublic.Mine(warehouse) || manager == null || !manager.IsEmployeeAvailable())
-                {
-                    continue;
-                }
-                int most = plan.MaxDestinations;
                 for (int k = 0; k < plan.destinations.Count && k < most; k++)
                 {
                     LogisticsManagerPlanDestination destination = plan.destinations[k];
@@ -353,6 +348,7 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             StockCounted.Clear();
+            ClearRoutes();
         }
 
         // A product whose shelf never runs down limits nothing: it goes back into the margin with the other goods.
@@ -381,6 +377,7 @@ namespace RealLifeOverhaul.Economy
                     stock.Warehouse[to] = stock.Warehouse[p];
                     stock.Restock[to] = stock.Restock[p];
                     stock.RestockTo[to] = stock.RestockTo[p];
+                    stock.RestockCap[to] = stock.RestockCap[p];
                     stock.Fed[to] = stock.Fed[p];
                     stock.Bag[to] = stock.Bag[p];
                     stock.Backorder[to] = stock.Backorder[p];

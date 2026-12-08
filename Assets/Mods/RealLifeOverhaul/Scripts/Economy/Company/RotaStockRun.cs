@@ -71,7 +71,7 @@ namespace RealLifeOverhaul.Economy
                     }
                     if (s.Target[p] > 0)
                     {
-                        _store[p] = RotaWarehouse.Restocked(_store[p], s.Restock[p], s.RestockTo[p]);
+                        _store[p] = RotaWarehouse.Restocked(_store[p], s.Restock[p], s.RestockTo[p], s.RestockCap[p]);
                     }
                 }
             }
