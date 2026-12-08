@@ -14,6 +14,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - LLM-Texte Stufe 1 und 2 (Antworten sehen den sichtbaren Post; eigene KI: kein Denkmodus, angleichen statt verwerfen, eigener Prompt, Stunden-Logzeile): in main, Test offen.
 - Apps anheften und anordnen (Rechtsklick: Pin/Move/Unpin, Spiel-Apps in Ordner, Back auf Seite 1; nur mit „App folders“): in main, Test offen.
 - Rota-Übersicht (Liste mit farbigem Status Optimal/Better plan/Surplus/Hire/Uncovered; Seite mit Kurzfassung Missing/Not needed/Plan, anklickbare Personen mit Details und Link in MyEmployees, kurze Zellen): in main, Test offen.
+- Rota-Seite meldete beim Öffnen/History back manchmal „planner switched off“ (kleines Geschäft war schon im ersten Schritt fertig, die Seite übersah es): in main, Test offen.
 - Eigene KI: stoppt nach einer Zeile, Beispiele als Gesprächsrunden (kein „Squinting“ mehr), Herkunfts-Kürzel „AI/Pack/Written“ in Flare mit Developer diagnostics: in main, Test offen.
 - Rota-Beruf je Geschäftsart (Büros: Hauptberuf zuerst, sonst jeder Skill, den das Geschäft beschäftigt; kein „Lawyer short“ mehr bei Design/Reisebüro; Lohn einer Einstellung nach diesem Beruf): in main, Test offen.
 - Reinigung außerhalb der Öffnungszeiten (Rota legt Reinigung an offenen Tagen auch vor/nach die Öffnung; Hinweis auf HR-Auto-Fill): in main, Test offen.
