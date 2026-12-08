@@ -198,6 +198,7 @@ namespace RealLifeOverhaul.Flare
             r.Who.District = string.IsNullOrEmpty(person.District) ? FlareGame.DistrictName(null) : person.District;
             r.Who.Style = TextWords.CitizenStyle(_file.Seed * 13 + index);
             r.Who.When = When();
+            FriendPersona(person, r.Who);
             r.Slots.Set("reaction", reaction);
             r.History.Add(new TextSaid(MyName, PostWords(p)));
             return r;
@@ -447,6 +448,7 @@ namespace RealLifeOverhaul.Flare
             }
             FlareCitizen c = _citizens[number];
             FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), FlareLiveRules.CitySeed(_file), When());
+            CitizenPersona(number, c, r.Who);
             r.Speaker = "c:" + number;
             return true;
         }

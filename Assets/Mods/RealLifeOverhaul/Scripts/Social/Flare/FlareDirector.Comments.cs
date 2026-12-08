@@ -218,6 +218,7 @@ namespace RealLifeOverhaul.Flare
                     FlareCitizen citizen = _citizens[c.Who];
                     home = FlareGame.DistrictName(citizen.District);
                     FlareTextsMap.Fill(who, citizen, home, FlareLiveRules.CitySeed(_file), When());
+                    CitizenPersona(c.Who, citizen, who);
                     return true;
                 case 'f':
                     if (!Person(c.Who, out FlarePerson person))
@@ -232,6 +233,7 @@ namespace RealLifeOverhaul.Flare
                     who.District = home;
                     who.Style = TextWords.CitizenStyle(_file.Seed * 13 + c.Who);
                     who.When = When();
+                    FriendPersona(person, who);
                     return true;
                 case 'i':
                     FlareInfluencer inf = _file.Influencer(c.Who);
@@ -247,6 +249,7 @@ namespace RealLifeOverhaul.Flare
                     who.District = home;
                     who.Style = TextWords.CitizenStyle(_file.Seed * 17 + c.Who);
                     who.When = When();
+                    InfluencerPersona(inf, who);
                     return true;
                 default:
                     return false;

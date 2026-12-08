@@ -239,6 +239,7 @@ namespace RealLifeOverhaul.Flare
                     }
                     FlareCitizen c = _citizens[number];
                     FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), citySeed, When());
+                    CitizenPersona(number, c, r.Who);
                     r.Who.Mood = FlareInviteRules.CardMood(answer.Key, FlareTextsMap.Mood(citySeed, number, Save.Day, c.Persona == FlarePersona.Grumpy));
                     r.Speaker = "c:" + number;   // as the city person's posts and replies name them, for the repeat check
                     return true;
@@ -255,6 +256,7 @@ namespace RealLifeOverhaul.Flare
                     r.Who.Style = TextWords.CitizenStyle(_file.Seed * 17 + number);
                     r.Who.Mood = FlareInviteRules.CardMood(answer.Key, FlareTextsMap.Mood(_file.Seed * 17, number, Save.Day, false));
                     r.Who.When = When();
+                    InfluencerPersona(inf, r.Who);
                     r.Speaker = answer.With;
                     return true;
                 case FlareDmSpeaker.Friend:

@@ -268,7 +268,14 @@ namespace RealLifeOverhaul.Texts
         {
             TextIntent intent = TextIntents.Find(r.Intent, r.Branch, Newest);
             var sheet = new TextSheet();
-            if (!TextIntents.Build(intent, r.Who, r.Slots, r.History, sheet))
+            int packAge = r.Who.Age;
+            if (r.Who.ServiceAge > 0)
+            {
+                r.Who.Age = r.Who.ServiceAge;   // the service's card names the speaker's true age; the pack's keeps its own
+            }
+            bool built = TextIntents.Build(intent, r.Who, r.Slots, r.History, sheet);
+            r.Who.Age = packAge;
+            if (!built)
             {
                 r.Why = "a value the card " + r.Intent + " needs is missing";
                 return false;

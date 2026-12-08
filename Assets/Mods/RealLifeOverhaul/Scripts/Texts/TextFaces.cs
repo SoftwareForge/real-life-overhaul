@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Texts
         public string Name;       // full name, an account's or a business's name
         public string First;      // first name (the news lines name the speaker by it)
         public int Age;
+        public int ServiceAge;    // the age the AI service's card names instead of Age when it is true and Age is a guess (a friend on Flare); 0 for none. Fill never reads it
         public string Job;        // a friend's job; a tycoon's or a boss's company
         public string District;   // where they live
         public string Handle;     // a citizen's Flare handle, with its @
@@ -43,7 +44,7 @@ namespace RealLifeOverhaul.Texts
         public void Clear()
         {
             Name = First = Job = District = Handle = Role = Title = Mood = Style = Player = When = Works = null;
-            Age = 0;
+            Age = ServiceAge = 0;
             Traits.Clear();
             Persona.Clear();
         }

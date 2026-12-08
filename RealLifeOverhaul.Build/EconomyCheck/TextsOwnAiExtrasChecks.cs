@@ -13,15 +13,17 @@ internal static partial class Program
         OwnAiExtrasSources();
     }
 
+    private static readonly string[] ExtrasNumber = { "zero", "one", "two", "three", "four" };   // an item carries no digit
+
     private static void ExtrasFill(TextRequest r, int persona, int facts)
     {
         for (int i = 1; i <= persona; i++)
         {
-            r.Who.Persona.Add("persona item " + i);
+            r.Who.Persona.Add("persona item " + ExtrasNumber[i]);
         }
         for (int i = 1; i <= facts; i++)
         {
-            r.AddServiceFact("service fact " + i);
+            r.AddServiceFact("service fact " + ExtrasNumber[i]);
         }
     }
 
@@ -61,8 +63,8 @@ internal static partial class Program
         hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
         string card = job?.Card ?? string.Empty;
-        Check(job != null && card.Contains("traits: dry humour; persona item 1; persona item 2; persona item 3\n") && !card.Contains("persona item 4")
-              && card.Contains("facts: ") && card.Contains("service fact 1; service fact 2; service fact 3\n") && !card.Contains("service fact 4"),
+        Check(job != null && card.Contains("traits: dry humour; persona item one; persona item two; persona item three\n") && !card.Contains("persona item four")
+              && card.Contains("facts: ") && card.Contains("service fact one; service fact two; service fact three\n") && !card.Contains("service fact four"),
             "texts, the service's extras: the service's card has the persona on its traits line and the service facts on its facts line, three of each at most");
 
         var sheet = new TextSheet();

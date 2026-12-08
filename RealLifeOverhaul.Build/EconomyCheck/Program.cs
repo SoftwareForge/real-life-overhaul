@@ -893,6 +893,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--texts-six")
+        {
+            TextsSix();   // (the texts contract of data v6 alone, while working on the cards: TextsSixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--derivatives")
         {
             Derivatives();   // (the raw materials exchange, futures and options alone, while working on them: DerivChecks.cs)
@@ -1685,6 +1691,7 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--flare-seen")
         {
             FlareSeenPost();   // (replies and comments written to the post the player sees, alone: FlareSeenPostChecks.cs)
+            FlarePersonaChecks();   // (the citizens' persona only your own AI's card carries: FlarePersonaChecks.cs)
             FlareSourceTag();  // (and the source tag with diagnostics on: FlareWordingChecks.cs)
             FlareCommentsAsked();
             FlareComments();
@@ -2125,6 +2132,7 @@ internal static partial class Program
         FlareWordsHolds();      // Flare with a model present: an item shows only with its words, held until they come; the written line only for a real failure, counted (FlareWordsHoldChecks.cs)
         FlareCommentsAsked();   // every comment the count promises written and shown: each asked again after a miss, the open thread first, the budget not locked by what the queue held back, the times, the post's own words (FlareCommentAskChecks.cs)
         FlareSeenPost();   // replies and comments written to the post the player sees: the account's answer, the wait for the post's words, a stale comment asked again, the comment's own time, the service-only post line (FlareSeenPostChecks.cs)
+        FlarePersonaChecks();   // the citizens' persona only your own AI's card carries: words by kind, resident, household, friend and niche, no digit, three at most, the friend's real age on the service card (FlarePersonaChecks.cs)
         FlareCrowd();    // Flare's city of four hundred and its influencers with no fixed most, Mom's and Alex's one look (FlareCrowdChecks.cs)
         StreetLook();   // somebody met in the street keeps the look the game gave them, through a save; a city person met on Flare their face; a card's age the face's (StreetLookChecks.cs)
         Rescue();   // the emergency services answer like an emergency, and say when: the delays, the start, the drive, the words, the crews' pace, the scene's length, the self-check and the wiring (RescueChecks.cs)

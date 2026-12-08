@@ -30,12 +30,25 @@ namespace RealLifeOverhaul.Texts
             for (int i = 0; i < from.Count && added < most; i++)
             {
                 string item = Cut(TextIntents.Plain(from[i]).Trim());
-                if (item.Length > 0)
+                if (item.Length > 0 && !HasDigit(item))
                 {
                     to.Add(item);
                     added++;
                 }
             }
+        }
+
+        // A figure on the card would let a made-up one through the checker; the words never carry one.
+        private static bool HasDigit(string item)
+        {
+            for (int i = 0; i < item.Length; i++)
+            {
+                if (char.IsDigit(item[i]))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static string Cut(string item)
