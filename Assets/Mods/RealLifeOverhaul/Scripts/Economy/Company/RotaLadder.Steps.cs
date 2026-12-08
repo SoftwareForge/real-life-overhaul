@@ -330,6 +330,8 @@ namespace RealLifeOverhaul.Economy
             Changes(rung);
             r.Count = 2;
             r.Recommended = rung.Source == 0 ? 0 : 1;
+            Valued();
+            Uncover(rung);
             if (!Advised)
             {
                 r.Stop = RotaEnd.NoAdvice;
@@ -348,11 +350,7 @@ namespace RealLifeOverhaul.Economy
                 _seq = SeqDone;
                 return;
             }
-            // Who the hours worth opening still lack, with everybody there is and everybody advised so far: nobody left out
-            // as the last candidate week left them.
-            Array.Clear(_benched, 0, _benched.Length);
-            Build(_hires, -1, false);
-            _advisor.Grid(_shop, _outlook.Best, _work);
+            // Who the hours worth opening still lack (Valued): the head count first, then the paying hours left uncovered.
             _advisor.Roles(_shop, _work, _roles);
             _tryCount = 0;
             for (int i = 0; i < _roles.Count && _tryCount < GroupsTried; i++)
@@ -362,6 +360,7 @@ namespace RealLifeOverhaul.Economy
                     _tryGroups[_tryCount++] = _roles[i].Group;
                 }
             }
+            TryGaps(r.Rungs[r.Count - 1]);
             if (_tryCount == 0)
             {
                 r.Stop = RotaEnd.Covered;
@@ -412,6 +411,8 @@ namespace RealLifeOverhaul.Economy
             Changes(rung);
             r.Count++;
             r.Recommended = r.Count - 1;
+            Valued();
+            Uncover(rung);
             NextHire();
         }
 

@@ -267,19 +267,10 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The heads each station group is short of full cover: the advisor's RotaRole.Hire, by group.
+        // The heads each station group is short of full cover: the best week's uncovered paying hours over 40 (StaffSurvey.ShortOf).
         private static int[] SurveyShort(RotaSheet sheet)
         {
-            var into = new int[sheet.Shop.Groups];
-            List<RotaRole> roles = sheet.Outlook.Roles;
-            for (int i = 0; i < roles.Count; i++)
-            {
-                if (roles[i].Group >= 0 && roles[i].Group < into.Length)
-                {
-                    into[roles[i].Group] += Math.Max(0, roles[i].Hire);
-                }
-            }
-            return into;
+            return StaffSurvey.ShortOf(sheet.Ladder, sheet.Shop.Groups);
         }
 
         // A business the planner cannot plan (too large, unreadable, failed): a row of dashes, not asked for again today.

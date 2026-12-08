@@ -10,6 +10,7 @@ internal static partial class Program
     {
         SurveyHires();
         SurveyShorts();
+        SurveyShortOf();
         SurveySurplus();
         SurveyEmpty();
         SurveyStamp();
@@ -71,6 +72,22 @@ internal static partial class Program
         Check(merged.Short.Length == 1 && merged.Short[0].count == 3, "staff survey: two groups of the same role are one line");
         StaffSurvey zero = StaffSurvey.Summarize("p", 5, 0, SurveyLadder(0, RotaEnd.Covered), new[] { 0, 0 }, SurveyRoles, new string[0], null);
         Check(zero.Short.Length == 0 && zero.ShortSort == 0, "staff survey: nobody short, no line (shown as the dash)");
+    }
+
+    // Short from the best week's uncovered paying hours, a full week of 40 a head, rounded up (StaffSurvey.ShortOf).
+    private static void SurveyShortOf()
+    {
+        RotaLadderResult l = SurveyLadder(0, RotaEnd.TooLittle);
+        l.Rungs[1].Uncovered = new[] { 57, 0, 1, 40, 41, -3 };
+        int[] heads = StaffSurvey.ShortOf(l, 7);
+        Check(heads.Length == 7 && heads[0] == 2 && heads[1] == 0 && heads[2] == 1 && heads[3] == 1 && heads[4] == 2 && heads[5] == 0 && heads[6] == 0,
+            "staff survey: Short is the best week's uncovered hours over 40, rounded up, by group (" + string.Join(",", heads) + ")");
+        Check(StaffSurvey.ShortOf(l, 2).Length == 2 && StaffSurvey.ShortOf(null, 3)[0] == 0 && StaffSurvey.ShortOf(l, -1).Length == 0,
+            "staff survey: Short fits the groups asked for, and a missing ladder is short of nobody");
+        RotaLadderResult noBest = SurveyLadder(0, RotaEnd.NoAdvice);
+        noBest.Rungs[1].Kind = RotaRungKind.AsItIs;
+        noBest.Rungs[1].Uncovered = new[] { 80 };
+        Check(StaffSurvey.ShortOf(noBest, 1)[0] == 0, "staff survey: without a best week nobody is short");
     }
 
     private static void SurveySurplus()

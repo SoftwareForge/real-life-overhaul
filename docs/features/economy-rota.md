@@ -131,7 +131,7 @@ With any of the three set, the week is laid out as a table (`RotaSolver.Table.cs
 - Until 1.0.41 the cut was made of the hours the customers wanted only: a 24 hour gym's third trainer station and its cleaning stations started at 05:00, ran 12 hours and left a 4 or 7 hour piece, and a station the customers did not need had no shift at all.
 - Rivals do not plan a rota through this planner; there is nothing for them to use it on.
 
-## The ladder of plans (`RotaLadder.cs`, `RotaLadder.Steps.cs`, `RotaLadder.Week.cs`)
+## The ladder of plans (`RotaLadder.cs`, `RotaLadder.Steps.cs`, `RotaLadder.Week.cs`, `RotaLadder.Gaps.cs`)
 
 The Rota page of a business no longer shows two extremes ("with the staff", "with all it takes").
 It shows a ladder, every rung a set of opening hours with a rota, all valued the same way (`RotaLadder.Evaluate`):
@@ -141,6 +141,14 @@ It shows a ladder, every rung a set of opening hours with a rota, all valued the
 | As it is | the hours and the rota the business has |
 | Best with the people you have | the better of: the week as it is; the hours kept with a new rota; those hours less the ones nobody can keep the smallest crew for; the hours worth opening, cut to what the people can keep. Never worse than the week as it is, unless it keeps more people within the hours they ask for, which comes first: the advice and the confirm dialogue then say how much a week less it is worth |
 | Hire 1, Hire 2, ... | one more person at the going wage (`StaffRules.Going` of the game's wage formula for the station's skill at a middling value), for the group of stations where that adds most (up to three groups are tried), counted for a full week of 40 hours and no more. Kept only if it adds at least 5 per cent of the week before and at least 50.00 a week. The ladder ends at the first hire that does not, and at four hires |
+
+**Which groups a hire is tried for.** First those the advisor's head count says are short (`RotaRole.Hire`: station hours over each person's most hours).
+That count takes everybody at their most hours and misses the days and times they will not work: four till people of 30 hours "cover" 105 hours even when their wishes keep only 50 of them.
+So the groups whose paying hours the current best week leaves with nobody are tried as well, the most hours first, up to three groups in all (`RotaLadder.Gaps.cs`).
+A paying hour is a station hour worth having in the hours worth opening (`RotaAdvisor.Grid` over `RotaOutlook.Best`); cleaning, where the ladder picks its hours by what they bring, is not counted.
+Each best and hire rung keeps those hours by group (`RotaRung.Uncovered`).
+"No further hire is advised" (`RotaEnd.Covered`) therefore means that no group is short by the head count and no paying hour is left uncovered; where one more person would not pay for the hours left, the page says so with what one more would add (`RotaEnd.TooLittle` or `RotaEnd.Stock`).
+The Company app's Rota overview counts the heads short of full cover from the same hours: each group's uncovered hours in the best week with the people there are, 40 a head, rounded up (`StaffSurvey.ShortOf`).
 
 A week is: what the customers served leave (at the cleanliness they find, and for goods only while there are some: see "Goods" below), less wages, licensing fees, the game's hourly theft, the risk of a break-in on a night shut, and what unmet demands cost.
 So a week open round the clock is shown only if every step to it pays.
@@ -365,6 +373,7 @@ What an unmet demand costs, figure by figure, and against the wages that meet it
 The best week never worse than the week as it is.
 
 Each gain as shown and each hire rung paying; a hire rung never writable.
+A supermarket whose till people's wishes keep 48 of its 105 hours is advised two cashiers, then told one more would add too little; a shop already covered keeps its two rungs (`RotaHireGapChecks`).
 Every changed hour with its reason.
 No hour opened that nobody comes in; barred hours in no plan.
 The same ladder every time and a step at a time.

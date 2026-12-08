@@ -31,7 +31,7 @@ namespace RealLifeOverhaul.Economy
     /// <summary>Why the ladder ends where it does.</summary>
     public static class RotaEnd
     {
-        public const int Covered = 0;   // the people there are and those advised keep every hour that pays
+        public const int Covered = 0;   // the people there are and those advised keep every hour that pays: no group short, no paying hour uncovered
         public const int TooLittle = 1; // the next person would add less than a rung must
         public const int Most = 2;      // as many people as one ladder advises
         public const int NoAdvice = 3;  // nothing is advised (no customers, hours set by the game, a customer's worth unknown)
@@ -95,6 +95,7 @@ namespace RealLifeOverhaul.Economy
         public readonly RotaStockWeek Stock = new RotaStockWeek();
         public int Out;                 // people at work outside the hours they ask for (only the week as it is can have any)
         public int FitsFor = -1;        // the employee the hours were lengthened for (Source 4)
+        public int[] Uncovered = new int[0];    // [group] paying station hours of the advised hours nobody stands at (best and hire rungs)
 
         /// <summary>True if everybody the plan gives hours works inside the range they ask for.</summary>
         public bool Usable => Out == 0;
@@ -120,6 +121,7 @@ namespace RealLifeOverhaul.Economy
             Stock.Clear(0);
             Out = 0;
             FitsFor = -1;
+            Array.Clear(Uncovered, 0, Uncovered.Length);
         }
     }
 
@@ -506,6 +508,8 @@ namespace RealLifeOverhaul.Economy
             to.Stock.CopyFrom(from.Stock);
             to.Out = from.Out;
             to.FitsFor = from.FitsFor;
+            to.Uncovered = RotaProblem.Room(to.Uncovered, from.Uncovered.Length);
+            Array.Copy(from.Uncovered, to.Uncovered, from.Uncovered.Length);
         }
     }
 }

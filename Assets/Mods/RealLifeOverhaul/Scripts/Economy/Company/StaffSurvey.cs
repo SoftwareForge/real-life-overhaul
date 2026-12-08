@@ -5,7 +5,7 @@ namespace RealLifeOverhaul.Economy
 {
     /// <summary>
     /// One business's staffing at a glance, for the Company app's Rota list: the hires worth making, the heads short of full
-    /// cover and who is surplus. Made from a finished rota sheet (ladder, advisor roles, those left out); game-free.
+    /// cover and who is surplus. Made from a finished rota sheet (ladder, those left out); game-free.
     /// </summary>
     public sealed class StaffSurvey
     {
@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Economy
         public int HireCount;           // hire rungs of the ladder
         public bool HireMore;           // the ladder stopped at its limit with hires: shown as "4+"
         public string[] HireGroups = NoNames;                   // the roles of those hires, each once
-        public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role
+        public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role (ShortOf)
         public string[] Surplus = NoNames;                      // names of those the best week has no use for
 
         /// <summary>Sort key of the hire column: "4+" above 4.</summary>
@@ -55,6 +55,26 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>True when a summary no longer stands: another day, or other people at the business.</summary>
         public static bool IsStale(int day, int roster, int today, int rosterNow) => day != today || roster != rosterNow;
+
+        /// <summary>
+        /// The heads each of <paramref name="groups"/> station groups is short of full cover: the paying station hours the best
+        /// week with the people there are leaves uncovered (<see cref="RotaRung.Uncovered"/>), a full week of 40 a head, rounded up.
+        /// </summary>
+        public static int[] ShortOf(RotaLadderResult ladder, int groups)
+        {
+            var into = new int[Math.Max(0, groups)];
+            int count = ladder != null ? Math.Min(ladder.Count, ladder.Rungs.Length) : 0;
+            RotaRung best = null;
+            for (int i = 0; i < count && best == null; i++)
+            {
+                best = ladder.Rungs[i].Kind == RotaRungKind.Best ? ladder.Rungs[i] : null;
+            }
+            for (int g = 0; best != null && g < into.Length && g < best.Uncovered.Length; g++)
+            {
+                into[g] = (Math.Max(0, best.Uncovered[g]) + RotaCatalogue.FullWeek - 1) / RotaCatalogue.FullWeek;
+            }
+            return into;
+        }
 
         /// <summary>A roster with one more person: the same people in any order give the same number.</summary>
         public static int RosterAdd(int roster, string id)
