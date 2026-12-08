@@ -41,9 +41,7 @@ namespace RealLifeOverhaul.Economy
                 string gain = i == 0 ? string.Empty
                     : r.Gain > 0 ? CompanyText.T("reallife_rota_plan_gain", "amount", RotaMoney(r.Gain)) : CompanyText.T("reallife_rota_plan_gain_none");
                 row.Set(4, gain, r.Gain > 0 ? TableRow.Green : TableRow.Plain);
-                row.Set(5, RotaNeeds(sheet, r) + (r.Left.Count > 0 ? " " + CompanyText.T("reallife_rota_plan_leaves", "count", r.Left.Count.ToString())
-                        : r.Out > 0 ? " " + CompanyText.T("reallife_rota_plan_outside", "count", r.Out.ToString()) : string.Empty),
-                    r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);
+                row.Set(5, RotaNeedsLine(sheet, r), r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);
             }
             RotaYourPeople(sheet, l.Rungs[l.Recommended]);
             RotaStations(sheet);

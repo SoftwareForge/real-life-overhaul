@@ -1,0 +1,108 @@
+using System;
+using System.Globalization;
+using System.Text;
+using RealLifeOverhaul.GameUi;
+
+namespace RealLifeOverhaul.Economy
+{
+    /// <summary>The formats of a status (locale texts with {hours}, {who}, {count}, {role}, {amount}) and how money is written.</summary>
+    public sealed class StaffSurveyWords
+    {
+        public string Gaps = "{hours}", Hire = "{who}", HireItem = "{count} {role}", Surplus = "{count}", Better = "+{amount}", Optimal = string.Empty;
+        public Func<long, string> Money = hundredths => (hundredths / 100).ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// A business's status in the Rota list's Rota column: its worst open issue in that issue's tone, the others after
+    /// <see cref="Join"/>. Worst first: red uncovered hours, orange a hire worth it, orange surplus, yellow a better plan with the
+    /// people there are; green "Optimal" when none; a grey dash without staff or before the row is worked out. Heads short
+    /// where no hire pays colour nothing. Game-free.
+    /// </summary>
+    public static class StaffSurveyStatus
+    {
+        public const string Join = " · ";
+        public const long BetterFloor = 10000;   // $100 a week, in hundredths...
+        public const int BetterPercent = 2;      // ...or this share of the week as it is, whichever is more
+
+        /// <summary>What the best week with the people there are must add to the week as it is to be a better plan.</summary>
+        public static long BetterLeast(long asItIs) => Math.Max(asItIs * BetterPercent / 100, BetterFloor);
+
+        /// <summary>True when the row's best week with the people there are is a better plan than the week as it is.</summary>
+        public static bool Better(StaffSurvey s) => s != null && s.Ready && s.BestGain >= BetterLeast(s.AsItIs);
+
+        /// <summary>The column's sort key: the worst highest; NaN (last) for the grey dash.</summary>
+        public static double Rank(CellTone tone)
+        {
+            switch (tone)
+            {
+                case CellTone.Red: return 4;
+                case CellTone.Orange: return 3;
+                case CellTone.Yellow: return 2;
+                case CellTone.Green: return 1;
+                default: return double.NaN;
+            }
+        }
+
+        /// <summary>
+        /// The status of a business with <paramref name="staff"/> people and <paramref name="gapHours"/> uncovered hours (the places'
+        /// reading, known before the row); <paramref name="s"/> may be null or not ready.
+        /// </summary>
+        public static string Text(StaffSurvey s, int staff, int gapHours, StaffSurveyWords w, out CellTone tone)
+        {
+            tone = CellTone.Grey;
+            if (staff <= 0 || w == null)
+            {
+                return StaffSurveyCells.Dash;
+            }
+            var text = new StringBuilder();
+            if (gapHours > 0)
+            {
+                Add(text, w.Gaps.Replace("{hours}", Count(gapHours)), CellTone.Red, ref tone);
+            }
+            bool ready = s != null && s.Ready;
+            if (ready && s.HireBy.Length > 0)
+            {
+                Add(text, w.Hire.Replace("{who}", Who(s, w.HireItem)), CellTone.Orange, ref tone);
+            }
+            if (ready && s.Surplus.Length > 0)
+            {
+                Add(text, w.Surplus.Replace("{count}", Count(s.Surplus.Length)), CellTone.Orange, ref tone);
+            }
+            if (ready && Better(s))
+            {
+                Add(text, w.Better.Replace("{amount}", w.Money != null ? w.Money(s.BestGain) : Count(s.BestGain / 100)), CellTone.Yellow, ref tone);
+            }
+            if (text.Length > 0)
+            {
+                return text.ToString();
+            }
+            if (!ready)
+            {
+                return StaffSurveyCells.Dash;
+            }
+            tone = CellTone.Green;
+            return w.Optimal;
+        }
+
+        // The first issue gives the tone: they come worst first.
+        private static void Add(StringBuilder text, string issue, CellTone of, ref CellTone tone)
+        {
+            text.Append(text.Length > 0 ? Join : string.Empty).Append(issue);
+            tone = tone == CellTone.Grey ? of : tone;
+        }
+
+        // "2 Cashier, 1 Stocker"; each count with a plus when the ladder stopped at its limit.
+        private static string Who(StaffSurvey s, string itemFormat)
+        {
+            var who = new StringBuilder();
+            for (int i = 0; i < s.HireBy.Length; i++)
+            {
+                string count = Count(s.HireBy[i].count) + (s.HireMore ? "+" : string.Empty);
+                who.Append(i > 0 ? ", " : string.Empty).Append(itemFormat.Replace("{count}", count).Replace("{role}", s.HireBy[i].role));
+            }
+            return who.ToString();
+        }
+
+        private static string Count(long n) => n.ToString(CultureInfo.InvariantCulture);
+    }
+}

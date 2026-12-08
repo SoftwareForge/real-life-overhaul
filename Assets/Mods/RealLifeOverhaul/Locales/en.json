@@ -41274,5 +41274,10 @@
   "reallife_flare_source_ai": "AI",
   "reallife_flare_source_pack": "Pack",
   "reallife_flare_source_written": "Written",
-  "reallife_guide_flare_source": "- With 'Developer diagnostics' on, Flare names after a text's time where its words came from: AI for your own AI, Pack for the RLO Texts pack, Written for its written line. Posts, comments, replies and messages show it; words kept by a save from an older version show none."
+  "reallife_guide_flare_source": "- With 'Developer diagnostics' on, Flare names after a text's time where its words came from: AI for your own AI, Pack for the RLO Texts pack, Written for its written line. Posts, comments, replies and messages show it; words kept by a save from an older version show none.",
+  "reallife_rota_needs_more": "{needs}. {more}",
+  "reallife_rota_st_hire": "Hire {who}",
+  "reallife_rota_st_surplus": "Surplus: {count}",
+  "reallife_rota_st_better": "Better plan: +{amount} a week",
+  "reallife_rota_st_optimal": "Optimal"
 }

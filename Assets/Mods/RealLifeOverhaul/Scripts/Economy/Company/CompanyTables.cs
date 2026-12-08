@@ -84,7 +84,7 @@ namespace RealLifeOverhaul.Economy
             .Column("reallife_co_col_business", 480f, TableSort.Text)
             .Column("reallife_rota_col_hours", 420f, TableSort.Text, flexible: true)
             .Column("reallife_rota_col_staff", 160f, TableSort.Number)
-            .Column("reallife_rota_col_rota", 300f, TableSort.Text)
+            .Column("reallife_rota_col_rota", 380f, TableSort.Number)
             .Column("reallife_rota_col_hire", 280f, TableSort.Number)
             .Column("reallife_rota_col_short", 280f, TableSort.Number)
             .Column("reallife_rota_col_surplus", 280f, TableSort.Number)

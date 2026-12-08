@@ -379,14 +379,27 @@ The window is shown on the hover card (and warned when the week has a shift outs
 
 ## The staff overview (Company app, Rota tab)
 
-The Rota tab's list of businesses (game look only; the RLO kit has no such columns) is an overview with the old Business, Opening hours, Staff and Rota (uncovered hours) columns and four more, one row a business:
+The Rota tab's list of businesses (game look only; the RLO kit has no such columns) is an overview with the old Business, Opening hours and Staff columns, the Rota column as a status, and four more, one row a business:
 
 | Column | Shows | Sorts by |
 | --- | --- | --- |
+| Rota | the status: the worst open issue in its colour, the others after " · " (below) | the colour, worst first; the grey dash last |
 | Hire (worth it) | "2 · Cashier, Stocker": the ladder's hire rungs and their roles; "3+ · ..." when the ladder ended at its limit with hires (the count and a plus, not a fixed 4+); a dash when none pays | the count, "n+" above n |
 | Short | "3 Cashier, 1 Stocker": heads short of full cover by role (`StaffSurvey.ShortOf`); a dash when none | the heads summed |
 | Surplus | "2: Anna, Ben": who the best week has no use for (left out as shared, service or closed, or 0 hours without a fixed rota); three names, then "+N"; a dash when nobody | the count |
 | As of | the game day of the figures | the day |
+
+The status (`StaffSurveyStatus`, game-free), worst first; the cell takes the colour of the first issue it names:
+
+- **Red** "Uncovered hours: N": the rota as it is leaves hours unmanned (from the places' reading, so shown before the business's row is worked out too; not for a warehouse or a business the game has temporarily closed).
+- **Orange** "Hire 2 Cashier, 1 Stocker": a hire is worth it (as "Hire (worth it)"), counted by role; each count with a "+" when the ladder ended at its limit.
+- **Orange** "Surplus: N": people the best week has no use for (as "Surplus").
+- **Yellow** "Better plan: +$X a week": the ladder's "Best with the people you have" adds at least max(2 % of the week as it is, $100) to the week as it is (`StaffSurveyStatus.BetterLeast`: 2 % of a loss is below $100, so a business at a loss needs $100). The figure is the same climb that gives Hire, Short and Surplus (`RotaRung.Sum.Net` of the best and the as-it-is rung), so it costs nothing more.
+- **Green** "Optimal": none of these.
+- **Grey** "–": no staff, a warehouse, a business the planner cannot plan, or no row yet (and no uncovered hours to say).
+
+"Short" (hours where no hire pays) colours nothing and stays in its own column. A row of an older day or staff gives its old status until the new row is made, like the other columns.
+Orange and grey are new cell tones (`CellTone.Orange`, `CellTone.Grey`), painted by the game-look table (`DataCellView`: the game's orange, light grey and dark grey on a selected row); elsewhere they read as plain.
 
 The figures come from a per-day cache (`StaffSurvey`, `CompanyDirector.Survey*.cs`), never from working a business out when the list is written.
 A background rota job kind, "Survey", runs the advisor and the ladder on its own sheet in the usual 2 ms slices, one business at a time, paced by what the last read of the game cost (`StaffSurvey.Gap`), and keeps the small summary only.
@@ -398,8 +411,8 @@ A row of an older day or other staff, or one being worked out, keeps its old fig
 A business that keeps changing while it is worked out (three restarts) gets a row of dashes, tried again at the next opening of the app or the next day.
 Within the same day other changes than the staff (a till added, other hours or wages) keep the row until the next day or until the business's own page is opened.
 A row can show Hire and Surplus at once, even of one role (a cashier left out while a cashier hire pays, because the people there do not fit the hours that need cover): the pair means "replace", not "hire and fire".
-With the survey off for the session (the planner off, or a fault in the survey: one `Logger.Warn` line) the three columns show a dash and As of is empty; the list is as it was.
-The words are in `StaffSurveyCells` (game-free, checked in `StaffSurveyChecks`), the cells are written in `CompanyApp.RotaSurvey.cs` and the columns declared in `CompanyTables.Rota`.
+With the survey off for the session (the planner off, or a fault in the survey: one `Logger.Warn` line) the three columns show a dash and As of is empty; the status shows only uncovered hours, else the grey dash.
+The words are in `StaffSurveyCells` and `StaffSurveyStatus` (game-free, checked in `StaffSurveyChecks` and `StaffSurveyStatusChecks`), the cells and the status are written in `CompanyApp.RotaSurvey.cs` and the columns declared in `CompanyTables.Rota`.
 Nothing is saved: the cache is rebuilt after a load.
 F9 opens the overview (`KeyAction.StaffOverview`, `StaffOverviewKey`; it works without Developer diagnostics; the character report moved to Shift+F9). A fault of the key switches off only the key, never the Company app.
 
@@ -454,13 +467,16 @@ With every demand of high priority it never leaves more demands unmet, and cover
 
 With demands of every priority it covers more hours in 51 of 120 and leaves more demands unmet in 13 of them, each time for more value covered: optional demands give way to cover an hour, as they are meant to.
 
-The staff overview has its own run, `EconomyCheck --staff-survey` (144 checks, also in the full run):
+The staff overview has its own run, `EconomyCheck --staff-survey` (184 checks, also in the full run):
 the pure row (`StaffSurvey`: hires, short, surplus, stamp, the pacing gap, the queue order of `RotaQueue`), the words of its cells (`StaffSurveyCells`), and the director's and the app's side, which runs only in the game and is read as source (`StaffSurveySourceChecks.cs`, `StaffSurveyCellSourceChecks.cs`); each source rule is also run on a variant of the source that breaks it, which must fail.
 A warehouse, a business too large for the planner and one with no stations get a row of dashes and never list their people as surplus (`StaffSurvey.Plans`).
+The status (`StaffSurveyStatusChecks.cs`): every issue in order in the worst one's colour; surplus with a better plan orange first, yellow after the dot; Short alone green "Optimal"; the better-plan threshold exactly at 2 % and at $100 (a cent less is not), also for a business at a loss; no staff, no row or one the planner could not make a grey dash; the sort by colour; the game-look table's new tones.
+A plan's line on its page (both interfaces) is two sentences, "Nothing: it is the week you have. Left without hours: 1.": the join is a locale text (`reallife_rota_needs_more`, "{needs}。{more}" in Chinese), checked against en, pt and zh-cn.
 
 ## Not checked in the game (the game could not be run)
 
 That six tabs fit the Company app's bar.
+That the Rota list's status column (380 wide) holds a status of two or more issues, and how the game's orange and greys read on its rows.
 That the week's box, with its lines and up to three rows of buttons, fits the white box, and that "Use these hours and fill the rota" fits a button.
 That the game's confirm dialogue shows over the phone.
 That each of the game's demands answers the made-up week as its decompiled code says.

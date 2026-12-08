@@ -86,6 +86,15 @@ namespace RealLifeOverhaul.Economy
         /// <summary>What a rung needs, in a sentence.</summary>
         internal static string RotaNeedsWords(RotaSheet sheet, RotaRung r) => RotaNeeds(sheet, r);
 
+        /// <summary>What a rung needs, then, as a sentence of its own, who it leaves without hours or outside their hours.</summary>
+        internal static string RotaNeedsLine(RotaSheet sheet, RotaRung r)
+        {
+            string needs = RotaNeeds(sheet, r);
+            string more = r.Left.Count > 0 ? CompanyText.T("reallife_rota_plan_leaves", "count", r.Left.Count.ToString())
+                : r.Out > 0 ? CompanyText.T("reallife_rota_plan_outside", "count", r.Out.ToString()) : null;
+            return more == null ? needs : CompanyText.T("reallife_rota_needs_more", "needs", needs, "more", more);
+        }
+
         /// <summary>A day of the week, as the game names it.</summary>
         internal static string RotaDayWords(int d) => RotaDayName(d);
 

@@ -71,13 +71,8 @@ namespace RealLifeOverhaul.Economy
             {
                 RotaPlace p = places[i];
                 string hours = p.OpenHours > 0 ? CompanyText.T("reallife_rota_row_open", "hours", p.OpenHours.ToString()) : CompanyText.T("reallife_rota_closed");
-                bool gaps = p.Type != RotaType.Warehouse && !p.Shut && p.Staff > 0 && p.GapHours > 0;
-                string state = p.Type == RotaType.Warehouse ? CompanyText.T("reallife_rota_row_none")
-                    : p.Staff == 0 ? CompanyText.T("reallife_rota_row_no_staff")
-                    : gaps ? CompanyText.T("reallife_rota_row_gaps", "hours", p.GapHours.ToString())
-                    : CompanyText.T("reallife_rota_row_covered");
-                Pick("rota:" + p.Place, p.Name, RotaGame.TypeName(p.Reg) + ", " + hours, CompanyText.T("reallife_rota_row_staff", "count", p.Staff.ToString()), state,
-                    gaps ? 2 : 0, ref selected);
+                Pick("rota:" + p.Place, p.Name, RotaGame.TypeName(p.Reg) + ", " + hours, CompanyText.T("reallife_rota_row_staff", "count", p.Staff.ToString()), null,
+                    0, ref selected);
                 Last.Key[2] = p.Staff;
                 RotaSurveyCells(Last, p);
             }

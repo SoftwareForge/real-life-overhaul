@@ -20,6 +20,7 @@ internal static partial class Program
         SurveyCellRules();
         SurveySources();
         SurveyKeyRules();
+        StaffSurveyStatusChecks();
     }
 
     private static RotaLadderResult SurveyLadder(int hires, int stop, params int[] groups)

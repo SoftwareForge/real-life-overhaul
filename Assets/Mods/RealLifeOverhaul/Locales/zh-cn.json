@@ -41274,5 +41274,10 @@
   "reallife_flare_source_ai": "AI",
   "reallife_flare_source_pack": "文本包",
   "reallife_flare_source_written": "预写",
-  "reallife_guide_flare_source": "- 开启“开发者诊断”时，Flare 会在文字的时间后面注明其内容的来源：AI 表示你自己的 AI，文本包表示 RLO Texts 文本包，预写表示预先写好的文字。帖子、评论、回复和消息都会显示；旧版本存档保存的文字不显示。"
+  "reallife_guide_flare_source": "- 开启“开发者诊断”时，Flare 会在文字的时间后面注明其内容的来源：AI 表示你自己的 AI，文本包表示 RLO Texts 文本包，预写表示预先写好的文字。帖子、评论、回复和消息都会显示；旧版本存档保存的文字不显示。",
+  "reallife_rota_needs_more": "{needs}。{more}",
+  "reallife_rota_st_hire": "招聘 {who}",
+  "reallife_rota_st_surplus": "富余：{count}",
+  "reallife_rota_st_better": "更好的方案：每周 +{amount}",
+  "reallife_rota_st_optimal": "最优"
 }

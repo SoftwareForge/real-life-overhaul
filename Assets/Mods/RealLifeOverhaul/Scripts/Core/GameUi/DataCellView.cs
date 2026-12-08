@@ -229,6 +229,8 @@ namespace RealLifeOverhaul.GameUi
                     case TableRow.Red: _cells[i].color = references.colors.red; break;
                     case TableRow.Yellow: _cells[i].color = selected ? references.colors.orange : references.colors.yellow; break;
                     case TableRow.Green: _cells[i].color = references.colors.green; break;
+                    case CellTone.Orange: _cells[i].color = references.colors.orange; break;
+                    case CellTone.Grey: _cells[i].color = selected ? references.colors.darkGrey : references.colors.lightGrey; break;
                     default: _cells[i].color = plain; break;
                 }
             }

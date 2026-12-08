@@ -1,15 +1,18 @@
 namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
-    /// A cell's tone: plain, or the game's yellow, red or green. A type of its own so that a figure is never taken for a
-    /// tone: TableRow.Set(column, words, figure) orders and sums by the figure whatever its type.
+    /// A cell's tone: plain, or the game's yellow, red, green, orange or grey. A type of its own so that a figure is never taken
+    /// for a tone: TableRow.Set(column, words, figure) orders and sums by the figure whatever its type. Orange and grey are
+    /// painted by the game-look table only (DataCellView); elsewhere they read as plain.
     /// </summary>
     public enum CellTone : byte
     {
         Plain = 0,
         Yellow = 1,
         Red = 2,
-        Green = 3
+        Green = 3,
+        Orange = 4,
+        Grey = 5
     }
 
     /// <summary>

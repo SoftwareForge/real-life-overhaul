@@ -585,9 +585,7 @@ namespace RealLifeOverhaul.Ui
                 bool unmanned = shop.HasCustomers && r.Sum.Manned != r.Sum.Hours;
                 rungs[i] = new CompanyRung
                 {
-                    Name = CompanyApp.RotaPlanWords(sheet, r), Line = CompanyApp.RotaNeedsWords(sheet, r) + (r.Left.Count > 0 ? " " + CompanyText.T("reallife_rota_plan_leaves", "count",
-                        r.Left.Count.ToString())
-                        : r.Out > 0 ? " " + CompanyText.T("reallife_rota_plan_outside", "count", r.Out.ToString()) : string.Empty),
+                    Name = CompanyApp.RotaPlanWords(sheet, r), Line = CompanyApp.RotaNeedsLine(sheet, r),
                     Hours = unmanned ? CompanyText.T("reallife_rota_plan_hours", "hours", r.Sum.Hours.ToString(), "manned", r.Sum.Manned.ToString()) : CompanyText.T("reallife_rota_plan_hours_all",
                         "hours", r.Sum.Hours.ToString()),
                     Net = shop.HasCustomers ? CompanyApp.RotaMoneyWords(r.Sum.Net) : CompanyApp.RotaMoneyWords(-r.Sum.Wages), Gain = i == 0 ? null : r.Gain > 0

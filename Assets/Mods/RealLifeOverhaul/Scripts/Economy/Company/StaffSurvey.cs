@@ -23,6 +23,9 @@ namespace RealLifeOverhaul.Economy
         public int HireCount;           // hire rungs of the ladder
         public bool HireMore;           // the ladder stopped at its limit with hires: shown as "4+"
         public string[] HireGroups = NoNames;                   // the roles of those hires, each once
+        public (string role, int count)[] HireBy = NoShort;     // those hires counted by role, in the ladder's order
+        public long AsItIs;             // what the week as it is comes to, hundredths
+        public long BestGain;           // what the best week with the people there are adds to it; 0 without either
         public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role (ShortOf)
         public string[] Surplus = NoNames;                      // names of those the best week has no use for
 
@@ -147,20 +150,24 @@ namespace RealLifeOverhaul.Economy
             if (last != null && last.Hires > 0)
             {
                 s.HireCount = Math.Min(last.Hires, last.Hire.Length);
-                var names = new List<string>(s.HireCount);
+                var by = new List<(string role, int count)>(s.HireCount);
                 for (int i = 0; i < s.HireCount; i++)
                 {
-                    string role = Role(groupNames, last.Hire[i]);
-                    if (!names.Contains(role))
-                    {
-                        names.Add(role);
-                    }
+                    Tally(by, Role(groupNames, last.Hire[i]), 1);
                 }
-                s.HireGroups = names.ToArray();
+                s.HireBy = by.ToArray();
+                s.HireGroups = new string[by.Count];
+                for (int i = 0; i < by.Count; i++)
+                {
+                    s.HireGroups[i] = by[i].role;
+                }
             }
             s.HireMore = s.HireCount > 0 && ladder.Stop == RotaEnd.Most;
             s.Short = Shorts(shortOf, groupNames);
             s.Surplus = SurplusOf(best, workers, fixedOf);
+            RotaRung now = count > 0 && ladder.Rungs[0].Kind == RotaRungKind.AsItIs ? ladder.Rungs[0] : null;
+            s.AsItIs = now != null ? now.Sum.Net : 0;
+            s.BestGain = now != null && best != null ? best.Sum.Net - now.Sum.Net : 0;
             return s;
         }
 
@@ -169,26 +176,26 @@ namespace RealLifeOverhaul.Economy
             var into = new List<(string role, int count)>(4);
             for (int g = 0; shortOf != null && g < shortOf.Length; g++)
             {
-                if (shortOf[g] <= 0)
+                if (shortOf[g] > 0)
                 {
-                    continue;
-                }
-                string role = Role(groupNames, g);
-                int at = -1;
-                for (int k = 0; k < into.Count && at < 0; k++)
-                {
-                    at = into[k].role == role ? k : -1;
-                }
-                if (at >= 0)
-                {
-                    into[at] = (role, into[at].count + shortOf[g]);   // two groups of the same role are one line
-                }
-                else
-                {
-                    into.Add((role, shortOf[g]));
+                    Tally(into, Role(groupNames, g), shortOf[g]);
                 }
             }
             return into.Count > 0 ? into.ToArray() : NoShort;
+        }
+
+        // Adds a count to its role's line; two groups of the same role are one line.
+        private static void Tally(List<(string role, int count)> into, string role, int count)
+        {
+            for (int k = 0; k < into.Count; k++)
+            {
+                if (into[k].role == role)
+                {
+                    into[k] = (role, into[k].count + count);
+                    return;
+                }
+            }
+            into.Add((role, count));
         }
 
         private static string[] SurplusOf(RotaRung best, string[] workers, bool[] fixedOf)
