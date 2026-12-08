@@ -26,13 +26,13 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Rota ohne unbesetzte Stunden (jede Stufe außer „As it is“ schließt Stunden ohne Kasse): in main, Test offen.
 - Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): getestet 2026-12-08.
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, getestet 2026-12-08.
+- LLM-Texte Stufe 3 (nur eigene KI, Pack-Karten unverändert): Persönlichkeit des Schreibers (passend zum Alter auf der Karte), echtes Wetter, Ereignis heute/morgen, Kandidat, Reaktion bei Antworten, DM-Verlauf (bis 3 frühere Nachrichten), Unfall/Börse/Gesetze/Brand/Besuch von der eigenen KI formuliert (feste Zeile bleibt Rückfall, nie verloren), Regeln und Beispiele im Prompt: in main, Test offen. Beim Test das Stundenlog beobachten (Number/Long/Repeat); die fünf neuen Post-Arten zählen neu im Anteil mit. Einzige Änderung für Pack-Spieler: „when“ eines Posts ist seine echte Erscheinungszeit.
 - Auswahlfelder der Mod-Apps als Dropdown des Spiels (Pfeile wie bisher, Klick in die Mitte öffnet die Liste, Tippen filtert; Rückfall auf reine Pfeile mit Log-Zeile): in main, Test offen – Checkliste `checklists/2026-12-08-selector-dropdown.md`. Offen: Breite springt evtl. beim Tippen (Market/Dealer); `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche.
 
 ## In Arbeit
 - (nichts)
 
 ## Als Nächstes
-- **LLM-Texte Stufe 3** (Owner-Wahl 2026-12-08): Weg 1 – mehr Inhalt nur in den Karten der eigenen KI, Pack-Karten (v6) unverändert.
 - **Wochenübersicht verkaufte Produkte** (Owner-Idee 2026-12-08): alle in einer Woche verkauften Produkte über alle Geschäfte auf einen Blick, um den Rohstoffeinkauf der Fabriken zu planen. Bisher behelfsweise über Purchasing agents (zeigt Gesamtverkäufe, aber nur importierbare Produkte; z. B. 4 von 6 Elektronikartikeln fehlen) und mühsames Durchklicken.
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
@@ -41,10 +41,9 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Übersetzungen nachziehen: neue/geänderte Rota-Texte (Waren-Gründe, Guide-Satz zu Lieferzeiten) stehen in de/es/fr/ko/nl/pl/ru/tr noch englisch bzw. alt; locales.py meldet geänderte englische Texte nicht.
 - Volle EconomyCheck ohne Argumente lief über 10 Min ohne Ausgabe (Ursache unklar, ggf. alt).
 - **Planer-Hinweis „Nachfrage über Kapazität“:** Liegt die Nachfrage der Spitzenstunde weit über dem, was das Gebäude bedienen kann (z. B. Air3 Holiday: 124 zu 50 Schreibtischen), sagt die Kurzfassung: Werbung bringt hier nichts, ein höherer Preis lohnt sich wahrscheinlich. Grundlage: `CustomerEntriesCalculatorOffice.GetCustomersByHour` kappt die Kunden auf die besetzten Plätze, der Überschuss entsteht gar nicht. Vorher prüfen, wie der Preis bei Büros Zufriedenheit und künftige Nachfrage senkt.
-- **LLM-Texte Stufe 3:** Karten mit mehr Inhalt (Persona, Wetter, Ereignis, DM-Verlauf) und neues Pack (Contract v7,
-  Trainingsdaten ohne Platzhalter). Recherche `.superpowers/research/2026-12-08-llm-messages.md`.
 - **Rota-Kleinigkeiten (Reinigung außerhalb):** Tagestabelle nennt die Reinigungskraft in geschlossenen Stunden nicht; Live-Tagesansicht zeigt nur ±1 h um die Öffnung; `lone`-Sperre in `RotaFit.cs` nur bei 0 Stunden; Timing-Fixture mit Reiniger, den die Öffnung nicht hält.
 - **Dateien aufteilen:** `TextServiceRules.cs` (637), `FlareScreen.Rows.cs` (612), `RotaGame.Read.cs` (648), `TextService.cs` (521).
+- **LLM Stufe 3 Kleinigkeiten:** `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche wie die Auswahlfelder; NoCard-Grund im Stundenlog, wenn der Dienst ruht; Größen-Check zählt die Karteninhalte nicht nach.
 - **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
