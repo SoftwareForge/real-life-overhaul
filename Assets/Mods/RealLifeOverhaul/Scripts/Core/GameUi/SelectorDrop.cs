@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.GameUi
         private Button _left, _right;
         private Action _back, _on;
         private readonly List<string> _options = new List<string>(8);   // the game's drop-down keeps this very list
+        private readonly List<string> _written = new List<string>(8);   // the page's words, into _options only once all are written
         private int _count, _at;
         private Action<int> _changed;
         private bool _closing, _stale;
@@ -35,6 +36,8 @@ namespace RealLifeOverhaul.GameUi
         private ScrollRect _scroll;              // the scroll the selector stands in, watched while the list is open
         private Vector2 _scrolledFrom;
         private UnityAction<Vector2> _scrolled;
+        private CanvasGroup _fade;               // the game's fade of the list
+        private global::UI.Elements.DropdownOptionScrollerController _scroller;
 
         /// <summary>Says once that the game's drop-down cannot be used, and why.</summary>
         internal static void Broken(string why)
@@ -73,6 +76,10 @@ namespace RealLifeOverhaul.GameUi
                 {
                     why = "has no search field";
                 }
+                else if (Own<TMP_InputField>(dropdown, "selectedOptionInputField") != field)
+                {
+                    why = "searches in another field than the one in its middle";
+                }
                 else if (panel == null || list == null || !list.IsChildOf(panel))
                 {
                     why = "has no list";
@@ -88,6 +95,12 @@ namespace RealLifeOverhaul.GameUi
                 Broken(why);
             }
             return why == null;
+        }
+
+        // A field of the game's drop-down the mod reads but the game keeps to itself; null if it is not there (any more).
+        private static T Own<T>(global::UI.Elements.Dropdown dropdown, string name) where T : class
+        {
+            return typeof(global::UI.Elements.Dropdown).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(dropdown) as T;
         }
 
         // The first reference of a script that leads out of the selector, as words; null if none does. A UnityEvent's saved calls
@@ -148,11 +161,16 @@ namespace RealLifeOverhaul.GameUi
                 dropdown.onOptionSelected = new UnityEvent<int>();
                 dropdown.onSearchTextChanged = new UnityEvent<string>();
                 dropdown.onMiddleBoxClicked = new UnityEvent();
-                foreach (Button button in selector.transform.Find("Header").GetComponentsInChildren<Button>(true))
+                Transform header = selector.transform.Find("Header");
+                foreach (Button button in header.GetComponentsInChildren<Button>(true))
                 {
                     UiClone.Rewire(button, null);
                 }
-                var field = selector.transform.Find("Header/MiddleBox").GetComponentInChildren<TMP_InputField>(true);
+                header.Find("LeftButton").gameObject.SetActive(true);
+                header.Find("RightButton").gameObject.SetActive(true);
+                var field = header.Find("MiddleBox").GetComponentInChildren<TMP_InputField>(true);
+                // Copied from the live app with whatever was typed there: emptied by the first SetOptions, the game would show the list.
+                field.SetTextWithoutNotify(string.Empty);
                 var shown = (TMP_Text)field.placeholder;   // the game's header writes the choice into the search field's placeholder
                 shown.textWrappingMode = field.textComponent.textWrappingMode;
                 shown.overflowMode = field.textComponent.overflowMode;
@@ -180,10 +198,12 @@ namespace RealLifeOverhaul.GameUi
         internal bool Set(int count, int at, Func<int, string> text, Action<int> changed)
         {
             Close();   // a row laid aside with its list left open behind a closed app
+            SelectorRules.Options(count, text, _written);   // a page's words that throw leave the game's list as it was
             _count = count;
             _at = at;
             _changed = changed;
-            SelectorRules.Options(count, text, _options);
+            _options.Clear();
+            _options.AddRange(_written);
             bool fed = false;
             UiClone.Safe(() =>
             {
@@ -192,6 +212,8 @@ namespace RealLifeOverhaul.GameUi
                     Bind();
                     _dropdown = GetComponent<global::UI.Elements.Dropdown>();
                     _list = _dropdown.optionsPanelRect.GetComponent<Canvas>();
+                    _fade = Own<CanvasGroup>(_dropdown, "optionsCanvasGroup");
+                    _scroller = Own<global::UI.Elements.DropdownOptionScrollerController>(_dropdown, "optionScrollerController");
                     var shown = _dropdown.optionsPanelRect.GetComponent<SelectorList>();
                     if (shown != null)
                     {
@@ -289,7 +311,25 @@ namespace RealLifeOverhaul.GameUi
         private void Middle()
         {
             SelectorList.Above(_list);
-            Watch();
+            if (_list != null && _list.isActiveAndEnabled)
+            {
+                Watch();
+                StartCoroutine(Guard.Routine(Chosen()));
+            }
+        }
+
+        // With a controller in, the game does not scroll the opened list to the choice: done once the list is sized.
+        private IEnumerator Chosen()
+        {
+            yield return null;
+            yield return null;   // the game sizes the list a frame after it opens; its coroutine and this one run in no set order
+            UiClone.Safe(() =>
+            {
+                if (_scroller != null && _list != null && _list.isActiveAndEnabled && _field != null && string.IsNullOrEmpty(_field.text))
+                {
+                    _scroller.ScrollToSelectedOption(_at);
+                }
+            });
         }
 
         /// <summary>The list is open: a scroll of what the selector stands in closes it (it would float over the card's head or foot).</summary>
@@ -408,6 +448,10 @@ namespace RealLifeOverhaul.GameUi
                     if (_list != null)
                     {
                         _list.enabled = false;
+                    }
+                    if (_fade != null)
+                    {
+                        _fade.alpha = 0f;   // the list's graphics fall back to the box's canvas with its own off: unseen as well
                     }
                 }
             });

@@ -150,8 +150,14 @@ internal static partial class Program
         Check(Regex.IsMatch(drop, @"if \(!Off\)\s*\{\s*Off = true;\s*UiClone\.Fallback\("), "a drop-down that does not fit or throws is said once in Player.log, and every selector after it has arrows only");
 
         // Built once a page, closed with its page, never left open behind the app, nothing a frame.
-        Check(Regex.Matches(drop, @"SelectorRules\.Options\(").Count == 1 && (Body(drop, "internal bool Set(int count, int at, Func<int, string> text, Action<int> changed)") ?? string.Empty).Contains("SelectorRules.Options(count, text, _options)"),
+        string set = Body(drop, "internal bool Set(int count, int at, Func<int, string> text, Action<int> changed)") ?? string.Empty;
+        Check(Regex.Matches(drop, @"SelectorRules\.Options\(").Count == 1 && set.Contains("SelectorRules.Options(count, text, _written)"),
             "the options are written once, when the page writes the selector");
+        int written = set.IndexOf("SelectorRules.Options(count, text, _written)", StringComparison.Ordinal);
+        int swapped = set.IndexOf("_options.AddRange(_written)", StringComparison.Ordinal);
+        Check(written > 0 && swapped > written && set.IndexOf("_options.Clear()", StringComparison.Ordinal) > written && set.IndexOf("_at = at", StringComparison.Ordinal) > written
+              && set.IndexOf("UiClone.Safe(", StringComparison.Ordinal) > swapped && !Regex.IsMatch(drop, @"SelectorRules\.Options\([^)]*_options\)"),
+            "a page's words are written into a list of their own first: one that throws leaves the game's list and choice as they were");
         Check(Regex.IsMatch(keep, @"template == _selector\)[^}]*SelectorDrop\.Close\(part\)"), "a selector laid aside with its page closes its open list first, while still awake");
         string off = Body(drop, "private void OnDisable()");
         Check(off != null && off.Contains("currentDropdown = null") && !off.Contains("SetActive") && !off.Contains("HideOptions"),
@@ -175,5 +181,28 @@ internal static partial class Program
         Check(drop.Contains("_scroll.onValueChanged.AddListener(_scrolled)") && drop.Contains("_scroll.onValueChanged.RemoveListener(_scrolled)") && drop.Contains("_scrolled = v => UiClone.Safe(Scrolled)")
               && Regex.IsMatch(list, @"Drop\.Watch\(\)") && Regex.IsMatch(list, @"private void OnDisable\(\)[^}]*Drop\.Unwatch\(\)") && (close ?? string.Empty).Contains("Unwatch();"),
             "an open list closes when the scroll it stands in moves, watched only while it is open, behind the guard");
+
+        // The template is a copy of the live app: what was typed there, and its arrows as the game left them, come with it.
+        string ready = Body(drop, "internal static bool Prepare(GameObject selector)");
+        Check(ready != null && ready.Contains("field.SetTextWithoutNotify(string.Empty)") && !Regex.IsMatch(ready, @"field\.text\s*="),
+            "the template's search field is emptied without telling the game: words typed in the live app never open a list on a new page");
+        Check(ready != null && ready.Contains("header.Find(\"LeftButton\").gameObject.SetActive(true)") && ready.Contains("header.Find(\"RightButton\").gameObject.SetActive(true)"),
+            "the live selector's arrows are switched on, as the arrow-only one's are");
+        string fits = Body(drop, "internal static bool Fits(GameObject selector)");
+        Check(fits != null && fits.Contains("Own<TMP_InputField>(dropdown, \"selectedOptionInputField\") != field"),
+            "the search field the mod empties and reads is the very one the game's drop-down searches in");
+
+        // Opened: scrolled to the choice, which the game leaves out with a controller in; watched only when really open.
+        string middle = Body(drop, "private void Middle()");
+        string chosen = Body(drop, "private IEnumerator Chosen()");
+        Check(middle != null && Regex.IsMatch(middle, @"if \(_list != null && _list\.isActiveAndEnabled\)\s*\{\s*Watch\(\);\s*StartCoroutine\(Guard\.Routine\(Chosen\(\)\)\);"),
+            "a click on the middle watches the scroll and scrolls to the choice only when the list came on, not when it closed it");
+        Check(chosen != null && Regex.IsMatch(chosen, @"yield return null;[\s\S]*UiClone\.Safe\(\(\) =>\s*\{[^}]*_scroller\.ScrollToSelectedOption\(_at\)")
+              && drop.Contains("_scroller = Own<global::UI.Elements.DropdownOptionScrollerController>(_dropdown, \"optionScrollerController\")"),
+            "the opened list is scrolled to the choice once it is sized, behind the guard (the game leaves it out with a controller in)");
+
+        // A nested canvas switched off leaves its graphics to the box's canvas: the list is faded out as well.
+        Check(off != null && Regex.IsMatch(off, @"currentDropdown == _dropdown\)[\s\S]*_fade\.alpha = 0f;") && drop.Contains("_fade = Own<CanvasGroup>(_dropdown, \"optionsCanvasGroup\")"),
+            "a selector switched off with its list open hides the list by the game's fade too, not by its canvas alone");
     }
 }
