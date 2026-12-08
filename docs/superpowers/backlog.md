@@ -11,22 +11,23 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Obere Leiste im Vollmenü (Platz und Mausrad): in main, getestet.
 - Fondsrendite in EconoView › Investments: in main, getestet.
 - Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
+- Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): in main, Test offen.
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, Test offen.
 
 ## In Arbeit
+- **Apps anheften und anordnen** (Handy und Leiste; Spec `specs/2026-12-08-apps-anheften-design.md`).
+- **LLM-Texte Stufe 1 und 2** (sichtbarer Post für Antworten, LM-Studio-Route; Spec `specs/2026-12-08-llm-texte-stufe1-2-design.md`).
 - **Rota ohne unbesetzte Stunden** (jede Stufe außer „As it is“ schließt Stunden ohne Kasse; Schließen vor Mindeststunden),
   Spec `specs/2026-12-08-rota-ohne-luecken-design.md`.
-- **Logistik-Spalten nachbessern:** Abstand im Kopf neben „Runs out in“, „In shop“ und „Sold/day“ sortieren selbst.
-- **Recherche LLM-Nachrichten** (Flare u. a.: Antworten oberflächlich oder am Thema vorbei, auch mit 8B-Modellen):
-  Kontext-Problem oder etwas anderes?
-- **Recherche Apps neu anordnen** (Handy und obere Menüleiste, im Spiel per Menü oder Drag & Drop; häufige Apps mit
-  weniger Klicks).
 
 ## Als Nächstes
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
 
 ## Später
+- **LLM-Texte Stufe 3:** Karten mit mehr Inhalt (Persona, Wetter, Ereignis, DM-Verlauf) und neues Pack (Contract v7,
+  Trainingsdaten ohne Platzhalter). Recherche `.superpowers/research/2026-12-08-llm-messages.md`.
+- **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
   noch viele Texte werden mit „…“ gekürzt. Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
 
