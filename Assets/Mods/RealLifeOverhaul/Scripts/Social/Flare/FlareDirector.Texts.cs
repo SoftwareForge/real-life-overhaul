@@ -317,69 +317,6 @@ namespace RealLifeOverhaul.Flare
 
         private static string DmHoldKey(FlareDm m) => "dm:" + m.Id;
 
-        // The speaker of an answer to a message, by the account; false for one the model has no card for (the written line).
-        private bool DmWho(FlareDm answer, FlareDmSpeaker speaker, int number, TextRequest r)
-        {
-            int citySeed = FlareLiveRules.CitySeed(_file);
-            switch (speaker)
-            {
-                case FlareDmSpeaker.Citizen:
-                    if (number < 0 || number >= _citizens.Count)
-                    {
-                        return false;
-                    }
-                    FlareCitizen c = _citizens[number];
-                    FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), citySeed, When());
-                    r.Who.Mood = FlareInviteRules.CardMood(answer.Key, FlareTextsMap.Mood(citySeed, number, Save.Day, c.Persona == FlarePersona.Grumpy));
-                    r.Speaker = "c:" + number;   // as the city person's posts and replies name them, for the repeat check
-                    return true;
-                case FlareDmSpeaker.Influencer:
-                    FlareInfluencer inf = _file.Influencer(number);
-                    if (inf == null)
-                    {
-                        return false;
-                    }
-                    r.Who.Name = r.Who.First = answer.Name ?? inf.Handle;
-                    r.Who.Handle = inf.Handle;
-                    r.Who.Age = TextWords.Age(_file.Seed * 17 + number, 21, 40);
-                    r.Who.District = FlareGame.DistrictName(inf.District);
-                    r.Who.Style = TextWords.CitizenStyle(_file.Seed * 17 + number);
-                    r.Who.Mood = FlareInviteRules.CardMood(answer.Key, FlareTextsMap.Mood(_file.Seed * 17, number, Save.Day, false));
-                    r.Who.When = When();
-                    r.Speaker = answer.With;
-                    return true;
-                case FlareDmSpeaker.Friend:
-                case FlareDmSpeaker.Partner:
-                    if (FlareBridges.TextFriend == null || !FlareBridges.TextFriend(number, r.Who, out bool partner))
-                    {
-                        return false;
-                    }
-                    r.Intent = partner ? "partner.dm.answer" : "friend.dm.answer";   // who they are to the player now, whatever the conversation's key
-                    r.Speaker = (partner ? "p" : "f") + number;
-                    return true;
-                case FlareDmSpeaker.Official:
-                    r.Use = TextUse.Official;
-                    r.Who.Name = FlareText.OfficialName(FlareRules.Clamp(number, 0, (int)FlareOfficial.Bank));
-                    r.Who.When = When();
-                    r.Speaker = "o:" + number;
-                    return true;
-                case FlareDmSpeaker.Business:
-                    string shop = FlareTextsMap.DmName(answer.With);
-                    r.Who.Name = shop;
-                    r.Who.Style = TextWords.BusinessStyle(citySeed ^ shop.GetHashCode());
-                    r.Who.When = When();
-                    r.Speaker = "b:" + shop;
-                    return true;
-                case FlareDmSpeaker.Tycoon:
-                    string name = FlareTextsMap.DmName(answer.With);
-                    r.Use = TextUse.Rivals;
-                    Tycoon(TycoonVoice(name), name, r);
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
         // The card of one post: its speaker, its intent and values, the post it answers. Null for a post with no intent.
         private TextRequest PostRequest(FlarePost p, bool shared)
         {
@@ -412,7 +349,7 @@ namespace RealLifeOverhaul.Flare
                     else
                     {
                         FlareTextsMap.MineSlots(r.Slots, parent, MyName, string.IsNullOrEmpty(parent.District) ? null : FlareGame.DistrictName(parent.District));
-                        r.ServiceHistory.Add(new TextSaid(MyName, PostWords(parent)));   // the post itself: the service's card only, the pack's is trained without it
+                        r.AddServiceLine(MyName, parent.Text ?? WordsFor(parent, MyName));   // the post as shown: the service's card only, the pack's is trained without it
                     }
                     return Use(r, shared);
                 case FlareSource.CityTalk:
@@ -484,61 +421,6 @@ namespace RealLifeOverhaul.Flare
             }
         }
 
-        private TextRequest AnswerRequest(FlarePost p, TextRequest r, bool shared)
-        {
-            FlarePost parent = _file.Post(p.ReplyTo);
-            if (parent == null)
-            {
-                return null;
-            }
-            r.Priority = TextPriority.Soon;
-            bool typed = FlareTextsMap.AnswersMention((FlareAnswer)p.Arg) && parent.Author == FlareAuthor.Player && !string.IsNullOrEmpty(parent.Text);
-            r.Intent = (typed ? FlareTextsMap.Said(p.Author, TextData) : null) ?? FlareTextsMap.Answer((FlareAnswer)p.Arg, p.Author);   // data v3: what was typed, answered
-            typed &= r.Intent != null && r.Intent.EndsWith(".said", StringComparison.Ordinal);
-            if (r.Intent == null)
-            {
-                return null;
-            }
-            string author = AuthorName(parent);
-            r.History.Add(new TextSaid(author, parent.Text ?? WordsFor(parent, author)));   // the post as the reader sees it: the model's words if it has them
-            switch (p.Author)
-            {
-                case FlareAuthor.Official:
-                    r.Use = TextUse.Official;
-                    r.Who.Name = FlareText.OfficialName(p.Who);
-                    r.Who.When = When();
-                    r.Speaker = "o:" + p.Who;
-                    string district = FlareGame.DistrictName(p.District);
-                    r.Slots.Set("district", district).Set("address", p.Name ?? district).Set("days", p.When > 0 ? p.When.ToString() : "1").Set("shop", p.Name);
-                    return Use(r, shared);
-                case FlareAuthor.Business:
-                    r.Use = TextUse.Posts;
-                    r.Who.Name = p.Name;
-                    r.Who.Style = TextWords.BusinessStyle(FlareLiveRules.CitySeed(_file) ^ (p.Name ?? string.Empty).GetHashCode());
-                    r.Who.When = When();
-                    r.Speaker = "b:" + p.Name;
-                    return string.IsNullOrEmpty(p.Name) ? null : Use(r, shared);
-                case FlareAuthor.Brand:
-                    if (!typed || string.IsNullOrEmpty(p.Name))
-                    {
-                        return null;   // a brand answers in its own words only what was typed to it
-                    }
-                    r.Use = TextUse.Posts;
-                    r.Who.Name = p.Name;
-                    r.Who.Style = TextWords.BusinessStyle(FlareLiveRules.CitySeed(_file) ^ p.Name.GetHashCode());
-                    r.Who.When = When();
-                    r.Speaker = "b:" + p.Name;
-                    return Use(r, shared);
-                case FlareAuthor.Tycoon:
-                    r.Use = TextUse.Rivals;
-                    Tycoon(p.Who, p.Name, r);
-                    r.Slots.Set("shop", parent.Name);
-                    return p.Who < 0 || (!typed && string.IsNullOrEmpty(parent.Name)) ? null : Use(r, shared);
-                default:
-                    return null;
-            }
-        }
-
         // The request if its use may ask now; null otherwise.
         private TextRequest Use(TextRequest r, bool shared)
         {
@@ -555,46 +437,6 @@ namespace RealLifeOverhaul.Flare
             FlareTextsMap.Fill(r.Who, c, FlareGame.DistrictName(c.District), FlareLiveRules.CitySeed(_file), When());
             r.Speaker = "c:" + number;
             return true;
-        }
-
-        // A rival tycoon as the card's speaker: their name, company and manner by their voice.
-        private void Tycoon(int voice, string name, TextRequest r)
-        {
-            int v = FlareRules.Clamp(voice, 0, FlareTextsMap.TycoonCompanies.Length - 1);
-            r.Who.Name = name;
-            r.Who.Job = FlareTextsMap.TycoonCompanies[v];
-            r.Who.Style = TextsMapRules.TycoonStyles[v];
-            r.Who.When = When();
-            r.Speaker = "t:" + v;
-        }
-
-        // A rival's stake or bid names the player's listed company; a suit names the player.
-        private void TycoonTarget(int move, TextSlots slots)
-        {
-            if (move == 3 || move == 4)
-            {
-                string listed = FlareBridges.TextListed != null ? FlareBridges.TextListed() : null;
-                if (!string.IsNullOrEmpty(listed))
-                {
-                    slots.Set("target", listed);   // none: the card is not built, the written line
-                }
-            }
-            else if (move == 6)
-            {
-                slots.Set("player", MyName);
-            }
-        }
-
-        private string AuthorName(FlarePost p)
-        {
-            switch (p.Author)
-            {
-                case FlareAuthor.Player: return MyName;
-                case FlareAuthor.Citizen: return p.Who >= 0 && p.Who < _citizens.Count ? _citizens[p.Who].Handle : "?";
-                case FlareAuthor.Network: return p.AuthorName ?? "?";
-                case FlareAuthor.Official: return FlareText.OfficialName(p.Who);
-                default: return p.Name ?? "?";
-            }
         }
 
         // A post of the player's in words (the typed text, or its built line).

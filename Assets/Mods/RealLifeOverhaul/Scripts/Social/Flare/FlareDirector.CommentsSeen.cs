@@ -8,11 +8,15 @@ namespace RealLifeOverhaul.Flare
     /// </summary>
     public sealed partial class FlareDirector
     {
-        // True while a post's own words may still come: asked and not back before it goes up, or held for them. Words that
-        // come after it went up are not used, so from then its text is the one shown.
+        // True while a post's own words may still come (FlareCommentRules.PostPending); its kept words are looked up only then.
         private bool PostPending(FlarePost p, long now)
         {
-            return p.Text == null && ((p.At > now && _textAsked.Waiting(p.Id)) || _wordsHold.Holds(PostKey(p)));
+            if (p.Text != null)
+            {
+                return false;
+            }
+            bool asking = _textAsked.Waiting(p.Id), held = _wordsHold.Holds(PostKey(p));   // (Waiting stays true once its words came)
+            return (asking || held) && FlareCommentRules.PostPending(false, ModelWords(p) != null, asking, held, p.At, now);
         }
 
         // The post's text as the feed shows it: what was typed, else the model's words, else the built line.
@@ -21,9 +25,9 @@ namespace RealLifeOverhaul.Flare
             return p.Text ?? WordsFor(p, PosterNames(p, out _));
         }
 
-        // Kept words of a comment written to another text than its post shows now: let go, so the comment is asked again.
-        // Words with no mark (a save from before) stay as they are.
-        private bool CommentStale(FlarePost p, string key, ref string shown)
+        // Kept words of a comment written to another text than its post shows now: let go when not shown yet, so the comment
+        // is asked again; a due one keeps its words, marked with the text shown. Words with no mark (a save from before) stay.
+        private bool CommentStale(FlarePost p, FlareComment c, string key, long now, ref string shown)
         {
             string about = FlareBridges.TextAbout?.Invoke(key);
             if (about == null || FlareBridges.TextForget == null)
@@ -31,12 +35,17 @@ namespace RealLifeOverhaul.Flare
                 return false;
             }
             shown = shown ?? PostShown(p);
-            if (!FlareCommentRules.Stale(about, shown))
+            switch (FlareCommentRules.StaleStep(about, shown, c.At, now))
             {
-                return false;
+                case FlareStale.Drop:
+                    FlareBridges.TextForget(key);
+                    return true;
+                case FlareStale.Mark:
+                    FlareBridges.TextTag?.Invoke(key, FlareCommentRules.About(shown));
+                    return false;
+                default:
+                    return false;
             }
-            FlareBridges.TextForget(key);
-            return true;
         }
 
         // The poster's name as a comment's card says it, and their handle.

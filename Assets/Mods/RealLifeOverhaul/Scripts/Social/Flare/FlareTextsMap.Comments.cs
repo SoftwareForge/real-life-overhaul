@@ -209,7 +209,7 @@ namespace RealLifeOverhaul.Flare
             r.Use = TextUse.Replies;
             r.Slots.Clear();
             r.History.Clear();
-            r.ServiceHistory.Clear();
+            r.ServiceHistory?.Clear();
             if (AnswersComments(intent))
             {
                 return CommentCardV3(r, intent.Substring("citizen.comment.".Length), post);
@@ -305,7 +305,7 @@ namespace RealLifeOverhaul.Flare
             string who = post.Handle ?? post.First;
             if (!string.IsNullOrEmpty(who) && !string.IsNullOrEmpty(post.Words))
             {
-                r.ServiceHistory.Add(new TextSaid(who, post.Words));
+                r.AddServiceLine(who, post.Words);
             }
         }
 

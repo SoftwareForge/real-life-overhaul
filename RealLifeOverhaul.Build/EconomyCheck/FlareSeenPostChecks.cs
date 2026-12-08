@@ -17,6 +17,7 @@ internal static partial class Program
         SeenPostCards();
         SeenPostMarks();
         SeenPostReopen();
+        SeenPostPending();
         SeenPostStore();
         SeenPostSources();
         Console.WriteLine("  flare seen post: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
@@ -29,21 +30,21 @@ internal static partial class Program
         var r = new TextRequest();
         var patrols = new FlareCommentPost { First = "City Police", Handle = "@citypolice", Words = "Extra patrols in Midtown from tonight after a run of break-ins.", District = "Midtown", Home = "Midtown" };
         bool react = FlareTextsMap.CommentCard(r, "citizen.react.patrols", patrols);
-        Check(react && r.History.Count == 0 && r.ServiceHistory.Count == 1 && r.ServiceHistory[0].Who == "@citypolice" && r.ServiceHistory[0].Said == patrols.Words,
+        Check(react && r.History.Count == 0 && (r.ServiceHistory?.Count ?? 0) == 1 && r.ServiceHistory[0].Who == "@citypolice" && r.ServiceHistory[0].Said == patrols.Words,
             "Flare seen post: a reaction to the city's news keeps its trained card (no history) and carries the post as the player sees it for the AI service only");
         var review = new FlareCommentPost { First = "Theo", Handle = "@theo_city", Words = "Great bagels, slow queue at lunch.", Shop = "Fresh Corner", Stars = "4",
             EarlierFirst = "Mia", EarlierHandle = "@mia_k", EarlierWords = "The queue is the worst part." };
         bool news = FlareTextsMap.CommentCard(r, "citizen.comment.review_good", review);
-        Check(news && r.History.Count == 1 && r.History[0].Who == "@mia_k" && r.ServiceHistory.Count == 1 && r.ServiceHistory[0].Said == review.Words && r.Slots.Get("shop") == "Fresh Corner",
+        Check(news && r.History.Count == 1 && r.History[0].Who == "@mia_k" && (r.ServiceHistory?.Count ?? 0) == 1 && r.ServiceHistory[0].Said == review.Words && r.Slots.Get("shop") == "Fresh Corner",
             "Flare seen post: a news kind's comment (a review) keeps its slots and the earlier comment as trained, the post itself for the service only; the card before is cleared");
         bool words = FlareTextsMap.CommentCard(r, "citizen.comment.words", new FlareCommentPost { First = "Dana", Handle = "@dana_nyc", Words = "Tried the new noodle place." });
-        Check(words && r.History.Count == 1 && r.ServiceHistory.Count == 0,
+        Check(words && r.History.Count == 1 && (r.ServiceHistory?.Count ?? 0) == 0,
             "Flare seen post: a comment whose trained card has the post in history gets nothing more (and a request used again starts with no service lines)");
         bool none = FlareTextsMap.CommentCard(r, "citizen.react.patrols", new FlareCommentPost { District = "Midtown", Home = "Midtown" });
-        Check(none && r.ServiceHistory.Count == 0, "Flare seen post: a post with no text gives the service no empty line");
+        Check(none && (r.ServiceHistory?.Count ?? 0) == 0, "Flare seen post: a post with no text gives the service no empty line");
         var mine = new TextRequest();
         bool tycoon = FlareTextsMap.CommentCard(mine, "citizen.comment.tycoon_boast", new FlareCommentPost { First = "Karen", Handle = "@karen", Words = "Another record quarter for us.", Tycoon = "Karen" });
-        Check(tycoon && mine.ServiceHistory.Count == 1 && mine.ServiceHistory[0].Who == "@karen", "Flare seen post: a rival's boast is shown to the service as posted, under its poster's handle");
+        Check(tycoon && (mine.ServiceHistory?.Count ?? 0) == 1 && mine.ServiceHistory[0].Who == "@karen", "Flare seen post: a rival's boast is shown to the service as posted, under its poster's handle");
     }
 
     // ---------------------------------------------------------------- the cards: the pack's as trained, the service's with the post
@@ -114,6 +115,11 @@ internal static partial class Program
         Check(!FlareCommentRules.Stale(a, "Rain again in Lower Manhattan. My umbrella has given up.") && FlareCommentRules.Stale(a, "sun's out in lower manhattan, perfect day for a walk"),
             "Flare seen post: a comment written to the text its post shows stays; one written to the written line before the model's words came is asked again");
         Check(!FlareCommentRules.Stale(null, "anything"), "Flare seen post: words kept with no mark (a save from before) stay as they are");
+        const string sun = "sun's out in lower manhattan, perfect day for a walk";
+        Check(FlareCommentRules.StaleStep(a, sun, 600, 500) == FlareStale.Drop && FlareCommentRules.StaleStep(a, sun, 500, 500) == FlareStale.Mark
+              && FlareCommentRules.StaleStep(a, sun, 400, 500) == FlareStale.Mark && FlareCommentRules.StaleStep(b, sun, 600, 500) == FlareStale.Keep
+              && FlareCommentRules.StaleStep(null, sun, 600, 500) == FlareStale.Keep,
+            "Flare seen post: a comment written to another text is let go and asked again only while not shown yet; one whose time has come keeps its words (marked anew: words never change once seen)");
         var p = new FlarePost { Id = 12 };
         Check(FlareCommentRules.Key(p, new FlareComment { Slot = 3, Kind = 'c', Who = 17 }) == "fc:12:3:c17", "Flare seen post: a comment's key is as before, so a save's comments load");
         bool fnv = FlareCommentRules.About("a") == "e40c292c";   // FNV-1a 32 of "a"
@@ -143,6 +149,43 @@ internal static partial class Program
         Check(a.Worded(waiting), "Flare seen post: asked again after the post's words came, its words are final");
         a.Reopen(99);
         Check(a.Count == 3, "Flare seen post: a post with no comments asked adds nothing");
+        long spent = FlareCommentRules.Asked(32, 2);
+        for (int k = 0; k < FlareCommentAsks.Most; k++)
+        {
+            a.Asked(spent, false);
+            a.Ended(spent, k == FlareCommentAsks.Most - 1);
+        }
+        bool before = !a.May(spent, false);
+        a.Reopen(32);
+        bool again = a.May(spent, false);
+        a.Asked(spent, false);
+        a.Ended(spent, false);
+        Check(before && again && !a.May(spent, false),
+            "Flare seen post: a comment whose asks were used up gets one ask back when its post's words come, to be written to the new text; one, never a loop");
+    }
+
+    // ---------------------------------------------------------------- a post's comments wait only while its words may still come
+
+    private static void SeenPostPending()
+    {
+        var asked = new FlareTextsAsked<int>();
+        const long at = 900, now = 700;
+        bool Pending(bool worded, bool held = false, long when = at, bool typed = false) => FlareCommentRules.PostPending(typed, worded, asked.Waiting(7), held, when, now);
+        Check(!Pending(false), "Flare seen post: a post not asked (no card, no model) does not hold its comments back");
+        asked.Asked(7);
+        Check(Pending(false), "Flare seen post: while a post's words are asked before it goes up, its comments wait");
+        asked.Ended(7, true);
+        Check(asked.Waiting(7) && !Pending(true),
+            "Flare seen post: once the post's words came (kept), its comments are asked ahead again, though the post stays marked as asked");
+        var failed = new FlareTextsAsked<int>();
+        failed.Asked(8);
+        failed.Ended(8, false);
+        Check(!FlareCommentRules.PostPending(false, false, failed.Waiting(8), false, at, now), "Flare seen post: a post whose ask came back without words does not hold its comments (they get the written line)");
+        asked.Asked(9);
+        Check(!FlareCommentRules.PostPending(false, false, asked.Waiting(9), false, now, now) && !FlareCommentRules.PostPending(false, false, asked.Waiting(9), false, now - 5, now),
+            "Flare seen post: a post that is up never holds its comments (words after it went up are not used)");
+        Check(Pending(false, true, now - 5) && !Pending(true, true) && !Pending(false, true, at, true),
+            "Flare seen post: a post held for its words holds its comments until they come; a typed post never does");
     }
 
     // ---------------------------------------------------------------- the mark in the save
@@ -182,21 +225,22 @@ internal static partial class Program
 
     private static void SeenPostSources()
     {
-        string texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), comments = TextsSource("Social/Flare/FlareDirector.Comments.cs"),
+        string texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), answers = TextsSource("Social/Flare/FlareDirector.Answers.cs"), comments = TextsSource("Social/Flare/FlareDirector.Comments.cs"),
             seen = TextsSource("Social/Flare/FlareDirector.CommentsSeen.cs"), links = TextsSource("Wiring/TextsLinks.cs"), game = TextsSource("Texts/TextsGame.cs"),
             hub = TextsSource("Texts/TextsHub.cs"), look = TextsSource("Texts/TextsHub.Look.cs");
-        Check(texts.Contains("r.History.Add(new TextSaid(author, parent.Text ?? WordsFor(parent, author)));") && !texts.Contains("FlareText.Built(parent, author) ?? PostWords(parent)"),
+        Check(answers.Contains("r.History.Add(new TextSaid(author, parent.Text ?? WordsFor(parent, author)));") && !(texts + answers).Contains("FlareText.Built(parent, author) ?? PostWords(parent)"),
             "Flare seen post sources: an account's answer (a business thanking a review, an official or a rival) carries the post's words as the feed shows them, the model's when it has them");
-        Check(Regex.IsMatch(texts, @"FlareTextsMap\.MineSlots\([^;]+;\s*r\.ServiceHistory\.Add\(new TextSaid\(MyName, PostWords\(parent\)\)\);"),
+        Check(Regex.IsMatch(texts, @"FlareTextsMap\.MineSlots\([^;]+;\s*r\.AddServiceLine\(MyName, parent\.Text \?\? WordsFor\(parent, MyName\)\);"),
             "Flare seen post sources: a comment on a post of the player's with no reaction (citizen.comment.mine_*) shows the service the post");
         Check(comments.Contains("!FlareBridges.TextWants(TextUse.Replies, shared)) || PostPending(p, now))")
-              && Regex.IsMatch(seen, @"return p\.Text == null && \(\(p\.At > now && _textAsked\.Waiting\(p\.Id\)\) \|\| _wordsHold\.Holds\(PostKey\(p\)\)\);"),
-            "Flare seen post sources: a post's comments are not asked while its own words are asked and may still come, or it is held for them");
+              && seen.Contains("FlareCommentRules.PostPending(false, ModelWords(p) != null, asking, held, p.At, now)"),
+            "Flare seen post sources: a post's comments are asked through the rule checked above, with the post's kept words, its ask and its hold");
         Check(Regex.IsMatch(texts, @"_textAsked\.Ended\(id, words != null\);[^}]+if \(words != null\)\s*\{\s*_commentAsks\.Reopen\(id\);[^}]+\}\s*_commentsFreed = true;"),
             "Flare seen post sources: when a post's words come back its comments are asked on the next second, and any written to its line before are looked at again");
-        Check(comments.Contains("FlareBridges.TextKept(key) != null && !CommentStale(p, key, ref shown)") && seen.Contains("FlareCommentRules.Stale(about, shown)") && seen.Contains("FlareBridges.TextForget(key);")
+        Check(comments.Contains("FlareBridges.TextKept(key) != null && !CommentStale(p, c, key, now, ref shown)") && seen.Contains("FlareCommentRules.StaleStep(about, shown, c.At, now)")
+              && seen.Contains("FlareBridges.TextForget(key);") && seen.Contains("FlareBridges.TextTag?.Invoke(key, FlareCommentRules.About(shown));")
               && comments.Contains("string about = FlareCommentRules.About(post.Words);") && comments.Contains("FlareBridges.TextTag?.Invoke(r.Key, about);"),
-            "Flare seen post sources: a comment's words are marked with the post text they answer; kept words written to another text are let go and asked again");
+            "Flare seen post sources: a comment's words are marked with the post text they answer; kept words written to another text are let go and asked again while not shown, else marked anew");
         Check(comments.Contains("post.Words = p.Text ?? WordsFor(p, post.First);") && seen.Contains("return p.Text ?? WordsFor(p, PosterNames(p, out _));"),
             "Flare seen post sources: the text compared is the one the card carries, the post as the feed shows it");
         Check(comments.Contains("r.Who.When = WhenAt(c.At);") && links.Contains("FlareBridges.TextWhenAt = TextsGame.WhenAt;") && links.Contains("FlareBridges.TextWhenAt = null;")
@@ -208,6 +252,8 @@ internal static partial class Program
         int service = hub.IndexOf("private bool ToService(TextRequest r, double now)", StringComparison.Ordinal);
         int end = service >= 0 ? hub.IndexOf("private string PackLanguage", service, StringComparison.Ordinal) : -1;
         int lines = hub.IndexOf("r.ServiceHistory", StringComparison.Ordinal);
+        var bare = new TextRequest();
+        Check(bare.ServiceHistory == null, "Flare seen post: a request has no service lines (and no list) until one is added");
         Check(service >= 0 && end > service && lines > service && lines < end && hub.IndexOf("ServiceHistory", end, StringComparison.Ordinal) < 0
               && hub.LastIndexOf("ServiceHistory", service, StringComparison.Ordinal) < 0 && !look.Contains("ServiceHistory"),
             "Flare seen post sources: only the AI service's card reads the service's lines; the pack's card and its fallback never do");

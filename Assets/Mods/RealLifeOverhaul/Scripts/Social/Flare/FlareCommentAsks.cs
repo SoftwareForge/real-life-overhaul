@@ -103,6 +103,7 @@ namespace RealLifeOverhaul.Flare
                 }
                 e.Recheck = e.Waiting;
                 e.Worded = false;
+                e.Asks = Math.Min(e.Asks, Most - 1);   // one ask back: a comment that used its asks may still be written to the new text
                 _all[id] = e;
             }
         }

@@ -129,7 +129,7 @@ namespace RealLifeOverhaul.Flare
                     continue;
                 }
                 string key = FlareCommentRules.Key(p, c), earlier = null;
-                if (FlareBridges.TextKept != null && FlareBridges.TextKept(key) != null && !CommentStale(p, key, ref shown))
+                if (FlareBridges.TextKept != null && FlareBridges.TextKept(key) != null && !CommentStale(p, c, key, now, ref shown))
                 {
                     _commentAsks.Kept(asked);   // kept from before a load, or sent by the host
                     continue;

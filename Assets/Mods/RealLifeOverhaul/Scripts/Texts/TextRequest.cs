@@ -16,8 +16,8 @@ namespace RealLifeOverhaul.Texts
         public readonly TextWho Who = new TextWho();
         public readonly TextSlots Slots = new TextSlots();
         public readonly List<TextSaid> History = new List<TextSaid>(3);   // the last messages of the thread, oldest first: replies only
-        public readonly List<TextSaid> ServiceHistory = new List<TextSaid>(1);   // lines only the AI service's card carries, ahead of History: the post a
-                                                                                // comment answers where the pack's trained card names only its kind
+        public List<TextSaid> ServiceHistory;   // lines only the AI service's card carries, ahead of History: the post a comment answers where the
+                                                // pack's trained card names only its kind; null until one is added (AddServiceLine)
         public string Speaker;              // who says it, for the repeat check
         public TextPriority Priority = TextPriority.Soon;
         public double Seconds = 4.0;        // real seconds from now until it is shown: the deadline
@@ -43,6 +43,12 @@ namespace RealLifeOverhaul.Texts
         public bool HoldsLine;              // the asker shows nothing until words come (Flare with a model present) and counts its own written
                                             // line when it gives up (TextsHub.CountWritten): the hub counts only the model's words for it
         public TextShownWhy Shown;          // filled by the hub: what its end was counted as (Model with words), for the asker's own counting
+
+        /// <summary>Adds a line only the AI service's card carries (<see cref="ServiceHistory"/>), made on the first.</summary>
+        public void AddServiceLine(string who, string said)
+        {
+            (ServiceHistory ?? (ServiceHistory = new List<TextSaid>(1))).Add(new TextSaid(who, said));
+        }
     }
 
     /// <summary>Where a request's words came from, for the asker's log line.</summary>

@@ -272,7 +272,7 @@ namespace RealLifeOverhaul.Texts
                 r.Why = "a value the card " + r.Intent + " needs is missing";
                 return false;
             }
-            for (int i = r.ServiceHistory.Count - 1; i >= 0; i--)
+            for (int i = (r.ServiceHistory?.Count ?? 0) - 1; i >= 0; i--)
             {
                 sheet.History.Insert(0, new TextSaid(TextIntents.Plain(r.ServiceHistory[i].Who), TextIntents.Plain(r.ServiceHistory[i].Said)));   // the service's card only
             }

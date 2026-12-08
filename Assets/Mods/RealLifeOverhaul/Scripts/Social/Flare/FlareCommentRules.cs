@@ -3,6 +3,14 @@ using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Flare
 {
+    /// <summary>What a kept comment's words do when its post shows another text than they were written to (FlareCommentRules.StaleStep).</summary>
+    public enum FlareStale
+    {
+        Keep,   // written to the text shown, or unmarked
+        Mark,   // written to another text but due: kept, marked with the text shown
+        Drop    // written to another text and not shown yet: let go and asked again
+    }
+
     /// <summary>One comment under a post that is not the player's: who writes it, when it comes in, its likes. Its words are RLO Texts'.</summary>
     public struct FlareComment
     {
@@ -256,6 +264,29 @@ namespace RealLifeOverhaul.Flare
 
         /// <summary>True when a kept comment was written to another text than its post shows now; false with no mark (a save from before).</summary>
         public static bool Stale(string about, string postWords) => about != null && about != About(postWords);
+
+        /// <summary>
+        /// What a kept comment's words do against its post's visible text: kept; marked anew when it was written to another
+        /// text but its time has come (the player may have read it, and words never change once seen); or let go to be asked
+        /// again, not shown yet.
+        /// </summary>
+        public static FlareStale StaleStep(string about, string postWords, long at, long now)
+        {
+            if (!Stale(about, postWords))
+            {
+                return FlareStale.Keep;
+            }
+            return at > now ? FlareStale.Drop : FlareStale.Mark;
+        }
+
+        /// <summary>
+        /// True while a post's own words may still come, so its comments wait for them: not typed, no model's words kept, and
+        /// asked and not back before it goes up (words after that are not used), or held for them.
+        /// </summary>
+        public static bool PostPending(bool typed, bool worded, bool asking, bool held, long at, long now)
+        {
+            return !typed && !worded && ((asking && at > now) || held);
+        }
 
         /// <summary>A number for what was asked already, by post and slot (this file's posts).</summary>
         public static long Asked(int postId, int slot) => (long)postId << 4 | (uint)(slot & 15);
