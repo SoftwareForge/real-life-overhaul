@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The order of the rota planner's jobs. The head runs; every job but a survey goes before the queued surveys, and the
-    /// player's click on a business also goes before a survey under way, which then waits at the front of the surveys.
+    /// The order of the rota planner's jobs. The head runs; every job but a survey goes before the queued surveys, and a job
+    /// the player starts from the planner page (a business shown, a fill) also goes before a survey under way, which then
+    /// waits at the front of the surveys.
     /// Game-free.
     /// </summary>
     public static class RotaQueue
@@ -24,7 +25,7 @@ namespace RealLifeOverhaul.Economy
                 jobs.Add(job);
                 return false;
             }
-            if (kind == Show && !stepping && jobs.Count > 0 && kindOf(jobs[0]) == Survey)
+            if (Preempts(kind) && !stepping && jobs.Count > 0 && kindOf(jobs[0]) == Survey)
             {
                 T head = jobs[0];
                 jobs.RemoveAt(0);
@@ -35,6 +36,9 @@ namespace RealLifeOverhaul.Economy
             jobs.Insert(FirstSurvey(jobs, Math.Min(1, jobs.Count), kindOf), job);
             return false;
         }
+
+        /// <summary>True for the jobs the player starts from the planner page: they stop a survey under way.</summary>
+        public static bool Preempts(int kind) => kind == Show || kind == Fill || kind == FillHours;
 
         // The first survey from an index on, or the end.
         private static int FirstSurvey<T>(List<T> jobs, int from, Func<T, int> kindOf)

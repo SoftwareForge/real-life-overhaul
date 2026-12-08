@@ -10,7 +10,8 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     public sealed class StaffOverviewKey : MonoBehaviour
     {
-        private static readonly FeatureGuard FrameGuard = Guard.For("economy_company", "StaffOverviewKey", typeof(StaffOverviewKey));
+        // The rota's guard, not Company's: a fault here never stops the Company app. The press is caught below anyway.
+        private static readonly FeatureGuard FrameGuard = Guard.For("economy_rota", "StaffOverviewKey", typeof(StaffOverviewKey));
 
         private bool _failed;   // the key did something that threw: it does nothing from now on
 
@@ -35,13 +36,12 @@ namespace RealLifeOverhaul.Economy
 
         private void OnUpdate()
         {
-            if (!Keys.Down(KeyAction.StaffOverview))
-            {
-                return;
-            }
             try
             {
-                CompanyDirector.Instance?.Open(CompanyDirector.TabRota, null);
+                if (Keys.Down(KeyAction.StaffOverview))
+                {
+                    CompanyDirector.Instance?.Open(CompanyDirector.TabRota, null);
+                }
             }
             catch (Exception e)
             {

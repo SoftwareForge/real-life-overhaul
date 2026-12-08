@@ -100,7 +100,7 @@ namespace RealLifeOverhaul.Economy
 
         private bool SurveyStale(RotaPlace place)
         {
-            return !_surveys.TryGetValue(place.Place, out StaffSurvey s) || StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, place.Roster);
+            return !_surveys.TryGetValue(place.Place, out StaffSurvey s) || s.Due(Save.Day, place.Roster);
         }
 
         // Once between two readings of the places: a business that keeps changing is not asked for over and over.
@@ -125,7 +125,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The places were read (the day turned, the app opened, a save loaded): staff changes at once, the rest paced.
+        // The places were read (the day turned, the app opened, a save loaded): staff changes at once, the rest paced. Not while
+        // the kit draws the Company app: it shows none of the overview's columns. Opening the game's Rota list still wakes it.
         private void SurveyRead()
         {
             _surveyTried.Clear();
@@ -135,6 +136,10 @@ namespace RealLifeOverhaul.Economy
             }
             try
             {
+                if (SurveyKitFace)
+                {
+                    return;
+                }
                 SurveyQueueChanged();
                 SurveyWake();
             }
@@ -143,6 +148,8 @@ namespace RealLifeOverhaul.Economy
                 SurveyFault("reading the places", e);
             }
         }
+
+        private static bool SurveyKitFace => RealLifeOverhaul.Ui.UiDirector.On && RealLifeOverhaul.Ui.UiScreenSwitches.On(RealLifeOverhaul.Ui.CompanyScreen.ScreenId);
 
         private void SurveyWake()
         {

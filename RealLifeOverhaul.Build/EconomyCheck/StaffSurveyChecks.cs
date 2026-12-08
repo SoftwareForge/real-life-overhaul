@@ -131,6 +131,11 @@ internal static partial class Program
         StaffSurvey no = StaffSurvey.None("q", 9, 77);
         Check(!no.Ready && no.Place == "q" && no.Day == 9 && no.Roster == 77 && no.HireCount == 0 && no.Short.Length == 0 && no.Surplus.Length == 0
               && StaffSurvey.None(null, 1, 0).Place == string.Empty, "staff survey: a business the planner cannot plan is a row that is not ready");
+        StaffSurvey gave = StaffSurvey.GaveUp("q", 9, 77);
+        Check(!gave.Ready && gave.Retry && gave.Place == "q" && gave.Day == 9 && gave.Roster == 77 && gave.HireCount == 0 && gave.Short.Length == 0 && gave.Surplus.Length == 0
+              && !no.Retry, "staff survey: a survey that gave up is a row of dashes marked to try again");
+        Check(gave.Due(9, 77) && !no.Due(9, 77) && no.Due(10, 77) && no.Due(9, 78),
+            "staff survey: a row is due when stale, and a row that gave up is due at once");
     }
 
     private static void SurveyStamp()
@@ -154,8 +159,8 @@ internal static partial class Program
         return string.Join(",", list);
     }
 
-    private static int QueueKind(string label) => label[0] == 'S' ? RotaQueue.Survey : label[0] == 'F' ? RotaQueue.Fill : label[0] == 'M' ? RotaQueue.Manager
-        : RotaQueue.Show;
+    private static int QueueKind(string label) => label[0] == 'S' ? RotaQueue.Survey : label[0] == 'F' ? RotaQueue.Fill : label[0] == 'H' ? RotaQueue.FillHours
+        : label[0] == 'M' ? RotaQueue.Manager : label[0] == 'T' ? RotaQueue.Tell : RotaQueue.Show;
 
     private static void SurveyQueue()
     {
@@ -164,8 +169,15 @@ internal static partial class Program
         Check(SurveyQueueOf("C1,S1", "C2", false, out bool r3) == "C1,C2,S1" && !r3, "rota queue: a click waits for the click under way, never for a survey");
         Check(SurveyQueueOf("F,S1", "C", false, out bool r4) == "F,C,S1" && !r4, "rota queue: a click waits for a fill under way, never for a survey");
         Check(SurveyQueueOf("S1,F,S2", "C", false, out bool r5) == "C,F,S1,S2" && r5, "rota queue: a fill queued behind a survey under way stays before it once a click stops it");
-        Check(SurveyQueueOf("S1,S2", "F", false, out bool r6) == "S1,F,S2" && !r6 && SurveyQueueOf("S1,S2", "M", false, out _) == "S1,M,S2",
-            "rota queue: fills and managers' weeks go before queued surveys, after the one under way");
+        Check(SurveyQueueOf("S1,S2", "F", false, out bool r6) == "F,S1,S2" && r6 && SurveyQueueOf("S1,S2", "H", false, out bool r6h) == "H,S1,S2" && r6h,
+            "rota queue: the player's fills stop a survey under way like a click");
+        Check(SurveyQueueOf("S1,S2", "M", false, out bool r6m) == "S1,M,S2" && !r6m && SurveyQueueOf("S1,S2", "T", false, out bool r6t) == "S1,T,S2" && !r6t,
+            "rota queue: managers' weeks and test reports go before queued surveys, after the one under way");
+        Check(SurveyQueueOf("S1,S2", "F", true, out bool r6s) == "S1,F,S2" && !r6s, "rota queue: a fill asked from inside a step waits for the survey under way");
+        Check(SurveyQueueOf("C,S1", "F", false, out bool r6c) == "C,F,S1" && !r6c, "rota queue: a fill waits for a click under way");
+        Check(RotaQueue.Preempts(RotaQueue.Show) && RotaQueue.Preempts(RotaQueue.Fill) && RotaQueue.Preempts(RotaQueue.FillHours)
+              && !RotaQueue.Preempts(RotaQueue.Tell) && !RotaQueue.Preempts(RotaQueue.Manager) && !RotaQueue.Preempts(RotaQueue.Survey),
+            "rota queue: only the planner page's jobs stop a survey");
         Check(SurveyQueueOf("F,S1", "S2", false, out bool r7) == "F,S1,S2" && !r7, "rota queue: a survey waits behind everything");
         Check(SurveyQueueOf("S1", "C", true, out bool r8) == "S1,C" && !r8, "rota queue: from inside a step the job under way is never moved");
         Check(SurveyQueueOf("", "C", false, out bool r9) == "C" && !r9 && SurveyQueueOf("", "S1", false, out _) == "S1", "rota queue: an empty queue takes any job");

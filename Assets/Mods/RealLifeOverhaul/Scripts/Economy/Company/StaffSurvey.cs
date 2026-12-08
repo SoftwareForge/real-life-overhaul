@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Economy
         public int Roster;              // who worked there then (RosterAdd over their ids)
         public bool Ready;              // the figures were worked out; false: the planner cannot plan it (too large, unread, failed)
         public bool Stale;              // set when asked for: an older day or other staff since; it is worked out again
+        public bool Retry;              // a dash row of a survey that gave up: worked out again at the next reading of the places
         public int HireCount;           // hire rungs of the ladder
         public bool HireMore;           // the ladder stopped at its limit with hires: shown as "4+"
         public string[] HireGroups = NoNames;                   // the roles of those hires, each once
@@ -49,6 +50,17 @@ namespace RealLifeOverhaul.Economy
         {
             return new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster };
         }
+
+        /// <summary>A business that kept changing while it was worked out: dashes for now, tried again at the next reading.</summary>
+        public static StaffSurvey GaveUp(string place, int day, int roster)
+        {
+            StaffSurvey s = None(place, day, roster);
+            s.Retry = true;
+            return s;
+        }
+
+        /// <summary>True when this summary is to be worked out again: stale, or a survey that gave up.</summary>
+        public bool Due(int today, int rosterNow) => Retry || IsStale(Day, Roster, today, rosterNow);
 
         /// <summary>Real seconds before the next survey, after a read of the game that took <paramref name="readMs"/>.</summary>
         public static float Gap(double readMs) => Math.Max(GapLeast, (float)(Math.Max(0.0, readMs) * GapPerMs / 1000.0));

@@ -47,9 +47,13 @@ internal static partial class Program
         SurveyRule("any full ladder of the player's or a manager's keeps the row too", jobs,
             c => SurveyOrder(MemberText(c, "private bool RotaStep(RotaJob job)"), "RotaPlansLog(place, sheet, false);", "SurveyKeep(place, sheet);   // any full ladder"),
             "SurveyKeep(place, sheet);   // any full ladder", "// any full ladder");
-        SurveyRule("a survey that keeps changing gives up quietly after the restarts a job has", job,
-            c => MemberText(c, "private bool SurveyStage(").Contains("return ++_rotaRestarts > RotaRestartsMost;"),
-            "return ++_rotaRestarts > RotaRestartsMost;", "return false;");
+        SurveyRule("a survey that keeps changing gives up quietly after the restarts a job has, leaving dashes tried again later", job,
+            c => MemberText(c, "private bool SurveyStage(").Contains("return ++_rotaRestarts > RotaRestartsMost && SurveyGaveUp(place);")
+                 && SurveyOrder(MemberText(c, "private bool SurveyGaveUp(RotaPlace place)"), "_surveys[place.Place] = StaffSurvey.GaveUp(place.Place, Save.Day, place.Roster);", "return true;"),
+            "RotaRestartsMost && SurveyGaveUp(place);", "RotaRestartsMost;");
+        SurveyRule("a row that gave up is due again at the next reading (the once-a-reading rule keeps it from looping)", SurveySource("CompanyDirector.Survey.cs"),
+            c => MemberText(c, "private bool SurveyStale(RotaPlace place)").Contains("s.Due(Save.Day, place.Roster)"),
+            "s.Due(Save.Day, place.Roster)", "StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, place.Roster)");
         SurveyRule("a fault in a survey's work costs that row: dashes, one line a session, the page's sheet and marks left alone", jobs + job,
             c => SurveyOrder(MemberText(c, "private bool RotaSlice()"), "if (job.Kind == JobSurvey)\n                {\n                    SurveyCaught(at, e);", "RotaFault(", "RotaUnreadable(", "RotaPlannerFailed(")
                  && SurveyOrder(MemberText(c, "private void SurveyCaught("), "SurveyRelease();", "SurveyNone(place);", "if (!_surveyToldFault)", "_surveyToldFault = true;")
@@ -113,9 +117,19 @@ internal static partial class Program
             c => MemberText(c, "private void ShowTab(int tab)").Contains("if (tab == CompanyDirector.TabRota)\n                {\n                    _director.SurveyRosters();"),
             "                    _director.SurveyRosters();", string.Empty);
         SurveyRule("the roster is counted with the staff of each place, by the places' reading and on its own", game,
-            c => MemberText(c, "public static void CountStaff(").Contains("places[k].Staff = places[k].Roster = 0;") && MemberText(c, "public static void CountStaff(").Contains("place.Roster = StaffSurvey.RosterAdd(place.Roster, e.id);")
+            c => MemberText(c, "public static void CountStaff(").Contains("places[k].Staff = places[k].Roster = 0;") && MemberText(c, "public static void CountStaff(").Contains("places[k].Roster = StaffSurvey.RosterAdd(places[k].Roster, e.id);")
                  && MemberText(c, "public static void ReadPlaces(List<RotaPlace> into, List<RotaPlace> pool, int most)").Contains("CountStaff(into);"),
             "places[k].Staff = places[k].Roster = 0;", "places[k].Staff = 0;");
+        SurveyRule("the daily pass sleeps while the kit draws the Company app; the game's Rota list still wakes it", survey,
+            c => SurveyOrder(MemberText(c, "private void SurveyRead()"), "try", "if (SurveyKitFace)", "return;", "SurveyQueueChanged();", "SurveyWake();")
+                 && !MemberText(c, "internal void SurveyAll()").Contains("SurveyKitFace") && !MemberText(c, "internal StaffSurvey SurveyOf(string place)").Contains("SurveyKitFace")
+                 && !MemberText(c, "private bool SurveyNext()").Contains("SurveyKitFace")
+                 && c.Contains("SurveyKitFace => RealLifeOverhaul.Ui.UiDirector.On && RealLifeOverhaul.Ui.UiScreenSwitches.On(RealLifeOverhaul.Ui.CompanyScreen.ScreenId);"),
+            "                if (SurveyKitFace)\n                {\n                    return;\n                }\n", string.Empty);
+        SurveyRule("staff count at every business of their address, as the sheet reads them, not only the first", game,
+            c => SurveyOrder(MemberText(c, "public static void CountStaff("), "for (int k = places.Count - 1; k >= 0; k--)", "NextAt[k] = next;", "PlaceAt[(reg.StreetName, reg.StreetNumber)] = k;",
+                     "for (; k >= 0; k = NextAt[k])", "places[k].Staff++;", "NextAt.Clear();"),
+            "for (; k >= 0; k = NextAt[k])", "for (; k >= 0; k = -1)");
         SurveyRule("the places read start the cache's pass, a stop empties it", rota,
             c => SurveyOrder(MemberText(c, "partial void RotaRead()"), "RotaGame.ReadPlaces(_rotaPlaces, _rotaPool);", "return;", "SurveyRead();") && MemberText(c, "partial void RotaStop()").Contains("SurveyStop();"),
             "SurveyStop();", string.Empty);

@@ -11,9 +11,15 @@ internal static partial class Program
         string options = ModSource(@"Meta\OptionsTree.cs").Replace("\r\n", "\n");
         Check(watch.Length > 0 && director.Length > 0 && keys.Length > 0 && features.Length > 0 && options.Length > 0, "staff overview key: the sources are found");
         SurveyRule("one key read a frame, and on the press only Company, Rota is opened", watch,
-            c => SurveyOrder(MemberText(c, "private void OnUpdate()"), "if (!Keys.Down(KeyAction.StaffOverview))", "return;", "CompanyDirector.Instance?.Open(CompanyDirector.TabRota, null);")
+            c => SurveyOrder(MemberText(c, "private void OnUpdate()"), "try", "if (Keys.Down(KeyAction.StaffOverview))", "CompanyDirector.Instance?.Open(CompanyDirector.TabRota, null);", "catch (Exception e)")
                  && Occurs(c, "Keys.Down(") == 1,
             "CompanyDirector.TabRota, null", "CompanyDirector.TabCover, null");
+        SurveyRule("the key read sits inside the press's own catch too", watch,
+            c => SurveyOrder(MemberText(c, "private void OnUpdate()"), "try", "Keys.Down(", "catch (Exception e)"),
+            "            try\n            {\n                if (Keys.Down", "            if (Keys.Down");
+        SurveyRule("the frame's guard is the rota's: a key fault never stops Company", watch,
+            c => c.Contains("Guard.For(\"economy_rota\", \"StaffOverviewKey\"") && !c.Contains("Guard.For(\"economy_company\""),
+            "Guard.For(\"economy_rota\"", "Guard.For(\"economy_company\"");
         SurveyRule("the frame is guarded and timed like the other watches", watch,
             c => SurveyOrder(MemberText(c, "private void Update()"), "using var hotSpot = HotSpots.Time(HotUpdate);", "if (FrameGuard.Off || _failed)", "enabled = false;", "OnUpdate();", "Guard.Fail(FrameGuard, e, this);"),
             "Guard.Fail(FrameGuard, e, this);", string.Empty);
@@ -22,7 +28,7 @@ internal static partial class Program
                  && SurveyOrder(MemberText(c, "private void SwitchOff(Exception e)"), "_failed = true;", "enabled = false;", "CompanyDirector.Logger?.Warn(") && Occurs(c, "Warn(") == 1,
             "_failed = true;", string.Empty);
         SurveyRule("the director puts the watch beside itself when it starts", director,
-            c => MemberText(c, "private void Awake()").Contains("Guard.Add<StaffOverviewKey>(gameObject);"),
+            c => SurveyOrder(MemberText(c, "private void Awake()"), "EconomyDirector.AfterDay += _onDay;", "Guard.Add<StaffOverviewKey>(gameObject);"),
             "Guard.Add<StaffOverviewKey>(gameObject);", string.Empty);
         SurveyRule("the action follows the driver's in KeyAction and in the bindings, on F9 alone", keys,
             c => SurveyOrder(c, "        Driver,", "        StaffOverview,", "        HistoryBack,", "new Binding(\"driver\"", "new Binding(\"staff_overview\", \"reallife_keys_staff_overview\", KeyCode.F9)", "new Binding(\"history_back\""),

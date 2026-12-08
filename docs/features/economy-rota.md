@@ -368,14 +368,18 @@ The Rota tab's list of businesses (game look only; the RLO kit has no such colum
 
 The figures come from a per-day cache (`StaffSurvey`, `CompanyDirector.Survey*.cs`), never from working a business out when the list is written.
 A background rota job kind, "Survey", runs the advisor and the ladder on its own sheet in the usual 2 ms slices, one business at a time, paced by what the last read of the game cost (`StaffSurvey.Gap`), and keeps the small summary only.
-It is queued after a day change, for a business whose staff changed (counted when the app opens and when the tab is shown) and, paced, for what is missing or stale when the list is written; a click on a business and the fills go before it.
+It is queued after a day change, for a business whose staff changed (counted when the app opens and when the tab is shown, at every business of the employee's address) and, paced, for what is missing or stale when the list is written; a click on a business and the fills go before it and stop one under way, which starts again after them (`RotaQueue`).
+While the RLO kit draws the Company app the day's pass is not started; opening the game-look Rota list still wakes it.
 A warehouse (no rota) and a business with no stations have a row of dashes: they cost no read, and none of their people is listed as surplus.
 A business with no row yet shows three dots in all four cells.
 A row of an older day or other staff, or one being worked out, keeps its old figures and shows three dots as of, until its new row is made.
+A business that keeps changing while it is worked out (three restarts) gets a row of dashes, tried again at the next opening of the app or the next day.
+Within the same day other changes than the staff (a till added, other hours or wages) keep the row until the next day or until the business's own page is opened.
+A row can show Hire and Surplus at once, even of one role (a cashier left out while a cashier hire pays, because the people there do not fit the hours that need cover): the pair means "replace", not "hire and fire".
 With the survey off for the session (the planner off, or a fault in the survey: one `Logger.Warn` line) the three columns show a dash and As of is empty; the list is as it was.
 The words are in `StaffSurveyCells` (game-free, checked in `StaffSurveyChecks`), the cells are written in `CompanyApp.RotaSurvey.cs` and the columns declared in `CompanyTables.Rota`.
 Nothing is saved: the cache is rebuilt after a load.
-F9 opens the overview (`KeyAction.StaffOverview`, `StaffOverviewKey`; it works without Developer diagnostics; the character report moved to Shift+F9).
+F9 opens the overview (`KeyAction.StaffOverview`, `StaffOverviewKey`; it works without Developer diagnostics; the character report moved to Shift+F9). A fault of the key switches off only the key, never the Company app.
 
 ## Test tools
 
@@ -426,7 +430,7 @@ With every demand of high priority it never leaves more demands unmet, and cover
 
 With demands of every priority it covers more hours in 51 of 120 and leaves more demands unmet in 13 of them, each time for more value covered: optional demands give way to cover an hour, as they are meant to.
 
-The staff overview has its own run, `EconomyCheck --staff-survey` (111 checks, also in the full run):
+The staff overview has its own run, `EconomyCheck --staff-survey` (144 checks, also in the full run):
 the pure row (`StaffSurvey`: hires, short, surplus, stamp, the pacing gap, the queue order of `RotaQueue`), the words of its cells (`StaffSurveyCells`), and the director's and the app's side, which runs only in the game and is read as source (`StaffSurveySourceChecks.cs`, `StaffSurveyCellSourceChecks.cs`); each source rule is also run on a variant of the source that breaks it, which must fail.
 A warehouse, a business too large for the planner and one with no stations get a row of dashes and never list their people as surplus (`StaffSurvey.Plans`).
 

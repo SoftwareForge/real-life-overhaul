@@ -89,7 +89,6 @@ namespace RealLifeOverhaul.Economy
         private void Awake()
         {
             Instance = this;
-            Guard.Add<StaffOverviewKey>(gameObject);   // the staff overview's key (F9): the director itself has no Update
             PricingStrategyPage.Begin();
             GameSprites.Want(AppGlyphs);   // asked for before the one look behind the loading screen (GameSprites.Prewarm)
             _second = EachSecond;
@@ -99,6 +98,7 @@ namespace RealLifeOverhaul.Economy
             EconomyDirector.Follow(StartSeats.Company, _second);
             EconomyDirector.AfterHour += _onHour;
             EconomyDirector.AfterDay += _onDay;
+            Guard.Add<StaffOverviewKey>(gameObject);   // the staff overview's key (F9): the director itself has no Update
         }
 
         private void OnDestroy()

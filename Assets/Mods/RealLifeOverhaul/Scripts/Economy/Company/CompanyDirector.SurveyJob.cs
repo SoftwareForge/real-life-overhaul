@@ -87,12 +87,23 @@ namespace RealLifeOverhaul.Economy
                     if (RotaGame.Stamp(place, RotaDays(place)) != sheet.Stamp)
                     {
                         _rotaStage = StageRead;
-                        return ++_rotaRestarts > RotaRestartsMost;   // it keeps changing: the older row stays, tried at the next reading
+                        return ++_rotaRestarts > RotaRestartsMost && SurveyGaveUp(place);
                     }
                     RotaCheck(place, sheet);
                     SurveyKeep(place, sheet);
                     return true;
             }
+        }
+
+        // It kept changing while it was worked out: dashes rather than "…" that look like work going on, tried again at the
+        // next reading of the places or the next day.
+        private bool SurveyGaveUp(RotaPlace place)
+        {
+            if (SurveyOn && Save != null)
+            {
+                _surveys[place.Place] = StaffSurvey.GaveUp(place.Place, Save.Day, place.Roster);
+            }
+            return true;
         }
 
         // The game read in one frame, timed.

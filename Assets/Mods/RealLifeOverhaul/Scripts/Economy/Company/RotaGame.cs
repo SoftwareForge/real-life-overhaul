@@ -98,7 +98,8 @@ namespace RealLifeOverhaul.Economy
         private static readonly CustomerEntriesCalculator Plain = new CustomerEntriesCalculator();   // a shop's customers before the cap at what its stations serve
         private static readonly List<byte> GroupKinds = new List<byte>(8);
         private static readonly Dictionary<string, int> StationAt = new Dictionary<string, int>(32), WorkerAt = new Dictionary<string, int>(32);
-        private static readonly Dictionary<(string, int), RotaPlace> PlaceAt = new Dictionary<(string, int), RotaPlace>(32);
+        private static readonly Dictionary<(string, int), int> PlaceAt = new Dictionary<(string, int), int>(32);   // an address's first place
+        private static readonly List<int> NextAt = new List<int>(32);   // the next place at the same address, or -1
         private static readonly Dictionary<string, RotaDemand> Known = new Dictionary<string, RotaDemand>(32);
         private static readonly HashSet<string> Unknown = new HashSet<string>();
         private static readonly List<RotaDemand> Demands = new List<RotaDemand>(8);
@@ -168,15 +169,25 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Each place's staff and roster counted afresh: one pass over the save's staff.</summary>
         public static void CountStaff(List<RotaPlace> places)
         {
-            // An employee counts at the first place with their street and number.
+            // An employee counts at every place with their street and number, as the sheet reads them: two businesses in one
+            // building both see a hire. Read from the last place back, so each address chains from its first place on.
             PlaceAt.Clear();
+            NextAt.Clear();
             for (int k = 0; k < places.Count; k++)
             {
                 places[k].Staff = places[k].Roster = 0;
+                NextAt.Add(-1);
+            }
+            for (int k = places.Count - 1; k >= 0; k--)
+            {
                 BuildingRegistration reg = places[k].Reg;
-                if (reg != null && !PlaceAt.ContainsKey((reg.StreetName, reg.StreetNumber)))
+                if (reg != null)
                 {
-                    PlaceAt.Add((reg.StreetName, reg.StreetNumber), places[k]);
+                    if (PlaceAt.TryGetValue((reg.StreetName, reg.StreetNumber), out int next))
+                    {
+                        NextAt[k] = next;
+                    }
+                    PlaceAt[(reg.StreetName, reg.StreetNumber)] = k;
                 }
             }
             GameInstance save = Save;
@@ -188,13 +199,17 @@ namespace RealLifeOverhaul.Economy
                 {
                     continue;
                 }
-                if (PlaceAt.TryGetValue((e.assignedAddress.streetName, e.assignedAddress.streetNumber), out RotaPlace place))
+                if (PlaceAt.TryGetValue((e.assignedAddress.streetName, e.assignedAddress.streetNumber), out int k))
                 {
-                    place.Staff++;
-                    place.Roster = StaffSurvey.RosterAdd(place.Roster, e.id);
+                    for (; k >= 0; k = NextAt[k])
+                    {
+                        places[k].Staff++;
+                        places[k].Roster = StaffSurvey.RosterAdd(places[k].Roster, e.id);
+                    }
                 }
             }
             PlaceAt.Clear();
+            NextAt.Clear();
         }
 
         private static RotaType TypeOf(BuildingRegistration reg)
