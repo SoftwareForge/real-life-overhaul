@@ -53,14 +53,15 @@ internal static partial class Program
     {
         string sel = Read(scripts, "Core/GameUi/InfoBox.Selector.cs");
         string drop = Read(scripts, "Core/GameUi/SelectorDrop.cs");
+        string list = Read(scripts, "Core/GameUi/SelectorList.cs");
         string box = Read(scripts, "Core/GameUi/InfoBox.cs");
         string keep = Read(scripts, "Core/GameUi/InfoBox.Keep.cs");
         string shell = Read(scripts, "Core/GameUi/AppShell.cs");
         string interior = Read(scripts, "Interiors/InteriorTab.cs");
         string loyalty = Read(scripts, "Loyalty/LoyaltyTab.cs");
-        if (sel == null || drop == null || box == null || keep == null || shell == null || interior == null || loyalty == null)
+        if (sel == null || drop == null || list == null || box == null || keep == null || shell == null || interior == null || loyalty == null)
         {
-            Check(false, "the selector's sources are not where they were (InfoBox.Selector.cs, SelectorDrop.cs, InfoBox.cs, InfoBox.Keep.cs, AppShell.cs, InteriorTab.cs, LoyaltyTab.cs)");
+            Check(false, "the selector's sources are not where they were (InfoBox.Selector.cs, SelectorDrop.cs, SelectorList.cs, InfoBox.cs, InfoBox.Keep.cs, AppShell.cs, InteriorTab.cs, LoyaltyTab.cs)");
             return;
         }
 
@@ -156,8 +157,23 @@ internal static partial class Program
         Check(off != null && off.Contains("currentDropdown = null") && !off.Contains("SetActive") && !off.Contains("HideOptions"),
             "a selector switched off with its app lets go of the game's current drop-down without switching objects while the engine does");
         Check(Regex.IsMatch(drop, @"StartCoroutine\(Guard\.Routine\(Shut\(\)\)\)"), "a list left open behind a closed app is closed the frame the app shows again, behind the guard");
-        Check(drop.Contains("overrideSorting = true") && drop.Contains("AddComponent<GraphicRaycaster>()") && drop.Contains("optionsPanelRect"),
+        Check(list.Contains("overrideSorting = true") && drop.Contains("AddComponent<GraphicRaycaster>()") && drop.Contains("optionsPanelRect"),
             "the open list has a canvas of its own over the box's masks, which takes the pointer");
-        Check(!Regex.IsMatch(drop + sel, @"\bvoid (Update|LateUpdate|FixedUpdate|OnGUI)\("), "the selector has nothing that runs every frame");
+        Check(!Regex.IsMatch(drop + sel + list, @"\bvoid (Update|LateUpdate|FixedUpdate|OnGUI)\("), "the selector has nothing that runs every frame");
+
+        // A search typed and left with a click elsewhere stays in the game's field; emptied by the next SetOptions, the game
+        // shows the list again and takes the keys a frame later. It is emptied and that showing stopped before anything else.
+        string close = Body(drop, "private void Close()");
+        Check(close != null && close.Contains("!string.IsNullOrEmpty(_field.text)")
+              && Regex.IsMatch(close, @"if \(typed\)\s*\{(\s*//[^\n]*)*\s*_dropdown\.ResetSearch\(\);\s*_dropdown\.StopAllCoroutines\(\);")
+              && close.Contains("UiClone.Deselect(transform)") && Regex.IsMatch(close, @"_dropdown\.SelectedOptionIndex != _at\)\s*\{\s*_dropdown\.SetOptions\(_options, false, _at\)"),
+            "a search left in the field is emptied when the selector closes, the list it would show again stopped, the keys let go, and the header kept on the page's choice");
+        Check(step != null && Regex.IsMatch(step, @"return;\s*\}\s*Close\(\);[^\n]*\n\s*bool fed")
+              && Regex.IsMatch(Body(drop, "internal bool Set(int count, int at, Func<int, string> text, Action<int> changed)") ?? string.Empty, @"\{\s*Close\(\);"),
+            "an arrow and a new page close the list and any search left in it before the game's SetOptions empties it");
+        Check(step != null && Regex.IsMatch(step, @"_at = to;\s*Arrows\(\);"), "an arrow's new choice is kept before its arrows are greyed");
+        Check(drop.Contains("_scroll.onValueChanged.AddListener(_scrolled)") && drop.Contains("_scroll.onValueChanged.RemoveListener(_scrolled)") && drop.Contains("_scrolled = v => UiClone.Safe(Scrolled)")
+              && Regex.IsMatch(list, @"Drop\.Watch\(\)") && Regex.IsMatch(list, @"private void OnDisable\(\)[^}]*Drop\.Unwatch\(\)") && (close ?? string.Empty).Contains("Unwatch();"),
+            "an open list closes when the scroll it stands in moves, watched only while it is open, behind the guard");
     }
 }

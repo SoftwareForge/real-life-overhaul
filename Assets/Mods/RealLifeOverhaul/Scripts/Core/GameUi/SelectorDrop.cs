@@ -31,6 +31,10 @@ namespace RealLifeOverhaul.GameUi
         private int _count, _at;
         private Action<int> _changed;
         private bool _closing, _stale;
+        private TMP_InputField _field;           // the game's search field
+        private ScrollRect _scroll;              // the scroll the selector stands in, watched while the list is open
+        private Vector2 _scrolledFrom;
+        private UnityAction<Vector2> _scrolled;
 
         /// <summary>Says once that the game's drop-down cannot be used, and why.</summary>
         internal static void Broken(string why)
@@ -188,6 +192,11 @@ namespace RealLifeOverhaul.GameUi
                     Bind();
                     _dropdown = GetComponent<global::UI.Elements.Dropdown>();
                     _list = _dropdown.optionsPanelRect.GetComponent<Canvas>();
+                    var shown = _dropdown.optionsPanelRect.GetComponent<SelectorList>();
+                    if (shown != null)
+                    {
+                        shown.Drop = this;
+                    }
                 }
                 _dropdown.onOptionSelected = new UnityEvent<int>();   // the last page's listener goes
                 _dropdown.onOptionSelected.AddListener(i => UiClone.Safe(() => Picked(i)));
@@ -213,8 +222,10 @@ namespace RealLifeOverhaul.GameUi
             _rightArrow = header.Find("RightButton");
             _left = _leftArrow.GetComponent<Button>();
             _right = _rightArrow.GetComponent<Button>();
+            _field = header.Find("MiddleBox").GetComponentInChildren<TMP_InputField>(true);
             _back = () => Step(-1);
             _on = () => Step(1);
+            _scrolled = v => UiClone.Safe(Scrolled);
         }
 
         // The arrows the mod's: each of the game's arrow buttons (a button inside a button) loses the game's wrapping call.
@@ -245,19 +256,19 @@ namespace RealLifeOverhaul.GameUi
             {
                 return;
             }
+            Close();   // an open or abandoned search goes first: emptied by SetOptions, the game would show the list again
             bool fed = false;
             UiClone.Safe(() =>
             {
                 _dropdown.SetOptions(_options, false, to);
                 fed = true;
             });
+            _at = to;
             Arrows();
             if (!fed)
             {
                 Broken("threw when an arrow was pressed");
             }
-            _at = to;
-            Grey();
             _changed?.Invoke(to);
         }
 
@@ -278,6 +289,42 @@ namespace RealLifeOverhaul.GameUi
         private void Middle()
         {
             SelectorList.Above(_list);
+            Watch();
+        }
+
+        /// <summary>The list is open: a scroll of what the selector stands in closes it (it would float over the card's head or foot).</summary>
+        internal void Watch()
+        {
+            Unwatch();
+            for (Transform t = transform.parent; t != null && _scroll == null; t = t.parent)
+            {
+                _scroll = t.GetComponent<ScrollRect>();
+            }
+            if (_scroll == null || _scroll.content == null || _scrolled == null)
+            {
+                _scroll = null;
+                return;
+            }
+            _scrolledFrom = _scroll.content.anchoredPosition;
+            _scroll.onValueChanged.AddListener(_scrolled);
+        }
+
+        internal void Unwatch()
+        {
+            if (_scroll != null)
+            {
+                _scroll.onValueChanged.RemoveListener(_scrolled);
+            }
+            _scroll = null;
+        }
+
+        // The scroll moved (not only laid out again): the open list closes.
+        private void Scrolled()
+        {
+            if (_scroll != null && _scroll.content != null && (_scroll.content.anchoredPosition - _scrolledFrom).sqrMagnitude > 1f)
+            {
+                Close();
+            }
         }
 
         /// <summary>Closes the selector's list if it is open, or was left open behind its app: before its page lays it aside, while awake.</summary>
@@ -292,31 +339,51 @@ namespace RealLifeOverhaul.GameUi
 
         private void Close()
         {
+            Unwatch();
             if (_dropdown == null)
             {
                 return;
             }
+            bool synced = false;
             UiClone.Safe(() =>
             {
                 var current = global::UI.Elements.Dropdown.currentDropdown;
                 bool open = _dropdown.optionsPanelRect != null && _dropdown.optionsPanelRect.gameObject.activeInHierarchy;
-                if (current == _dropdown || open || _stale)
+                bool typed = _field != null && !string.IsNullOrEmpty(_field.text);   // a search left behind with a click elsewhere
+                if (current == _dropdown || open || _stale || typed)
                 {
-                    _closing = true;   // the game picks what was typed as it closes: not the page's change
+                    _closing = true;   // not the page's change, whatever the game does as it closes
                     try
                     {
+                        if (typed)
+                        {
+                            // Emptied (here, or by the next SetOptions) the game's search shows the list again and, a frame later,
+                            // takes the keys: emptied now, before anything is picked from it, and that showing stopped at once.
+                            _dropdown.ResetSearch();
+                            _dropdown.StopAllCoroutines();
+                        }
                         _dropdown.HideOptions();
                     }
                     finally
                     {
                         _closing = false;
                     }
-                    if (current != null && current != _dropdown)
+                    UiClone.Deselect(transform);
+                    if (current != null && current != _dropdown && current.optionsPanelRect != null && current.optionsPanelRect.gameObject.activeInHierarchy)
                     {
                         global::UI.Elements.Dropdown.currentDropdown = current;   // HideOptions forgets any current one
                     }
                 }
+                if (_dropdown.SelectedOptionIndex != _at)
+                {
+                    _dropdown.SetOptions(_options, false, _at);   // the header back to the page's choice
+                    synced = true;
+                }
             });
+            if (synced)
+            {
+                Arrows();
+            }
             _stale = false;
             if (_list != null)
             {
@@ -360,40 +427,6 @@ namespace RealLifeOverhaul.GameUi
             if (_stale)
             {
                 Close();
-            }
-        }
-    }
-
-    /// <summary>
-    /// On a selector's list: a canvas of its own just over the one the box is drawn by, so that no mask of the box's scroll view
-    /// cuts the open list, and a raycaster, so that it takes the pointer. Set as the list comes on. Costs nothing a frame.
-    /// </summary>
-    public sealed class SelectorList : MonoBehaviour
-    {
-        private void OnEnable()
-        {
-            UiClone.Safe(() => Above(GetComponent<Canvas>()));
-        }
-
-        /// <summary>The list's canvas sorted on its own, one over the nearest canvas above it that sorts (an engine canvas switched off does not keep it).</summary>
-        internal static void Above(Canvas canvas)
-        {
-            if (canvas == null || !canvas.isActiveAndEnabled)
-            {
-                return;
-            }
-            Canvas over = null;
-            for (Transform t = canvas.transform.parent; t != null && over == null; t = t.parent)
-            {
-                var c = t.GetComponent<Canvas>();
-                over = c != null && c.isActiveAndEnabled && (c.overrideSorting || c.isRootCanvas) ? c : null;
-            }
-            canvas.overrideSorting = true;
-            if (over != null)
-            {
-                canvas.sortingLayerID = over.sortingLayerID;
-                canvas.sortingOrder = over.sortingOrder + 1;
-                canvas.additionalShaderChannels |= over.additionalShaderChannels;
             }
         }
     }
