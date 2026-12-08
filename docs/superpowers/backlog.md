@@ -13,6 +13,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Verkaufszahlen am Lieferziel („In shop“, „Sold/day“ auf den Zielkarten der Logistics-Managers-Seite): in main, Test offen.
 - LLM-Texte Stufe 1 und 2 (Antworten sehen den sichtbaren Post; eigene KI: kein Denkmodus, angleichen statt verwerfen, eigener Prompt, Stunden-Logzeile): in main, Test offen.
 - Apps anheften und anordnen (Rechtsklick: Pin/Move/Unpin, Spiel-Apps in Ordner, Back auf Seite 1; nur mit „App folders“): in main, Test offen.
+- Eigene KI: stoppt nach einer Zeile, Beispiele als Gesprächsrunden (kein „Squinting“ mehr), Herkunfts-Kürzel „AI/Pack/Written“ in Flare mit Developer diagnostics: in main, Test offen.
 - Rota-Beruf je Geschäftsart (Büros: Hauptberuf zuerst, sonst jeder Skill, den das Geschäft beschäftigt; kein „Lawyer short“ mehr bei Design/Reisebüro; Lohn einer Einstellung nach diesem Beruf): in main, Test offen.
 - Reinigung außerhalb der Öffnungszeiten (Rota legt Reinigung an offenen Tagen auch vor/nach die Öffnung; Hinweis auf HR-Auto-Fill): in main, Test offen.
 - Rota ohne unbesetzte Stunden (jede Stufe außer „As it is“ schließt Stunden ohne Kasse): in main, Test offen.
@@ -30,6 +31,7 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - **LLM-Texte Stufe 3:** Karten mit mehr Inhalt (Persona, Wetter, Ereignis, DM-Verlauf) und neues Pack (Contract v7,
   Trainingsdaten ohne Platzhalter). Recherche `.superpowers/research/2026-12-08-llm-messages.md`.
 - **Rota-Kleinigkeiten (Reinigung außerhalb):** Tagestabelle nennt die Reinigungskraft in geschlossenen Stunden nicht; Live-Tagesansicht zeigt nur ±1 h um die Öffnung; `lone`-Sperre in `RotaFit.cs` nur bei 0 Stunden; Timing-Fixture mit Reiniger, den die Öffnung nicht hält.
+- **Dateien aufteilen:** `TextServiceRules.cs` (637), `FlareScreen.Rows.cs` (612), `RotaGame.Read.cs` (648), `TextService.cs` (521).
 - **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 - **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
