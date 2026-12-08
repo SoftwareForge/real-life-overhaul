@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Economy
         private RotaProblem _p;
         private bool[] _open;
         private readonly bool[] _dayOn = new bool[Days];   // days with an open hour, whose every hour a cleaner may work
+        private readonly int[] _rank = new int[Cells];      // how far an hour is from the opening hours of its day (RotaLadder.Rank)
         private short[] _at;
         private int _s, _w, _next, _rescueAt, _given;
         private bool _slid, _moved, _mended;
@@ -39,7 +40,7 @@ namespace RealLifeOverhaul.Economy
         private short[] _where = new short[0];     // [worker * Cells + cell] the station they are at, plus one; 0: nowhere
 
         /// <summary>For the checks: cleaners only in the opening hours, as before.</summary>
-        public bool CleanInHours { get; set; }
+        internal bool CleanInHours { get; set; }
 
         /// <summary>People the last <see cref="Rescue"/> or run of <see cref="RescueStep"/> gave a week.</summary>
         public int Given => _given;
@@ -102,6 +103,10 @@ namespace RealLifeOverhaul.Economy
             _slid = _moved = _mended = false;
             _slideDay = _rounds = 0;
             DaysOn(open, _dayOn);
+            for (int cell = 0; cell < Cells && !CleanInHours; cell++)
+            {
+                _rank[cell] = open[cell] ? 0 : RotaLadder.Rank(open, cell / Hours, cell % Hours);
+            }
             if (_hours.Length < _w)
             {
                 _hours = new int[_w];
@@ -206,7 +211,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return false;
             }
-            if (((_free[w] >> d) & 1UL) != 0 || ((_not[w] >> h) & 1UL) != 0 || ((_kinds[w] >> _p.Kind[s]) & 1UL) != 0 || _day[w * Days + d] >= RotaCatalogue.DayCap)
+            if (((_free[w] >> d) & 1UL) != 0 || ((_not[w] >> h) & 1UL) != 0 || ((_kinds[w] >> _p.Kind[s]) & 1UL) != 0 || _day[w * Days + d] >= RotaCatalogue.DayCap - (_open[cell] ? 0 : 1))
             {
                 return false;
             }
@@ -261,17 +266,18 @@ namespace RealLifeOverhaul.Economy
             _day[w * Days + cell / Hours]--;
         }
 
-        /// <summary>Brings one person up to the least hours they ask for, as far as the rules allow.</summary>
-        public void Reach(int w)
+        // Brings one person up to their least as far as the rules allow. Out first: a cleaning hour beyond the opening hours comes before a colleague's.
+        private void ReachOnce(int w, bool outFirst)
         {
-            bool far = false;   // the opening hours hold no more for them: a cleaning hour beyond them is tried too
+            bool far = outFirst;   // the opening hours hold no more for them: a cleaning hour beyond them is tried too
             while (_hours[w] < _least[w])
             {
                 int need = _least[w] - _hours[w], best = -1, bestStation = -1;
                 long most = long.MinValue;
                 bool takes = false;
-                for (int pass = 0; pass < (far ? 3 : 2) && best < 0; pass++)
+                for (int k = 0; k < (far ? 3 : 2) && best < 0; k++)
                 {
+                    int pass = outFirst && k > 0 ? 3 - k : k;
                     // An empty place first (a wanted hour, then the busiest); with none, an hour a colleague can spare; then an
                     // empty cleaning hour beyond the opening hours (a wanted one, then the nearest them).
                     bool beyond = pass == 2;
@@ -284,13 +290,13 @@ namespace RealLifeOverhaul.Economy
                             {
                                 continue;
                             }
-                            bool beside = Beside(w, cell, s);
+                            bool beside = Beside(w, cell, s), lone = need == 1 && !CleanInHours && _shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Cleaning;
                             if (_frag[w] >= 0 ? !(beside && (cell == _frag[w] - 1 || cell == _frag[w] + 1))
-                                : !beside && (_day[w * Days + cell / Hours] > 0 || (need >= 2 && !Grows(w, cell, s, beyond))))
+                                : !beside && (_day[w * Days + cell / Hours] > 0 || ((need >= 2 || lone) && !Grows(w, cell, s, beyond || lone))))
                             {
-                                continue;   // an hour alone is no shift: the hour that began one is lengthened first, and no second shift is begun on a day
+                                continue;   // an hour alone is no shift (nor a cleaner's one hour Mend would drop): the hour that began one is lengthened first, and no second shift on a day
                             }
-                            long score = beyond ? (_p.Value[cell * _s + s] > 0 ? 1L << 40 : 0L) - ((long)RotaLadder.Rank(_open, cell / Hours, cell % Hours) << 16) + (beside ? 1L << 8 : 0L) - cell
+                            long score = beyond ? (_p.Value[cell * _s + s] > 0 ? 1L << 40 : 0L) - ((long)_rank[cell] << 16) + (beside ? 1L << 8 : 0L) - cell
                                 : (_p.Value[cell * _s + s] > 0 ? 1L << 40 : 0L) + ((long)_shop.Customers[cell] << 16) + (beside ? 1L << 8 : 0L) - cell;
                             if (score > most)
                             {
@@ -446,6 +452,17 @@ namespace RealLifeOverhaul.Economy
                     }
                     int before = h > 0 && _at[(cell - 1) * _s + s] < 0 && May(w, cell - 1, s) ? cell - 1 : -1;
                     int after = h < Hours - 1 && _at[(cell + 1) * _s + s] < 0 && May(w, cell + 1, s) ? cell + 1 : -1;
+                    if (before < 0 && after < 0 && !CleanInHours && _hours[w] == 1 && _least[w] > 0)
+                    {
+                        // A cleaner's only hour, which their least needs: it grows beyond the opening hours rather than going (the nearer side first).
+                        before = h > 0 && _at[(cell - 1) * _s + s] < 0 && May(w, cell - 1, s, true) ? cell - 1 : -1;
+                        after = h < Hours - 1 && _at[(cell + 1) * _s + s] < 0 && May(w, cell + 1, s, true) ? cell + 1 : -1;
+                        if (before >= 0 && after >= 0)
+                        {
+                            before = _rank[after] < _rank[before] ? -1 : before;
+                            after = before >= 0 ? -1 : after;
+                        }
+                    }
                     int to = before >= 0 && (after < 0 || _shop.Customers[before] > _shop.Customers[after]) ? before : after;
                     if (to >= 0)
                     {

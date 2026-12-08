@@ -24,20 +24,28 @@ namespace RealLifeOverhaul.Economy
                 not |= d.Kind == RotaDemandKind.NoHours ? d.Mask : 0UL;
                 kinds |= d.Kind == RotaDemandKind.NoShiftKind ? d.Mask : 0UL;
             }
+            int first = stations, last = -1;    // the cleaning stations they stand at, so may be given hours beyond the opening hours
+            for (int s = 0; s < stations && dayClean && !shop.Cleaned; s++)
+            {
+                bool cleaning = problem.Can[worker * stations + s] != 0 && shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning;
+                first = cleaning ? Math.Min(first, s) : first;
+                last = cleaning ? s : last;
+            }
+            bool cleans = last >= 0;
             // Each day's room, six bits a day, then the days with the most, as many as they work. A day holds no more than one
             // shift: Reach never begins a second one on a day, and a shift is twelve hours at most.
             for (int d = 0; d < Days; d++)
             {
                 int room = 0;
                 bool dayOn = false;
-                for (int h = 0; h < Hours && dayClean; h++)
+                for (int h = 0; h < Hours && cleans; h++)
                 {
                     dayOn |= open[d * Hours + h];
                 }
                 for (int h = 0; h < Hours && ((free >> d) & 1UL) == 0; h++)
                 {
-                    bool can = false;
-                    for (int s = 0; s < stations && !can && ((not >> h) & 1UL) == 0; s++)
+                    bool can = false, inside = open[d * Hours + h];
+                    for (int s = inside ? 0 : first; s < (inside ? stations : last + 1) && !can && (dayOn || inside) && ((not >> h) & 1UL) == 0; s++)
                     {
                         bool cleaning = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning;
                         can = (open[d * Hours + h] || (dayOn && cleaning)) && !(shop.Cleaned && cleaning) && problem.Can[worker * stations + s] != 0 && !problem.Whole[s]

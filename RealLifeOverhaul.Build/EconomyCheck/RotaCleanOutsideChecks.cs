@@ -4,8 +4,8 @@ using RealLifeOverhaul.Economy;
 
 // Cleaning outside the opening hours (RotaLadder.Clean.cs, RotaFit, RotaShiftRules.Lanes): the game cleans in every hour of a day the
 // business opens (BuildingCleanliness.SimulateCleaning asks only for ScheduleDay.isOpen), so a cleaner whose least hours the opening
-// hours do not hold is given the rest beside them on such a day; never on a day the plan shuts, never past twelve hours a shift or
-// fourteen a day, never in hours the cleaner will not work. Where the opening hours hold the cleaning, the ladder is the one it was
+// hours do not hold is given the rest beside them on such a day; never on a day the plan shuts, never past twelve hours a shift,
+// always below fourteen a day, never in hours the cleaner will not work. Where the opening hours hold the cleaning, the ladder is the one it was
 // (CleanInHours). "Fill the gaps" takes such a shift, the write keeps it, and the confirm says the HR manager's auto fill would not.
 internal static partial class Program
 {
@@ -22,7 +22,7 @@ internal static partial class Program
 
     // What breaks the rules for cleaning outside the opening hours in a rung, or null: somebody at work on a day it shuts, outside
     // the opening hours at a station that is not cleaning, there in an hour or on a day they will not work, a shift over twelve
-    // hours, a day over fourteen, or two cleaning shifts on a day that cleans outside the opening hours.
+    // hours, a day over fourteen (on a day that cleans outside the opening hours: fourteen or more), or two cleaning shifts on such a day.
     private static string RotaCleanWrong(RotaCase c, RotaRung r)
     {
         int stations = c.Shop.Stations;
@@ -80,7 +80,7 @@ internal static partial class Program
                         return "worker " + w + " has a shift over " + RotaCatalogue.ShiftCap + " hours on day " + d;
                     }
                 }
-                if (day > RotaCatalogue.DayCap || (beyond && cleanRuns > 1))
+                if (day > RotaCatalogue.DayCap || (beyond && (day >= RotaCatalogue.DayCap || cleanRuns > 1)))
                 {
                     return "worker " + w + " works " + day + " hours in " + cleanRuns + " cleaning shifts on day " + d;
                 }
@@ -301,20 +301,26 @@ internal static partial class Program
 
     // Generated shops in every mode, against the ladder that cleaned in the opening hours only: no rung breaks the rules above or the
     // no-gap rule; where that ladder left no cleaner out, the ladder is the very one it was or its best week brings more; and a cleaner
-    // still left out is told so against every hour of the days the week opens (no room for their least there), or shares the stations.
+    // still left out has no room for their least on the days the week opens, or shares the stations with people who ask for more
+    // than the hours they could be given there (only then may the staff overview call them surplus). Each shop is climbed four
+    // times, as the game plans and cleaning in the opening hours only, each with the no-gap rule and without it, for these checks
+    // and the no-gap rule's own (RotaNoGapAdd).
     private static void RotaCleanGenerated()
     {
-        int ladders = 0, fits = 0, alike = 0, better = 0, worse = 0, shortBefore = 0, keptNow = 0, outsideRungs = 0, broken = 0, gaps = 0, unfair = 0, slow = 0;
+        int ladders = 0, fits = 0, alike = 0, better = 0, worse = 0, shortBefore = 0, keptNow = 0, outsideRungs = 0, broken = 0, gaps = 0, unfair = 0, slow = 0, shared = 0;
         long steps = 0, stepsBefore = 0;
         string firstBroken = null, firstWorse = null, firstUnfair = null, firstSlow = null;
+        RotaGapTally game = new RotaGapTally(), inHours = new RotaGapTally { InHours = true };
         foreach (int mode in new[] { RotaMode.Auto, RotaMode.Lean, RotaMode.StaffFirst })
         {
             for (int seed = 1; seed <= 455; seed++)
             {
-                RotaCase c = seed <= 400 ? RotaHireRandom(seed) : RotaRangeCase(seed - 400, true, 3);
-                RotaCase o = seed <= 400 ? RotaHireRandom(seed) : RotaRangeCase(seed - 400, true, 3);
-                o.Maker.CleanInHours = true;
+                RotaCase c = RotaGenCase(seed), o = RotaGenCase(seed), ck = RotaGenCase(seed), ok = RotaGenCase(seed);
+                o.Maker.CleanInHours = ok.Maker.CleanInHours = true;
+                ck.Maker.KeepGaps = ok.Maker.KeepGaps = true;
                 RotaLadderResult l = RotaClimb(c, mode), before = RotaClimb(o, mode);
+                RotaNoGapAdd(game, seed, mode, c, l, RotaClimb(ck, mode));
+                RotaNoGapAdd(inHours, seed, mode, o, before, RotaClimb(ok, mode));
                 ladders++;
                 steps += l.Steps;
                 stepsBefore += before.Steps;
@@ -352,10 +358,16 @@ internal static partial class Program
                 }
                 foreach (RotaLeft left in l.Rungs[1].Left)
                 {
-                    if (RotaCleans(c, left.Worker) && left.Why != RotaClash.Shared && RotaFit.Room(c.Shop, c.Problem, l.Rungs[1].Open, left.Worker, true) >= left.Least)
+                    if (!RotaCleans(c, left.Worker))
+                    {
+                        continue;
+                    }
+                    shared += left.Why == RotaClash.Shared ? 1 : 0;
+                    if (left.Why == RotaClash.Shared ? left.Held >= left.Asked : RotaFit.Room(c.Shop, c.Problem, l.Rungs[1].Open, left.Worker, true) >= left.Least)
                     {
                         unfair++;
-                        firstUnfair = firstUnfair ?? "seed " + seed + ", mode " + mode + ": worker " + left.Worker + " why " + left.Why + ", least " + left.Least;
+                        firstUnfair = firstUnfair ?? "seed " + seed + ", mode " + mode + ": worker " + left.Worker + " why " + left.Why + ", least " + left.Least + ", room " + left.Room
+                                      + ", asked " + left.Asked + ", held " + left.Held;
                     }
                 }
             }
@@ -368,9 +380,11 @@ internal static partial class Program
         Check(outsideRungs > 0 && keptNow > 0, "rota clean outside: (it had something to do: " + outsideRungs + " rungs, " + keptNow + " cleaners' weeks kept)");
         Check(fits > 0 && worse == 0, "rota clean outside: where the cleaning fitted the opening hours, the ladder is the one it was (" + alike + " of " + fits + "), or its best week brings more ("
                                       + better + (firstWorse != null ? "; worse: " + firstWorse : "") + ")");
-        Check(unfair == 0, "rota clean outside: a cleaner a best week still leaves out has no room for their least on the days it opens, or shares the stations (" + unfair
-                           + (firstUnfair != null ? ", " + firstUnfair : "") + ")");
+        Check(unfair == 0, "rota clean outside: a cleaner a best week still leaves out has no room for their least on the days it opens, or shares the stations with people who ask "
+                           + "for more than the hours they could be given there (" + unfair + " of them; " + shared + " share" + (firstUnfair != null ? "; " + firstUnfair : "") + ")");
         Check(slow == 0, "rota clean outside: no ladder takes more than twice the steps it took cleaning in the opening hours only (" + slow + (firstSlow != null ? ", " + firstSlow : "") + ")");
+        RotaNoGapReport(game);
+        RotaNoGapReport(inHours);
     }
 
     private static bool RotaCleans(RotaCase c, int worker)
