@@ -76,7 +76,7 @@ internal static partial class Program
             "staff survey replace cells: two swaps are the best and +1");
         StaffSurvey unneeded = StaffSurvey.Summarize("p", 5, 0, SurveySwapLadder((0, 0, 30050, 0, 8)), null, SurveyRoles, SwapNames, null, SwapIds);
         Check(StaffSurveyCells.Replace(unneeded, format, money) == "Anna +$300/wk", "staff survey replace cells: a swap whose stand-in works no hours reads as any other");
-        Check(StaffSurveyCells.Wait == "…" && three.ReplaceSort > two.ReplaceSort - 1 && one.ReplaceSort == 42000 && new StaffSurvey().ReplaceSort == 0,
+        Check(StaffSurveyCells.Wait == "â€¦" && one.ReplaceSort == 42000 && unneeded.ReplaceSort < one.ReplaceSort && unneeded.ReplaceSort > 0 && new StaffSurvey().ReplaceSort == 0,
             "staff survey replace cells: the sort key is the best gain, a dash is 0");
     }
 
