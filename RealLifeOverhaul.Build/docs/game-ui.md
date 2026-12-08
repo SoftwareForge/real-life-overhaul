@@ -1122,7 +1122,7 @@ one flexible column cut words with dots while half the row stood empty.
   looks again too (its totals line may have changed), at the cost of one pass over the rows' words.
 - The pages laid out by hand (the Company app's rota week, day and plans) are `DataTable` pages and get the same.
 - The Company app's Rota list has eight columns (`CompanyTables.Rota`: business, hours, staff, rota, then hire, short, surplus and as of).
-  Their declared widths sum to about 2,080 units, the flexible column counting its least of 120, so they fit at 16:9 and the measuring
+  Their declared widths sum to 2,340, but the least they give way to is 2,040 (the flexible column counting its 120), so they fit at 16:9 (about 2,205 net of gaps) and the measuring
   gives the long cells (hire, short, surplus) the rest. The three overview columns sort by the survey's counts (`TableSort.Number`; a
   row with no figure yet has none, `double.NaN`, and comes last) and as of by the day (`TableSort.Date`); the cells are written by
   `CompanyApp.RotaSurvey.cs` and their words are in `StaffSurveyCells`.

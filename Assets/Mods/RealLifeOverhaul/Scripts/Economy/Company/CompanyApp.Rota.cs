@@ -66,6 +66,7 @@ namespace RealLifeOverhaul.Economy
             string selected = null;
             IReadOnlyList<RotaPlace> places = _director.RotaPlaces;
             _director.SurveyAll();
+            RotaSurveyFormats();
             for (int i = 0; i < places.Count; i++)
             {
                 RotaPlace p = places[i];

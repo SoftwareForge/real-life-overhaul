@@ -243,9 +243,9 @@ namespace RealLifeOverhaul.Economy
             }
             try
             {
-                if (sheet.TooLarge)
+                if (!StaffSurvey.Plans(place.Type == RotaType.Warehouse, sheet.TooLarge, sheet.Stations.Count))
                 {
-                    SurveyNone(place);
+                    SurveyNone(place);   // a warehouse, or nothing to staff: no one of them is surplus
                     return;
                 }
                 var names = new string[sheet.Workers.Count];

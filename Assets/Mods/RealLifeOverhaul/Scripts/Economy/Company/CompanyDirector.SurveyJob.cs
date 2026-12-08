@@ -51,6 +51,11 @@ namespace RealLifeOverhaul.Economy
                     {
                         return true;   // it stands already: the player's page or a manager's week made it
                     }
+                    if (place.Type == RotaType.Warehouse)
+                    {
+                        SurveyNone(place);   // no rota for it: its row is dashes, and it costs no read
+                        return true;
+                    }
                     if (RotaFresh(place))
                     {
                         SurveyKeep(place, _rotaSheet);   // the player's sheet of it is still true
@@ -62,9 +67,9 @@ namespace RealLifeOverhaul.Economy
                         return true;
                     }
                     SurveyReadSheet(sheet, place);
-                    if (sheet.TooLarge)
+                    if (!StaffSurvey.Plans(false, sheet.TooLarge, sheet.Stations.Count))
                     {
-                        SurveyNone(place);   // refused by the planner as on its page
+                        SurveyNone(place);   // refused by the planner as on its page, or no stations
                         return true;
                     }
                     return false;

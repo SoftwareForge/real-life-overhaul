@@ -93,6 +93,12 @@ namespace RealLifeOverhaul.Economy
             return into;
         }
 
+        /// <summary>
+        /// Whether the planner can plan a business at all: not a warehouse (its drivers get their vehicles from the game), not too
+        /// large, and with stations. Otherwise its people would all have no hours, and none of them is surplus.
+        /// </summary>
+        public static bool Plans(bool warehouse, bool tooLarge, int stations) => !warehouse && !tooLarge && stations > 0;
+
         /// <summary>A roster with one more person: the same people in any order give the same number.</summary>
         public static int RosterAdd(int roster, string id)
         {
