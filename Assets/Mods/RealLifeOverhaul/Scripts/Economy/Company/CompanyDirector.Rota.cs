@@ -425,23 +425,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         continue;
                     }
-                    bool fits = false;
-                    foreach (var item in p.Reg.itemInstances.Values)
-                    {
-                        string[] skills = item != null && item.ItemCached != null ? item.ItemCached.suitableSkills : null;
-                        for (int k = 0; !fits && skills != null && k < skills.Length; k++)
-                        {
-                            for (int j = 0; !fits && j < who.characterData.skills.Count; j++)
-                            {
-                                fits = who.characterData.skills[j] != null && who.characterData.skills[j].name == skills[k];
-                            }
-                        }
-                        if (fits)
-                        {
-                            break;
-                        }
-                    }
-                    best = fits ? p : best;
+                    best = RotaGame.Takes(p.Reg, who) ? p : best;   // a station there takes one of their skills the business staffs
                 }
             }
             catch (Exception e)

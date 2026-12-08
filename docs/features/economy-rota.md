@@ -34,6 +34,7 @@ Economy/Company/        the first eight are game-free and compiled by EconomyChe
   RotaLedger              what a fill may touch in a week that is there, what putting the week back restores, the stamp
   RotaGame                the places, what a business was worked out from, names; everything from the game is here
   RotaGame.Read           one business into plain numbers: stations, skills, the week it keeps, customers, worth, fees
+  RotaGame.Skills         a station's profession in its business (RotaSkillRules): a group's name, a hire's wage, who stands there
   RotaGame.Demands        the game's rota demands, each asked of the demand itself
   RotaGame.Write          the rota and hours written, the week as it was kept and put back, as RotaLedger decides
   CompanyDirector.Rota    the list of places, the sheet kept, the player's choices; .RotaJobs the jobs that work a
@@ -77,7 +78,7 @@ A business the game's figures cannot be read for is left out for the session wit
   The page says which.
 - **Stations**: `BuildingRegistration.GetAssignableItems`; what one serves an hour by `ItemHelper.GetItemsSortedByCapacity` (the rule of `RetailBusinessSimulator.GetMaxCustomerCapacityThisHour`).
   A station that lacks one of its furniture requirements is passed over, as the game's simulation passes over it.
-- **Skills**: one of the employee's skills among the item's `suitableSkills`; how well by skill and satisfaction.
+- **Skills**: a station's profession is the game's own (`BusinessEmployeeGenerator.CalculateNeededSkillForce`, `RotaSkillRules`): the first of the item's `suitableSkills` the business type hires for (`employeePrimarySkills`), else the first its building type needs (`requiredBuildingSkills`), else none and the station is not planned; an office desk is a Graphic Designer's at a graphic designer's and a Travel Agent's at a travel agency, never a Lawyer's. A hire is named and priced by it, and an employee stands there by one of the item's skills the business staffs (a lawyer at a designer's takes no desk, as `OfficeBusinessSimulator` counts primary skills only); how well by skill and satisfaction.
 - **Demands**: `HoursWorkingPerWeek` and `WorksOnItem` by their public members; `DaysWorkingPerWeek`, `FreeOnDays`, `HasNoShiftBetweenHours` and `NoSpecificShift` by asking the demand's own `Fulfilled` or `AcceptsWorkStation` about an employee who is nobody with a made-up week.
   No private member of the game is read.
 - **Fees**: the cinema's and the theatre's licensing fee for a day it opens.

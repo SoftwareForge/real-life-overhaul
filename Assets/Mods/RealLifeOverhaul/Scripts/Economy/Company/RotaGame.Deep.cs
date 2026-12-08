@@ -40,12 +40,12 @@ namespace RealLifeOverhaul.Economy
             for (int s = 0; s < sheet.Stations.Count; s++)
             {
                 int g = shop.Group[s];
-                string[] skills = sheet.Stations[s].ItemCached.suitableSkills;
-                if (shop.GroupGoing[g] == 0 && skills != null && skills.Length > 0)
+                if (shop.GroupGoing[g] == 0 && s < sheet.StationSkill.Count && !string.IsNullOrEmpty(sheet.StationSkill[s]))
                 {
                     try
                     {
-                        shop.GroupGoing[g] = StaffRules.Going(Mathf.RoundToInt(EmployeeHelper.CalculateHourlyWageForSkill(skills[0], RotaLadder.HireSkill) * 100f), market);
+                        // A hire is paid as the station's profession in this business: a Graphic Designer at a designer's desk.
+                        shop.GroupGoing[g] = StaffRules.Going(Mathf.RoundToInt(EmployeeHelper.CalculateHourlyWageForSkill(sheet.StationSkill[s], RotaLadder.HireSkill) * 100f), market);
                     }
                     catch (Exception)
                     {

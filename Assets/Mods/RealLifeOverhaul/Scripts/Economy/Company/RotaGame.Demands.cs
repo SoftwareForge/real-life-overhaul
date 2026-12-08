@@ -46,7 +46,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     Info.id = sheet.Stations[s].id;
                     Info.itemInstance = sheet.Stations[s];
-                    Info.skillsRequired = sheet.Stations[s].ItemCached.suitableSkills;
+                    Info.skillsRequired = sheet.StationSkills[s];   // the skills the business staffs there
                     Info.workShiftType = sheet.Problem.Kind[s] == RotaKind.Cleaning ? WorkShiftType.Cleaning : WorkShiftType.Default;
                     demand.Mask |= onItem.AcceptsWorkStation(Info, reg) ? 1UL << s : 0UL;
                 }

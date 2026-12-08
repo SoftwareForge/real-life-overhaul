@@ -57,6 +57,8 @@ namespace RealLifeOverhaul.Economy
         public readonly RotaLadderResult Ladder = new RotaLadderResult();
         public RotaPlan Shown;                                  // the rota the page speaks of: the one just written, else the advised one
         public readonly List<ItemInstance> Stations = new List<ItemInstance>(16);
+        public readonly List<string> StationSkill = new List<string>(16);       // [station] its profession in this business (RotaSkillRules.Pick)
+        public readonly List<string[]> StationSkills = new List<string[]>(16);  // [station] its skills the business staffs: who can stand there
         public readonly List<EmployeeInstance> Workers = new List<EmployeeInstance>(16);
         public readonly List<string> GroupNames = new List<string>(8);
         public readonly List<string> Broken = new List<string>(2);  // stations out of order, by name
@@ -367,20 +369,6 @@ namespace RealLifeOverhaul.Economy
         public static string WorkerName(EmployeeInstance e)
         {
             return e != null && e.characterData != null && !string.IsNullOrEmpty(e.characterData.name) ? e.characterData.name : "?";
-        }
-
-        /// <summary>The skill a group of stations takes, as the game names it: what to look for when hiring.</summary>
-        public static string GroupSkill(RotaSheet sheet, int group)
-        {
-            for (int s = 0; s < sheet.Stations.Count; s++)
-            {
-                string[] skills = sheet.Shop.Group[s] == group ? sheet.Stations[s].ItemCached.suitableSkills : null;
-                if (skills != null && skills.Length > 0)
-                {
-                    return Text(skills[0]);
-                }
-            }
-            return string.Empty;
         }
     }
 }

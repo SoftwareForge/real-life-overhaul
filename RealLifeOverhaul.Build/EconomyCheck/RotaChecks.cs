@@ -38,6 +38,7 @@ internal static partial class Program
         RotaDegenerateChecks();
         RotaNoGapChecks();
         RotaCleanOutsideChecks();
+        RotaStationSkillChecks();
     }
 
     // ---------------------------------------------------------------- making a problem by hand

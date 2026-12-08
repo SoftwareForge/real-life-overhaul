@@ -401,7 +401,7 @@ internal static partial class Program
 
         // The game reads at today's prices and by the hours they apply to.
         string read = CompanySource("RotaGame.Read.cs");
-        Check(CompanyMethod(read, "private static int StationWage(").Contains("CompanyCatalogue.Share(Mathf.RoundToInt(EmployeeHelper.CalculateHourlyWageForSkill(skills[0], 50f) * 100f), Prices.Level)"),
+        Check(CompanyMethod(CompanySource("RotaGame.Skills.cs"), "private static int StationWage(").Contains("CompanyCatalogue.Share(Mathf.RoundToInt(EmployeeHelper.CalculateHourlyWageForSkill(sheet.StationSkill[station], 50f) * 100f), Prices.Level)"),
             "rota page: the wage of a station nobody can stand at is at today's prices, as everybody else's");
         string deep = CompanySource("RotaGame.Deep.cs");
         string theft = CompanyMethod(deep, "private static void ReadTheft(");

@@ -36,6 +36,8 @@ namespace RealLifeOverhaul.Economy
             if (sheet.TooLarge)
             {
                 sheet.Stations.Clear();
+                sheet.StationSkill.Clear();
+                sheet.StationSkills.Clear();
                 sheet.Workers.Clear();
                 GroupKeys.Clear();
             }
@@ -85,6 +87,8 @@ namespace RealLifeOverhaul.Economy
         private static void ReadStations(RotaSheet sheet, BuildingRegistration reg)
         {
             sheet.Stations.Clear();
+            sheet.StationSkill.Clear();
+            sheet.StationSkills.Clear();
             sheet.GroupNames.Clear();
             sheet.Broken.Clear();
             GroupOf.Clear();
@@ -96,6 +100,9 @@ namespace RealLifeOverhaul.Economy
             ItemCaps.Clear();
             ItemKeys.Clear();
             ItemLimits.Clear();
+            ItemSkill.Clear();
+            ItemTaken.Clear();
+            StationSkillsOf(reg, out string[] primary, out string[] building);
             reg.GetAssignableItems(Items);
             Items.Sort(ByNameThenId);
             bool office = CustomerEntriesCalculatorFactory.GetCustomerEntriesCalculator(reg) is CustomerEntriesCalculatorOffice;
@@ -106,7 +113,9 @@ namespace RealLifeOverhaul.Economy
                 byte kind = NotRead;
                 int cap = 0;
                 string key = null, limit = null;
-                if (data != null && data.suitableSkills != null)
+                // Only a station with a skill the business staffs is planned, by that skill (the game lists no other as assignable).
+                string[] taken = data != null ? RotaSkillRules.Taken(data.suitableSkills, primary, building) : null;
+                if (taken != null)
                 {
                     bool cleans = Array.IndexOf(data.suitableSkills, Cleaning) >= 0;   // as the game's auto fill tells a cleaning shift (ScheduleAutoFiller.GetWorkStationInfo)
                     key = cleans ? Cleaning : data.itemName;
@@ -145,6 +154,8 @@ namespace RealLifeOverhaul.Economy
                 ItemCaps.Add(cap);
                 ItemKeys.Add(key);
                 ItemLimits.Add(limit);
+                ItemTaken.Add(taken);
+                ItemSkill.Add(taken != null ? RotaSkillRules.Pick(data.suitableSkills, primary, building) : null);
             }
             for (byte pass = 0; pass < 3; pass++)
             {
@@ -164,12 +175,16 @@ namespace RealLifeOverhaul.Economy
                         sheet.GroupNames.Add(Text(Items[i].ItemCached.itemName));
                     }
                     sheet.Stations.Add(Items[i]);
+                    sheet.StationSkill.Add(ItemSkill[i]);
+                    sheet.StationSkills.Add(ItemTaken[i]);
                     GroupOf.Add(group);
                     CapOf.Add(ItemCaps[i]);
                 }
             }
             One.Clear();
             Items.Clear();
+            ItemSkill.Clear();
+            ItemTaken.Clear();
         }
 
         // Each station's and employee's index in the sheet by the game's id; made again before every use.
@@ -256,7 +271,7 @@ namespace RealLifeOverhaul.Economy
                 problem.Worker[w].Wage = PaidWage.Cents(PaidWage.Base(e.hourlyWage), Prices.Level, raise != null ? raise(e.id) : 0);
                 for (int s = 0; s < stations; s++)
                 {
-                    problem.Can[w * stations + s] = HowWell(e, sheet.Stations[s].ItemCached);
+                    problem.Can[w * stations + s] = HowWell(e, sheet.StationSkills[s]);
                 }
                 Demands.Clear();
                 AvailabilityWindow window = AvailabilityGame.Of(e);
@@ -276,20 +291,6 @@ namespace RealLifeOverhaul.Economy
                 problem.Worker[w].Demands = Demands.Count > 0 ? Demands.ToArray() : RotaWorker.Empty;
             }
             Demands.Clear();
-        }
-
-        // Their first skill the station takes x satisfaction, as the game rates service; 0: no skill for it.
-        private static byte HowWell(EmployeeInstance e, Item item)
-        {
-            List<Skill> skills = e.characterData.skills;
-            for (int i = 0; i < skills.Count; i++)
-            {
-                if (skills[i] != null && Array.IndexOf(item.suitableSkills, skills[i].name) >= 0)
-                {
-                    return (byte)Mathf.Clamp(Mathf.RoundToInt(skills[i].value * Mathf.Clamp(e.satisfaction, 0f, 100f) * 0.01f), 1, 100);
-                }
-            }
-            return 0;
         }
 
         private static void ReadWeek(RotaSheet sheet, BuildingRegistration reg)
@@ -642,36 +643,6 @@ namespace RealLifeOverhaul.Economy
             // The ladder's two rates: points of mean dirt a customer adds, and points a cleaner's hour takes off.
             shop.DirtPerCustomer = Mathf.Max(1, Mathf.RoundToInt(shop.DirtEvents * 10f * perSpot));
             shop.CleanPerHour = Mathf.Max(1, Mathf.RoundToInt(1000f * Mathf.Max(1f, skill) / force));
-        }
-
-        // What an hour at a station costs before anybody is rostered: the mean wage of those who could stand there;
-        // with nobody, the game's own wage for the station's skill at a middling value.
-        private static int StationWage(RotaSheet sheet, int station)
-        {
-            int stations = sheet.Stations.Count, sum = 0, n = 0;
-            for (int w = 0; w < sheet.Workers.Count; w++)
-            {
-                if (sheet.Problem.Can[w * stations + station] != 0)
-                {
-                    sum += sheet.Problem.Worker[w].Wage;
-                    n++;
-                }
-            }
-            if (n > 0)
-            {
-                return sum / n;
-            }
-            string[] skills = sheet.Stations[station].ItemCached.suitableSkills;
-            try
-            {
-                return skills != null && skills.Length > 0
-                    ? CompanyCatalogue.Share(Mathf.RoundToInt(EmployeeHelper.CalculateHourlyWageForSkill(skills[0], 50f) * 100f), Prices.Level)   // at today's prices, as the people's
-                    : 0;
-            }
-            catch (Exception)
-            {
-                return 0;
-            }
         }
     }
 }
