@@ -31,6 +31,8 @@ Stand 2026-12-07. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
   `specs/2026-12-08-personal-uebersicht-design.md`.
 
 ## Später
+- Übersetzungen nachziehen: neue/geänderte Rota-Texte (Waren-Gründe, Guide-Satz zu Lieferzeiten) stehen in de/es/fr/ko/nl/pl/ru/tr noch englisch bzw. alt; locales.py meldet geänderte englische Texte nicht.
+- Volle EconomyCheck ohne Argumente lief über 10 Min ohne Ausgabe (Ursache unklar, ggf. alt).
 - **Planer-Hinweis „Nachfrage über Kapazität“:** Liegt die Nachfrage der Spitzenstunde weit über dem, was das Gebäude bedienen kann (z. B. Air3 Holiday: 124 zu 50 Schreibtischen), sagt die Kurzfassung: Werbung bringt hier nichts, ein höherer Preis lohnt sich wahrscheinlich. Grundlage: `CustomerEntriesCalculatorOffice.GetCustomersByHour` kappt die Kunden auf die besetzten Plätze, der Überschuss entsteht gar nicht. Vorher prüfen, wie der Preis bei Büros Zufriedenheit und künftige Nachfrage senkt.
 - **LLM-Texte Stufe 3:** Karten mit mehr Inhalt (Persona, Wetter, Ereignis, DM-Verlauf) und neues Pack (Contract v7,
   Trainingsdaten ohne Platzhalter). Recherche `.superpowers/research/2026-12-08-llm-messages.md`.
