@@ -27,7 +27,7 @@ namespace RealLifeOverhaul.Economy
             building = data != null ? data.requiredBuildingSkills : null;
         }
 
-        /// <summary>True if a business has a station somebody's skills fit, counting only the skills it staffs.</summary>
+        /// <summary>True if a business has a station somebody's skills fit, counting only the skills that count there (RotaSkillRules.Tier).</summary>
         public static bool Takes(BuildingRegistration reg, EmployeeInstance who)
         {
             List<Skill> has = who != null && who.characterData != null ? who.characterData.skills : null;
@@ -40,9 +40,14 @@ namespace RealLifeOverhaul.Economy
             {
                 Item data = item != null ? item.ItemCached : null;
                 string[] skills = data != null && data.assignable ? data.suitableSkills : null;
+                string[] tier = skills != null ? RotaSkillRules.Tier(skills, primary, building) : null;
                 for (int k = 0; skills != null && k < skills.Length; k++)
                 {
-                    for (int j = 0; j < has.Count && RotaSkillRules.Staffs(skills[k], primary, building); j++)
+                    if (!RotaSkillRules.Has(tier, skills[k]))
+                    {
+                        continue;   // a skill that does not count at this station
+                    }
+                    for (int j = 0; j < has.Count; j++)
                     {
                         if (has[j] != null && has[j].name == skills[k])
                         {

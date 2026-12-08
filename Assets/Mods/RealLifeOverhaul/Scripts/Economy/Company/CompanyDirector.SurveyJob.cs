@@ -149,6 +149,8 @@ namespace RealLifeOverhaul.Economy
             if (_surveySheet != null)
             {
                 _surveySheet.Stations.Clear();   // the game's objects are not held past the job
+                _surveySheet.StationSkill.Clear();
+                _surveySheet.StationSkills.Clear();
                 _surveySheet.Workers.Clear();
                 _surveySheet.Place = null;
                 _surveySheet.Reg = null;

@@ -47,11 +47,18 @@ internal static partial class Program
         string[] till = { SkService };
         Check(ReferenceEquals(RotaSkillRules.Taken(till, new[] { SkService }, new[] { SkCleaning }), till),
             "station skill: a shop's till keeps its own list (no copy): its crew is the one it was");
-        string[] both = { SkService, SkCleaning };
-        Check(ReferenceEquals(RotaSkillRules.Taken(both, new[] { SkService }, new[] { SkCleaning }), both),
-            "station skill: skills the building needs count as staffed too (Complaint.BuildingContainsEmployeeSkill)");
-        string[] order = RotaSkillRules.Taken(new[] { SkGuard, SkLawyer, SkService }, new[] { SkService }, new[] { SkGuard });
-        Check(order != null && order.Length == 2 && order[0] == SkGuard && order[1] == SkService, "station skill: the staffed skills keep the item's order");
+        string[] cleaner = { SkCleaning }, guard = { SkGuard, SkLawyer };
+        Check(ReferenceEquals(RotaSkillRules.Taken(cleaner, new[] { SkService }, new[] { SkCleaning, SkGuard }), cleaner)
+                && RotaSkillRules.Taken(guard, new[] { SkService }, new[] { SkCleaning, SkGuard }) is string[] g && g.Length == 1 && g[0] == SkGuard,
+            "station skill: a station with no skill the business type hires for counts the building's (a shop's cleaner, a guard)");
+        string[] staged = RotaSkillRules.Taken(new[] { SkService, SkLawyer, SkDesigner, SkCleaning }, new[] { SkDesigner }, new[] { SkService, SkCleaning });
+        Check(staged != null && staged.Length == 1 && staged[0] == SkDesigner,
+            "station skill: a desk with a primary skill counts only primary skills, as the game's office does: no customer service hand or cleaner at a designer's desk");
+        string[] order = RotaSkillRules.Taken(new[] { SkProgrammer, SkLawyer, SkDesigner }, new[] { SkDesigner, SkProgrammer }, new[] { SkLawyer });
+        Check(order != null && order.Length == 2 && order[0] == SkProgrammer && order[1] == SkDesigner, "station skill: the skills that count keep the item's order");
+        Check(RotaSkillRules.Tier(new[] { SkLawyer, SkDesigner }, new[] { SkDesigner }, new[] { SkCleaning })[0] == SkDesigner
+                && RotaSkillRules.Tier(new[] { SkCleaning }, new[] { SkDesigner }, new[] { SkCleaning })[0] == SkCleaning && RotaSkillRules.Tier(null, null, null) == null,
+            "station skill: the list that counts is staged as the station's skill is picked");
         Check(RotaSkillRules.Taken(desk, new[] { SkService }, new[] { SkCleaning }) == null && RotaSkillRules.Taken(null, new[] { SkService }, null) == null,
             "station skill: a station with no skill the business staffs takes nobody");
         Check(RotaSkillRules.Has(null, SkService) == false && RotaSkillRules.Has(till, null) == false && RotaSkillRules.Has(till, SkService),
@@ -83,6 +90,12 @@ internal static partial class Program
         Check(InOrder(CompanyMethod(read, "private static void ReadStations(RotaSheet sheet, BuildingRegistration reg)"), "StationSkillsOf(", "RotaSkillRules.Taken(data.suitableSkills, primary, building)", "if (taken != null)",
                 "RotaSkillRules.Pick(data.suitableSkills, primary, building)", "sheet.StationSkill.Add(", "sheet.StationSkills.Add("),
             "station skill: a station with no skill the business staffs is not planned; the others keep their skill beside them");
+        Check(InOrder(CompanyMethod(skills, "public static bool Takes(BuildingRegistration reg, EmployeeInstance who)"), "data.assignable", "RotaSkillRules.Tier(skills, primary, building)",
+                "if (!RotaSkillRules.Has(tier, skills[k]))", "continue;", "for (int j = 0; j < has.Count; j++)"),
+            "station skill: another business's fit counts the skills that count at its stations, checked once a skill");
+        Check(CompanyMethod(CompanySource("CompanyDirector.SurveyJob.cs"), "private void SurveyRelease()").Contains("_surveySheet.StationSkill.Clear()")
+                && CompanyMethod(CompanySource("CompanyDirector.SurveyJob.cs"), "private void SurveyRelease()").Contains("_surveySheet.StationSkills.Clear()"),
+            "station skill: a survey's sheet lets its stations' skills go with its stations");
         Check(director.Contains("RotaGame.Takes(p.Reg, who)") && skills.Contains("data.assignable"), "station skill: another business's fit for somebody is a station it staffs with their skill");
     }
 }

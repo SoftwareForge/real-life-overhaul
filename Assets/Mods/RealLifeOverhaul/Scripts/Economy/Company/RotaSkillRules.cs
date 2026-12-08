@@ -15,16 +15,25 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// The station's skills the business staffs, in the item's order: whoever stands there needs one. The item's own array when
-        /// the business staffs them all (no copy), null for none. A lawyer at a graphic designer's takes no desk, as the game's office
-        /// counts only its primary skills (OfficeBusinessSimulator).
+        /// The list whose skills count at a station, staged as Pick: the business type's when the item lists one of them (the game's
+        /// office counts only those, OfficeBusinessSimulator), else the building type's (a shop's cleaner or guard).
+        /// </summary>
+        public static string[] Tier(string[] suitable, string[] primary, string[] building)
+        {
+            return First(suitable, primary) != null ? primary : building;
+        }
+
+        /// <summary>
+        /// The station's skills whoever stands there needs one of, in the item's order (of the Tier list). The item's own array when
+        /// all count (no copy), null for none. A lawyer or a customer service hand at a graphic designer's takes no desk.
         /// </summary>
         public static string[] Taken(string[] suitable, string[] primary, string[] building)
         {
+            string[] tier = Tier(suitable, primary, building);
             int n = 0;
             for (int i = 0; suitable != null && i < suitable.Length; i++)
             {
-                n += Staffs(suitable[i], primary, building) ? 1 : 0;
+                n += Has(tier, suitable[i]) ? 1 : 0;
             }
             if (n == 0)
             {
@@ -37,7 +46,7 @@ namespace RealLifeOverhaul.Economy
             var taken = new string[n];
             for (int i = 0, k = 0; i < suitable.Length; i++)
             {
-                if (Staffs(suitable[i], primary, building))
+                if (Has(tier, suitable[i]))
                 {
                     taken[k++] = suitable[i];
                 }
@@ -60,12 +69,6 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             return false;
-        }
-
-        /// <summary>True if the business takes people of this skill on (Complaint.BuildingContainsEmployeeSkill).</summary>
-        public static bool Staffs(string skill, string[] primary, string[] building)
-        {
-            return Has(primary, skill) || Has(building, skill);
         }
 
         // The item's first skill in a list, or null.
