@@ -33,7 +33,19 @@ namespace RealLifeOverhaul.Economy
             string nobody = CompanyText.T("reallife_rota_brief_nobody");
             Transform card = box.Section("reallife_rota_brief_sec");
             string missing = RotaMissingWords(sheet, r);
-            box.Row("reallife_rota_brief_missing", missing ?? nobody, missing != null ? CellTone.Yellow : CellTone.Green);
+            if (RotaBrief.FirstRow(r) == RotaBrief.FirstHire)   // what the plan takes on: no lack, so no warning colour
+            {
+                box.Row("reallife_rota_brief_tohire", missing ?? nobody);
+            }
+            else
+            {
+                box.Row("reallife_rota_brief_missing", missing ?? nobody, missing != null ? CellTone.Yellow : CellTone.Green);
+            }
+            int pays = RotaBrief.HirePaysMore(l, index);
+            if (pays >= 0)
+            {
+                box.Note(CompanyText.T("reallife_rota_brief_pays_more", "plan", RotaPlanName(sheet, l.Rungs[pays])));
+            }
             string unneeded = RotaUnneededWords(sheet, r);
             box.Row("reallife_rota_brief_unneeded", unneeded ?? nobody, unneeded != null ? CellTone.Yellow : CellTone.Green);
             RotaNames(box, card, sheet, _rotaUnneeded, index, onPlan);
@@ -77,7 +89,7 @@ namespace RealLifeOverhaul.Economy
             Refresh();
         }
 
-        // "1 Cashier for 32 h; Cleaner: 6 station hours nobody covers"; null for none.
+        // "1 Cashier for 32 h; 1 Cleaner for 8 h" for a hire rung, "6 h" in sum for the week as it is; null for none.
         private string RotaMissingWords(RotaSheet sheet, RotaRung r)
         {
             int open = RotaBrief.Missing(r, sheet.Workers.Count, sheet.Shop.Groups, _rotaShort);
@@ -86,15 +98,8 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < _rotaShort.Count; i++)
             {
                 RotaShortage s = _rotaShort[i];
-                string job = RotaGame.GroupSkill(sheet, s.Group);
-                if (s.Hires > 0)
-                {
-                    words = RotaJoin(words, CompanyText.T("reallife_rota_brief_hire", "count", s.Hires.ToString(), "job", job, "hours", s.HireHours.ToString()));
-                }
-                if (s.Open > 0)
-                {
-                    words = RotaJoin(words, CompanyText.T("reallife_rota_brief_open", "job", job, "hours", s.Open.ToString()));
-                }
+                words = RotaJoin(words, CompanyText.T("reallife_rota_brief_hire", "count", s.Hires.ToString(), "job", RotaGame.GroupSkill(sheet, s.Group),
+                    "hours", s.HireHours.ToString()));
             }
             return open > 0 ? RotaJoin(words, CompanyText.T("reallife_rota_brief_open_all", "hours", open.ToString())) : words;
         }

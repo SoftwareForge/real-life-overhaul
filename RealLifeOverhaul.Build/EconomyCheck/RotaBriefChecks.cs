@@ -71,9 +71,9 @@ internal static partial class Program
         hire.HoursOf[5] = 10;
         hire.Uncovered = new[] { 0, 6, 0 };
         int open = RotaBrief.Missing(hire, 3, 3, into);
-        Check(open == 0 && into.Count == 3 && into[0].Group == 0 && into[0].Hires == 2 && into[0].HireHours == 50 && into[0].Open == 0
-              && into[1].Group == 1 && into[1].Hires == 0 && into[1].Open == 6 && into[2].Group == 2 && into[2].Hires == 1 && into[2].HireHours == 10,
-            "rota brief: Missing of a hire's plan names each hire's job with their hours, and the paying hours still nobody's");
+        Check(open == 0 && into.Count == 2 && into[0].Group == 0 && into[0].Hires == 2 && into[0].HireHours == 50
+              && into[1].Group == 2 && into[1].Hires == 1 && into[1].HireHours == 10,
+            "rota brief: a hire's plan names each hire's job with their hours, and not the paying hours nobody covers (group 1's 6)");
         RotaRung now = BriefRung(RotaRungKind.AsItIs, 0);
         now.Plan.WantedHours = 50;
         now.Plan.CoveredHours = 44;
@@ -83,14 +83,56 @@ internal static partial class Program
         string[] jobs = { "Cashier", "Cleaner", "Cashier" };
         RotaBrief.Missing(hire, 3, 3, into);
         RotaBrief.MergeByName(into, g => jobs[g]);
-        Check(into.Count == 2 && into[0].Group == 0 && into[0].Hires == 3 && into[0].HireHours == 60 && into[0].Open == 0
-              && into[1].Group == 1 && into[1].Hires == 0 && into[1].Open == 6,
+        Check(into.Count == 1 && into[0].Group == 0 && into[0].Hires == 3 && into[0].HireHours == 60,
             "rota brief: Missing names a profession once where two groups share it, as the list's Hire counts by role");
         var none = new List<RotaShortage>();
         RotaBrief.MergeByName(none, g => jobs[g]);
         Check(none.Count == 0, "rota brief: merging nothing is nothing");
         RotaRung best = BriefRung(RotaRungKind.Best, 1);
         Check(RotaBrief.Missing(best, 3, 3, into) == 0 && into.Count == 0 && RotaBrief.Missing(null, 3, 3, into) == 0, "rota brief: nothing missing is Nobody, never a fault");
+        // The owner's Boozeshack II: the advised best week, 100 paying station hours nobody covers, no hire rung worth it.
+        best.Uncovered = new[] { 100, 0, 0 };
+        Check(RotaBrief.Missing(best, 3, 3, into) == 0 && into.Count == 0 && RotaBrief.FirstRow(best) == RotaBrief.FirstNobody,
+            "rota brief: the best week with 100 uncovered paying hours says Nobody, not hours nobody covers");
+        RotaBriefFirstRow();
+    }
+
+    // The first row by rung kind, and the note where hiring pays more than the best week.
+    private static void RotaBriefFirstRow()
+    {
+        var into = new List<RotaShortage>();
+        RotaRung now = BriefRung(RotaRungKind.AsItIs, 0);
+        now.Plan.WantedHours = 150;
+        now.Plan.CoveredHours = 50;
+        now.Uncovered = new[] { 100, 0, 0 };
+        Check(RotaBrief.FirstRow(now) == RotaBrief.FirstMissing && RotaBrief.Missing(now, 3, 3, into) == 100 && into.Count == 0,
+            "rota brief: the week as it is keeps Missing with its hours in sum (warning)");
+        RotaRung hire = BriefRung(RotaRungKind.Hire, 3, 4);
+        hire.Hires = 1;
+        hire.Hire[0] = 0;
+        hire.HoursOf[3] = 32;
+        hire.Uncovered = new[] { 40, 0, 0 };
+        Check(RotaBrief.FirstRow(hire) == RotaBrief.FirstHire && RotaBrief.Hiring(hire) && RotaBrief.Missing(hire, 3, 3, into) == 0
+              && into.Count == 1 && into[0].Hires == 1 && into[0].HireHours == 32,
+            "rota brief: a hire rung reads To hire, its hires by job with hours, no uncovered paying hours");
+        Check(!RotaBrief.Hiring(null) && RotaBrief.FirstRow(null) == RotaBrief.FirstNobody && !RotaBrief.Hiring(BriefRung(RotaRungKind.Best)),
+            "rota brief: no rung and the best week are not hiring");
+        // Ladder: as it is, best, two hire rungs; the note names the one worth most, only if it beats the best week.
+        RotaLadderResult l = SurveyLadder(2, RotaEnd.TooLittle, 0, 1);
+        l.Rungs[0].Sum.Net = 100;
+        l.Rungs[1].Sum.Net = 500;
+        l.Rungs[2].Sum.Net = 400;
+        l.Rungs[3].Sum.Net = 450;
+        Check(RotaBrief.HirePaysMore(l, 1) == -1, "rota brief: no hire rung worth more than the best week, no note");
+        l.Rungs[2].Sum.Net = 600;
+        l.Rungs[3].Sum.Net = 700;
+        Check(RotaBrief.HirePaysMore(l, 1) == 3, "rota brief: the hire rung worth most is named when it beats the best week");
+        l.Rungs[3].Sum.Net = 500;
+        Check(RotaBrief.HirePaysMore(l, 1) == 2, "rota brief: a hire rung worth only as much as the best week is not named, the better one is");
+        l.Rungs[2].Sum.Net = 500;
+        Check(RotaBrief.HirePaysMore(l, 1) == -1 && RotaBrief.HirePaysMore(l, 0) == -1 && RotaBrief.HirePaysMore(l, 2) == -1
+              && RotaBrief.HirePaysMore(l, 9) == -1 && RotaBrief.HirePaysMore(null, 1) == -1,
+            "rota brief: the note is for the best week only, and equal worth is no note");
     }
 
     private static void RotaBriefUnneeded()

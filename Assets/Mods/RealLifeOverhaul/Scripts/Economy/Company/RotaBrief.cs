@@ -2,10 +2,10 @@ using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Economy
 {
-    /// <summary>One profession a rung is short of: the people it hires for it and their hours, and the paying hours still uncovered.</summary>
+    /// <summary>One profession a hire rung takes people on for: how many and their hours.</summary>
     public struct RotaShortage
     {
-        public int Group, Hires, HireHours, Open;
+        public int Group, Hires, HireHours;
     }
 
     /// <summary>
@@ -20,6 +20,9 @@ namespace RealLifeOverhaul.Economy
 
         // How a person's hours stand against their ask, for the short cell.
         public const int RangePlain = 0, RangeIn = 1, RangeOut = 2, RangeUnneeded = 3, RangeNoRoom = 4, RangeFixed = 5;
+
+        // What a rung's first summary row is: Missing (the week as it is), To hire (a hire rung), Missing with nobody (the best week).
+        public const int FirstMissing = 0, FirstHire = 1, FirstNobody = 2;
 
         public const string PersonPrefix = "rwho:", PersonInPrefix = "rpwho:";
         public const char IdMark = '~';   // before the employee's id, the pick's last part (the game's ids are base64: no '~', ':' or '#')
@@ -54,10 +57,44 @@ namespace RealLifeOverhaul.Economy
             return r.Changes.Count > 0 ? DoUseHours : DoUse;
         }
 
+        /// <summary>True for a rung that takes people on (its first row reads To hire).</summary>
+        public static bool Hiring(RotaRung r) => r != null && (r.Kind == RotaRungKind.Hire || r.Hires > 0);
+
         /// <summary>
-        /// The professions a rung is short of, in group order: the people it hires for each with their hours (hired people come
-        /// after the <paramref name="staff"/> there are), and the paying hours nobody stands at (best and hire rungs). Returns the
-        /// hours the week as it is leaves uncovered, which it knows only in sum; 0 for the other rungs.
+        /// What a rung's first row is. Only the week as it is lacks anything; a hire rung says what it takes on; the best week with
+        /// the people there are lacks nothing: paying hours nobody covers are a hire rung of their own where hiring pays, else not missing.
+        /// </summary>
+        public static int FirstRow(RotaRung r) => r != null && r.Kind == RotaRungKind.AsItIs ? FirstMissing : Hiring(r) ? FirstHire : FirstNobody;
+
+        /// <summary>
+        /// The rung of a ladder that says hiring pays more than rung <paramref name="index"/> (the best week with the people there are):
+        /// the hire rung worth most a week, if it is worth more than that rung; -1 for none or for any other rung.
+        /// </summary>
+        public static int HirePaysMore(RotaLadderResult l, int index)
+        {
+            if (l == null || index < 0 || index >= l.Count || FirstRow(l.Rungs[index]) != FirstNobody)
+            {
+                return -1;
+            }
+            int found = -1;
+            long most = l.Rungs[index].Sum.Net;
+            for (int i = 0; i < l.Count; i++)
+            {
+                RotaRung h = l.Rungs[i];
+                if (h.Kind == RotaRungKind.Hire && h.Sum.Net > most)
+                {
+                    most = h.Sum.Net;
+                    found = i;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The professions a hire rung takes people on for, in group order, with their hours (hired people come after the
+        /// <paramref name="staff"/> there are). Paying station hours nobody covers are never listed: where hiring for them pays
+        /// there is a hire rung, where it does not they are not missing. Returns the hours the week as it is leaves uncovered,
+        /// which it knows only in sum; 0 for the other rungs.
         /// </summary>
         public static int Missing(RotaRung r, int staff, int groups, List<RotaShortage> into)
         {
@@ -80,8 +117,7 @@ namespace RealLifeOverhaul.Economy
                     int w = staff + k;
                     s.HireHours += w < r.Workers && w < r.HoursOf.Length ? r.HoursOf[w] : 0;
                 }
-                s.Open = r.Kind != RotaRungKind.AsItIs && g < r.Uncovered.Length ? System.Math.Max(0, r.Uncovered[g]) : 0;
-                if (s.Hires > 0 || s.Open > 0)
+                if (s.Hires > 0)
                 {
                     into.Add(s);
                 }
@@ -107,7 +143,6 @@ namespace RealLifeOverhaul.Economy
                     RotaShortage a = into[i], b = into[j];
                     a.Hires += b.Hires;
                     a.HireHours += b.HireHours;
-                    a.Open += b.Open;
                     into[i] = a;
                     into.RemoveAt(j);
                 }
