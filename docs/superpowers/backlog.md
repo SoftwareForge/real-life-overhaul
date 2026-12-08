@@ -28,14 +28,13 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, getestet 2026-12-08.
 - LLM-Texte Stufe 3 (nur eigene KI, Pack-Karten unverändert): Persönlichkeit des Schreibers (passend zum Alter auf der Karte), echtes Wetter, Ereignis heute/morgen, Kandidat, Reaktion bei Antworten, DM-Verlauf (bis 3 frühere Nachrichten), Unfall/Börse/Gesetze/Brand/Besuch von der eigenen KI formuliert (feste Zeile bleibt Rückfall, nie verloren), Regeln und Beispiele im Prompt: in main, Test offen. Beim Test das Stundenlog beobachten (Number/Long/Repeat); die fünf neuen Post-Arten zählen neu im Anteil mit. Einzige Änderung für Pack-Spieler: „when“ eines Posts ist seine echte Erscheinungszeit.
 - Auswahlfelder der Mod-Apps als Dropdown des Spiels (Pfeile wie bisher, Klick in die Mitte öffnet die Liste, Tippen filtert; Rückfall auf reine Pfeile mit Log-Zeile): in main, Test offen – Checkliste `checklists/2026-12-08-selector-dropdown.md`. Offen: Breite springt evtl. beim Tippen (Market/Dealer); `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche.
+- Rota „wen ersetzen und warum“: Spalte „Replace“ in der Personal-Übersicht (bis 3 Personen, „Name +$/wk“, sortierbar) und Zeilen im Planer beim empfohlenen Plan plus eine Zeile in der Personen-Box (Grund: Wunschwörter + „a full-time <Rolle> in their place“). Rechnung: Person raus, wunschfreie 40-h-Kraft derselben Gruppe rein, Schwelle wie beim Einstellen; ohne Einstellkosten, Einarbeitung, Arbeitsmarkt-Prüfung; keine Vorschläge am Mitarbeiter-Limit: in main, Test offen. Ungeprüft im Spiel: Breite der 9 Spalten, Layout der Planer-Zeilen.
 
 ## In Arbeit
 - (nichts)
 
 ## Als Nächstes
 - **Wochenübersicht verkaufte Produkte** (Owner-Idee 2026-12-08): alle in einer Woche verkauften Produkte über alle Geschäfte auf einen Blick, um den Rohstoffeinkauf der Fabriken zu planen. Bisher behelfsweise über Purchasing agents (zeigt Gesamtverkäufe, aber nur importierbare Produkte; z. B. 4 von 6 Elektronikartikeln fehlen) und mühsames Durchklicken.
-- **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
-  `specs/2026-12-08-personal-uebersicht-design.md`.
 
 ## Später
 - Übersetzungen nachziehen: neue/geänderte Rota-Texte (Waren-Gründe, Guide-Satz zu Lieferzeiten) stehen in de/es/fr/ko/nl/pl/ru/tr noch englisch bzw. alt; locales.py meldet geänderte englische Texte nicht.
