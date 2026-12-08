@@ -85,7 +85,9 @@ namespace RealLifeOverhaul.GameUi
             else
             {
                 bool can = layout.CanPin(_app, OnPhone);
-                Add(list, PinIt, T("reallife_phone_pin"), T(can ? "reallife_phone_pin_note" : "reallife_phone_pin_full"), "reallife_phone_pin_button", can);
+                bool full = layout.Pins.Count >= PhoneLayout.MostPins;   // else a name the line cannot hold
+                string why = can ? "reallife_phone_pin_note" : full ? "reallife_phone_pin_full" : "reallife_phone_pin_cannot";
+                Add(list, PinIt, T("reallife_phone_pin"), T(why), "reallife_phone_pin_button", can);
             }
             for (int k = 0; k < Places.Length && Placed(_kind); k++)   // another mod's app is pinned only
             {
@@ -115,6 +117,7 @@ namespace RealLifeOverhaul.GameUi
         private static void Picked(int k)
         {
             string app = _app, name = _name;
+            bool placed = Placed(_kind);
             if (app == null || k < 0 || k >= _count)
             {
                 List.Close();
@@ -139,7 +142,9 @@ namespace RealLifeOverhaul.GameUi
             }
             else if (deed == Unpin)
             {
-                Tell(PhoneLayoutPrefs.Unpin(app), "reallife_phone_unpinned", "reallife_phone_move_cannot", name, PlaceName(PhoneLayoutPrefs.Layout.Place(app)));
+                // another mod's app stands where its mod puts it: no place named
+                Tell(PhoneLayoutPrefs.Unpin(app), placed ? "reallife_phone_unpinned" : "reallife_phone_unpinned_other", "reallife_phone_move_cannot", name,
+                     placed ? PlaceName(PhoneLayoutPrefs.Layout.Place(app)) : null);
             }
             else
             {

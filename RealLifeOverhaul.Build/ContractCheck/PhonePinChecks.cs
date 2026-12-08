@@ -134,6 +134,13 @@ internal static partial class Program
         PhoneLayout first = PhoneLayout.Read("2|pins=RealLifeStocks|RealLifeStocks=money");
         Check(first.Pins.Single() == "RealLifeStocks" && first.Moves == 0 && first.Place("RealLifeStocks") == PhoneLayoutRules.Money,
             "a pinned app's place is its own: it is where it goes when the pin comes off");
+        // a version 1 build keeps our line whole, and on its next load reads our moves as its own and writes them first
+        PhoneLayout back = PhoneLayout.Read("1|RealLifeStocks=home|2|pins=Persona|Rivals=money");
+        PhoneLayout later1 = PhoneLayout.Read("1|RealLifeStocks=home|Rivals=money|RealLifeCareer=dock|2|pins=Persona");
+        Check(back.Pins.SequenceEqual(new[] { "Persona" }) && back.OwnPins && back.Place("Rivals") == PhoneLayoutRules.Money && back.Place("RealLifeStocks") == PhoneLayoutRules.Home
+              && back.Kept == 0 && back.Moves == 2 && back.Write() == "2|pins=Persona|RealLifeStocks=home|Rivals=money" && PhoneLayout.Read(back.Write()).Write() == back.Write()
+              && later1.Pins.SequenceEqual(new[] { "Persona", "RealLifeCareer" }) && later1.Place("Rivals") == PhoneLayoutRules.Money && later1.Kept == 0,
+            "our line kept by a version 1 build is read as ours again, its pins, its moves and that build's moves, and the line does not grow (" + back.Write() + ", " + later1.Write() + ")");
     }
 
     // Version 1's lines: the apps kept first become the pins in the order they stood, so the same apps lead.

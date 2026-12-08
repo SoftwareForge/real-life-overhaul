@@ -41267,5 +41267,6 @@
   "reallife_phone_move_unpins": "会取消固定",
   "reallife_phone_pinned": "{app}已固定：它排在手机和完整菜单那一排的最前面。",
   "reallife_phone_unpinned": "{app}已取消固定：它回到了{place}。",
-  "reallife_phone_pin_cannot": "该应用无法固定。"
+  "reallife_phone_pin_cannot": "该应用无法固定。",
+  "reallife_phone_unpinned_other": "{app} 已取消固定。"
 }

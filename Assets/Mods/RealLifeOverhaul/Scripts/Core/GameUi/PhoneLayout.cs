@@ -280,7 +280,10 @@ namespace RealLifeOverhaul.GameUi
             return line.ToString();
         }
 
-        /// <summary>A layout from its line; parts this version cannot read, or a whole line of a later version, are kept as read.</summary>
+        /// <summary>
+        /// A layout from its line; parts this version cannot read, or a whole line of a later version, are kept as read. A
+        /// version 1 line holding one of ours (written back by a version 1 build) is read as ours, its version 1 moves too.
+        /// </summary>
         public static PhoneLayout Read(string line)
         {
             var layout = new PhoneLayout();
@@ -303,6 +306,14 @@ namespace RealLifeOverhaul.GameUi
                 if (part.Length == 0)
                 {
                     continue;
+                }
+                if (old && part == Version)
+                {
+                    // our own line kept by a version 1 build (a switch between builds), which also takes our moves as its own
+                    // on a later load: all of it is ours, the moves made in that build first
+                    parts[0] = Version;
+                    parts[i] = string.Empty;
+                    return Read(string.Join(Parts.ToString(), parts));
                 }
                 if (int.TryParse(part, out _))
                 {

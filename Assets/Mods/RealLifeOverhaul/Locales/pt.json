@@ -41267,5 +41267,6 @@
   "reallife_phone_move_unpins": "Tira a fixação",
   "reallife_phone_pinned": "{app} foi fixado: fica em primeiro no celular e na fileira do menu completo.",
   "reallife_phone_unpinned": "{app} não está mais fixado: voltou para {place}.",
-  "reallife_phone_pin_cannot": "Esse app não pode ser fixado."
+  "reallife_phone_pin_cannot": "Esse app não pode ser fixado.",
+  "reallife_phone_unpinned_other": "{app} não está mais fixado."
 }
