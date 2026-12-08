@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using RealLifeOverhaul.Economy;
+
+// The Rota page's summary of a plan (RotaBrief: Missing, Not needed, Plan), the short cells of the people rows, a person picked
+// and Back, and the link to the person (the game's MyEmployees, else the mod's Staff page). The game-free part is run; the
+// app's side (CompanyApp.Rota*.cs) is read as source, each rule with a variant that breaks it.
+internal static partial class Program
+{
+    private static void RotaBriefChecks()
+    {
+        RotaBriefDoes();
+        RotaBriefMissing();
+        RotaBriefUnneeded();
+        RotaBriefRange();
+        RotaBriefDays();
+        RotaBriefPicks();
+        RotaBriefGenerated();
+        RotaBriefSources();
+        RotaBriefLocales();
+    }
+
+    private static RotaRung BriefRung(int kind, int source = 1, int workers = 3)
+    {
+        var r = new RotaRung { Kind = kind, Source = source };
+        BriefSize(r, workers);
+        r.Staff = workers;
+        return r;
+    }
+
+    private static void BriefSize(RotaRung r, int workers)
+    {
+        r.HoursOf = new int[workers];
+        r.DemandCost = new long[workers];
+        r.QuitHours = new int[workers];
+        r.Workers = workers;
+    }
+
+    private static void RotaBriefDoes()
+    {
+        Check(RotaBrief.Does(BriefRung(RotaRungKind.AsItIs, 0), 3) == RotaBrief.DoNow, "rota brief: the week as it is is the rota you have");
+        Check(RotaBrief.Does(BriefRung(RotaRungKind.Best, 0), 3) == RotaBrief.DoSame, "rota brief: a best week no better than the one you have says so");
+        Check(RotaBrief.Does(BriefRung(RotaRungKind.Best, 1), 3) == RotaBrief.DoFill, "rota brief: a new rota for the hours kept is what Fill the rota writes");
+        RotaRung hours = BriefRung(RotaRungKind.Best, 3);
+        Check(RotaBrief.Does(hours, 3) == RotaBrief.DoUse, "rota brief: a plan without changed hours is written by Use this plan");
+        hours.Changes.Add(new RotaChange { Day = 0, From = 8, To = 9, Why = RotaWhy.Opened });
+        Check(RotaBrief.Does(hours, 3) == RotaBrief.DoUseHours, "rota brief: a plan with other hours says Use this plan changes them");
+        RotaRung hire = BriefRung(RotaRungKind.Hire, 3, 4);
+        hire.Hires = 1;
+        Check(RotaBrief.Does(hire, 3) == RotaBrief.DoHire, "rota brief: a hire's plan is written by no button before the hire");
+        RotaRung outside = BriefRung(RotaRungKind.Best, 2);
+        outside.Out = 1;
+        Check(RotaBrief.Does(outside, 3) == RotaBrief.DoNone && RotaBrief.Does(BriefRung(RotaRungKind.Best, 2), 4) == RotaBrief.DoNone && RotaBrief.Does(null, 3) == RotaBrief.DoNone,
+            "rota brief: a plan no button can write (outside somebody's hours, other staff, none) says so");
+    }
+
+    private static void RotaBriefMissing()
+    {
+        var into = new List<RotaShortage>();
+        RotaRung hire = BriefRung(RotaRungKind.Hire, 3, 6);
+        hire.Hires = 3;
+        hire.Hire[0] = 0;
+        hire.Hire[1] = 0;
+        hire.Hire[2] = 2;
+        hire.HoursOf[3] = 30;
+        hire.HoursOf[4] = 20;
+        hire.HoursOf[5] = 10;
+        hire.Uncovered = new[] { 0, 6, 0 };
+        int open = RotaBrief.Missing(hire, 3, 3, into);
+        Check(open == 0 && into.Count == 3 && into[0].Group == 0 && into[0].Hires == 2 && into[0].HireHours == 50 && into[0].Open == 0
+              && into[1].Group == 1 && into[1].Hires == 0 && into[1].Open == 6 && into[2].Group == 2 && into[2].Hires == 1 && into[2].HireHours == 10,
+            "rota brief: Missing of a hire's plan names each hire's job with their hours, and the paying hours still nobody's");
+        RotaRung now = BriefRung(RotaRungKind.AsItIs, 0);
+        now.Plan.WantedHours = 50;
+        now.Plan.CoveredHours = 44;
+        now.Uncovered = new[] { 9, 9, 9 };
+        Check(RotaBrief.Missing(now, 3, 3, into) == 6 && into.Count == 0, "rota brief: the week as it is says its uncovered hours in sum");
+        RotaRung best = BriefRung(RotaRungKind.Best, 1);
+        Check(RotaBrief.Missing(best, 3, 3, into) == 0 && into.Count == 0 && RotaBrief.Missing(null, 3, 3, into) == 0, "rota brief: nothing missing is Nobody, never a fault");
+    }
+
+    private static void RotaBriefUnneeded()
+    {
+        RotaRung r = BriefRung(RotaRungKind.Best, 1, 5);
+        r.Left.Add(new RotaLeft { Worker = 0, Why = RotaClash.Shared });
+        r.Left.Add(new RotaLeft { Worker = 1, Why = RotaClash.Hours });
+        r.HoursOf[4] = 20;
+        bool[] fixedOf = { false, false, false, true, false };
+        Check(RotaBrief.NotNeeded(r, 0, fixedOf) && !RotaBrief.NotNeeded(r, 1, fixedOf) && RotaBrief.NotNeeded(r, 2, fixedOf) && !RotaBrief.NotNeeded(r, 3, fixedOf)
+              && !RotaBrief.NotNeeded(r, 4, fixedOf) && !RotaBrief.NotNeeded(null, 0, null),
+            "rota brief: Not needed is left out as shared (or service, closed), or no hours without a fixed rota; left out for their own hours is not");
+        RotaLadderResult l = SurveyLadder(1, RotaEnd.TooLittle, 0);
+        BriefSize(l.Rungs[0], 2);
+        l.Rungs[0].HoursOf[0] = l.Rungs[0].HoursOf[1] = 20;
+        l.Rungs[0].Left.Add(new RotaLeft { Worker = 0, Why = RotaClash.Shared });
+        RotaRung h = l.Rungs[2];
+        BriefSize(h, 3);
+        h.HoursOf[0] = h.HoursOf[2] = 20;
+        Check(RotaBrief.NotNeeded(l.Rungs[0], 0, null) && !RotaBrief.NotNeeded(l.Rungs[0], 1, null) && !RotaBrief.NotNeeded(h, 0, null) && RotaBrief.NotNeeded(h, 1, null),
+            "rota brief: Not needed of a hire's plan is that plan's, not the week as it is");
+    }
+
+    private static void RotaBriefRange()
+    {
+        RotaRung r = BriefRung(RotaRungKind.Best, 1, 6);
+        r.HoursOf[0] = 6;
+        r.HoursOf[1] = 12;
+        r.HoursOf[2] = 35;
+        r.HoursOf[5] = 8;
+        r.Left.Add(new RotaLeft { Worker = 3, Why = RotaClash.Hours, Least = 10, Room = 4 });
+        var part = new RotaWorker { Demands = new[] { RotaAsk(RotaDemandKind.Hours, 2, 10, 30) } };
+        var any = new RotaWorker();
+        bool[] fixedOf = { false, false, false, false, false, true };
+        Check(RotaBrief.Range(r, part, 0, fixedOf, out int h0, out int l0, out int m0) == RotaBrief.RangeOut && h0 == 6 && l0 == 10 && m0 == 30,
+            "rota brief: 6 hours against 10 to 30 is outside, with the figures for \"6 of 10-30 h\"");
+        Check(RotaBrief.Range(r, part, 1, fixedOf, out _, out _, out _) == RotaBrief.RangeIn && RotaBrief.Range(r, part, 2, fixedOf, out _, out _, out _) == RotaBrief.RangeOut,
+            "rota brief: inside the range is in, above it is out");
+        Check(RotaBrief.Range(r, part, 3, fixedOf, out _, out _, out _) == RotaBrief.RangeNoRoom, "rota brief: left out for their own hours is too few hours open");
+        Check(RotaBrief.Range(r, part, 4, fixedOf, out _, out _, out _) == RotaBrief.RangeUnneeded, "rota brief: no hours for somebody who asks is not needed");
+        Check(RotaBrief.Range(r, part, 5, fixedOf, out _, out _, out _) == RotaBrief.RangeFixed, "rota brief: a fixed rota is left as it is");
+        Check(RotaBrief.Range(r, any, 0, fixedOf, out _, out _, out _) == RotaBrief.RangePlain, "rota brief: somebody who asks for no hours has plain hours");
+        RotaRung plan = BriefRung(RotaRungKind.Best, 1, 2);
+        plan.Plan.Unmet.Add(new RotaUnmet { Worker = 1, Demand = 0, Reason = RotaReason.Short });
+        plan.Plan.Unmet.Add(new RotaUnmet { Worker = 1, Demand = 1, Reason = RotaReason.Needed });
+        Check(RotaBrief.UnmetReason(plan.Plan, 0) == -1 && RotaBrief.UnmetReason(plan.Plan, 1) == (int)RotaReason.Short && RotaBrief.UnmetReason(null, 1) == -1,
+            "rota brief: the short demand cell tells the first unmet demand's reason (\"Not enough work\")");
+    }
+
+    private static void RotaBriefDays()
+    {
+        var plan = new RotaPlan();
+        plan.Size(2);
+        for (int i = 0; i < plan.At.Length; i++)
+        {
+            plan.At[i] = -1;
+        }
+        for (int h = 9; h < 12; h++)
+        {
+            plan.At[(2 * 24 + h) * 2 + 0] = 1;
+        }
+        for (int h = 14; h < 16; h++)
+        {
+            plan.At[(2 * 24 + h) * 2 + 1] = 1;
+        }
+        plan.At[(2 * 24 + 10) * 2 + 1] = 0;
+        uint mask = RotaBrief.DayMask(plan, 1, 2);
+        Check(mask == ((7u << 9) | (3u << 14)) && RotaBrief.Count(mask) == 5 && RotaBrief.DayMask(plan, 1, 1) == 0 && RotaBrief.DayMask(plan, 0, 2) == 1u << 10
+              && RotaBrief.DayMask(null, 1, 2) == 0 && RotaBrief.DayMask(plan, 1, 9) == 0,
+            "rota brief: a person's hours by day are the hours they stand at any station");
+    }
+
+    private static void RotaBriefPicks()
+    {
+        string place = "Main St:12";
+        string a = RotaBrief.Person(place, 3), b = RotaBrief.PersonIn(place, 2, 7);
+        Check(RotaBrief.Parse(a, out string pa, out int ra, out int wa) && pa == place && ra == -1 && wa == 3
+              && RotaBrief.Parse(b, out string pb, out int rb, out int wb) && pb == place && rb == 2 && wb == 7,
+            "rota brief: a person picked on the business's page and on a plan's page reads back (a place with a colon too)");
+        Check(RotaBrief.BackOf(a) == "rota:" + place && RotaBrief.BackOf(b) == "rung:" + place + ":2",
+            "rota brief: Back from a person goes to the page they were picked on, its summary");
+        Check(!RotaBrief.Parse("rung:" + place + ":1", out _, out _, out _) && !RotaBrief.Parse("rota:" + place, out _, out _, out _) && !RotaBrief.Parse(null, out _, out _, out _)
+              && !RotaBrief.Parse("rwho:" + place + ":-1", out _, out _, out _) && !RotaBrief.Parse("rwho:5", out _, out _, out _) && RotaBrief.BackOf("emp:1") == null,
+            "rota brief: other picks are not a person, and a broken one is nothing");
+        Check(RotaCatalogue.WorkersMost < RotaBrief.PersonCode, "rota brief: a plan page's person code keeps the worker below its rung");
+    }
+
+    // Over generated businesses: every rung's summary agrees with its ladder and with the list's Surplus.
+    private static void RotaBriefGenerated()
+    {
+        int rungs = 0, hireRungs = 0, wrongHires = 0, wrongHours = 0, wrongSurplus = 0, wrongDoes = 0, wrongRange = 0;
+        var into = new List<RotaShortage>();
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            RotaCase c = RotaRangeCase(seed, seed % 2 == 0, 3);
+            RotaLadderResult l = RotaClimb(c);
+            int staff = c.Problem.Workers;
+            var names = new string[staff];
+            for (int w = 0; w < staff; w++)
+            {
+                names[w] = "w" + w;
+            }
+            for (int i = 0; i < l.Count; i++)
+            {
+                RotaRung r = l.Rungs[i];
+                rungs++;
+                hireRungs += r.Hires > 0 ? 1 : 0;
+                RotaBrief.Missing(r, staff, c.Shop.Groups, into);
+                int hires = 0, hours = 0, hiredHours = 0;
+                foreach (RotaShortage s in into)
+                {
+                    hires += s.Hires;
+                    hours += s.HireHours;
+                }
+                for (int w = staff; w < r.Workers; w++)
+                {
+                    hiredHours += r.HoursOf[w];
+                }
+                wrongHires += hires == r.Hires ? 0 : 1;
+                wrongHours += hours == hiredHours ? 0 : 1;
+                int does = RotaBrief.Does(r, staff);
+                wrongDoes += (does == RotaBrief.DoHire) == (r.Hires > 0) && (i > 0 || does == RotaBrief.DoNow) ? 0 : 1;
+                for (int w = 0; w < staff; w++)
+                {
+                    int kind = RotaBrief.Range(r, c.Problem.Worker[w], w, null, out _, out _, out _);
+                    wrongRange += (kind == RotaBrief.RangeUnneeded) == RotaBrief.NotNeeded(r, w, null) ? 0 : 1;
+                }
+                if (r.Kind == RotaRungKind.Best)
+                {
+                    StaffSurvey s = StaffSurvey.Summarize("p", 1, 0, l, null, SurveyRoles, names, null);
+                    var listed = new List<string>();
+                    for (int w = 0; w < staff; w++)
+                    {
+                        if (RotaBrief.NotNeeded(r, w, null))
+                        {
+                            listed.Add(names[w]);
+                        }
+                    }
+                    wrongSurplus += string.Join(",", listed) == string.Join(",", s.Surplus) ? 0 : 1;
+                }
+            }
+        }
+        Check(hireRungs > 0 && wrongHires == 0 && wrongHours == 0, "rota brief: over " + rungs + " generated rungs (" + hireRungs
+              + " with hires) Missing counts every hire and their hours (" + wrongHires + ", " + wrongHours + " wrong)");
+        Check(wrongSurplus == 0, "rota brief: the best plan's Not needed is the list's Surplus (" + wrongSurplus + " differ)");
+        Check(wrongDoes == 0 && wrongRange == 0, "rota brief: every rung says what writes it, and Not needed in a row is Not needed in the summary ("
+              + wrongDoes + ", " + wrongRange + " wrong)");
+    }
+}

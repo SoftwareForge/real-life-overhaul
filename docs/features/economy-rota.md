@@ -383,7 +383,7 @@ The Rota tab's list of businesses (game look only; the RLO kit has no such colum
 
 | Column | Shows | Sorts by |
 | --- | --- | --- |
-| Rota | the status: the worst open issue in its colour, the others after " · " (below) | the colour, worst first; the grey dash last |
+| Rota | the status: the worst open issue in its colour, the others after " · " (below) | the colour, worst first, and within a colour the worse first (below); the grey dash last |
 | Hire (worth it) | "2 · Cashier, Stocker": the ladder's hire rungs and their roles; "3+ · ..." when the ladder ended at its limit with hires (the count and a plus, not a fixed 4+); a dash when none pays | the count, "n+" above n |
 | Short | "3 Cashier, 1 Stocker": heads short of full cover by role (`StaffSurvey.ShortOf`); a dash when none | the heads summed |
 | Surplus | "2: Anna, Ben": who the best week has no use for (left out as shared, service or closed, or 0 hours without a fixed rota); three names, then "+N"; a dash when nobody | the count |
@@ -392,13 +392,14 @@ The Rota tab's list of businesses (game look only; the RLO kit has no such colum
 The status (`StaffSurveyStatus`, game-free), worst first; the cell takes the colour of the first issue it names:
 
 - **Red** "Uncovered hours: N": the rota as it is leaves hours unmanned (from the places' reading, so shown before the business's row is worked out too; not for a warehouse or a business the game has temporarily closed).
-- **Orange** "Hire 2 Cashier, 1 Stocker": a hire is worth it (as "Hire (worth it)"), counted by role; each count with a "+" when the ladder ended at its limit.
+- **Orange** "Hire 2 Cashier, 1 Stocker": a hire is worth it (as "Hire (worth it)"), counted by role (its own words, `reallife_rota_st_hire_item`, not the Short column's); one "+" after the whole entry ("Hire 2 Cashier, 1 Stocker+") when the ladder ended at its limit.
 - **Orange** "Surplus: N": people the best week has no use for (as "Surplus").
 - **Yellow** "Better plan: +$X a week": the ladder's "Best with the people you have" adds at least max(2 % of the week as it is, $100) to the week as it is (`StaffSurveyStatus.BetterLeast`: 2 % of a loss is below $100, so a business at a loss needs $100). The figure is the same climb that gives Hire, Short and Surplus (`RotaRung.Sum.Net` of the best and the as-it-is rung), so it costs nothing more.
 - **Green** "Optimal": none of these.
 - **Grey** "–": no staff, a warehouse, a business the planner cannot plan, or no row yet (and no uncovered hours to say).
 
-"Short" (hours where no hire pays) colours nothing and stays in its own column. A row of an older day or staff gives its old status until the new row is made, like the other columns.
+"Short" (hours where no hire pays) colours nothing and stays in its own column.
+The column sorts by one key (`StaffSurveyStatus.Rank(tone, survey, gapHours)`): the colour's band (`Band`, 10^12) plus the severity within it, which never reaches the next band: red by the uncovered hours, orange by the hires (as Hire's sort, "n+" above n) times 1000 plus the surplus, yellow by the gain in hundredths, green 0. A row of an older day or staff gives its old status until the new row is made, like the other columns.
 Orange and grey are new cell tones (`CellTone.Orange`, `CellTone.Grey`), painted by the game-look table (`DataCellView`: the game's orange, light grey and dark grey on a selected row); elsewhere they read as plain.
 
 The figures come from a per-day cache (`StaffSurvey`, `CompanyDirector.Survey*.cs`), never from working a business out when the list is written.
@@ -416,11 +417,29 @@ The words are in `StaffSurveyCells` and `StaffSurveyStatus` (game-free, checked 
 Nothing is saved: the cache is rebuilt after a load.
 F9 opens the overview (`KeyAction.StaffOverview`, `StaffOverviewKey`; it works without Developer diagnostics; the character report moved to Shift+F9). A fault of the key switches off only the key, never the Company app.
 
+## The business's page: summary, people, a person (Company app, Rota tab)
+
+The page of one business (game look; `CompanyApp.RotaPlans.cs`, `CompanyApp.RotaBrief.cs`, `CompanyApp.RotaShort.cs`, `CompanyApp.RotaLink.cs`; the game-free part in `RotaBrief`) leads its white box with a summary in the manner of BAScheduler, before Customers. It is for the advised plan; a plan's own page (a rung clicked) has the same summary for that plan, after the plan's note.
+
+- **Missing**: the people the plan hires, by job with their hours in it ("1 Cashier for 32 h"), and the paying hours of a job nobody stands at (`RotaRung.Uncovered`, "Cleaner: 6 h nobody covers"); the week as it is says its uncovered hours in sum. Otherwise "Nobody".
+- **Not needed**: the people the plan has no use for (`RotaBrief.NotNeeded`, the same rule as the list's Surplus, which now calls it), with their hours in the plan and their ask: "Neil Bruno: 0 h, asks 10-30 h". Each name is a button that opens the person (below). Otherwise "Nobody".
+- **Plan**: covered of wanted station hours and what a button does with it (`RotaBrief.Does`): the week as it is is the rota you have; nothing better; Fill the rota writes it (the best week of the same hours: it is the rota Fill writes, `RotaLadder.Moded`); Use this plan writes it, or writes it and changes the opening hours; no button writes it until you have hired; no button writes it. Under it the plan's whole sentence of what it needs (`RotaNeedsLine`).
+
+The cells are short (`CompanyApp.RotaShort.cs`): the plans' What it needs ("New rota · 1 without hours"), and in the people rows the ask ("10-30 h, 2 days off"), the hours against it ("6 of 10-30 h", green inside, red outside; "Not needed"; "Too few hours open" for somebody left out for their own hours) and the demands ("Every demand met", "Not enough work", "No such station", "Gave way for cover"). The whole sentences stand in the box. Hyphens, not dashes: the locales' style sheet bars en and em dashes.
+
+A people row (on the business's page and on a plan's page; not the hires) is picked as `rwho:<place>:<worker>` or `rpwho:<place>:<rung * 1000 + worker>` (`RotaBrief.Person`, `PersonIn`, `Parse`). The box then shows that person alone in the plan of the page: skills, wage, everything they ask for, their hours now and in the plan, the whole range and demand sentences, their hours by day (`RotaBrief.DayMask`), and a button to them. Back (`RotaBrief.BackOf`) returns to the summary of the page they were picked on. The table keeps its rows and the person's row stays selected. A pick whose person is gone (the staff changed) shows the page's own box. With a person shown on the business's page, a plan clicked in the table opens that plan's page with the same person in it (the plan rows' picks carry the person), so the details follow the plan; Back then leads to that plan's summary.
+
+**The link to the person: the game's MyEmployees app.** Decided from the decompiled game (research note `.superpowers/research/2026-12-08-myemployees-link.md`, not in the repo): the game's own click on a "resigned" or "training finished" notification (`EmployeeHelper.OnClickShowEmployee`) does `fullMenu.ShowApp(AppName.MyEmployees)` and then `myEmployees.DelayShowEmployee(person)`, a frame later because the app's `OnEnable` clears its selection; the mod's back history (`NavGame.Restore`) already does the same. `CompanyApp.RotaShowEmployee` follows it: only for somebody still among `SaveGameManager.Current.EmployeeInstances` and not a candidate, not during a time skip, and the person only once the app's panel is active (with unsaved BizMan settings the game asks first; the app then opens on its list). The list is not scrolled to the person; the details box on the right is the game's, with its own actions. Where it cannot be (fired or resigned since, a time skip, a fault: one `Logger.Error`) the button opens the mod's Staff page on them (`OpenStaff("emp:" + id)`, which shows its overview for somebody no longer there). The details show the button only while the person is employed, otherwise a note says they no longer work for you.
+
+The RLO kit's Rota page (`CompanyLive.Rota.cs`) keeps its own layout; it has no summary.
+
 ## Test tools
 
 Four buttons: open the rota of the busiest business, show that business's plans in the log (the ladder in one line, then every rung with what its week is made of), fill every business's rota (without the dialogue; the weeks as they were are kept), and put every rota back.
 
 ## Checks
+
+- `EconomyCheck --rota` runs `RotaBriefChecks` (`RotaBriefChecks.cs`, `RotaBriefSourceChecks.cs`): what each rung's buttons do, Missing of a hire's plan (jobs, hours, uncovered hours) and of the week as it is, Not needed per rung (a hire's plan's own, not the week as it is), the short range kinds and unmet reasons, a person's hours by day, the person picks and Back, over 40 generated businesses that Missing counts every hire and their hours and that the best plan's Not needed is the list's Surplus; the app's wiring read as source, each rule with a variant that breaks it; the texts in en, pt and zh-cn and the spec's examples ("6 of 10-30 h", "Neil Bruno: 0 h, asks 10-30 h").
 
 `EconomyCheck` compiles the game-free rota files (and `Business/BusinessCatalogue.cs`, for the promotion figure) and runs 757 checks of them (`--rota`): `RotaChecks.cs`, `RotaLedgerChecks.cs`, 96 in `RotaPlanChecks.cs` for the ladder and 91 in `RotaRangeChecks.cs` for the hours rule.
 The hours rule is checked over 330 generated shops of one to four stations with part-time, full-time and no demand, short and long hours:

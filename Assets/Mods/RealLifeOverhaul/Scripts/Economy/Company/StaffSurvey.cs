@@ -207,15 +207,7 @@ namespace RealLifeOverhaul.Economy
             var into = new List<string>(2);
             for (int w = 0; w < workers.Length; w++)
             {
-                int why = -1;
-                for (int i = 0; i < best.Left.Count && why < 0; i++)
-                {
-                    why = best.Left[i].Worker == w ? best.Left[i].Why : -1;
-                }
-                bool fixedHere = fixedOf != null && w < fixedOf.Length && fixedOf[w];
-                bool idle = w < best.Workers && w < best.HoursOf.Length && best.HoursOf[w] == 0 && !fixedHere;
-                bool surplus = why == RotaClash.Shared || why == RotaClash.Service || why == RotaClash.Closed || (why != RotaClash.Hours && idle);
-                if (surplus)
+                if (RotaBrief.NotNeeded(best, w, fixedOf))   // the page's Not needed, for the best week
                 {
                     into.Add(workers[w] ?? "?");
                 }

@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+
+// The app's side of the Rota page's summary, its people rows, a person picked and the link, read as source; each rule is
+// shown to fail for a variant that breaks it. Then the texts in the three required languages.
+internal static partial class Program
+{
+    private static void RotaBriefSources()
+    {
+        string plans = SurveySource("CompanyApp.RotaPlans.cs"), week = SurveySource("CompanyApp.RotaWeek.cs"), rota = SurveySource("CompanyApp.Rota.cs");
+        string brief = SurveySource("CompanyApp.RotaBrief.cs"), shorts = SurveySource("CompanyApp.RotaShort.cs"), link = SurveySource("CompanyApp.RotaLink.cs");
+        string page = MemberText(plans, "private void RotaPlans(");
+        BriefRule("the business's page leads its box with the summary of the advised plan, before Customers", plans,
+            c => SurveyOrder(MemberText(c, "private void RotaPlans("), "box.Title(at.Name);", "RotaSummary(box, sheet, l.Recommended, false);",
+                "box.Section(\"reallife_ibox_sec_customers\");"),
+            "RotaSummary(box, sheet, l.Recommended, false);", "RotaSummary(box, sheet, 0, false);");
+        BriefRule("a person picked on the business's page has the box to themselves, in the advised plan", plans,
+            c => SurveyOrder(MemberText(c, "private void RotaPlans("), "RotaYourPeople(sheet, l.Recommended, ref selected);",
+                "if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))", "return;", "box.Title(at.Name);"),
+            "if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))", "if (who >= 0 && RotaPerson(box, sheet, 0, who))");
+        BriefRule("with a person picked a plan clicked opens with that person in it: the details follow the plan", plans,
+            c => MemberText(c, "private void RotaPlans(").Contains("TableRow row = Row(person ? RotaBrief.PersonIn(place, i, who) : \"rung:\" + place + \":\" + i);"),
+            "person ? RotaBrief.PersonIn(place, i, who) : ", string.Empty);
+        BriefRule("the plans' What it needs is the short form; the sentence is the summary's note", plans,
+            c => MemberText(c, "private void RotaPlans(").Contains("row.Set(5, RotaNeedsShort(sheet, r),") && !MemberText(c, "private void RotaPlans(").Contains("RotaNeedsLine("),
+            "row.Set(5, RotaNeedsShort(sheet, r),", "row.Set(5, RotaNeedsLine(sheet, r),");
+        Check(MemberText(brief, "private void RotaSummary(").Contains("box.Note(RotaNeedsLine(sheet, r));"), "rota brief: the plan's whole sentence stands in its summary");
+        BriefRule("a plan's page has its own summary and its own person", week,
+            c => SurveyOrder(MemberText(c, "private void RotaPlan("), "if (who >= 0 && RotaPerson(box, sheet, index, who))", "box.Title(RotaPlanName(sheet, r));",
+                "RotaSummary(box, sheet, index, true);", "box.Section(\"reallife_ibox_sec_week\");"),
+            "RotaSummary(box, sheet, index, true);", "RotaSummary(box, sheet, sheet.Ladder.Recommended, true);");
+        BriefRule("a plan page's people open in the box, hires do not", week,
+            c => MemberText(c, "private void RotaPlan(").Contains("string id = hired ? \"who\" + w : RotaBrief.PersonIn(place, index, w);")
+                 && MemberText(c, "private void RotaPlan(").Contains("row.Pick = !hired;"),
+            "row.Pick = !hired;", "row.Pick = true;");
+        BriefRule("the people rows are picked by person, in the plan they are shown for, and stay selected", brief,
+            c => SurveyOrder(MemberText(c, "private void RotaYourPeople("), "string id = RotaBrief.Person(place, w);", "row.Pick = true;", "selected = id == _pick ? id : selected;"),
+            "row.Pick = true;", "row.Pick = false;");
+        BriefRule("the people rows are short: asks, hours against the ask, demands", brief,
+            c => SurveyOrder(MemberText(c, "private void RotaYourPeople("), "RotaAsksShort(sheet.Problem.Worker[w])", "RotaRangeShort(sheet, plan, w, out CellTone tone)",
+                "RotaDemandShort(sheet, plan, w)"),
+            "RotaDemandShort(sheet, plan, w)", "RotaDemandState(sheet, plan, w)");
+        BriefRule("a person pick is read before the plan and day picks, and goes to its page with the person", rota,
+            c => SurveyOrder(MemberText(c, "partial void WriteRota("), "bool onWho = RotaBrief.Parse(_pick,", "bool onDay = !onWho &&",
+                "RotaPlan(box, sheet, rung, onWho ? who : -1, ref selected);", "RotaPlans(box, sheet, onWho ? who : -1, ref selected);"),
+            "bool onDay = !onWho &&", "bool onDay = ");
+        BriefRule("Back from a person returns to the summary of the page they were picked on", brief,
+            c => MemberText(c, "private bool RotaPerson(").Contains("back = RotaBrief.BackOf(_pick) ?? \"rota:\" + sheet.Place.Place")
+                 && MemberText(c, "private bool RotaPerson(").Contains("InfoBox.Button(buttons, InfoBox.Additional, \"reallife_co_back\", () => RotaGo(back));"),
+            "() => RotaGo(back)", "() => RotaGo(null)");
+        BriefRule("a person's details give every text whole, their hours by day and the link while employed", brief,
+            c => SurveyOrder(MemberText(c, "private bool RotaPerson("), "RotaAsks(worker)", "RotaRange(sheet, r, w, out CellTone tone)", "RotaDemandState(sheet, r, w)",
+                     "RotaBrief.DayMask(r.Plan, w, d)", "bool employed = RotaEmployed(id) != null;", "if (employed)", "() => RotaOpenPerson(id)"),
+            "if (employed)", "if (true)");
+        BriefRule("the summary's names open the person, on the page it is written on", brief,
+            c => MemberText(c, "private void RotaSummary(").Contains("string pick = onPlan ? RotaBrief.PersonIn(place, index, w) : RotaBrief.Person(place, w);")
+                 && MemberText(c, "private void RotaSummary(").Contains("() => RotaGo(pick)"),
+            "() => RotaGo(pick)", "() => RotaGo(null)");
+        BriefRule("the link opens MyEmployees as the game's own notification does, only for somebody still employed and not in a time skip", link,
+            c => SurveyOrder(MemberText(c, "internal static bool RotaShowEmployee("), "EmployeeInstance person = RotaEmployed(id);",
+                     "person == null ||", "uis.timeMachine.isRunning", "menu.ShowApp(AppName.MyEmployees);", "if (menu.myEmployees.isActiveAndEnabled)",
+                     "menu.myEmployees.DelayShowEmployee(person);")
+                 && MemberText(c, "internal static EmployeeInstance RotaEmployed(").Contains("!p.IsCandidate"),
+            "person == null ||", string.Empty);
+        BriefRule("the link falls back to the mod's Staff page", link,
+            c => MemberText(c, "private void RotaOpenPerson(").Contains("if (!RotaShowEmployee(id))") && MemberText(c, "private void RotaOpenPerson(").Contains("OpenStaff(\"emp:\" + id);"),
+            "OpenStaff(\"emp:\" + id);", string.Empty);
+        Check(!plans.Contains("private void RotaYourPeople(") && page.Length > 0 && SurveyLines(plans) <= 450 && SurveyLines(brief) <= 400 && SurveyLines(shorts) <= 400 && SurveyLines(link) <= 400
+              && SurveyLines(week) <= 400 && SurveyLines(rota) <= 400, "rota brief: the files stay in size");
+    }
+
+    // A rule holds for the source and fails for a variant of it, so the rule can see what it guards.
+    private static void BriefRule(string what, string code, Func<string, bool> rule, string from, string to)
+    {
+        string variant = code.Replace(from, to);
+        Check(rule(code), "rota brief: " + what);
+        Check(variant != code && !rule(variant), "rota brief: a variant breaking it is found (" + what + ")");
+    }
+
+    private static readonly string[] BriefKeys =
+    {
+        "reallife_rota_st_hire_item", "reallife_rota_brief_sec", "reallife_rota_brief_missing", "reallife_rota_brief_unneeded", "reallife_rota_brief_plan",
+        "reallife_rota_brief_nobody", "reallife_rota_brief_hire", "reallife_rota_brief_open", "reallife_rota_brief_open_all", "reallife_rota_brief_person",
+        "reallife_rota_brief_person_any", "reallife_rota_brief_covered", "reallife_rota_brief_do_now", "reallife_rota_brief_do_same", "reallife_rota_brief_do_fill",
+        "reallife_rota_brief_do_use", "reallife_rota_brief_do_hours", "reallife_rota_brief_do_hire", "reallife_rota_brief_do_none", "reallife_rota_brief_sec_person",
+        "reallife_rota_brief_skills", "reallife_rota_brief_wage", "reallife_rota_brief_asks", "reallife_rota_brief_hours", "reallife_rota_brief_sec_why",
+        "reallife_rota_brief_unneeded_line", "reallife_rota_brief_sec_days", "reallife_rota_brief_day_off", "reallife_rota_brief_day", "reallife_rota_brief_gone",
+        "reallife_rota_brief_open_person"
+    };
+
+    private static readonly string[] ShortKeys =
+    {
+        "reallife_rota_short_ask_range", "reallife_rota_short_ask_least", "reallife_rota_short_ask_most", "reallife_rota_short_ask_days", "reallife_rota_short_ask_free",
+        "reallife_rota_short_ask_not", "reallife_rota_short_range", "reallife_rota_short_not_needed", "reallife_rota_short_no_room", "reallife_rota_short_unmet_short",
+        "reallife_rota_short_unmet_station", "reallife_rota_short_unmet_needed", "reallife_rota_short_needs_now", "reallife_rota_short_needs_same",
+        "reallife_rota_short_needs_rota", "reallife_rota_short_needs_hours", "reallife_rota_short_needs_hire", "reallife_rota_short_left", "reallife_rota_short_outside"
+    };
+
+    private static void RotaBriefLocales()
+    {
+        foreach (string code in new[] { "en", "pt", "zh-cn" })
+        {
+            Dictionary<string, string> t = LocaleFile(code);
+            int missing = 0, longShort = 0, stops = 0;
+            foreach (string k in BriefKeys)
+            {
+                missing += t.TryGetValue(k, out string v) && v.Length > 0 ? 0 : 1;
+            }
+            foreach (string k in ShortKeys)
+            {
+                if (!t.TryGetValue(k, out string v) || v.Length == 0)
+                {
+                    missing++;
+                    continue;
+                }
+                longShort += v.Length > 32 ? 1 : 0;
+                stops += ".。".IndexOf(v[v.Length - 1]) >= 0 ? 1 : 0;
+            }
+            Check(missing == 0 && longShort == 0 && stops == 0, "rota brief (" + code + "): the summary's and the short cells' texts are there, the short ones short and bare ("
+                  + missing + " missing, " + longShort + " long, " + stops + " with a stop)");
+        }
+        var en = LocaleFile("en");
+        string cell = en["reallife_rota_short_range"].Replace("{hours}", "6").Replace("{asks}", en["reallife_rota_short_ask_range"].Replace("{least}", "10").Replace("{most}", "30"));
+        string person = en["reallife_rota_brief_person"].Replace("{name}", "Neil Bruno").Replace("{hours}", "0").Replace("{asks}", "10-30 h");
+        Check(cell == "6 of 10-30 h" && person == "Neil Bruno: 0 h, asks 10-30 h" && en["reallife_rota_short_not_needed"] == "Not needed"
+              && en["reallife_rota_short_unmet_short"] == "Not enough work" && en["reallife_rota_brief_do_fill"] == "Fill the rota writes it.",
+            "rota brief: the spec's own examples read as written (" + cell + "; " + person + ")");
+    }
+}

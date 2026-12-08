@@ -62,7 +62,10 @@ internal static partial class Program
         StaffSurvey hire = StatusRow(0, 0, 1, 2);
         Check(SvStatus(hire, 4, 0, out CellTone t3) == "Hire 1 Cleaner" && t3 == CellTone.Orange, "staff survey status: a hire worth it alone is orange");
         hire.HireMore = true;
-        Check(SvStatus(hire, 4, 0, out _) == "Hire 1+ Cleaner", "staff survey status: a ladder at its limit marks the hire counts with a plus");
+        Check(SvStatus(hire, 4, 0, out _) == "Hire 1 Cleaner+", "staff survey status: a ladder at its limit marks the hire with a plus");
+        StaffSurvey two = StatusRow(0, 0, 2, 0, 1);
+        two.HireMore = true;
+        Check(SvStatus(two, 4, 0, out _) == "Hire 1 Cashier, 1 Stocker+", "staff survey status: one plus for the whole hire, not one per role");
         Check(SvStatus(StatusRow(100000, 200000), 4, 0, out CellTone t4) == "Better plan: +$1000 a week" && t4 == CellTone.Yellow,
             "staff survey status: a better plan alone is yellow");
         StaffSurvey shortOnly = StatusRow(100000, 100000);
@@ -73,6 +76,23 @@ internal static partial class Program
               && StaffSurveyStatus.Rank(CellTone.Yellow) > StaffSurveyStatus.Rank(CellTone.Green) && double.IsNaN(StaffSurveyStatus.Rank(CellTone.Grey)),
             "staff survey status: the column sorts by the tone, worst first, the grey dash last");
         Check(StaffSurveyStatus.Join == " · ", "staff survey status: further issues follow after \" · \"");
+        SurveyStatusSeverity();
+    }
+
+    // Within a tone the worse first: more uncovered hours, more hires (then surplus), a larger gain.
+    private static void SurveyStatusSeverity()
+    {
+        StaffSurvey two = StatusRow(0, 0, 2, 0, 1), one = StatusRow(0, 0, 1, 0), most = StatusRow(0, 0, 1, 0), surplus = StatusRow(100000, 100000);
+        most.HireMore = true;
+        surplus.Surplus = new[] { "Neil", "Ann", "Bo" };
+        double R(StaffSurvey s, int gaps) { StaffSurveyStatus.Text(s, 4, gaps, StatusWords, out CellTone t); return StaffSurveyStatus.Rank(t, s, gaps); }
+        Check(R(one, 10) > R(one, 4) && R(one, 4) > R(two, 0), "staff survey status: more uncovered hours sort first, and any red before orange");
+        Check(R(two, 0) > R(most, 0) && R(most, 0) > R(one, 0) && R(one, 0) > R(surplus, 0), "staff survey status: within orange more hires first (\"1+\" above 1), then surplus");
+        Check(R(StatusRow(100000, 300000), 0) > R(StatusRow(100000, 200000), 0) && R(StatusRow(100000, 200000), 0) > R(StatusRow(100000, 100000), 0)
+              && double.IsNaN(R(null, 0)), "staff survey status: within yellow the larger gain first, above green; the grey dash last");
+        Check(StaffSurveyStatus.Rank(CellTone.Red, null, int.MaxValue) < StaffSurveyStatus.Rank(CellTone.Red, null, 0) + StaffSurveyStatus.Band
+              && StaffSurveyStatus.Rank(CellTone.Yellow, StatusRow(0, long.MaxValue / 4), 0) < StaffSurveyStatus.Rank(CellTone.Orange, null, 0),
+            "staff survey status: the severity never reaches the next tone");
     }
 
     // Better plan: the best week with the people there are adds at least max(2 % of the week as it is, $100).
@@ -112,14 +132,17 @@ internal static partial class Program
         SurveyRule("the status is written with the survey's cells, off or on, with its rank and tone", cells,
             c => SurveyOrder(MemberText(c, "private void RotaSurveyCells("), "if (!_director.SurveyOn)", "RotaStatus(row, place, null);", "return;",
                      "StaffSurvey s = _director.SurveyOf(place.Place);", "RotaStatus(row, place, s);", "if (s == null)")
-                 && MemberText(c, "private void RotaStatus(").Contains("row.Set(RotaColRota, words, StaffSurveyStatus.Rank(tone), tone);"),
+                 && MemberText(c, "private void RotaStatus(").Contains("row.Set(RotaColRota, words, StaffSurveyStatus.Rank(tone, s, gaps), tone);"),
             "RotaStatus(row, place, s);", "RotaStatus(row, place, null);");
+        SurveyRule("a hire's item has its own words, not the Short column's", cells,
+            c => MemberText(c, "private void RotaSurveyFormats()").Contains("_statusWords.HireItem = CompanyText.T(\"reallife_rota_st_hire_item\");"),
+            "\"reallife_rota_st_hire_item\");", "\"reallife_rota_sv_short\");");
         SurveyRule("uncovered hours count only for a staffed, open business with a rota", cells,
             c => MemberText(c, "private void RotaStatus(").Contains("place.Type != RotaType.Warehouse && !place.Shut && place.Staff > 0 ? place.GapHours : 0"),
             "!place.Shut && ", string.Empty);
         SurveyRule("the status's words are locale texts looked up once a list", cells,
             c => SurveyOrder(MemberText(c, "private void RotaSurveyFormats()"), "_statusWords.Gaps = CompanyText.T(\"reallife_rota_row_gaps\");", "\"reallife_rota_st_hire\"",
-                     "\"reallife_rota_sv_short\"", "\"reallife_rota_st_surplus\"", "\"reallife_rota_st_better\"", "\"reallife_rota_st_optimal\"")
+                     "\"reallife_rota_st_hire_item\"", "\"reallife_rota_st_surplus\"", "\"reallife_rota_st_better\"", "\"reallife_rota_st_optimal\"")
                  && !MemberText(c, "private void RotaStatus(").Contains("CompanyText.T("),
             "\"reallife_rota_st_better\"", "\"reallife_rota_plan_gain\"");
         SurveyRule("the list no longer writes \"Covered\": the status is the survey cells'", list,
@@ -160,8 +183,9 @@ internal static partial class Program
         SurveyRule("the plan line is joined in one place by the locale's join", shared,
             c => MemberText(c, "internal static string RotaNeedsLine(").Contains("CompanyText.T(\"reallife_rota_needs_more\", \"needs\", needs, \"more\", more)"),
             "\"reallife_rota_needs_more\"", "\"reallife_rota_needs_nothing\"");
-        Check(kit.Length > 0 && plans.Contains("row.Set(5, RotaNeedsLine(sheet, r),") && kit.Contains("Line = CompanyApp.RotaNeedsLine(sheet, r),")
+        Check(kit.Length > 0 && plans.Contains("row.Set(5, RotaNeedsShort(sheet, r),") && SurveySource("CompanyApp.RotaBrief.cs").Contains("box.Note(RotaNeedsLine(sheet, r));")
+              && kit.Contains("Line = CompanyApp.RotaNeedsLine(sheet, r),")
               && !plans.Contains("\" \" + CompanyText.T(\"reallife_rota_plan_leaves\"") && !kit.Contains("\" \" + CompanyText.T(\"reallife_rota_plan_leaves\""),
-            "rota plan line: the game-look page and the kit both use the joined line, neither joins with a bare space");
+            "rota plan line: the game-look page's summary and the kit both use the joined line (the plans' column its short form), neither joins with a bare space");
     }
 }

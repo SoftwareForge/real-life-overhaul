@@ -6,7 +6,8 @@ namespace RealLifeOverhaul.Economy
     /// <summary>The Rota tab's pages of one plan, day by day against the hours kept now, and of one day of it, hour by hour.</summary>
     public sealed partial class CompanyApp
     {
-        private void RotaPlan(InfoBox box, RotaSheet sheet, int index)
+        // A plan's page; a person picked (`who`) has the box to themselves.
+        private void RotaPlan(InfoBox box, RotaSheet sheet, int index, int who, ref string selected)
         {
             RotaShop shop = sheet.Shop;
             RotaLadderResult l = sheet.Ladder;
@@ -68,18 +69,27 @@ namespace RealLifeOverhaul.Economy
             {
                 bool hired = w >= sheet.Workers.Count;
                 int group = hired && w - sheet.Workers.Count < r.Hires ? r.Hire[w - sheet.Workers.Count] : -1;
-                TableRow row = Row("who" + w);
+                string id = hired ? "who" + w : RotaBrief.PersonIn(place, index, w);
+                TableRow row = Row(id);
+                row.Pick = !hired;   // somebody there: their details in the box
+                selected = !hired && id == _pick ? id : selected;
                 row.A = hired ? CompanyText.T("reallife_rota_plan_hired", "skill", RotaGame.GroupSkill(sheet, group)) : RotaGame.WorkerName(sheet.Workers[w]);
-                row.B = hired ? CompanyText.T("reallife_rota_person_wage", "wage", CompanyText.Wage(RotaLadder.Going(shop, group))) : RotaAsks(sheet.Problem.Worker[w]);
+                row.B = hired ? CompanyText.T("reallife_rota_person_wage", "wage", CompanyText.Wage(RotaLadder.Going(shop, group))) : RotaAsksShort(sheet.Problem.Worker[w]);
                 CellTone tone = TableRow.Plain;
-                string range = hired ? null : RotaRange(sheet, r, w, out tone);
+                int kind = hired ? RotaBrief.RangePlain : RotaBrief.Range(r, sheet.Problem.Worker[w], w, sheet.Fixed, out _, out _, out _);
+                bool ranged = kind != RotaBrief.RangePlain && kind != RotaBrief.RangeFixed;   // as the long words: none for no ask or a fixed rota
+                string range = ranged ? RotaRangeShort(sheet, r, w, out tone) : null;
                 row.Set(2, CompanyText.T("reallife_rota_plan_person", "hours", RotaHoursOf(r, w).ToString(), "now", RotaHoursOf(now, w).ToString()));
-                row.Set(3, hired ? string.Empty : range ?? RotaDemandState(sheet, r, w),
-                    range != null ? tone : !hired && RotaUnmetOf(sheet, r.Plan, w) != null ? TableRow.Yellow : hired ? TableRow.Green : TableRow.Plain);
+                row.Set(3, hired ? string.Empty : range ?? RotaDemandShort(sheet, r, w),
+                    range != null ? tone : !hired && RotaBrief.UnmetReason(r.Plan, w) >= 0 ? TableRow.Yellow : hired ? TableRow.Green : TableRow.Plain);
             }
             RotaWaysOut(sheet, r);
             RotaGaps(sheet, r.Plan);
             RotaGoods(sheet, r, "pgoods", false);
+            if (who >= 0 && RotaPerson(box, sheet, index, who))
+            {
+                return;
+            }
 
             box.Title(RotaPlanName(sheet, r));
             box.Subtitle(sheet.Place.Name);
@@ -88,6 +98,7 @@ namespace RealLifeOverhaul.Economy
                 box.Chip(CompanyText.T("reallife_ibox_chip_advised"), CellTone.Green);
             }
             box.Note(RotaWhyPlan(sheet, r, index));
+            RotaSummary(box, sheet, index, true);
             box.Section("reallife_ibox_sec_week");
             if (shop.HasCustomers)
             {

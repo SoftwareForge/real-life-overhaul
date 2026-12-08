@@ -43,6 +43,27 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        public const double Band = 1e12;   // a tone's band of the sort key: the severity within it stays below
+
+        /// <summary>
+        /// The column's sort key with the severity within a tone: more uncovered hours, more hires (then more surplus), a larger
+        /// gain first. NaN (last) for the grey dash.
+        /// </summary>
+        public static double Rank(CellTone tone, StaffSurvey s, int gapHours)
+        {
+            double level = Rank(tone);
+            if (double.IsNaN(level))
+            {
+                return level;
+            }
+            bool ready = s != null && s.Ready;
+            double within = tone == CellTone.Red ? Math.Max(0, gapHours)
+                : tone == CellTone.Orange && ready ? s.HireSort * 1000.0 + s.Surplus.Length
+                : tone == CellTone.Yellow && ready ? Math.Max(0L, s.BestGain)
+                : 0;
+            return level * Band + Math.Min(within, Band - 1);
+        }
+
         /// <summary>
         /// The status of a business with <paramref name="staff"/> people and <paramref name="gapHours"/> uncovered hours (the places'
         /// reading, known before the row); <paramref name="s"/> may be null or not ready.
@@ -91,16 +112,15 @@ namespace RealLifeOverhaul.Economy
             tone = tone == CellTone.Grey ? of : tone;
         }
 
-        // "2 Cashier, 1 Stocker"; each count with a plus when the ladder stopped at its limit.
+        // "2 Cashier, 1 Stocker"; one plus after it all when the ladder stopped at its limit (more may pay).
         private static string Who(StaffSurvey s, string itemFormat)
         {
             var who = new StringBuilder();
             for (int i = 0; i < s.HireBy.Length; i++)
             {
-                string count = Count(s.HireBy[i].count) + (s.HireMore ? "+" : string.Empty);
-                who.Append(i > 0 ? ", " : string.Empty).Append(itemFormat.Replace("{count}", count).Replace("{role}", s.HireBy[i].role));
+                who.Append(i > 0 ? ", " : string.Empty).Append(itemFormat.Replace("{count}", Count(s.HireBy[i].count)).Replace("{role}", s.HireBy[i].role));
             }
-            return who.ToString();
+            return who.Append(s.HireMore ? "+" : string.Empty).ToString();
         }
 
         private static string Count(long n) => n.ToString(CultureInfo.InvariantCulture);

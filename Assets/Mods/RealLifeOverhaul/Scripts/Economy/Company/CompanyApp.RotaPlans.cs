@@ -6,7 +6,8 @@ namespace RealLifeOverhaul.Economy
     /// <summary>The Rota tab's page of one business: its ladder of plans, its people, stations and goods, and the advice.</summary>
     public sealed partial class CompanyApp
     {
-        private void RotaPlans(InfoBox box, RotaSheet sheet)
+        // The business's page; a person picked (`who`) has the box to themselves.
+        private void RotaPlans(InfoBox box, RotaSheet sheet, int who, ref string selected)
         {
             RotaPlace at = sheet.Place;
             RotaShop shop = sheet.Shop;
@@ -14,10 +15,10 @@ namespace RealLifeOverhaul.Economy
             RotaLadderResult l = sheet.Ladder;
             string place = at.Place;
             string refusal = CompanyDirector.RotaRefusal(sheet);
-            box.Title(at.Name);
-            box.Subtitle(RotaGame.TypeName(at.Reg));
             if (at.Type == RotaType.Warehouse || sheet.Stations.Count == 0)
             {
+                box.Title(at.Name);
+                box.Subtitle(RotaGame.TypeName(at.Reg));
                 _spec = CompanyTables.RotaWeek;
                 Say("refused", RotaRefused(refusal));
                 box.Line(RotaRefused(refusal), CellTone.Yellow);
@@ -25,13 +26,14 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _spec = CompanyTables.RotaPlans;
+            bool person = who >= 0 && who < sheet.Workers.Count && who < sheet.Problem.Workers;   // a plan clicked then opens with the person in it
             for (int i = 0; i < l.Count; i++)
             {
                 RotaRung r = l.Rungs[i];
                 bool advised = i == l.Recommended && l.Count > 1;
                 string name = RotaPlanName(sheet, r);
                 bool unmanned = shop.HasCustomers && r.Sum.Manned != r.Sum.Hours;
-                TableRow row = Row("rung:" + place + ":" + i);
+                TableRow row = Row(person ? RotaBrief.PersonIn(place, i, who) : "rung:" + place + ":" + i);
                 row.Pick = true;
                 row.Set(0, advised ? CompanyText.T("reallife_rota_plan_advised", "plan", name) : name, advised ? TableRow.Green : TableRow.Plain);
                 row.Set(1, unmanned ? CompanyText.T("reallife_rota_plan_hours", "hours", r.Sum.Hours.ToString(), "manned", r.Sum.Manned.ToString())
@@ -41,16 +43,23 @@ namespace RealLifeOverhaul.Economy
                 string gain = i == 0 ? string.Empty
                     : r.Gain > 0 ? CompanyText.T("reallife_rota_plan_gain", "amount", RotaMoney(r.Gain)) : CompanyText.T("reallife_rota_plan_gain_none");
                 row.Set(4, gain, r.Gain > 0 ? TableRow.Green : TableRow.Plain);
-                row.Set(5, RotaNeedsLine(sheet, r), r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);
+                row.Set(5, RotaNeedsShort(sheet, r), r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);   // the sentence is in the summary
             }
-            RotaYourPeople(sheet, l.Rungs[l.Recommended]);
+            RotaYourPeople(sheet, l.Recommended, ref selected);
             RotaStations(sheet);
             RotaGoods(sheet, l.Rungs[l.Recommended], "goods", true);
+            if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))
+            {
+                return;
+            }
+            box.Title(at.Name);
+            box.Subtitle(RotaGame.TypeName(at.Reg));
 
             bool gaps = !at.Shut && at.Staff > 0 && at.GapHours > 0;
             box.Chip(at.Staff == 0 ? CompanyText.T("reallife_rota_row_no_staff") : gaps ? CompanyText.T("reallife_rota_row_gaps", "hours", at.GapHours.ToString())
                     : CompanyText.T("reallife_rota_row_covered"),
                 at.Staff == 0 ? CellTone.Red : gaps ? CellTone.Yellow : CellTone.Green);
+            RotaSummary(box, sheet, l.Recommended, false);
             if (shop.HasCustomers)
             {
                 box.Section("reallife_ibox_sec_customers");
@@ -275,30 +284,6 @@ namespace RealLifeOverhaul.Economy
             if (l.ModeAuto)
             {
                 box.Note(CompanyText.T("reallife_rota_mode_figures", "staff", RotaMoney(l.StaffNet), "lean", RotaMoney(l.LeanNet)));
-            }
-        }
-
-        private void RotaYourPeople(RotaSheet sheet, RotaRung plan)
-        {
-            if (sheet.Workers.Count == 0)
-            {
-                return;
-            }
-            RotaRung now = sheet.Ladder.Rungs[0];
-            Say("yours", CompanyText.T("reallife_rota_head_your_people"));
-            for (int w = 0; w < sheet.Workers.Count && w < sheet.Problem.Workers; w++)
-            {
-                EmployeeInstance who = sheet.Workers[w];
-                TableRow row = Row("person" + w);
-                bool unmet = RotaUnmetOf(sheet, plan.Plan, w) != null;
-                row.Set(0, RotaGame.WorkerName(who));
-                row.Set(1, RotaGame.Skills(who));
-                row.Set(2, CompanyText.T("reallife_rota_person_wage", "wage", CompanyText.Wage(sheet.Problem.Worker[w].Wage)));
-                row.Set(3, w < sheet.Fixed.Length && sheet.Fixed[w] ? CompanyText.T("reallife_rota_person_fixed") : RotaAsks(sheet.Problem.Worker[w]));
-                CellTone tone;
-                string range = RotaRange(sheet, plan, w, out tone);
-                row.Set(4, range ?? CompanyText.T("reallife_rota_person_hours", "now", RotaHoursOf(now, w).ToString(), "plan", RotaHoursOf(plan, w).ToString()), tone);
-                row.Set(5, RotaDemandState(sheet, plan, w), unmet ? TableRow.Yellow : TableRow.Plain);
             }
         }
 

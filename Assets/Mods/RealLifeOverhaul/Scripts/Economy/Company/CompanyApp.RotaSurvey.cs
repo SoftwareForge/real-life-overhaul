@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Economy
             _surveySurplus = CompanyText.T("reallife_rota_sv_surplus");
             _statusWords.Gaps = CompanyText.T("reallife_rota_row_gaps");
             _statusWords.Hire = CompanyText.T("reallife_rota_st_hire");
-            _statusWords.HireItem = CompanyText.T("reallife_rota_sv_short");
+            _statusWords.HireItem = CompanyText.T("reallife_rota_st_hire_item");
             _statusWords.Surplus = CompanyText.T("reallife_rota_st_surplus");
             _statusWords.Better = CompanyText.T("reallife_rota_st_better");
             _statusWords.Optimal = CompanyText.T("reallife_rota_st_optimal");
@@ -63,7 +63,7 @@ namespace RealLifeOverhaul.Economy
         {
             int gaps = place.Type != RotaType.Warehouse && !place.Shut && place.Staff > 0 ? place.GapHours : 0;
             string words = StaffSurveyStatus.Text(s, place.Staff, gaps, _statusWords, out CellTone tone);
-            row.Set(RotaColRota, words, StaffSurveyStatus.Rank(tone), tone);
+            row.Set(RotaColRota, words, StaffSurveyStatus.Rank(tone, s, gaps), tone);
         }
     }
 }
