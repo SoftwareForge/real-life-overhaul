@@ -26,6 +26,7 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Rota ohne unbesetzte Stunden (jede Stufe außer „As it is“ schließt Stunden ohne Kasse): in main, Test offen.
 - Logistik-Spalten nachgebessert (Abstand im Kopf, eigene Sortierung von „In shop“/„Sold/day“): getestet 2026-12-08.
 - Personal-Übersicht auf F9 (Company › Rota) mit Planer-Fix für Einstellungen: in main, getestet 2026-12-08.
+- Auswahlfelder der Mod-Apps als Dropdown des Spiels (Pfeile wie bisher, Klick in die Mitte öffnet die Liste, Tippen filtert; Rückfall auf reine Pfeile mit Log-Zeile): in main, Test offen – Checkliste `checklists/2026-12-08-selector-dropdown.md`. Offen: Breite springt evtl. beim Tippen (Market/Dealer); `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche.
 
 ## In Arbeit
 - (nichts)
@@ -33,7 +34,6 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 ## Als Nächstes
 - **LLM-Texte Stufe 3** (Owner-Wahl 2026-12-08): Weg 1 – mehr Inhalt nur in den Karten der eigenen KI, Pack-Karten (v6) unverändert.
 - **Wochenübersicht verkaufte Produkte** (Owner-Idee 2026-12-08): alle in einer Woche verkauften Produkte über alle Geschäfte auf einen Blick, um den Rohstoffeinkauf der Fabriken zu planen. Bisher behelfsweise über Purchasing agents (zeigt Gesamtverkäufe, aber nur importierbare Produkte; z. B. 4 von 6 Elektronikartikeln fehlen) und mühsames Durchklicken.
-- **Auswahlfelder als Dropdown des Spiels** (Owner-Wunsch 2026-12-08, Open Roles: bis zu 50 Betriebe nur per Pfeil durchklickbar): Die Pfeil-Auswahl der Mod-Apps (`InfoBox.Selector`, rund 290 Stellen in 90 Dateien) ist das Dropdown des Spiels mit abgeschaltetem Skript. Plan: Skript an lassen, damit die Pfeile bleiben und ein Klick auf die Mitte die Liste mit Suche öffnet wie im Spiel (z. B. RecruitmentSettings). Rückfall auf reine Pfeile, wenn der Aufbau nicht passt. Zu prüfen: Liste in der Box abgeschnitten, Selektoren mit sich ändernden Texten.
 - **Bonus „wen ersetzen und warum“** (Spalte „Replace“ in der Personal-Übersicht plus eine Zeile im Planer), Spec
   `specs/2026-12-08-personal-uebersicht-design.md`.
 
