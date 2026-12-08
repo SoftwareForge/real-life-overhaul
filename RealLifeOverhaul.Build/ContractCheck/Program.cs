@@ -91,7 +91,7 @@ internal static partial class Program
             References(files, mod);
             ScanChecks(files, mod);
             Keys(locale, scripts);
-            KeyClashes(files, mod);   // the walk key against every key of the game's, the mod's and the system's (KeyClashChecks.cs)
+            KeyClashes(files, mod, scripts);   // the walk key against every key of the game's, the mod's and the system's (KeyClashChecks.cs)
             Languages(managed, root);
             CityGame(files, locale);   // the game's districts, DLCs and scenes against what the mod knows (CityChecks.cs)
             SavePlaces(files, scripts);   // every field of the save that can name a place, against what the district save handles (SavePlaceChecks.cs)

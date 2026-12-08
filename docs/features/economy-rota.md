@@ -375,6 +375,7 @@ A row of an older day or other staff, or one being worked out, keeps its old fig
 With the survey off for the session (the planner off, or a fault in the survey: one `Logger.Warn` line) the three columns show a dash and As of is empty; the list is as it was.
 The words are in `StaffSurveyCells` (game-free, checked in `StaffSurveyChecks`), the cells are written in `CompanyApp.RotaSurvey.cs` and the columns declared in `CompanyTables.Rota`.
 Nothing is saved: the cache is rebuilt after a load.
+F9 opens the overview (`KeyAction.StaffOverview`, `StaffOverviewKey`; it works without Developer diagnostics; the character report moved to Shift+F9).
 
 ## Test tools
 

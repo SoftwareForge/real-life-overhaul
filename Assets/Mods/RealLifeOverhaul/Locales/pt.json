@@ -41245,5 +41245,6 @@
   "reallife_rota_col_asof": "Atualizado em",
   "reallife_rota_sv_hire": "{count} · {roles}",
   "reallife_rota_sv_short": "{count} {role}",
-  "reallife_rota_sv_surplus": "{count}: {names}"
+  "reallife_rota_sv_surplus": "{count}: {names}",
+  "reallife_keys_staff_overview": "Visão do pessoal: abrir a Escala em Empresa"
 }

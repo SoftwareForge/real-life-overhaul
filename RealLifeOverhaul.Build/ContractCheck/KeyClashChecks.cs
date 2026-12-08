@@ -17,6 +17,7 @@ using RealLifeOverhaul;
 //   the mod's keys        the same read of the built mod: every action's default (Core/Keys' bindings) but the walk's,
 //                         and every fixed key (photo mode's, the panels', the gallery's)
 //   the rest              what Windows, Steam, the overlays and the mods players run beside this one take (KeyRules.Taken)
+// The staff overview's key (F9) is asked the same of; the character report may share it only with Shift.
 // The walk's default is read from the built mod. It fails if anything above has it; and, so that it can fail, the same
 // question asked of keys known to be taken must find them taken. The free keys looked at are printed.
 internal static partial class Program
@@ -36,7 +37,7 @@ internal static partial class Program
         "B", "C", "H", "I", "M", "N", "O", "P", "R", "T", "Backspace", "PageUp", "PageDown", "F1", "F2", "F5", "F6", "F8", "F9",
     };
 
-    private static void KeyClashes(GameFiles files, string mod)
+    private static void KeyClashes(GameFiles files, string mod, string scripts)
     {
         Section("the walk key against every key of the game's, the mod's, the system's and the mods beside it");
         Dictionary<int, string> keyCodes = EnumNames(files, "UnityEngine.KeyCode", "UnityEngine.InputLegacyModule", "UnityEngine.CoreModule", "UnityEngine");
@@ -95,6 +96,20 @@ internal static partial class Program
             phone = u.Path;
             ours.Remove(u);
         }
+        // The staff overview key (F9, Company, Rota): set aside too. The character report moved to F9 with Shift, so its plain F9 read
+        // in the IL is set aside as well, but only while Core/Keys binds it with Shift (read from the source: the IL has no modifier).
+        string staff = null;
+        foreach (KeyUse u in ours.Where(x => x.Who == "the mod: binding staff_overview").ToList())
+        {
+            staff = u.Path;
+            ours.Remove(u);
+        }
+        string keysSource = Read(scripts, "Core/Keys.cs") ?? string.Empty;
+        bool reportShifted = CharacterReportShifted(keysSource);
+        if (reportShifted)
+        {
+            ours.RemoveAll(x => x.Who == "the mod: binding character_report");
+        }
         // Back and Forward over the full menu (the mouse's side buttons): set aside too, then asked a question of their own below.
         string back = null, forward = null;
         foreach (KeyUse u in ours.Where(x => x.Who == "the mod: binding history_back" || x.Who == "the mod: binding history_forward").ToList())
@@ -112,6 +127,10 @@ internal static partial class Program
         Check(walk != null, "keys: the walk key's default is read from the built mod (Core/Keys, the binding \"walk\")");
         Check(back != null && forward != null, "keys: the Back and Forward keys' defaults are read from the built mod (Core/Keys, the bindings \"history_back\" and \"history_forward\")");
         Check(phone != null, "keys: the phone key's default is read from the built mod (Core/Keys, the binding \"phone\")");
+        Check(staff != null, "keys: the staff overview key's default is read from the built mod (Core/Keys, the binding \"staff_overview\")");
+        Check(reportShifted, "keys: the character report shares F9 with the staff overview only by its Shift (Core/Keys: character_report is bound with KeyModifier.Shift)");
+        Check(!CharacterReportShifted(keysSource.Replace("KeyCode.F9, KeyModifier.Shift", "KeyCode.F9")) && !CharacterReportShifted(string.Empty),
+            "keys: a character report on plain F9, or one not found, is not taken for a shifted one");
         int bindings = ours.Count(u => u.Who.StartsWith("the mod: binding ", StringComparison.Ordinal));
         Check(bindings >= 10, "keys: the mod's other bindings are read (" + bindings + ")");
         foreach (string modKey in new[] { "F10", "V", "G", "K", "Home" })
@@ -130,6 +149,11 @@ internal static partial class Program
         Check(holder == null, "keys: the walk key " + walk + " is nobody else's" + (holder != null ? ": " + holder + " has it" : string.Empty));
         string phoneHolder = phone == null ? null : KeyRules.Takes(phone, walk) ? "the mod: binding walk" : Holder(phone);
         Check(phone != null && phoneHolder == null, "keys: the phone key " + phone + " is nobody else's, the walk key's neither" + (phoneHolder != null ? ": " + phoneHolder + " has it" : string.Empty));
+        string staffHolder = staff == null ? null : KeyRules.Takes(staff, walk) ? "the mod: binding walk" : KeyRules.Takes(staff, phone) ? "the mod: binding phone" : Holder(staff);
+        Check(staff != null && staffHolder == null, "keys: the staff overview key " + staff + " is nobody else's, the walk and phone keys' neither" + (staffHolder != null ? ": " + staffHolder + " has it" : string.Empty));
+        var plainReport = new List<KeyUse>(ours) { new KeyUse { Path = staff, Who = "the mod: binding character_report" } };
+        Check(staff != null && !ours.Any(u => KeyRules.Takes(u.Path, staff)) && plainReport.Any(u => KeyRules.Takes(u.Path, staff)),
+            "keys: the question finds the staff overview's key taken by a character report on plain F9, and by nothing else of the mod's");
         HistoryKeys(game, ours, walk, phone, back, forward, Holder);
         Check(Holder(KeyRules.PathOf("F")) != null && Holder(KeyRules.PathOf("F10")) != null && Holder(KeyRules.PathOf("CapsLock")) != null
               && Holder(KeyRules.PathOf("RightShift")) != null && Holder(KeyRules.PathOf("V")) != null,
@@ -155,6 +179,12 @@ internal static partial class Program
         Console.WriteLine("   free of all of them: " + string.Join(", ", free) + ".");
         Console.WriteLine("   taken: " + string.Join("; ", taken) + ".");
         Check(free.Contains("F3"), "keys: F3 is among the free keys looked at");
+    }
+
+    // True when Core/Keys binds the character report on F9 with Shift (its constructor line is read, as the IL holds no modifier).
+    private static bool CharacterReportShifted(string keysSource)
+    {
+        return System.Text.RegularExpressions.Regex.IsMatch(keysSource, @"new Binding\(""character_report"",[^;]*KeyCode\.F9\s*,\s*KeyModifier\.Shift\)");
     }
 
     // The game reads the mouse's side buttons only to page its help (HelpSystem.Update), and Back and Forward stand still while

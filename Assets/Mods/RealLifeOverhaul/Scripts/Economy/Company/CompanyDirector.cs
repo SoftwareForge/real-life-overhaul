@@ -18,8 +18,9 @@ namespace RealLifeOverhaul.Economy
 
     /// <summary>
     /// Running a business (docs/features/economy-company.md): the parts' days, the footfall and money they cause, the
-    /// save and the Company app. No Update, so it costs nothing per frame; it follows the credit side's second, hour
-    /// and day. A fault in a part switches that part off for the session; any other fault switches the feature off.
+    /// save and the Company app. No Update of its own, so it costs next to nothing per frame (the staff overview's key is a small
+    /// watch beside it: StaffOverviewKey); it follows the credit side's second, hour and day. A fault in a part switches
+    /// that part off for the session; any other fault switches the feature off.
     /// </summary>
     public sealed partial class CompanyDirector : MonoBehaviour
     {
@@ -88,6 +89,7 @@ namespace RealLifeOverhaul.Economy
         private void Awake()
         {
             Instance = this;
+            Guard.Add<StaffOverviewKey>(gameObject);   // the staff overview's key (F9): the director itself has no Update
             PricingStrategyPage.Begin();
             GameSprites.Want(AppGlyphs);   // asked for before the one look behind the loading screen (GameSprites.Prewarm)
             _second = EachSecond;

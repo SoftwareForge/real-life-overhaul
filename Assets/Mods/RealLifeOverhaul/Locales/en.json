@@ -41245,5 +41245,6 @@
   "reallife_rota_col_asof": "As of",
   "reallife_rota_sv_hire": "{count} · {roles}",
   "reallife_rota_sv_short": "{count} {role}",
-  "reallife_rota_sv_surplus": "{count}: {names}"
+  "reallife_rota_sv_surplus": "{count}: {names}",
+  "reallife_keys_staff_overview": "Staff overview: open Company, Rota"
 }

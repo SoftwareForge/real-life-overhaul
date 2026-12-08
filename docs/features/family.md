@@ -466,7 +466,8 @@ Its driving keys beyond these (throttle, brake, gears, handbrake) are in an NWH 
 | Left Alt | snap in placement and the interior designer | `FreeCursor` | different screens |
 | Right mouse | right click | `LookBehind` (driving) | the mod feeds the game's own right-button state, as before |
 | F7, F8 | hide the interface / free camera, in the game's debug builds or with `-console` only | `PerfProbe`, `PerfBench` (Shift) on F7; nothing of the mod's on F8 | no clash in a normal game |
-| F9, F10 | nothing | `CharacterReport`, `PhotoMode` | free |
+| F9 | nothing | `StaffOverview` (F9: opens Company, Rota); `CharacterReport` on Shift+F9 | free of the game; plain F9 yields while Shift is held, and Empire Motors names F9 among its tools (the options page says so when it is installed). Whoever saved F9 for the character report before keeps it |
+| F10 | nothing | `PhotoMode` | free |
 | 1, 2, 3 | tools in the interior designer | a row of three choices (leisure, transit, the theory paper, the cell, the courts' panel); photo mode | one at a time: a choice row is on screen only while its owner has the player, and none of them with the designer open |
 | Space, Enter, Tab, Esc, N, M, T, P, O, I, Q, C, H, [ ], F1, F2, F5, F12, Backspace, Left Shift | the game's | nothing of the mod's outside photo mode (paused) | free of the mod |
 

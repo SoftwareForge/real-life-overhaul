@@ -26,6 +26,7 @@ namespace RealLifeOverhaul
         Walk,               // on foot: walk, and press again for the game's own pace (Walking/WalkDirector)
         Phone,              // the keys and the pad to the phone on the RLO interface, and back (Ui/Phone/PhoneKit)
         Driver,             // the private driver: calls the garage's only car or opens the card of cars (Ui/HudScreens/HudDriver)
+        StaffOverview,      // opens Company, Rota: the staff overview (Economy/Company/StaffOverviewKey)
         HistoryBack,        // the full menu's page before (GameUi/History/NavDirector)
         HistoryForward,     // the full menu's page after
     }
@@ -77,11 +78,12 @@ namespace RealLifeOverhaul
             new Binding("gentle_throttle", "reallife_keys_gentle_throttle", KeyCode.G),
             new Binding("perf_probe", "reallife_keys_perf_probe", KeyCode.F7),
             new Binding("perf_bench", "reallife_keys_perf_bench", KeyCode.F7, KeyModifier.Shift),
-            new Binding("character_report", "reallife_keys_character_report", KeyCode.F9),
+            new Binding("character_report", "reallife_keys_character_report", KeyCode.F9, KeyModifier.Shift),   // plain F9 is the staff overview's
             new Binding("photo_mode", "reallife_keys_photo_mode", KeyCode.F10),
             new Binding("walk", "reallife_keys_walk", KeyCode.F3),   // free of the game, the mod and the system (ContractCheck)
             new Binding("phone", "reallife_keys_phone", KeyCode.F11),   // free of the game, the mod and the system too (ContractCheck)
             new Binding("driver", "reallife_keys_driver", KeyCode.Insert),   // free of the game, the mod and the system too (ContractCheck)
+            new Binding("staff_overview", "reallife_keys_staff_overview", KeyCode.F9),   // free of the game, the mod and the system too (ContractCheck)
             // The mouse's side buttons: the game reads them only to page its help, and Back and Forward wait while the help is up (ContractCheck).
             new Binding("history_back", "reallife_keys_history_back", KeyCode.Mouse3),
             new Binding("history_forward", "reallife_keys_history_forward", KeyCode.Mouse4),
