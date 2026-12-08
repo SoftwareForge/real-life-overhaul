@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BigAmbitions.Characters.Skills;
 using BigAmbitions.Items;
 using Buildings;
+using Buildings.Office;
 using Entities;
 using Helpers;
 using UnityEngine;
@@ -18,16 +19,18 @@ namespace RealLifeOverhaul.Economy
         private static readonly List<string> ItemSkill = new List<string>(32);
         private static readonly List<string[]> ItemTaken = new List<string[]>(32);
 
-        // The skills a business hires for and those its building needs, as the game reads them for a station's skill.
-        private static void StationSkillsOf(BuildingRegistration reg, out string[] primary, out string[] building)
+        // The skills a business hires for and those its building needs, as the game reads them for a station's skill, and whether
+        // the game's office simulator counts its people (by primary skills only); a mod's type without a simulator is no office.
+        private static void StationSkillsOf(BuildingRegistration reg, out string[] primary, out string[] building, out bool office)
         {
             BusinessType type = BusinessTypeHelper.GetData(reg);
             BuildingTypeData data = BuildingTypeHelper.GetData(reg);
             primary = type != null ? type.employeePrimarySkills : null;
             building = data != null ? data.requiredBuildingSkills : null;
+            office = type != null && type.simulator is OfficeBusinessSimulator;
         }
 
-        /// <summary>True if a business has a station somebody's skills fit, counting only the skills that count there (RotaSkillRules.Tier).</summary>
+        /// <summary>True if a business has a station somebody's skills fit, counting only the skills that count there (RotaSkillRules.Counts).</summary>
         public static bool Takes(BuildingRegistration reg, EmployeeInstance who)
         {
             List<Skill> has = who != null && who.characterData != null ? who.characterData.skills : null;
@@ -35,15 +38,15 @@ namespace RealLifeOverhaul.Economy
             {
                 return false;
             }
-            StationSkillsOf(reg, out string[] primary, out string[] building);
+            StationSkillsOf(reg, out string[] primary, out string[] building, out bool office);
             foreach (ItemInstance item in reg.itemInstances.Values)
             {
                 Item data = item != null ? item.ItemCached : null;
                 string[] skills = data != null && data.assignable ? data.suitableSkills : null;
-                string[] tier = skills != null ? RotaSkillRules.Tier(skills, primary, building) : null;
+                string[] tier = office && skills != null ? RotaSkillRules.Tier(skills, primary, building) : null;
                 for (int k = 0; skills != null && k < skills.Length; k++)
                 {
-                    if (!RotaSkillRules.Has(tier, skills[k]))
+                    if (!RotaSkillRules.Counts(skills[k], tier, primary, building, office))
                     {
                         continue;   // a skill that does not count at this station
                     }

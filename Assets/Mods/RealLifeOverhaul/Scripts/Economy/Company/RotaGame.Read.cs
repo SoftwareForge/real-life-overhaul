@@ -102,7 +102,7 @@ namespace RealLifeOverhaul.Economy
             ItemLimits.Clear();
             ItemSkill.Clear();
             ItemTaken.Clear();
-            StationSkillsOf(reg, out string[] primary, out string[] building);
+            StationSkillsOf(reg, out string[] primary, out string[] building, out bool officeStaff);
             reg.GetAssignableItems(Items);
             Items.Sort(ByNameThenId);
             bool office = CustomerEntriesCalculatorFactory.GetCustomerEntriesCalculator(reg) is CustomerEntriesCalculatorOffice;
@@ -114,7 +114,7 @@ namespace RealLifeOverhaul.Economy
                 int cap = 0;
                 string key = null, limit = null;
                 // Only a station with a skill the business staffs is planned, by that skill (the game lists no other as assignable).
-                string[] taken = data != null ? RotaSkillRules.Taken(data.suitableSkills, primary, building) : null;
+                string[] taken = data != null ? RotaSkillRules.Taken(data.suitableSkills, primary, building, officeStaff) : null;
                 if (taken != null)
                 {
                     bool cleans = Array.IndexOf(data.suitableSkills, Cleaning) >= 0;   // as the game's auto fill tells a cleaning shift (ScheduleAutoFiller.GetWorkStationInfo)

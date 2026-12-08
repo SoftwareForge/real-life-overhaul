@@ -15,8 +15,8 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// The list whose skills count at a station, staged as Pick: the business type's when the item lists one of them (the game's
-        /// office counts only those, OfficeBusinessSimulator), else the building type's (a shop's cleaner or guard).
+        /// At a business the game's office simulator runs: the list whose skills count at a station, staged as Pick. The business
+        /// type's when the item lists one of them (OfficeBusinessSimulator counts only those), else the building type's.
         /// </summary>
         public static string[] Tier(string[] suitable, string[] primary, string[] building)
         {
@@ -24,16 +24,26 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// The station's skills whoever stands there needs one of, in the item's order (of the Tier list). The item's own array when
-        /// all count (no copy), null for none. A lawyer or a customer service hand at a graphic designer's takes no desk.
+        /// True if a worker's skill counts at a station. At an office (<paramref name="office"/>, <paramref name="tier"/> from Tier)
+        /// only the tier's skills do; anywhere else every skill the business staffs (primary or building), as the game's retail
+        /// simulator, service rating and schedule take any of the item's skills (EmployeeInstance.GetCustomerSatisfaction).
         /// </summary>
-        public static string[] Taken(string[] suitable, string[] primary, string[] building)
+        public static bool Counts(string skill, string[] tier, string[] primary, string[] building, bool office)
         {
-            string[] tier = Tier(suitable, primary, building);
+            return office ? Has(tier, skill) : Has(primary, skill) || Has(building, skill);
+        }
+
+        /// <summary>
+        /// The station's skills whoever stands there needs one of (Counts), in the item's order. The item's own array when all
+        /// count (no copy), null for none. A lawyer at a graphic designer's takes no desk; a customer service hand neither, at an office.
+        /// </summary>
+        public static string[] Taken(string[] suitable, string[] primary, string[] building, bool office)
+        {
+            string[] tier = office ? Tier(suitable, primary, building) : null;
             int n = 0;
             for (int i = 0; suitable != null && i < suitable.Length; i++)
             {
-                n += Has(tier, suitable[i]) ? 1 : 0;
+                n += Counts(suitable[i], tier, primary, building, office) ? 1 : 0;
             }
             if (n == 0)
             {
@@ -46,7 +56,7 @@ namespace RealLifeOverhaul.Economy
             var taken = new string[n];
             for (int i = 0, k = 0; i < suitable.Length; i++)
             {
-                if (Has(tier, suitable[i]))
+                if (Counts(suitable[i], tier, primary, building, office))
                 {
                     taken[k++] = suitable[i];
                 }
