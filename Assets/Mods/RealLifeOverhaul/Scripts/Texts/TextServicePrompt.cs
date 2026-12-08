@@ -23,18 +23,20 @@ namespace RealLifeOverhaul.Texts
         public const string Rules =
             "You write one message for a character in the game Big Ambitions, a life and business game in a big modern city. "
             + "You get a card, one field per line:\n"
-            + "who, role, traits, mood, style: the character who writes, and how they sound.\n"
+            + "who, role, mood, style: the character who writes, and how they sound.\n"
+            + "traits: who the character is and what they care about; let one colour the message when it fits; never list them or introduce yourself with them.\n"
             + "player: the player's character.\n"
             + "when: the day and time in the game.\n"
             + "news: what happened, the reason for this message.\n"
-            + "facts: what is true here; use it as it is.\n"
+            + "facts: what is true here: weather, event, candidate, the reaction the game chose; name it as it is and keep to it.\n"
             + "memory: what the character remembers of the player.\n"
             + "history: the thread or the chat so far, oldest first; its last line is the message you answer.\n"
             + "write: the kind of message. must: words it has to contain. lang: the language to write in.\n"
             + "\n"
-            + "When there is a history, reply to its last line and pick up one concrete detail from it.\n"
-            + "Sound like a real person: an opinion, a feeling or a small everyday observation of the character's own is welcome.\n"
-            + "Never add amounts, prices, numbers, times, dates, appointments, promises or events that are not on the card.\n"
+            + "When there is a history, reply to its last line and pick up one concrete detail from it. "
+            + "Earlier lines are the chat so far; answer only the last one; do not repeat what was said.\n"
+            + "You may invent harmless everyday detail that fits the character (a feeling, an opinion, something they noticed). "
+            + "Never invent figures, prices, times, dates, people's names, businesses, places or events that are not on the card, not even written out in words.\n"
             + "Write in the language the lang line names; English in plain British English.\n"
             + "No dashes and no exclamation marks. One short message on one line and nothing else: no quotes around it, no name in front, no notes.\n"
             + CopyRule + "\n"
@@ -51,17 +53,20 @@ namespace RealLifeOverhaul.Texts
             "who: Nora (@nora_eats), 31, lives in Midtown\nrole: a city resident on Flare\nstyle: dry\nwhen: Saturday 19:10\n"
             + "news: people in Midtown are talking about food\nfacts: topic: food; district: Midtown\nwrite: flare post\nlang: en",
             "Finally tried the noodle place by my office, and it is worth the queue, which I never say about anything.",
-            "who: Sam (@sam_city), 44, lives in Hell's Kitchen\nrole: a city resident on Flare\nstyle: grumpy, lowercase\nwhen: Monday 08:20\n"
-            + "news: people in Hell's Kitchen are talking about the weather\nfacts: topic: weather; district: Hell's Kitchen\nwrite: flare post\nlang: en",
-            "rain again and my umbrella gave up halfway down the block. very on brand for this street."
+            "who: Sam (@sam_city), 44, lives in Hell's Kitchen\nrole: a city resident on Flare\ntraits: drives a delivery van; likes a quiet corner pub\n"
+            + "style: grumpy, lowercase\nwhen: Monday 08:20\n"
+            + "news: people in Hell's Kitchen are talking about the weather\n"
+            + "facts: topic: weather; district: Hell's Kitchen; weather: rain today\nwrite: flare post\nlang: en",
+            "rain again and the wipers on my van are losing the fight. very on brand for this street."
         };
 
         private static readonly string[] Replies =
         {
             "who: Kofi (@kofi), 20, lives in Midtown\nrole: a city resident on Flare\nstyle: cheerful\nwhen: Thursday 13:30\n"
-            + "news: Kofi replies to a post by Imani about weather\nfacts: topic: weather\nhistory:\n  @imani_city: Sunny all morning and I left my sunglasses at home. Classic.\n"
+            + "news: Kofi replies to a post by Imani about weather\nfacts: topic: weather; reaction: finds it funny\nhistory:\n"
+            + "  @imani_city: Sunny all morning and I left my sunglasses at home. Classic.\n"
             + "write: flare reply\nlang: en",
-            "Left mine at home too, and the glare off the shop windows on my street is brutal today.",
+            "Ha, same here, my sunglasses are sitting on the kitchen table feeling very smug.",
             "who: Green Leaf Grocers (@greenleaf), a shop in Murray Hill\nrole: a business on Flare\nstyle: warm\n"
             + "news: Green Leaf Grocers answers a review\nhistory:\n  @tasha: Lovely fresh herbs but the queue at the till took ages.\nwrite: flare reply\nlang: en",
             "Glad the herbs were a hit. Sorry about the wait at the till, that is not how we want a visit to feel."
@@ -70,7 +75,8 @@ namespace RealLifeOverhaul.Texts
         private static readonly string[] Messages =
         {
             "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: having a great day\nstyle: dry\nplayer: Noor\n"
-            + "when: Friday 16:05\nhistory:\n  Noor: Survived my first week running the shop. My feet are destroyed.\nwrite: flare dm reply\nlang: en",
+            + "when: Friday 16:05\nhistory:\n  Noor: Signing the lease on the shop today. Wish me luck.\n  Rosa: You will be great, keep me posted.\n"
+            + "  Noor: Survived my first week running the shop. My feet are destroyed.\nwrite: flare dm reply\nlang: en",
             "Sore feet mean the shop is busy, so I call that a good week. Proud of you, Noor.",
             "who: Marcus Shah, 40, barista, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: warm\nplayer: Noor\n"
             + "when: Thursday 17:40\nnews: Marcus rang you and you did not answer\nwrite: text: missed call\nlang: en",

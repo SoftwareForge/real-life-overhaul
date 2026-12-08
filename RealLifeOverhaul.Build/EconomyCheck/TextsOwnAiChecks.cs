@@ -18,6 +18,7 @@ internal static partial class Program
         OwnAiNormal();
         OwnAiNoFigures();
         OwnAiPrompt();
+        OwnAiPromptStage3();   // (the new rules, the examples and the longest card's size: TextsOwnAiPromptChecks.cs)
         OwnAiHub();
         OwnAiHourly();
         OwnAiPackUnchanged();

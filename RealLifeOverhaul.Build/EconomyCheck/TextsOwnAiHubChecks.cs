@@ -24,11 +24,11 @@ internal static partial class Program
                               + "and that the examples only show the form; never a \"!\" or a dash (" + (odd.Count == 0 ? "7 languages" : string.Join(", ", odd)) + ")");
         string rules = TextServicePrompt.Rules;
         Check(rules.Contains("reply to its last line and pick up one concrete detail from it") && rules.Contains("its last line is the message you answer")
-              && rules.Contains("an opinion, a feeling or a small everyday observation") && rules.Contains("Never add amounts, prices, numbers, times, dates, appointments, promises or events")
+              && rules.Contains("a feeling, an opinion, something they noticed") && rules.Contains("Never invent figures, prices, times, dates, people's names, businesses, places or events")
               && rules.Contains("Write in the language the lang line names; English in plain British English") && rules.Contains("No dashes and no exclamation marks")
               && rules.Contains("never say you are an AI") && rules.Contains("history:") && rules.Contains("facts:") && rules.Contains("must:")
               && rules.Contains(TextServicePrompt.CopyRule) && TextServicePrompt.CopyRule.Contains("never reuse their phrases") && TextServicePrompt.CopyRule.Contains("never start with the same word"),
-            "your own AI, the prompt: answer the history's last line and pick up one concrete detail; an opinion, a feeling, an everyday observation welcome; no new amounts, times, appointments or events; "
+            "your own AI, the prompt: answer the history's last line and pick up one concrete detail; harmless everyday detail welcome; no new figures, times, names, places or events, not even in words; "
             + "the language rule as before; never the examples' phrases or their first word");
         var bad = new List<string>();
         var firsts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
