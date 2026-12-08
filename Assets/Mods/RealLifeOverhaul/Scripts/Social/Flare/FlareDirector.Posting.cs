@@ -375,7 +375,7 @@ namespace RealLifeOverhaul.Flare
             {
                 AnswerRival(attacked, text);
             }
-            FlareLiveRules.Dm(_file.Net, with, AccountName(with), now, true, text, null, null);
+            FlareDm sent = FlareLiveRules.Dm(_file.Net, with, AccountName(with), now, true, text, null, null);
             if (with.StartsWith("p:", StringComparison.Ordinal))
             {
                 ShareDm(with.Substring(2), text);
@@ -386,7 +386,7 @@ namespace RealLifeOverhaul.Flare
                 FlareDm answer = Invite(with, text, now)
                                  ?? FlareLiveRules.Dm(_file.Net, with, AccountName(with), now + 30 + FlareRules.Roll(_file.Seed, _file.Net.NextDm, 844) % 90, false, null,
                                                       FlareText.DmKey("answer_" + what), null);
-                TextsDm(answer, text);   // its words asked now
+                TextsDm(answer, sent);   // its words asked now
             }
             Changed();
             return true;

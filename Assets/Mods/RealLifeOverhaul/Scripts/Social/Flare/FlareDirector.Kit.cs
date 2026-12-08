@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Flare
         private readonly List<FlareNotice> _kitNotices = new List<FlareNotice>(64);
         private readonly List<FlareThread> _threads = new List<FlareThread>(16);
         private readonly List<FlareDm> _thread = new List<FlareDm>(32);
+        private readonly FlareDm[] _dmEarlier = new FlareDm[FlareTextsMap.DmHistoryMost];   // scratch of a DM request's earlier messages
 
         /// <summary>The kit's notifications, newest first, at most <see cref="KitNoticesMost"/>; the director's list, filled again on each call.</summary>
         public List<FlareNotice> KitNotices()

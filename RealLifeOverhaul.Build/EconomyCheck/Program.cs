@@ -1693,6 +1693,7 @@ internal static partial class Program
             FlareSeenPost();   // (replies and comments written to the post the player sees, alone: FlareSeenPostChecks.cs)
             FlarePersonaChecks();   // (the citizens' persona only your own AI's card carries: FlarePersonaChecks.cs)
             FlarePostFacts();   // (what a city post and a reply tell your own AI's card: FlarePostFactsChecks.cs)
+            FlareDmHistory();   // (the earlier messages of a thread on your own AI's card: FlareDmHistoryChecks.cs)
             FlareSourceTag();  // (and the source tag with diagnostics on: FlareWordingChecks.cs)
             FlareCommentsAsked();
             FlareComments();
@@ -2135,6 +2136,7 @@ internal static partial class Program
         FlareSeenPost();   // replies and comments written to the post the player sees: the account's answer, the wait for the post's words, a stale comment asked again, the comment's own time, the service-only post line (FlareSeenPostChecks.cs)
         FlarePersonaChecks();   // the citizens' persona only your own AI's card carries: words by kind, resident, household, friend and niche, no digit, three at most, the friend's real age on the service card (FlarePersonaChecks.cs)
         FlarePostFacts();   // what a city post and a reply tell your own AI's card: the weather, the event and its day, the candidate, the reaction; not on the pack's card; the post's own time (FlarePostFactsChecks.cs)
+        FlareDmHistory();   // the earlier messages of a thread on your own AI's card: up to three, oldest first, never after the asked one, not on the pack's card (FlareDmHistoryChecks.cs)
         FlareCrowd();    // Flare's city of four hundred and its influencers with no fixed most, Mom's and Alex's one look (FlareCrowdChecks.cs)
         StreetLook();   // somebody met in the street keeps the look the game gave them, through a save; a city person met on Flare their face; a card's age the face's (StreetLookChecks.cs)
         Rescue();   // the emergency services answer like an emergency, and say when: the delays, the start, the drive, the words, the crews' pace, the scene's length, the self-check and the wiring (RescueChecks.cs)

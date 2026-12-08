@@ -51,7 +51,8 @@ namespace RealLifeOverhaul.Texts
             return false;
         }
 
-        private static string Cut(string item)
+        /// <summary>An item cut to <see cref="ItemMost"/> characters, never in the middle of a surrogate pair.</summary>
+        public static string Cut(string item)
         {
             if (item.Length <= ItemMost)
             {

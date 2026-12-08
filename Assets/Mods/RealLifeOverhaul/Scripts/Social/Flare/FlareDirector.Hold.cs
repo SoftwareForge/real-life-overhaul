@@ -100,7 +100,7 @@ namespace RealLifeOverhaul.Flare
                     continue;
                 }
                 FlareDm asked = FlareTextsMap.DmAsked(_file.Net.Dms, m);
-                TextRequest r = FlareTextsMap.DmWants(m, _holdCovered, TextData) ? DmRequest(m, asked != null ? asked.Text : null) : null;
+                TextRequest r = FlareTextsMap.DmWants(m, _holdCovered, TextData) ? DmRequest(m, asked) : null;
                 if (r == null || !FlareBridges.TextWants(r.Use, false))
                 {
                     continue;
@@ -209,7 +209,7 @@ namespace RealLifeOverhaul.Flare
                 else if (h.Item is FlareDm m)
                 {
                     FlareDm asked = FlareTextsMap.DmAsked(_file.Net.Dms, m);
-                    TextRequest r = DmRequest(m, asked != null ? asked.Text : null);
+                    TextRequest r = DmRequest(m, asked);
                     if (r == null)
                     {
                         FlareWordsHold.Asked(h, false, h.Key, TextShownWhy.NoCard);

@@ -147,8 +147,7 @@ namespace RealLifeOverhaul.Flare
                 FlareDm m = _file.Net.Dms[i];
                 if (FlareTextsMap.DmWants(m, now, data))
                 {
-                    FlareDm asked = FlareTextsMap.DmAsked(_file.Net.Dms, m);
-                    TextsDm(m, asked != null ? asked.Text : null);
+                    TextsDm(m, FlareTextsMap.DmAsked(_file.Net.Dms, m));
                 }
             }
             CommentsAhead(null);   // a few more of the comments under others' posts
@@ -266,10 +265,10 @@ namespace RealLifeOverhaul.Flare
         }
 
         // The answer to a message of the player's: asked when scheduled, and again while it comes back without words.
-        private void TextsDm(FlareDm answer, string typed)
+        private void TextsDm(FlareDm answer, FlareDm asked)
         {
             int data = TextData;
-            if (FlareBridges.TextAsk == null || Save == null || !FlareTextsMap.DmWants(answer, Now, data) || string.IsNullOrEmpty(typed) || _wordsHold.Holds(DmHoldKey(answer)))
+            if (FlareBridges.TextAsk == null || Save == null || !FlareTextsMap.DmWants(answer, Now, data) || asked == null || string.IsNullOrEmpty(asked.Text) || _wordsHold.Holds(DmHoldKey(answer)))
             {
                 return;   // a held answer is the hold's to ask (FlareDirector.Hold)
             }
@@ -278,14 +277,14 @@ namespace RealLifeOverhaul.Flare
             {
                 return;
             }
-            AskDm(answer, DmRequest(answer, typed), Seconds(answer.At - Now));
+            AskDm(answer, DmRequest(answer, asked), Seconds(answer.At - Now));
         }
 
         // The answer's card: its speaker, its intent and the player's message; null for one with no card or speaker.
-        private TextRequest DmRequest(FlareDm answer, string typed)
+        private TextRequest DmRequest(FlareDm answer, FlareDm asked)
         {
             int data = TextData;
-            if (Save == null || string.IsNullOrEmpty(typed))
+            if (Save == null || asked == null || string.IsNullOrEmpty(asked.Text))
             {
                 return null;
             }
@@ -296,8 +295,22 @@ namespace RealLifeOverhaul.Flare
                 return null;
             }
             InviteCard(answer, data, r);   // an invitation's answer: its own intent and values
-            r.History.Add(new TextSaid(MyName, typed));
+            DmHistory(answer, asked, r);
+            r.History.Add(new TextSaid(MyName, asked.Text));
             return r;
+        }
+
+        // Up to three earlier messages of the thread, before the asked one, for your own AI's card only (not the pack's, not the kept words' key).
+        private void DmHistory(FlareDm answer, FlareDm asked, TextRequest r)
+        {
+            int n = FlareTextsMap.DmEarlier(_file.Net.Dms, asked, _dmEarlier);
+            string speaker = !string.IsNullOrEmpty(r.Who.Name) ? r.Who.Name : !string.IsNullOrEmpty(answer.Name) ? answer.Name : AccountName(answer.With);
+            for (int i = 0; i < n; i++)
+            {
+                FlareDm m = _dmEarlier[i];
+                FlareTextsMap.DmHistoryLine(r, m.Mine ? MyName : speaker, DmLine(m));
+                _dmEarlier[i] = null;
+            }
         }
 
         // The answer asked under its key of now; a held answer's minute moves on, and its words follow it (FlareDirector.Hold).
