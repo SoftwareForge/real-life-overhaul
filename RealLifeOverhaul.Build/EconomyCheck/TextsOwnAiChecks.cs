@@ -21,6 +21,7 @@ internal static partial class Program
         OwnAiHub();
         OwnAiHourly();
         OwnAiPackUnchanged();
+        OwnAiExtras();   // (the persona and facts only the service's card carries: TextsOwnAiExtrasChecks.cs)
         OwnAiSources();
         OwnAiStop();   // (one line and the examples as turns: TextsOwnAiStopChecks.cs)
     }

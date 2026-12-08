@@ -257,6 +257,9 @@ internal static partial class Program
         Check(service >= 0 && end > service && lines > service && lines < end && hub.IndexOf("ServiceHistory", end, StringComparison.Ordinal) < 0
               && hub.LastIndexOf("ServiceHistory", service, StringComparison.Ordinal) < 0 && !look.Contains("ServiceHistory"),
             "Flare seen post sources: only the AI service's card reads the service's lines; the pack's card and its fallback never do");
+        Check(service >= 0 && hub.IndexOf("TextServiceExtras.Add(r, sheet);", StringComparison.Ordinal) > service && hub.IndexOf("TextServiceExtras.Add(r, sheet);", StringComparison.Ordinal) < end
+              && !hub.Contains("ServiceFacts") && !look.Contains("ServiceFacts") && !look.Contains("Persona") && !look.Contains("TextServiceExtras"),
+            "Flare seen post sources: the service's persona and facts reach the card in ToService only; the pack's fallback never reads them");
         Check(!seen.Contains("void Update") && !comments.Contains("void Update"), "Flare seen post sources: nothing per frame");
     }
 }

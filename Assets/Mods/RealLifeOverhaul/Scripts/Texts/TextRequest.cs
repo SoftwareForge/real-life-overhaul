@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Texts
         public readonly List<TextSaid> History = new List<TextSaid>(3);   // the last messages of the thread, oldest first: replies only
         public List<TextSaid> ServiceHistory;   // lines only the AI service's card carries, ahead of History: the post a comment answers where the
                                                 // pack's trained card names only its kind; null until one is added (AddServiceLine)
+        public List<string> ServiceFacts;   // fact lines only the AI service's card carries, after the card's own facts; null until one is added (AddServiceFact)
         public string Speaker;              // who says it, for the repeat check
         public TextPriority Priority = TextPriority.Soon;
         public double Seconds = 4.0;        // real seconds from now until it is shown: the deadline
@@ -48,6 +49,12 @@ namespace RealLifeOverhaul.Texts
         public void AddServiceLine(string who, string said)
         {
             (ServiceHistory ?? (ServiceHistory = new List<TextSaid>(1))).Add(new TextSaid(who, said));
+        }
+
+        /// <summary>Adds a fact only the AI service's card carries (<see cref="ServiceFacts"/>), made on the first; no digits (no figure may slip onto the card).</summary>
+        public void AddServiceFact(string fact)
+        {
+            (ServiceFacts ?? (ServiceFacts = new List<string>(2))).Add(fact);
         }
     }
 

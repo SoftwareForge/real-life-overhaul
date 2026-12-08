@@ -38,12 +38,14 @@ namespace RealLifeOverhaul.Texts
         public string When;       // "Monday 14:05"
         public string Works;      // data v6: where one of the player's staff works (the business's name)
         public readonly List<string> Traits = new List<string>(2);
+        public readonly List<string> Persona = new List<string>(3);   // coloring of the speaker only the AI service's card carries (TextServiceExtras); Fill never reads it
 
         public void Clear()
         {
             Name = First = Job = District = Handle = Role = Title = Mood = Style = Player = When = Works = null;
             Age = 0;
             Traits.Clear();
+            Persona.Clear();
         }
     }
 
