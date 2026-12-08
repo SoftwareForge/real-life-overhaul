@@ -214,7 +214,7 @@ A product nothing brings is not capped: it is taken to be restocked by hand, and
 A shelf whose item takes nothing on a sale (`producerSettings.ResourcesRequired` off) is no limit.
 With no product capped the week is valued exactly as before.
 
-The page lists each product that runs out in the advised plan with the hour, what its customers would have spent and what would lift it (`RotaLift`): room for the deliveries, a higher target for the delivery plan (and what its warehouse holds), a larger contract or an Urgent Order, or with every contract line at its wholesaler's weekly limit another wholesaler or a delivery plan from a warehouse.
+The page lists each product that runs out in the advised plan with the hour, what its customers would have spent and what would lift it (`RotaLift`), in this order, each in one short line that fits the table: room for the deliveries (`Room`); a warehouse that ran dry, meaning a round in the counted week wanted more than its warehouse held, with what it holds and what comes in a week (`Dry`); a target below the most its customers buy between two rounds, with that figure (`Target`; with the one round at 2:00 it is the busiest day counted from 2:00); a larger contract (`Order`); or, with every contract line at its wholesaler's weekly limit, another supplier (`Second`). The run records the units a round lacked (`RotaStockWeek.Dry`) and the most wanted between two rounds (`GapMost`), so a target of 3000 against a busy day of 887 never reads "a higher target" when it is the warehouse that is empty.
 
 Where the next hire adds too little because the goods run out first, the ladder ends with that reason (`RotaEnd.Stock`).
 

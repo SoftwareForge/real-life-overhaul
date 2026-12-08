@@ -11744,12 +11744,6 @@
   "reallife_rota_stock_out": "Out from {hour} on {day}",
   "reallife_rota_stock_lasts": "Lasts about {days} days",
   "reallife_rota_stock_none_now": "None there now",
-  "reallife_rota_stock_hand_row": "No delivery brings it. A Delivery Contract or a Logistics Manager's delivery plan would keep it on the shelves.",
-  "reallife_rota_lift_room": "{refused} a week of what is delivered finds no room and goes back. More storage shelves would hold it.",
-  "reallife_rota_lift_target": "The Logistics Manager's delivery plan tops it up to {target} each morning, and a busy day sells about {day}. A higher target would cover it.",
-  "reallife_rota_lift_warehouse": "Its warehouse holds only {warehouse} now.",
-  "reallife_rota_lift_order": "The Monday delivery brings {delivered} and a week sells about {want}. A larger amount in its Delivery Contract would cover it, or an Urgent Order in the week at a {percentage} per cent surcharge.",
-  "reallife_rota_lift_second": "The Monday delivery brings {delivered}, the most its Delivery Contracts may bring in a week, and a week sells about {want}. A Delivery Contract with another wholesaler, or a Logistics Manager's delivery plan from a warehouse, would cover it. An Urgent Order would not help for long: it counts towards the same weekly limit.",
   "reallife_rota_stop_stock": "One more for {skill} would add only about {amount} a week, because the goods run out before more customers can buy them.",
   "reallife_rota_sum_stock": "Goods that run out in this plan: {count}. What their customers would have spent, already left out above: {amount} a week.",
   "reallife_rota_note_permit_stock": "The goods already run out in the hours there are, so longer hours would sell less than that.",
@@ -41333,5 +41327,11 @@
   "reallife_rota_brief_more": "+{count} more: pick them in the table.",
   "reallife_rota_brief_nohours": "No hours",
   "reallife_rota_brief_nohours_person": "{name}: {hours} of {asks}, their hours don't fit the opening",
-  "reallife_rota_brief_nohours_any": "{name}: {hours} h, their hours don't fit the opening"
+  "reallife_rota_brief_nohours_any": "{name}: {hours} h, their hours don't fit the opening",
+  "reallife_rota_ware_room": "{refused} a week finds no room: more storage",
+  "reallife_rota_ware_dry": "Warehouse runs dry: {warehouse} there, {restock}/week in",
+  "reallife_rota_ware_target": "Target {target}, but {gap} sell between runs: raise it",
+  "reallife_rota_ware_order": "Contract brings {delivered}, a week sells {want}: order more",
+  "reallife_rota_ware_second": "{delivered}/week is the wholesaler's limit: add a supplier",
+  "reallife_rota_ware_hand": "No delivery brings it: a contract or a route would"
 }

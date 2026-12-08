@@ -11744,12 +11744,6 @@
   "reallife_rota_stock_out": "{day} {hour} 起售罄",
   "reallife_rota_stock_lasts": "约可维持 {days} 天",
   "reallife_rota_stock_none_now": "目前没有",
-  "reallife_rota_stock_hand_row": "没有送货会带来它。配送合同或物流经理的配送计划能让它留在货架上。",
-  "reallife_rota_lift_room": "每周送来的货品中有 {refused} 找不到存放空间而被退回。更多存储货架可以容纳它们。",
-  "reallife_rota_lift_target": "物流经理的配送计划每天早上把它补到 {target}，而忙碌的一天约能卖出 {day}。更高的目标可以满足需求。",
-  "reallife_rota_lift_warehouse": "它的仓库现在只存有 {warehouse}。",
-  "reallife_rota_lift_order": "周一送货带来 {delivered}，而一周约能卖出 {want}。在其配送合同中加大数量可以满足需求，或在一周内下一个加急订单，附加费为 {percentage}%。",
-  "reallife_rota_lift_second": "周一送货带来 {delivered}，这是它的配送合同一周最多能送来的数量，而一周约能卖出 {want}。与另一家批发商签订配送合同，或由物流经理从仓库制定配送计划，可以满足需求。加急订单帮不了多久：它计入同一个每周上限。",
   "reallife_rota_stop_stock": "为 {skill} 再增加一人每周只能多带来约 {amount}，因为在更多顾客购买之前货品就已售罄。",
   "reallife_rota_sum_stock": "此方案中会售罄的货品：{count}。其顾客本会花费的金额（上面已扣除）：每周 {amount}。",
   "reallife_rota_note_permit_stock": "在现有的营业时间里货品就已售罄，因此延长营业时间卖出的会比这更少。",
@@ -41333,5 +41327,11 @@
   "reallife_rota_brief_more": "另有 {count} 人：请在表格中选择。",
   "reallife_rota_brief_nohours": "无工时",
   "reallife_rota_brief_nohours_person": "{name}：{hours}（要求 {asks}），其工时与营业时间不符",
-  "reallife_rota_brief_nohours_any": "{name}：{hours} 小时，其工时与营业时间不符"
+  "reallife_rota_brief_nohours_any": "{name}：{hours} 小时，其工时与营业时间不符",
+  "reallife_rota_ware_room": "每周有 {refused} 找不到空间：需要更多存储",
+  "reallife_rota_ware_dry": "仓库见底：那里有 {warehouse}，每周进货 {restock}",
+  "reallife_rota_ware_target": "目标 {target}，但两趟之间卖出 {gap}：请调高",
+  "reallife_rota_ware_order": "合同送 {delivered}，一周卖 {want}：请多订",
+  "reallife_rota_ware_second": "每周 {delivered} 是批发商的上限：增加供应商",
+  "reallife_rota_ware_hand": "没有送货带来它：合同或路线可以"
 }

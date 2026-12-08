@@ -129,6 +129,8 @@ namespace RealLifeOverhaul.Economy
         public readonly int[] Delivered = new int[RotaStock.ProductsMost];  // units the deliveries and rounds brought
         public readonly int[] Refused = new int[RotaStock.ProductsMost];    // units of a delivery that found no room and went back
         public readonly long[] DayMost = new long[RotaStock.ProductsMost];  // thousandths of a unit the busiest day's customers would buy
+        public readonly int[] Dry = new int[RotaStock.ProductsMost];        // units a round wanted for its target but its warehouse lacked
+        public readonly long[] GapMost = new long[RotaStock.ProductsMost]; // thousandths of a unit its customers would buy between two rounds, the most
         private readonly long[] _dayWant = new long[RotaStock.ProductsMost];
         private int _day = -1;
         public int Products;
@@ -146,6 +148,8 @@ namespace RealLifeOverhaul.Economy
             Array.Clear(Delivered, 0, RotaStock.ProductsMost);
             Array.Clear(Refused, 0, RotaStock.ProductsMost);
             Array.Clear(DayMost, 0, RotaStock.ProductsMost);
+            Array.Clear(Dry, 0, RotaStock.ProductsMost);
+            Array.Clear(GapMost, 0, RotaStock.ProductsMost);
             Array.Clear(_dayWant, 0, RotaStock.ProductsMost);
             _day = -1;
             for (int p = 0; p < RotaStock.ProductsMost; p++)
@@ -183,6 +187,8 @@ namespace RealLifeOverhaul.Economy
             Array.Copy(from.Delivered, Delivered, RotaStock.ProductsMost);
             Array.Copy(from.Refused, Refused, RotaStock.ProductsMost);
             Array.Copy(from.DayMost, DayMost, RotaStock.ProductsMost);
+            Array.Copy(from.Dry, Dry, RotaStock.ProductsMost);
+            Array.Copy(from.GapMost, GapMost, RotaStock.ProductsMost);
         }
 
         public int WantUnits(int p)
@@ -193,6 +199,12 @@ namespace RealLifeOverhaul.Economy
         public int DayUnits(int p)
         {
             return (int)Math.Min(int.MaxValue, (DayMost[p] + 500) / 1000);
+        }
+
+        /// <summary>Units its customers would buy between two rounds, the most; rounded up, so that a target below it is never shown as equal.</summary>
+        public int GapUnits(int p)
+        {
+            return (int)Math.Min(int.MaxValue, (GapMost[p] + 999) / 1000);
         }
 
         /// <summary>Days the units given last at this week's sales; 7 for a week or more.</summary>
@@ -213,11 +225,15 @@ namespace RealLifeOverhaul.Economy
     {
         public const int None = 0;
         public const int Room = 1;          // a delivery or a round finds no room for all of it: more storage
-        public const int Target = 2;        // the round's target is below what a busy day sells
+        public const int Target = 2;        // the round's target is below what its customers buy between two rounds
         public const int Order = 3;         // the Monday delivery is smaller than a week's sales: a larger amount, or an Urgent Order in the week
         public const int Second = 4;        // the Monday delivery is the most one wholesaler sends a week: a second wholesaler, or a round from a warehouse
+        public const int Dry = 5;           // a round wanted more than its warehouse held: the warehouse needs filling (the order of the lifts is in Of)
 
-        /// <summary>Which of the above holds back a product the week ran out of; <see cref="None"/> if it did not run out.</summary>
+        /// <summary>
+        /// Which of the above holds back a product the week ran out of; <see cref="None"/> if it did not run out. The order is
+        /// Room, Dry, Target, Second, Order: a round that found its warehouse empty is named before its target.
+        /// </summary>
         public static int Of(RotaStock stock, RotaStockWeek week, int p)
         {
             if (p < 0 || p >= stock.Products || week.Out[p] < 0)
@@ -228,7 +244,12 @@ namespace RealLifeOverhaul.Economy
             {
                 return Room;
             }
-            if (stock.Target[p] > 0)
+            if (stock.Target[p] > 0 && week.Dry[p] > 0)
+            {
+                return Dry;
+            }
+            // Nothing else could be named for a product only a round brings, so it is the target then.
+            if (stock.Target[p] > 0 && ((long)stock.Target[p] * 1000 < week.GapMost[p] || stock.Weekly[p] <= 0))
             {
                 return Target;
             }
@@ -253,6 +274,7 @@ namespace RealLifeOverhaul.Economy
     {
         private readonly long[] _left = new long[RotaStock.ProductsMost];  // thousandths of a unit on site
         private readonly int[] _store = new int[RotaStock.ProductsMost];   // units in the warehouse of its round
+        private readonly long[] _gap = new long[RotaStock.ProductsMost];  // thousandths of a unit wanted since its last round
         private RotaStock _stock;
         private bool _bags;
 
@@ -265,6 +287,7 @@ namespace RealLifeOverhaul.Economy
             _bags = false;
             for (int p = 0; p < RotaStock.ProductsMost; p++)
             {
+                _gap[p] = 0;
                 _left[p] = p < stock.Products ? (long)Math.Max(0, stock.OnSite[p]) * 1000 : 0;
                 _store[p] = p < stock.Products ? Math.Max(0, stock.Warehouse[p]) : 0;
                 _bags |= p < stock.Products && stock.Bag[p] && stock.Capped(p);
@@ -288,7 +311,13 @@ namespace RealLifeOverhaul.Economy
                 {
                     if (s.Target[p] > 0)
                     {
-                        _store[p] -= Bring(p, Math.Min(_store[p], Math.Max(0, s.Target[p] - Left(p))), week);   // what finds no room goes back to the warehouse
+                        _gap[p] = 0;    // a round ends the gap before it
+                        int need = Math.Max(0, s.Target[p] - Left(p)), give = Math.Min(_store[p], need);
+                        if (week != null)
+                        {
+                            week.Dry[p] += need - give;
+                        }
+                        _store[p] -= Bring(p, give, week);   // what finds no room goes back to the warehouse
                     }
                 }
             }
@@ -428,14 +457,16 @@ namespace RealLifeOverhaul.Economy
             return value;
         }
 
-        private static void Count(RotaStockWeek week, int p, int cell, long want, long take, long lost)
+        private void Count(RotaStockWeek week, int p, int cell, long want, long take, long lost)
         {
+            _gap[p] += want;
             if (week == null)
             {
                 return;
             }
             week.Want[p] += want;
             week.Wanted(p, want);
+            week.GapMost[p] = Math.Max(week.GapMost[p], _gap[p]);
             week.Sold[p] += take;
             week.Lost[p] += lost;
             week.LostAll += lost;

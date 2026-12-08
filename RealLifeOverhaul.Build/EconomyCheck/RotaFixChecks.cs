@@ -298,8 +298,9 @@ internal static partial class Program
         short4.Warehouse[0] = 300;
         short4.Restock[0] = 400;
         RotaGoodsWeek(short4, RotaNoon(100), w);
-        Check(w.Sold[0] < 700000 && w.Sold[0] > 0 && RotaLift.Of(short4, w, 0) == RotaLift.Target,
-            "rota goods: 400 a week into a warehouse whose shop sells 700 runs short in time, and the page points to the round and its warehouse (" + w.Sold[0] / 1000 + " sold)");
+        Check(w.Sold[0] < 700000 && w.Sold[0] > 0 && RotaLift.Of(short4, w, 0) == RotaLift.Dry,
+            "rota goods: 400 a week into a warehouse whose shop sells 700 runs short in time, and the page says the warehouse runs dry (" + w.Sold[0] / 1000 + " sold)");
+        RotaFixLifts();
         string read = CompanySource("RotaGame.Stock.cs");
         Check(InOrder(CompanyMethod(read, "private static void ReadRounds("), "StockCounted.Clear();", "if ((counted & (1u << p)) == 0)", "stock.Warehouse[p] +=", "stock.Restock[p] += Restocks(warehouse, target.itemName)"),
             "rota goods: a warehouse two rounds come from is counted once for a product, with what its own contracts bring it");
@@ -344,8 +345,64 @@ internal static partial class Program
         RotaStock none = RotaGoods(0);
         none.Contract(0, 500, 0);
         Check(none.Weekly[0] == 500 && none.Most[0] == 0, "rota goods: with the game's limits off there is no limit to reach");
-        Check(RotaFixValues("reallife_rota_lift_second", "the most its Delivery Contracts may bring in a week", "another wholesaler"),
-            "rota goods: the page says the Monday delivery is the most its contracts may bring, and names another wholesaler");
+        Check(RotaFixValues("reallife_rota_ware_second", "wholesaler's limit", "supplier"),
+            "rota goods: the page says the Monday delivery is the wholesaler's limit, and names another supplier");
+    }
+
+    // The reason a product runs out is the true one: no room, a warehouse that runs dry, a target below what sells between two rounds.
+    private static void RotaFixLifts()
+    {
+        var w = new RotaStockWeek();
+        // Owner's case: a target of 3000 against a busy day of 887 does not call for a higher target when the warehouse is empty.
+        RotaStock dry = RotaGoods(0, target: 3000, shelf: 5000, box: 100, boxes: 100);
+        RotaGoodsWeek(dry, RotaNoon(887), w);
+        Check(w.Out[0] >= 0 && w.Dry[0] > 0 && w.DayUnits(0) == 887 && RotaLift.Of(dry, w, 0) == RotaLift.Dry,
+            "rota goods: a target of 3000 against a busy day of 887 with an empty warehouse: the warehouse runs dry (" + w.Dry[0] + " wanted, none there)");
+        // The same target with a full warehouse sells it all: nothing runs out.
+        RotaStock full = RotaGoods(0, target: 3000, shelf: 5000, box: 100, boxes: 100);
+        full.Warehouse[0] = 1000000;
+        RotaGoodsWeek(full, RotaNoon(887), w);
+        Check(w.Out[0] < 0 && w.Dry[0] == 0 && RotaLift.Of(full, w, 0) == RotaLift.None, "rota goods: and with the warehouse full the shop does not run out");
+        // A target below what sells between two rounds, with a full warehouse: the target, and the figure is the busiest gap.
+        RotaStock low = RotaGoods(0, target: 120);
+        low.Warehouse[0] = 100000;
+        RotaGoodsWeek(low, RotaNoon(100, 150), w);
+        Check(w.Dry[0] == 0 && w.GapUnits(0) == 150 && w.GapUnits(0) >= w.DayUnits(0) && RotaLift.Of(low, w, 0) == RotaLift.Target,
+            "rota goods: a target of 120 with a Saturday of 150 and a full warehouse: raise the target, 150 sell between runs (" + w.GapUnits(0) + ")");
+        // No room beats a dry warehouse: the delivery that found no room is named first.
+        RotaStock room = RotaGoods(0, target: 3000);
+        room.Restock[0] = 3500;   // a week's fill that is more than the shelves and boxes hold, and empty on a Monday
+        RotaGoodsWeek(room, RotaNoon(887), w);
+        Check(w.Refused[0] > 0 && w.Dry[0] > 0 && RotaLift.Of(room, w, 0) == RotaLift.Room, "rota goods: a round that finds no room names the room even when its warehouse then runs dry");
+        // A product no round brings and no contract limit names: nothing, then the order.
+        RotaStock plain = RotaGoods(100);
+        RotaGoodsWeek(plain, RotaNoon(100), w);
+        Check(w.Dry[0] == 0 && RotaLift.Of(plain, w, 0) == RotaLift.Order, "rota goods: a contract alone never runs a warehouse dry");
+        // The texts fit the table column.
+        string[] keys = { "reallife_rota_ware_room", "reallife_rota_ware_dry", "reallife_rota_ware_target", "reallife_rota_ware_order", "reallife_rota_ware_second", "reallife_rota_ware_hand" };
+        bool fit = true;
+        foreach (string key in keys)
+        {
+            fit &= RotaFixTextLength(key) is > 0 and <= 60;
+        }
+        Check(fit && RotaFixKeys(keys), "rota goods: the six reasons are short texts of 60 characters at most, in en, pt and zh-cn");
+        Check(RotaFixValues("reallife_rota_ware_dry", "{warehouse}", "{restock}") && RotaFixValues("reallife_rota_ware_target", "{target}", "{gap}"),
+            "rota goods: the dry text names the warehouse and what comes in, the target text the figure sold between runs");
+        Check(!CompanySource("CompanyApp.RotaPlans.cs").Contains("reallife_rota_lift_"), "rota goods: the page uses no key of the long texts any more");
+    }
+
+    // The length of a key's text in en.json; -1 if there is none.
+    private static int RotaFixTextLength(string key)
+    {
+        string text = System.IO.File.ReadAllText(System.IO.Path.Combine(LocalesFolder(), "en.json"));
+        int at = text.IndexOf("\"" + key + "\": \"", StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return -1;
+        }
+        int from = at + key.Length + 5, end = text.IndexOf('\n', from);
+        string line = (end < 0 ? text.Substring(from) : text.Substring(from, end - from)).TrimEnd('\r', ',');
+        return line.Length - 1;
     }
 
     // True if en.json's text of a key holds every piece given.

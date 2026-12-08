@@ -357,7 +357,7 @@ namespace RealLifeOverhaul.Economy
                         continue;
                     }
                     when = days == 0 ? CompanyText.T("reallife_rota_stock_none_now") : CompanyText.T("reallife_rota_stock_lasts", "days", days.ToString());
-                    lift = CompanyText.T("reallife_rota_stock_hand_row");
+                    lift = CompanyText.T("reallife_rota_ware_hand");
                 }
                 if (rows++ == 0)
                 {
@@ -391,14 +391,15 @@ namespace RealLifeOverhaul.Economy
             switch (RotaLift.Of(s, w, p))
             {
                 case RotaLift.Room:
-                    return CompanyText.T("reallife_rota_lift_room", "refused", w.Refused[p].ToString());
+                    return CompanyText.T("reallife_rota_ware_room", "refused", w.Refused[p].ToString());
+                case RotaLift.Dry:
+                    return CompanyText.T("reallife_rota_ware_dry", "warehouse", s.Warehouse[p].ToString(), "restock", s.Restock[p].ToString());
                 case RotaLift.Target:
-                    string target = CompanyText.T("reallife_rota_lift_target", "target", s.Target[p].ToString(), "day", w.DayUnits(p).ToString());
-                    return s.Warehouse[p] < w.WantUnits(p) ? target + " " + CompanyText.T("reallife_rota_lift_warehouse", "warehouse", s.Warehouse[p].ToString()) : target;
+                    return CompanyText.T("reallife_rota_ware_target", "target", s.Target[p].ToString(), "gap", w.GapUnits(p).ToString());
                 case RotaLift.Second:
-                    return CompanyText.T("reallife_rota_lift_second", "delivered", delivered, "want", want);
+                    return CompanyText.T("reallife_rota_ware_second", "delivered", delivered);
                 default:
-                    return CompanyText.T("reallife_rota_lift_order", "delivered", delivered, "want", want, "percentage", sheet.UrgentPercent.ToString());
+                    return CompanyText.T("reallife_rota_ware_order", "delivered", delivered, "want", want);
             }
         }
     }
