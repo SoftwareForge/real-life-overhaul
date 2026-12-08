@@ -155,7 +155,7 @@ internal static partial class Program
 
     private static void WordingSources()
     {
-        string wording = TextsSource("Social/Flare/FlareDirector.Wording.cs"), texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), hold = TextsSource("Social/Flare/FlareDirector.Hold.cs"),
+        string wording = TextsSource("Social/Flare/FlareDirector.Wording.cs"), texts = TextsFlareSource(), hold = TextsSource("Social/Flare/FlareDirector.Hold.cs"),
             director = TextsSource("Social/Flare/FlareDirector.cs"), answers = TextsSource("Social/Flare/FlareDirector.Answers.cs"), links = TextsSource("Wiring/TextsLinks.cs"),
             look = TextsSource("Texts/TextsHub.Look.cs"), store = TextsSource("Social/Flare/FlareStore.cs") + TextsSource("Social/Flare/FlareLiveStore.cs"),
             rows = TextsSource("Ui/Flare/FlareScreen.Rows.cs"), fill = TextsSource("Ui/Flare/FlareScreen.Fill.cs"), desk = TextsSource("Ui/Flare/FlareScreen.Desk.cs"),

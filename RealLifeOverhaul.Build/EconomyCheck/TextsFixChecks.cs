@@ -135,7 +135,7 @@ internal static partial class Program
         Check(fault == null && askedAgain && dones == 2 && hub.Pending == 1,
             "texts fix: a Done that asks again at once during the look neither breaks the look nor loses a request (" + (fault ?? "no fault") + ", " + dones + " Done, "
             + hub.Pending + " waiting)");
-        string look = ModSource(@"Texts\TextsHub.Look.cs"), core = ModSource(@"Texts\TextsHub.cs");
+        string look = ModSource(@"Texts\TextsHub.Look.cs"), core = TextsHubSource();
         Check(Regex.Matches(look + core, @"\bPass\(\);").Count == 4 && Regex.Matches(look + core, @"\bPassed\(\);").Count == 4
               && MemberText(look, "private void End(int i, string words, bool counted, TextShownWhy why, bool unseen = false)").Contains("_held.Add(r);"),
             "texts fix: every walk over the waiting requests (the look, giving way, the flush, the clear) holds their Dones until it is over");

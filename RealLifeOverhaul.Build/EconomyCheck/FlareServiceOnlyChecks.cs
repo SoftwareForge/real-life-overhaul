@@ -177,7 +177,7 @@ internal static partial class Program
     // Guards on the real sources, each shown to fail on a breaking variant of the real text.
     private static void ServiceOnlySources()
     {
-        string texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), hub = TextsSource("Texts/TextsHub.cs"), links = TextsSource("Wiring/TextsLinks.cs");
+        string texts = TextsFlareSource(), hub = TextsHubSource(), links = TextsSource("Wiring/TextsLinks.cs");
         string look = TextsSource("Texts/TextsHub.Look.cs"), map = TextsSource("Social/Flare/FlareTextsMap.Service.cs"), cards = TextsSource("Texts/TextIntents.Service.cs");
         Check(ServiceTalkWired(texts), "service-only sources: a city post with no intent of the pack's asks the service-only one, in the CityTalk case");
         Check(!ServiceTalkWired(texts.Replace("return r.Intent != null ? Use(r, shared) : ServiceTalkRequest(p, r, shared);", "return r.Intent != null ? Use(r, shared) : null;")),

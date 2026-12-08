@@ -305,7 +305,7 @@ internal static partial class Program
     {
         string director = ModSource(@"Social\Flare\FlareDirector.cs");
         string hold = ModSource(@"Social\Flare\FlareDirector.Hold.cs");
-        string texts = ModSource(@"Social\Flare\FlareDirector.Texts.cs");
+        string texts = TextsFlareSource();
         string screens = ModSource(@"Social\Flare\FlareApp.Screens.cs");
         string comments = ModSource(@"Social\Flare\FlareDirector.Comments.cs");
         string answers = ModSource(@"Social\Flare\FlareDirector.Answers.cs");

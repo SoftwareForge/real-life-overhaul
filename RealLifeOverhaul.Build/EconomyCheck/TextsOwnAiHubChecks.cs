@@ -209,7 +209,7 @@ internal static partial class Program
     private static void OwnAiSources()
     {
         string city = TextsSource("Texts/TextsDirector.City.cs"), director = TextsSource("Texts/TextsDirector.cs"), look = TextsSource("Texts/TextsHub.Look.cs");
-        string hub = TextsSource("Texts/TextsHub.cs"), service = TextsSource("Texts/TextService.cs");
+        string hub = TextsHubSource(), service = TextsSource("Texts/TextService.cs");
         int always = city.IndexOf("Meta.Dev.Always(Logger, hourly)", StringComparison.Ordinal), gate = city.IndexOf("if (Meta.Dev.Verbose)", StringComparison.Ordinal);
         Check(always > 0 && gate > always && city.Contains("Hub.Tally.Hourly(") && director.Contains("Hub.Detailed = () => Meta.Dev.Verbose;") && director.Contains("Hub.LineLog = ")
               && look.Replace("\r\n", "\n").Contains("if (w.ViaService)\n            {\n                words = Mend(w, words, ref cut);"),

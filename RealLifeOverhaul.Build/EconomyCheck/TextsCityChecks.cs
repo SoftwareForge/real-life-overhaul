@@ -305,7 +305,7 @@ internal static partial class Program
     {
         string city = TextsSource("Texts/TextsDirector.City.cs"), memory = TextsSource("Texts/TextsDirector.Memory.cs"), cityGame = TextsSource("Texts/TextsGame.City.cs");
         string wiring = TextsSource("Wiring/Wiring.TextsCity.cs"), links = TextsSource("Wiring/Wiring.TextsMemory.cs"), street = TextsSource("Wiring/StreetTexts.cs"), share = TextsSource("Texts/TextsShare.cs");
-        string director = TextsSource("Texts/TextsDirector.cs"), hub = TextsSource("Texts/TextsHub.cs"), textsLinks = TextsSource("Wiring/TextsLinks.cs");
+        string director = TextsSource("Texts/TextsDirector.cs"), hub = TextsHubSource(), textsLinks = TextsSource("Wiring/TextsLinks.cs");
         Check(city.Contains("(save.Hour == _hour && save.Day == _hourDay)") && !city.Contains("void Update(") && !memory.Contains("void Update(") && !cityGame.Contains("void Update(")
               && !wiring.Contains("void Update(") && !links.Contains("void Update("),
             "texts v6, sources: the city's talk runs once a game hour (one comparison in each look), nothing of it per frame");

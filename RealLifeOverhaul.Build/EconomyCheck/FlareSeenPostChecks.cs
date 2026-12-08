@@ -225,9 +225,9 @@ internal static partial class Program
 
     private static void SeenPostSources()
     {
-        string texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), answers = TextsSource("Social/Flare/FlareDirector.Answers.cs"), comments = TextsSource("Social/Flare/FlareDirector.Comments.cs"),
+        string texts = TextsFlareSource(), answers = TextsSource("Social/Flare/FlareDirector.Answers.cs"), comments = TextsSource("Social/Flare/FlareDirector.Comments.cs"),
             seen = TextsSource("Social/Flare/FlareDirector.CommentsSeen.cs"), links = TextsSource("Wiring/TextsLinks.cs"), game = TextsSource("Texts/TextsGame.cs"),
-            hub = TextsSource("Texts/TextsHub.cs"), look = TextsSource("Texts/TextsHub.Look.cs");
+            hub = TextsHubSource(), look = TextsSource("Texts/TextsHub.Look.cs");
         Check(answers.Contains("r.History.Add(new TextSaid(author, parent.Text ?? WordsFor(parent, author)));") && !(texts + answers).Contains("FlareText.Built(parent, author) ?? PostWords(parent)"),
             "Flare seen post sources: an account's answer (a business thanking a review, an official or a rival) carries the post's words as the feed shows them, the model's when it has them");
         Check(Regex.IsMatch(texts, @"FlareTextsMap\.MineSlots\([^;]+;\s*r\.AddServiceLine\(MyName, parent\.Text \?\? WordsFor\(parent, MyName\)\);"),
@@ -250,7 +250,7 @@ internal static partial class Program
               && links.Contains("FlareBridges.TextAbout = null;") && links.Contains("FlareBridges.TextTag = null;") && links.Contains("FlareBridges.TextForget = null;"),
             "Flare seen post sources: the mark's bridges are wired and let go with the rest");
         int service = hub.IndexOf("private bool ToService(TextRequest r, double now)", StringComparison.Ordinal);
-        int end = service >= 0 ? hub.IndexOf("private string PackLanguage", service, StringComparison.Ordinal) : -1;
+        int end = service >= 0 ? hub.IndexOf("public string ServiceWhy(", service, StringComparison.Ordinal) : -1;
         int lines = hub.IndexOf("r.ServiceHistory", StringComparison.Ordinal);
         var bare = new TextRequest();
         Check(bare.ServiceHistory == null, "Flare seen post: a request has no service lines (and no list) until one is added");

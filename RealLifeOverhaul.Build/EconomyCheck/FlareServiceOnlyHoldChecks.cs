@@ -120,7 +120,7 @@ internal static partial class Program
         TextRequest rest = ServiceOnlyAsk("un:rest", "citizen.post.policy", w => { });
         Check(!up.Ask(shared, 30) && shared.Shown == TextShownWhy.Off && !resting.Ask(rest, 31) && rest.Shown == TextShownWhy.Failed,
             "service-only unasked: a shared feed is counted as off, a resting service as failed");
-        string hub = TextsSource("Texts/TextsHub.cs");
+        string hub = TextsHubSource();
         Check(UnaskedWired(hub) && !UnaskedWired(hub.Replace("Unasked(r, ServiceUnasked(r));", string.Empty)) && !UnaskedWired(hub.Replace("TextIntents.IsServiceOnly(r.Intent))\r\n                {\r\n                    Unasked", "true)\r\n                {\r\n                    Unasked")),
             "service-only unasked sources: the not-asked branch counts a service-only post, not the test sample, and the guard fails on a breaking variant");
     }

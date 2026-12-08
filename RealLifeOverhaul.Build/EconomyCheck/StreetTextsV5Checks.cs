@@ -420,7 +420,7 @@ internal static partial class Program
     {
         string texts = TextsSource(@"Wiring\StreetTexts.cs");
         string talk = TextsSource(@"Street\StreetDirector.Talk.cs");
-        string hub = TextsSource(@"Texts\TextsHub.cs");
+        string hub = TextsHubSource();
         string known = texts.Substring(Math.Max(0, texts.IndexOf("private static bool KnowsName(StreetChat c)", StringComparison.Ordinal)));
         known = known.Substring(0, Math.Max(0, known.IndexOf('\n')));
         Check(known.Contains("StreetCards.KnowsName(c.Approach.Famed, c.Done[(int)StreetAsk.Name], c.Memo != null && c.Memo.Told)") && !known.Contains("Named") && !known.Contains("Recognised")

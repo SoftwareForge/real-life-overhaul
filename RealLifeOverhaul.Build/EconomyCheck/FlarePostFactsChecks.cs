@@ -109,7 +109,7 @@ internal static partial class Program
 
     private static void PostFactsSources()
     {
-        string facts = TextsSource("Social/Flare/FlareTextsMap.Facts.cs"), texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), live = TextsSource("Social/Flare/FlareText.Live.cs");
+        string facts = TextsSource("Social/Flare/FlareTextsMap.Facts.cs"), texts = TextsFlareSource(), live = TextsSource("Social/Flare/FlareText.Live.cs");
         Check(!facts.Contains("UnityEngine") && !facts.Contains("Localizor") && !facts.Contains("FlareText.") && !facts.Contains("FlareBridges") && !facts.Contains("using System.Linq") && facts.Contains("namespace RealLifeOverhaul.Flare"),
             "flare post facts sources: the fact words are game-free (the director hands in the event's name)");
         int post = texts.IndexOf("private TextRequest PostRequest(", StringComparison.Ordinal);

@@ -494,7 +494,7 @@ internal static partial class Program
         Check(!invites.Contains("void Update") && !invites.Contains("LateUpdate") && !links.Contains("void Update") && director.Contains("InvitesTick();")
               && invites.Contains("if (_inviteDue == long.MaxValue || Now < _inviteDue)"),
             "flare invitations: nothing per frame: one comparison on Flare's one-second timer while no yes is due");
-        Check(TextsSource(@"Social\Flare\FlareDirector.Texts.cs").Contains("InviteCard(answer, data, r);") && TextsSource(@"Social\Flare\FlareTextsMap.cs").Contains("FlareInviteRules.TrainedIntent(key, data)"),
+        Check(TextsFlareSource().Contains("InviteCard(answer, data, r);") && TextsSource(@"Social\Flare\FlareTextsMap.cs").Contains("FlareInviteRules.TrainedIntent(key, data)"),
             "flare invitations: RLO Texts asks an invitation's answer with its own intent and values");
         Check(TextsSource(@"Core\RealLifeOverhaulMod.cs").Contains("reallife_flare_test_invitee") && invites.Contains("public void TestInvitee()"),
             "flare invitations: the Tests page has an entry for somebody talked with, to invite out without waiting");

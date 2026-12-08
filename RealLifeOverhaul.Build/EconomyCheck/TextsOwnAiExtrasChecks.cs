@@ -93,10 +93,10 @@ internal static partial class Program
     // Only ToService reads them; the pack's card, its fallback, the faces' Fill, the builders, the kept lines and the spec writer never do.
     private static void OwnAiExtrasSources()
     {
-        string hub = TextsSource("Texts/TextsHub.cs"), look = TextsSource("Texts/TextsHub.Look.cs"), faces = TextsSource("Texts/TextFaces.cs");
+        string hub = TextsHubSource(), look = TextsSource("Texts/TextsHub.Look.cs"), faces = TextsSource("Texts/TextFaces.cs");
         string store = TextsSource("Texts/TextsStore.cs"), card = TextsSource("Texts/TextCard.cs"), spec = System.IO.File.ReadAllText(System.IO.Path.Combine(TextsBuildFolder(), "EconomyCheck", "TextsSpecWriter.cs"));
         int service = hub.IndexOf("private bool ToService(TextRequest r, double now)", StringComparison.Ordinal);
-        int end = service >= 0 ? hub.IndexOf("private string PackLanguage", service, StringComparison.Ordinal) : -1;
+        int end = service >= 0 ? hub.IndexOf("public string ServiceWhy(", service, StringComparison.Ordinal) : -1;
         int use = hub.IndexOf("TextServiceExtras.Add(r, sheet);", StringComparison.Ordinal);
         int fill = faces.IndexOf("public static void Fill(", StringComparison.Ordinal);
         bool intents = true;

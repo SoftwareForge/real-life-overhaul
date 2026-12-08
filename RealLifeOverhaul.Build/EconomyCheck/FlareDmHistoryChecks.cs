@@ -127,7 +127,7 @@ internal static partial class Program
 
     private static void DmHistorySources()
     {
-        string texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), hold = TextsSource("Social/Flare/FlareDirector.Hold.cs"), map = TextsSource("Social/Flare/FlareTextsMap.History.cs");
+        string texts = TextsFlareSource(), hold = TextsSource("Social/Flare/FlareDirector.Hold.cs"), map = TextsSource("Social/Flare/FlareTextsMap.History.cs");
         string request = FlareMethod(texts, "private TextRequest DmRequest("), history = FlareMethod(texts, "private void DmHistory(");
         Check(DmRequestGuard(request), "flare dm history sources: the answer's card gets the earlier lines before the typed one, which stays last");
         int earlier = history.IndexOf("FlareTextsMap.DmEarlier(_file.Net.Dms, asked, _dmEarlier)", System.StringComparison.Ordinal);

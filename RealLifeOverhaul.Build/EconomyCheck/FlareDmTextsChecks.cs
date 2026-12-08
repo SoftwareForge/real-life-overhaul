@@ -121,7 +121,7 @@ internal static partial class Program
 
     private static void FlareDmTextsSources()
     {
-        string texts = TextsSource(@"Social\Flare\FlareDirector.Texts.cs");
+        string texts = TextsFlareSource();
         Check(texts.Contains("FlareTextsMap.DmSpeakerOf(answer.With") && !texts.Contains("With.Substring(2)"),
             "flare messages' words: the answer's speaker is read through FlareTextsMap.DmSpeakerOf, never by cutting two characters off the key");
         Check(texts.Contains("FlareTextsMap.DmWants(m, now, data)") && texts.Contains("_textDms.Ended(key, words != null)") && texts.Contains("_textAsked.Ended(id, words != null)"),

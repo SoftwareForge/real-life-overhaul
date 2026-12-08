@@ -296,7 +296,7 @@ internal static partial class Program
               && FlareLiveRules.Replied("R:f13:5", 13) && FlareLiveRules.Replied("L:s:Amy;R:f30:5", 30) && !FlareLiveRules.Replied("R:c7:95", 7)
               && !FlareLiveRules.Replied(null, 0) && !FlareLiveRules.Replied(string.Empty, 0) && !FlareLiveRules.Replied("R:f3:95", -1) && !FlareLiveRules.Replied("R:f:5", 0) && !FlareLiveRules.Replied("R:f3", 3),
             "no line twice running: which posts a friend or partner replied to is read from the reactors line as the line reads it, citizens and likes left out");
-        string direct = ModSource(@"Social\Flare\FlareDirector.Texts.cs");
+        string direct = TextsFlareSource();
         string friendLine = MemberText(direct, "public string FriendLine(FlarePost p, int index, FlarePerson person)");
         Check(friendLine.Contains("FlareLiveRules.Replied(q.Reactors, index)") && friendLine.Contains("last = FlareText.ReplyKey(FlareRules.ReplyOf(person, q), q, index, last);")
               && friendLine.Contains("FlareText.T(FlareText.ReplyKey(FlareRules.ReplyOf(person, p), p, index, last))")

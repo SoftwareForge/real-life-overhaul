@@ -279,8 +279,8 @@ internal static partial class Program
     private static void FlarePersonaSources()
     {
         string persona = TextsSource("Social/Flare/FlareTextsPersona.cs"), resident = TextsSource("Social/Flare/FlareTextsPersona.Resident.cs"), dir = TextsSource("Social/Flare/FlareDirector.Persona.cs");
-        string texts = TextsSource("Social/Flare/FlareDirector.Texts.cs"), comments = TextsSource("Social/Flare/FlareDirector.Comments.cs"), answers = TextsSource("Social/Flare/FlareDirector.Answers.cs");
-        string hub = TextsSource("Texts/TextsHub.cs"), faces = TextsSource("Texts/TextFaces.cs"), look = TextsSource("Texts/TextsHub.Look.cs");
+        string texts = TextsFlareSource(), comments = TextsSource("Social/Flare/FlareDirector.Comments.cs"), answers = TextsSource("Social/Flare/FlareDirector.Answers.cs");
+        string hub = TextsHubSource(), faces = TextsSource("Texts/TextFaces.cs"), look = TextsSource("Texts/TextsHub.Look.cs");
         bool free = true;
         foreach (string source in new[] { persona, resident })
         {
@@ -302,10 +302,10 @@ internal static partial class Program
         Check(dir.Contains("who.ServiceAge = person.Age;") && !texts.Contains("Age = person.Age") && !comments.Contains("Age = person.Age") && !answers.Contains("Age = person.Age"),
             "flare persona sources: a friend's real age goes to the service card only, the pack's age as before");
         int service = hub.IndexOf("private bool ToService(TextRequest r, double now)", StringComparison.Ordinal);
-        int end = service >= 0 ? hub.IndexOf("private string PackLanguage", service, StringComparison.Ordinal) : -1;
+        int end = service >= 0 ? hub.IndexOf("public string ServiceWhy(", service, StringComparison.Ordinal) : -1;
         int fill = faces.IndexOf("public static void Fill(", StringComparison.Ordinal);
         int buildAt = hub.IndexOf("internal static bool BuildService(", StringComparison.Ordinal);
-        string built = buildAt > 0 ? hub.Substring(buildAt, hub.IndexOf("private string PackLanguage", buildAt, StringComparison.Ordinal) - buildAt) : string.Empty;
+        string built = buildAt > 0 ? hub.Substring(buildAt, hub.IndexOf("public string ServiceWhy(", buildAt, StringComparison.Ordinal) - buildAt) : string.Empty;
         Check(service >= 0 && end > service && hub.IndexOf("BuildService(intent, r, sheet)", service, StringComparison.Ordinal) > service && hub.IndexOf("BuildService(intent, r, sheet)", service, StringComparison.Ordinal) < end
               && built.Contains("finally") && built.IndexOf("r.Who.Age = packAge;", built.IndexOf("finally", StringComparison.Ordinal), StringComparison.Ordinal) > 0
               && hub.IndexOf("ServiceAge", StringComparison.Ordinal) > buildAt && hub.LastIndexOf("ServiceAge", StringComparison.Ordinal) < buildAt + built.Length
