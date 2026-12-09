@@ -4,7 +4,7 @@
 
 **Goal:** The Rota page's summary gets a "Demand" row when a business's demand is over what all its stations serve: ads add nothing then. Offices also get the price that earns most and its weekly gain.
 
-**Architecture:** A game-free model `RotaDemand` (new file, checked offline in `EconomyCheck --rota`). It covers the over-capacity count, the game's class odds and price acceptance, and the best price over the recommended plan's open hours. A new `RotaGame` partial reads the office's price inputs with the sheet. A new `CompanyApp` partial writes the row. Existing files get one-line hooks only.
+**Architecture:** A game-free model `RotaOverCapacity` (new file, checked offline in `EconomyCheck --rota`). It covers the over-capacity count, the game's class odds and price acceptance, and the best price over the recommended plan's open hours. A new `RotaGame` partial reads the office's price inputs with the sheet. A new `CompanyApp` partial writes the row. Existing files get one-line hooks only.
 
 **Tech Stack:** C# Unity mod (Mono), the game's `ItemHelper`/`CitizenHelper`/`NeighborhoodHelper`; offline checks in `RealLifeOverhaul.Build/EconomyCheck`.
 
@@ -28,7 +28,7 @@
   - Best = most takings; ties go to the lower price. Gain = takings(best) − takings(now).
   - The price is named when gain ≥ max(1000, takings(now) × 2 / 100), else "already earns most". A lower best price is shown the same way.
 - **R** = min(`ItemHelper.GetDefaultMarketPrice(item)`, the lowest price of every *other* registration under the rules of `ItemHelper.GetLowestMarketPrice`). Those rules: not `temporarilyClosed`, `retailPrices` not null, same neighbourhood, a business name, price > 0, and `RentedByPlayer` or `PlayerItemPurchaser.GetShelfFillState(item, b) > 0`. With no other seller, R = default.
-- **Inputs:** product = `reg.cachedAvailableProducts` first; price = `ItemHelper.GetPrice(item, reg)`; pricing now = `reg.satisfaction.pricing`; content = `shop.Content`.
+- **Inputs:** product = `reg.cachedAvailableProducts` first; price = `ItemHelper.GetPrice(item, reg)`; content = `shop.Content`.
 - **Texts** (en, exact; pt and zh-cn translated; hyphens, never en or em dashes):
   - `reallife_rota_brief_demand` = "Demand"
   - `reallife_rota_brief_demand_over` = "Over capacity in {over} of {open} open hours (busiest {peak}, stations serve {cap}): ads add nothing then, more stations or a higher price would."
@@ -59,15 +59,15 @@
 ### Task 1: Game-free demand model
 
 **Files:**
-- Create: `Assets/Mods/RealLifeOverhaul/Scripts/Economy/Company/RotaDemand.cs`
+- Create: `Assets/Mods/RealLifeOverhaul/Scripts/Economy/Company/RotaOverCapacity.cs`
 - Create: `RealLifeOverhaul.Build/EconomyCheck/RotaDemandChecks.cs`
-- Modify: `RealLifeOverhaul.Build/EconomyCheck/EconomyCheck.csproj` (one `<Compile Include … Link="Mod\RotaDemand.cs" />` beside `RotaModel.cs`)
+- Modify: `RealLifeOverhaul.Build/EconomyCheck/EconomyCheck.csproj` (one `<Compile Include … Link="Mod\RotaOverCapacity.cs" />` beside `RotaModel.cs`)
 - Modify: `RealLifeOverhaul.Build/EconomyCheck/RotaChecks.cs` (call `RotaDemandChecks();` after `RotaBriefReplaceChecks();`)
 
 **Interfaces (Produces, namespace `RealLifeOverhaul.Economy`, game-free, no UnityEngine):**
-- `public sealed class RotaPriceRead { public bool Known; public int Price; public int Reference; public readonly int[] RelPerMille = new int[3]; public readonly double[] Odds = new double[3]; public int Pricing; }` (classes indexed 0 Working, 1 Middle, 2 Upper; Pricing 0..100).
+- `public sealed class RotaPriceRead { public bool Known; public int Price; public int Reference; public readonly int[] RelPerMille = new int[3]; public readonly double[] Odds = new double[3]; }` (classes indexed 0 Working, 1 Middle, 2 Upper).
 - `public struct RotaPriceAdvice { public bool Known; public int Best; public int Now; public int SharePercent; public long Gain; public long TakingsNow; public bool Better; }`
-- `public static class RotaDemand`:
+- `public static class RotaOverCapacity` (the name `RotaDemand` is taken by the worker-demand struct in RotaModel.cs):
   - `public const int GainFloor = 1000, GainPercent = 2;`
   - `public static void ClassOdds(int working, int middle, int upper, double[] into)`: the rule in Global Constraints.
   - `public static int RelPerMille(int classIndexPerMille, int averagePerMille, bool monopoly)`.
@@ -88,9 +88,9 @@
   - Floor: a gain below max(1000, 2 % of takings) → Better false, Best still reported.
   - Ties → the lower price. Unknown inputs (`Known` false, Reference 0, Price 0, no open hour) → `Advise(...).Known == false`, never an exception.
 
-- [ ] **Step 2: Run** `dotnet run --project RealLifeOverhaul.Build/EconomyCheck/EconomyCheck.csproj -c Release -- --rota`. Expected: a build error, `RotaDemand` not defined.
+- [ ] **Step 2: Run** `dotnet run --project RealLifeOverhaul.Build/EconomyCheck/EconomyCheck.csproj -c Release -- --rota`. Expected: a build error, `RotaOverCapacity` not defined.
 
-- [ ] **Step 3: Implement `RotaDemand.cs`.** It must follow Global Constraints exactly. Use doubles inside `Advise`, then round the takings to long hundredths once per candidate. The candidates are a small fixed array (no allocations beyond it).
+- [ ] **Step 3: Implement `RotaOverCapacity.cs`.** It must follow Global Constraints exactly; overall(p) is clamped to 0..100 before k. Use doubles inside `Advise`, then round the takings to long hundredths once per candidate. The candidates are a small fixed array (no allocations beyond it).
 
 - [ ] **Step 4: Run** the `--rota` command again. Expected: all checks pass, 0 failed.
 
@@ -116,14 +116,14 @@
   - a README line next to the Rota summary features.
 
 **Interfaces:**
-- Consumes (Task 1): `RotaPriceRead`, `RotaDemand.Over`, `Shows`, `Advise`, `RotaPriceAdvice`.
+- Consumes (Task 1): `RotaPriceRead`, `RotaOverCapacity.Over`, `Shows`, `Advise`, `RotaPriceAdvice`.
 - Existing: `RotaServes(RotaShop)` (CompanyApp.Rota.cs:143), `RotaMoney(long)`, `CompanyText.Wage`, `CompanyText.T`, `InfoBox.Row(key, text)`, `InfoBox.Note(text)`.
 
 - [ ] **Step 1: Write the failing source checks**, each with a variant that must fail:
   - The summary calls `RotaDemandRow(box, sheet, index);` after `RotaReplaceRows(` and before the `reallife_rota_brief_plan` row.
-  - `RotaDemandRow` returns unless `index == l.Recommended`, `shop.HasCustomers` and `DemandKind != 0`. It uses `RotaServes(` and `RotaDemand.Shows(`, writes `reallife_rota_brief_demand` with no `CellTone`, and writes the price note only when `DemandKind == 2` and the advice is Known.
+  - `RotaDemandRow` returns unless `index == l.Recommended`, `shop.HasCustomers` and `DemandKind != 0`. It uses `RotaServes(` and `RotaOverCapacity.Shows(`, writes `reallife_rota_brief_demand` with no `CellTone`, and writes the price note only when `DemandKind == 2` and the advice is Known.
   - `ReadPrice` is called after `ReadWorth(sheet, reg);` in the reader.
-  - `ReadPrice` sets `Known = false` first, catches exceptions with a once-per-session `Logger.Warn`, skips the own registration when looking for the lowest price, and reads `satisfaction.pricing`.
+  - `ReadPrice` sets `Known = false` first, catches exceptions with a once-per-session `Logger.Warn`, and skips the own registration when looking for the lowest price.
   - The four keys exist in en/pt/zh-cn without en or em dashes, and en reads exactly as in Global Constraints.
 
 - [ ] **Step 2: Run** the `--rota` command. Expected: the new source checks FAIL.
