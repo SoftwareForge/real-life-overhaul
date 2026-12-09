@@ -31,7 +31,7 @@ internal static partial class Program
         return r;
     }
 
-    // 60 open hours (cells 0..59): the first `over` have Wanting 124, the rest `calm`; every open hour is served 50 (cap 50).
+    // `open` open hours (cells 0..open-1): the first `over` have Wanting 124, the rest `calm`; every open hour is served 50 (cap 50).
     private static void DemandHours(int open, int over, int calm, out bool[] o, out int[] served, out int[] wanting)
     {
         o = new bool[RotaCatalogue.Cells];
@@ -157,6 +157,19 @@ internal static partial class Program
         t.Odds[2] = 0;
         a = RotaOverCapacity.Advise(t, 70, o, s, w);
         Check(a.Best == 6000 && a.Gain == 3000L * 1000 && a.Better, "rota demand: equal takings go to the lower price");
+
+        // A later, lower candidate ties: R 50.00, thresholds 55.00 / 55.00 / 150.00, odds .6 / 0 / .4; one hour served 1. The current 149.99 is no
+        // threshold and takes round(.4 x 149.99) = 6000, as 150.00 does (.4 x 15000); R 5000, 55.00 5500. The current price wins the tie.
+        var tie = new RotaPriceRead { Known = true, Price = 14999, Reference = 5000 };
+        tie.RelPerMille[0] = 1100;
+        tie.RelPerMille[1] = 1100;
+        tie.RelPerMille[2] = 3000;
+        tie.Odds[0] = 0.6;
+        tie.Odds[1] = 0;
+        tie.Odds[2] = 0.4;
+        a = RotaOverCapacity.Advise(tie, 70, new[] { true }, new[] { 1 }, new[] { 1 });
+        Check(a.Known && a.Best == 14999 && a.TakingsNow == 6000 && a.Gain == 0 && !a.Better && a.SharePercent == 40,
+            "rota demand: a tie with a lower price read later goes to it (the current price, no threshold)");
     }
 
     private static void DemandQuiet()
@@ -196,7 +209,14 @@ internal static partial class Program
         Check(!RotaOverCapacity.Advise(known, 70, new bool[3], new int[3], new int[3]).Known && RotaOverCapacity.Advise(known, 70, new[] { true }, new[] { 5 }, new[] { 9 }).Known,
             "rota demand: short arrays are read as far as they go");
         RotaPriceAdvice z = RotaOverCapacity.Advise(known, 0, o, s, w);
-        Check(z.Known && z.Best >= 5000, "rota demand: content 0 does not divide by zero");
+        // mult(0) = .5; 70.00 and 85.00 drop overall under 0, held there (k 1): 3000 x .2266 x 7000 and 3000 x .0502 x 8500 lose to 65.00's 19 500 000
+        Check(z.Known && z.Best == 6500 && z.Gain == 3000L * 1500 && z.TakingsNow == 15000000, "rota demand: content 0 does not divide by zero");
+        // Content is held to 0..100 before anything, so the current price always counts at k = 1: 150 reads as 100, -20 as 0
+        DemandHours(60, 20, 50, out bool[] oq, out int[] sq, out int[] wq);
+        RotaPriceAdvice hi = RotaOverCapacity.Advise(known, 150, oq, sq, wq), top = RotaOverCapacity.Advise(known, 100, oq, sq, wq);
+        RotaPriceAdvice lo = RotaOverCapacity.Advise(known, -20, oq, sq, wq), bottom = RotaOverCapacity.Advise(known, 0, oq, sq, wq);
+        Check(hi.Best == top.Best && hi.Gain == top.Gain && hi.TakingsNow == top.TakingsNow && lo.Best == bottom.Best && lo.Gain == bottom.Gain,
+            "rota demand: content out of 0..100 is held to it (" + hi.Best + "/" + hi.Gain + " against " + top.Best + "/" + top.Gain + ")");
         z = RotaOverCapacity.Advise(known, 100, new[] { true }, new[] { 0 }, new[] { 0 });
         Check(z.Known && z.Gain == 0 && !z.Better, "rota demand: nobody served, nothing to gain");
     }

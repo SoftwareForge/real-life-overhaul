@@ -111,6 +111,7 @@ namespace RealLifeOverhaul.Economy
         public static RotaPriceAdvice Advise(RotaPriceRead r, int content, bool[] open, int[] served, int[] wanting)
         {
             var a = new RotaPriceAdvice();
+            content = Math.Max(0, Math.Min(100, content));   // so the current price counts at k = 1
             if (r == null || !r.Known || r.Reference <= 0 || r.Price <= 0 || open == null || served == null || wanting == null)
             {
                 return a;
