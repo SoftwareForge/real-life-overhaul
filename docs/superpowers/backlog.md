@@ -40,7 +40,12 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - (nichts)
 
 ## Als Nächstes
-- (nichts)
+Owner-Vorschläge 2026-12-09 (Reihenfolge = Vorschlag, noch nicht bestätigt):
+- **Bedarf aus Sales auf der Purchasing-Agents-Seite des Spiels** (nicht nur in der Kit-Ansicht): beim Bestellen sehen, wie viel pro Woche gebraucht wird, ohne zur Sales-Seite zu wechseln; Vor/Zurück reicht nicht (mehrere Schritte bis zur HQ-Seite, Auswahl geht verloren).
+- **Tastenkürzel zur BizMan-HQ-Seite.**
+- **Pfeiltasten in den Mod-Tabellen** (Beispiel Company › Overview): Zeile hoch/runter wählt die nächste Zeile; auf allen Mod-Seiten.
+- **Mehrfachauswahl in Mod-Tabellen mit Sammelaktionen** (ersetzt „auf alle anwenden“-Knöpfe): Staff › alle gewählten Löhne auf die „going rate“; Cover › Anbieter wählen und für alle gewählten Betriebe/Arten abschließen (heute ~150 Einzelschritte bei 50 Betrieben × 3 Versicherungen); überall, wo Auswahl + Sammeländerung Sinn ergibt.
+- **Anzahl gewählter Einträge anzeigen**, auch auf Spiel-Seiten mit Mehrfachauswahl (z. B. MyEmployees › Candidates: 30 Bewerber, 17 in eine Fabrik, Rest in eine andere).
 
 ## Später
 - Übersetzungen nachziehen: neue/geänderte Rota-Texte (Waren-Gründe, Guide-Satz zu Lieferzeiten) stehen in de/es/fr/ko/nl/pl/ru/tr noch englisch bzw. alt; locales.py meldet geänderte englische Texte nicht.
