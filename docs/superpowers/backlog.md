@@ -46,6 +46,7 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - **LLM Stufe 3 Kleinigkeiten:** `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche wie die Auswahlfelder; NoCard-Grund im Stundenlog, wenn der Dienst ruht; Größen-Check zählt die Karteninhalte nicht nach.
 - **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
+
 ## Geparkt
 
 - **Eigenes Pack trainieren** (Owner 2026-12-08: eigenes, größeres Projekt, auch um den Trainingsprozess kennenzulernen): Trainingsdaten per KI erzeugen (Vertrag v7, ohne Platzhalter), kleines Modell auf GPU nachtrainieren, als Pack verteilen. Trainingsseite des Upstreams (AdultCudi) ist nicht öffentlich.
