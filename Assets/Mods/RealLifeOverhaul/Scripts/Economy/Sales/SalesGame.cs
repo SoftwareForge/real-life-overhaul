@@ -48,6 +48,12 @@ namespace RealLifeOverhaul.Economy
             return string.IsNullOrEmpty(type) ? string.Empty : LocalizorManager.IsLocalizedKey(type) ? type.GetLocalization() : type;
         }
 
+        /// <summary>An item by the name the game gives it (its id is also its locale key).</summary>
+        public static string ItemName(string item)
+        {
+            return string.IsNullOrEmpty(item) ? "?" : LocalizorManager.IsLocalizedKey(item) ? item.GetLocalization() : item;
+        }
+
         // The last 7 full days, as the game's ProductsSoldLastWeek; today's entry is written at rollover as Day-1.
         private static bool InWeek(int dayNumber, int day) => dayNumber >= day - 7 && dayNumber <= day - 1;
 

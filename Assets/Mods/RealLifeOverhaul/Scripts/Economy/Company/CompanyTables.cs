@@ -79,6 +79,23 @@ namespace RealLifeOverhaul.Economy
             .Filter("reallife_tab_co_all_licences", LicenceStates)
             .Empty("reallife_tab_empty_tax");
 
+        // Where a sold good comes from, in SalesSource's order: the Sales tab's filter.
+        private static readonly string[] SaleSources = { "reallife_sales_bought", "reallife_sales_made" };
+
+        /// <summary>Sales: 0 product, 1 business type, 2 source, 3 sold, 4 revenue, 5 businesses, 6 need a week, 7 on hand. Most needed first.</summary>
+        public static readonly TableSpec Sales = new TableSpec("Company", "Sales")
+            .Column("reallife_sales_col_product", 560f, TableSort.Text, flexible: true)
+            .Column("reallife_sales_col_type", 440f, TableSort.Text)
+            .Column("reallife_sales_col_source", 220f, TableSort.Text)
+            .Column("reallife_sales_col_sold", 200f, TableSort.Number, sums: true)
+            .Column("reallife_sales_col_revenue", 260f, TableSort.Money, sums: true)
+            .Column("reallife_sales_col_businesses", 240f, TableSort.Number)
+            .Column("reallife_sales_col_need", 240f, TableSort.Number, sums: true)
+            .Column("reallife_sales_col_on_hand", 240f, TableSort.Number, right: true)
+            .Filter("reallife_sales_all_sources", SaleSources)
+            .Order(6, false)
+            .Empty("reallife_sales_empty");
+
         /// <summary>Rota, the overview of businesses: 0 business, 1 hours, 2 staff, 3 rota, 4 hire, 5 short, 6 surplus, 7 replace, 8 as of (the survey's day).</summary>
         public static readonly TableSpec Rota = new TableSpec("Company", "Rota")
             .Column("reallife_co_col_business", 480f, TableSort.Text)
@@ -280,6 +297,7 @@ namespace RealLifeOverhaul.Economy
                 case CompanyDirector.TabMarketing: return Marketing;
                 case CompanyDirector.TabTax: return Tax;
                 case CompanyDirector.TabRota: return Rota;
+                case CompanyDirector.TabSales: return Sales;
                 default: return Overview;
             }
         }

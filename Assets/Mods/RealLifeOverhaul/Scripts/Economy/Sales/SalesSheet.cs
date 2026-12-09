@@ -49,6 +49,63 @@ namespace RealLifeOverhaul.Economy
             return item != null && _made.ContainsKey(item);
         }
 
+        /// <summary>What one unit of a made good takes, per input in the recipe's order; empty for a bought good. Services are never inputs.</summary>
+        public void InputsOf(string item, List<KeyValuePair<string, float>> into)
+        {
+            into.Clear();
+            if (item == null || !_made.TryGetValue(item, out SalesRecipe r))
+            {
+                return;
+            }
+            int n = Math.Min(r.Inputs.Length, r.InputAmounts.Length);
+            for (int k = 0; k < n; k++)
+            {
+                string input = r.Inputs[k];
+                if (!string.IsNullOrEmpty(input) && r.InputAmounts[k] > 0f && !_service.Contains(input))
+                {
+                    Add(into, input, r.InputAmounts[k] / r.OutputAmount);
+                }
+            }
+        }
+
+        /// <summary>The made goods that take the item, by name, with what one unit of each takes.</summary>
+        public void UsedBy(string item, List<KeyValuePair<string, float>> into)
+        {
+            into.Clear();
+            if (item == null || _service.Contains(item))
+            {
+                return;
+            }
+            var outputs = new List<string>(_made.Keys);
+            outputs.Sort(string.CompareOrdinal);
+            var one = new List<KeyValuePair<string, float>>(4);
+            for (int i = 0; i < outputs.Count; i++)
+            {
+                InputsOf(outputs[i], one);
+                for (int k = 0; k < one.Count; k++)
+                {
+                    if (one[k].Key == item)
+                    {
+                        Add(into, outputs[i], one[k].Value);
+                    }
+                }
+            }
+        }
+
+        // One entry per name: a name met again is added to the first.
+        private static void Add(List<KeyValuePair<string, float>> into, string name, float amount)
+        {
+            for (int i = 0; i < into.Count; i++)
+            {
+                if (into[i].Key == name)
+                {
+                    into[i] = new KeyValuePair<string, float>(name, into[i].Value + amount);
+                    return;
+                }
+            }
+            into.Add(new KeyValuePair<string, float>(name, amount));
+        }
+
         /// <summary>The item's total need for a week, -1 when it is not on the sheet or is a service.</summary>
         public int NeedOf(string item)
         {

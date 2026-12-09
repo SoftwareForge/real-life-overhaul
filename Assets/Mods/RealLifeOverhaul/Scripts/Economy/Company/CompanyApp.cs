@@ -10,7 +10,7 @@ using UnityEngine;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The Company app in the game's own frame (GameUi.AppShell): seven tabs, a list in the table and the one thing picked
+    /// The Company app in the game's own frame (GameUi.AppShell): eight tabs, a list in the table and the one thing picked
     /// in the white box. Nothing runs while it is closed; a page is written on opening, a pick or a change.
     /// </summary>
     public sealed partial class CompanyApp
@@ -18,7 +18,7 @@ namespace RealLifeOverhaul.Economy
         private static readonly string[] TabKeys =
         {
             "reallife_co_tab_overview", "reallife_co_tab_staff", "reallife_co_tab_cover", "reallife_co_tab_marketing", "reallife_co_tab_tax", "reallife_rota_tab",
-            "reallife_mgr_tab"
+            "reallife_mgr_tab", "reallife_sales_tab"
         };
         public static IModLogger Logger;
 
@@ -198,6 +198,9 @@ namespace RealLifeOverhaul.Economy
                         case CompanyDirector.TabManagers:
                             WriteManagers(box, ref selected);
                             break;
+                        case CompanyDirector.TabSales:
+                            WriteSales(box, ref selected);
+                            break;
                         case CompanyDirector.TabTax:
                             if (!_director.On(CompanyPart.Tax) && !_director.On(CompanyPart.Licences))
                             {
@@ -235,6 +238,7 @@ namespace RealLifeOverhaul.Economy
         partial void WriteLicences(InfoBox box, CompanyState state, int day, ref string selected);
         partial void WriteRota(InfoBox box, ref string selected);
         partial void WriteManagers(InfoBox box, ref string selected);
+        partial void WriteSales(InfoBox box, ref string selected);
 
         // A tab whose part is off, or stopped by a fault, says so and shows nothing else.
         private bool PartPage(CompanyPart part, InfoBox box)
