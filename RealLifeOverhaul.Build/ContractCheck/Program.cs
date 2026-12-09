@@ -78,6 +78,7 @@ internal static partial class Program
         BoxClockChecks(scripts);   // the box's self-check times its own work, not the app's between its calls (BoxClockChecks.cs)
         SelectorChecks(scripts);   // the box's selector is the game's drop-down, its arrows the mod's (SelectorChecks.cs)
         CellTipChecks(scripts);   // a table cell's full text as a tooltip when it is cut (CellTipChecks.cs)
+        SliderShapeChecks(scripts);   // the box's slider: a thin round track and a round knob inside the card (SliderShapeChecks.cs)
         CityReadyRules(scripts);   // a feature away in another city, the city table, the DLC rule in the sources (CityChecks.cs)
 
         if (!Directory.Exists(managed))

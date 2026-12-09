@@ -1733,3 +1733,26 @@ hide), `TooltipSystem` (`Show` sets the group visible a frame later, `AddHeader`
 (`ilspycmd -t TMPro.TextMeshProUGUI`, `TMPro.TMP_Text` of the game's `Unity.TextMeshPro.dll`). Inferred, to be seen in the
 game: the hover reaching the cells over the row's `RaycastTarget`, a click, the selection, the hover look and scrolling
 unchanged, the tooltip's place and width with a long text, and no tooltip on a cell that fits after a resize.
+
+## 45. The box's slider on the white card (`GameUi.InfoBox.Slider`, `GameUi.SliderShape`)
+
+The box's slider (`InfoBox.Slider`, used by Sales, Online, Own bank and Studio pages) is a copy of the settings menu's
+(`ModOptionsSliderControl`'s `Slider`), made once per box. Painted as it came, it was made for the dark menu: its track
+stayed black (the box looked for a child named `Background`), its knob followed the row's height and became an oval, and
+the knob at either end stood half past the card's edge, where the body's `RectMask2D` cut it (a player's report, 2026-12-09).
+
+- **Reshaped once** (`ShapeSlider`, on the template): every picture of the game's is made clear (it still takes the
+  pointer, so the whole row can be grabbed); the box draws its own track (`RloTrack`, the round sprite, first child, so under
+  the fill and the knob); the fill's and the knob's areas are bands inset by the knob's half; the fill is a pill of the
+  track's height (`Sliced`, so the slider moves it by its anchors) and the knob a circle of `SliderShape.Knob`. A sprite-swap
+  or animated transition is switched off, a colour tint kept. Nothing depends on the game's names: only `fillRect`,
+  `handleRect` and their parents.
+- **Painted per slider** (`PaintSlider`): the track as a meter's, the fill and the knob in the app's colour.
+- **Fallback.** A slider whose fill or knob has no area of its own, or no picture, is not kept: the page's arrows stand in,
+  with one log line naming the game's parts. A kept one logs its parts once per box (`Game UI: ... the game's was ...`),
+  for the next time the game changes its slider.
+
+Checks: ContractCheck `SliderShapeChecks.cs` (the rule `SliderShape.KnobEdges` on widths 200..1000 and every share: the knob
+always whole inside the slider; and the sources: the pictures cleared before the track is made, the track first, the round
+sprites, the inset bands, the square knob, the shape's height, the fallback, each also on a broken copy it must reject).
+Inferred, to be seen in the game: the look on each page with a slider, the drag, and the click on the row.
