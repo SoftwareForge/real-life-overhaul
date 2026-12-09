@@ -133,6 +133,10 @@ namespace RealLifeOverhaul.Economy
             if (chip == null)
             {
                 chip = MakeChip(sold);
+                if (chip == null)
+                {
+                    return;
+                }
             }
             bool known = sheet != null && item != null;   // no sheet (the company does not run): no chip
             if (chip.gameObject.activeSelf != known)
@@ -143,7 +147,8 @@ namespace RealLifeOverhaul.Economy
             {
                 return;
             }
-            Transform at = chip.Find(Path(sold, cell.soldLastWeekLabel.transform));
+            string path = Path(sold, cell.soldLastWeekLabel.transform);
+            Transform at = path.Length == 0 ? chip : chip.Find(path);
             var words = at != null ? at.GetComponent<TMP_Text>() : null;
             if (words != null)
             {
@@ -151,14 +156,33 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The Sold chip: the label's ancestor that stands in a layout of the open panel. Null when the chips have no layout.
+        // The Sold chip: the child of the chips' row (the nearest parent the Sold and the Previous labels share) that holds the
+        // Sold label. Null when that row is not a layout of the open panel, or the two labels share one chip.
         private static Transform SoldChip(PurchasingAgentProductCellView cell)
         {
-            Transform panel = cell.bottomPanel.transform;
-            for (Transform t = cell.soldLastWeekLabel.transform; t != null && t != panel; t = t.parent)
+            Transform panel = cell.bottomPanel.transform, sold = cell.soldLastWeekLabel.transform;
+            Transform previous = cell.orderedLastWeekLabel != null ? cell.orderedLastWeekLabel.transform : null;
+            Transform row = previous != null ? Shared(sold, previous) : null;
+            if (row == null || (row != panel && !row.IsChildOf(panel)) || row.GetComponent<LayoutGroup>() == null)
             {
-                Transform row = t.parent;
-                if (row != null && row.GetComponent<LayoutGroup>() != null && (row == panel || row.IsChildOf(panel)))
+                return null;
+            }
+            for (Transform t = sold; t != null; t = t.parent)
+            {
+                if (t.parent == row)
+                {
+                    return previous.IsChildOf(t) ? null : t;
+                }
+            }
+            return null;
+        }
+
+        // The nearest transform both stand under (or are).
+        private static Transform Shared(Transform a, Transform b)
+        {
+            for (Transform t = a; t != null; t = t.parent)
+            {
+                if (b.IsChildOf(t))
                 {
                     return t;
                 }
@@ -166,17 +190,26 @@ namespace RealLifeOverhaul.Economy
             return null;
         }
 
-        // A copy of the Sold chip after it, without the game's scripts (its localisation would write the game's words again).
+        // A copy of the Sold chip after it, made asleep and without the game's scripts (its localisation would write the game's
+        // words again), then woken in the row.
         private static Transform MakeChip(Transform sold)
         {
-            GameObject copy = UnityEngine.Object.Instantiate(sold.gameObject, sold.parent, false);
-            copy.name = ChipName;
+            Transform sleep = UiClone.Dormant(sold.parent, "RloNeedChipAsleep");
+            GameObject copy = UiClone.Asleep(sold.gameObject, sleep, ChipName);
+            if (copy == null)
+            {
+                UnityEngine.Object.Destroy(sleep.gameObject);
+                return null;
+            }
             foreach (TextLocalizationComponent words in copy.GetComponentsInChildren<TextLocalizationComponent>(true))
             {
                 UnityEngine.Object.DestroyImmediate(words);
             }
             UiClone.StripGameScripts(copy, null);
+            copy.transform.SetParent(sold.parent, false);
             copy.transform.SetSiblingIndex(sold.GetSiblingIndex() + 1);
+            copy.SetActive(true);
+            UnityEngine.Object.Destroy(sleep.gameObject);
             return copy.transform;
         }
 
@@ -191,16 +224,23 @@ namespace RealLifeOverhaul.Economy
             return path;
         }
 
-        // Chips in no layout: the need after the game's Sold figure ("Sold: 1.823 → 2.188"), once per writing of the game's.
+        // Chips in no layout: the need after the game's Sold figure ("Sold: 1.823 → 2.188"). What an earlier write put after the
+        // arrow is cut first, so a cell reused for another good, or the game's own refresh, never keeps a need that is not its own.
         private static void AfterSold(PurchasingAgentProductCellView cell, SalesSheet sheet, string item)
         {
-            int need = NeedOf(sheet, item);
             var words = cell.soldLastWeekLabel.GetComponent<TMP_Text>();
-            if (need < 0 || words == null || words.text == null || words.text.Contains(Arrow))
+            if (words == null || words.text == null)
             {
                 return;
             }
-            words.text += Arrow + need.ToFormattedNumber();
+            string text = words.text;
+            int arrow = text.IndexOf(Arrow, StringComparison.Ordinal);
+            if (arrow >= 0)
+            {
+                text = text.Substring(0, arrow);
+            }
+            int need = NeedOf(sheet, item);
+            words.text = need < 0 ? text : text + Arrow + need.ToFormattedNumber();
             if (!_toldFallback)
             {
                 _toldFallback = true;

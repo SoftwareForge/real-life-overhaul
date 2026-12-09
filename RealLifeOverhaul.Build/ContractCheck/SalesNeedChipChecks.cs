@@ -35,6 +35,21 @@ internal static partial class Program
         Check(!OncePerCell(write?.Replace("Transform chip = sold.parent.Find(ChipName);", "Transform chip = null;"), make), "the once rule rejects a chip made at every write");
         Check(!OncePerCell(write?.Replace("!cell.bottomPanel.activeSelf", "false"), make), "the once rule rejects a chip written into a closed row");
         Check(!OncePerCell(write, make?.Replace("UiClone.StripGameScripts(copy, null);", "")), "the once rule rejects a copy that keeps the game's scripts");
+        Check(!OncePerCell(write, make?.Replace("UiClone.Asleep(sold.gameObject, sleep, ChipName)", "UnityEngine.Object.Instantiate(sold.gameObject, sold.parent, false)")),
+            "the once rule rejects a copy made awake (the game's scripts would run before they are taken off)");
+
+        string soldChip = Body(chip, "private static Transform SoldChip(PurchasingAgentProductCellView cell)");
+        Check(RowFound(soldChip), "the chips' row is the nearest parent the Sold and Previous labels share, and only a layout in the open panel takes a chip");
+        Check(!RowFound(soldChip?.Replace("row.GetComponent<LayoutGroup>() == null", "false")), "the row rule rejects a chip added to a row of no layout (it would overlap)");
+        Check(!RowFound(soldChip?.Replace("Shared(sold, previous)", "sold.parent")), "the row rule rejects a row guessed from the Sold label alone");
+
+        string after = Body(chip, "private static void AfterSold(PurchasingAgentProductCellView cell, SalesSheet sheet, string item)");
+        Check(after != null && after.Contains("text = text.Substring(0, arrow);") && after.Contains("words.text = need < 0 ? text : text + Arrow"),
+            "without a layout, the need after Sold is cut and written again at every write, so a reused cell never keeps another good's need");
+
+        string keep = Body(chip, "public void Keep()");
+        Check(TakesOnlyGame(keep), "the delegate is taken only from the game's own table, never from another mod's hand");
+        Check(!TakesOnlyGame(keep?.Replace("if (ReferenceEquals(now, Goods))", "if (!ReferenceEquals(now, this))")), "the take rule rejects a delegate taken from anyone");
         Check(!OncePerCell(write, make?.Replace("DestroyImmediate(words);", "")), "the once rule rejects a copy whose localisation would write the game's words again");
 
         string needOf = Body(chip, "internal static int NeedOf(SalesSheet sheet, string item)");
@@ -50,6 +65,17 @@ internal static partial class Program
         Check(!GivenBack(chip?.Replace("Guard.For(null, \"SalesNeedChip\"", "Guard.Fur(null, \"SalesNeedChip\""), step, give), "the give-back rule rejects a chip without its guard");
 
         Check(mod.Contains("Guard.Add<Economy.SalesNeedChip>(_root)"), "the mod starts the need chip (RealLifeOverhaulMod)");
+    }
+
+    private static bool RowFound(string soldChip)
+    {
+        return soldChip != null && soldChip.Contains("Shared(sold, previous)") && soldChip.Contains("row.GetComponent<LayoutGroup>() == null")
+               && soldChip.Contains("!row.IsChildOf(panel)") && soldChip.Contains("previous.IsChildOf(t) ? null : t");
+    }
+
+    private static bool TakesOnlyGame(string keep)
+    {
+        return keep != null && Regex.IsMatch(keep, @"if \(ReferenceEquals\(now, Goods\)\)\s*\{\s*scroller\.Delegate = this;");
     }
 
     private static bool WrittenAfterGame(string view)
@@ -78,7 +104,7 @@ internal static partial class Program
         int find = write.IndexOf("Transform chip = sold.parent.Find(ChipName);", StringComparison.Ordinal);
         int made = write.IndexOf("chip = MakeChip(sold);", StringComparison.Ordinal);
         return write.Contains("!cell.bottomPanel.activeSelf") && find >= 0 && made > find && write.Contains("if (chip == null)")
-               && make.Contains("copy.name = ChipName;") && make.Contains("UiClone.StripGameScripts(copy, null);")
+               && make.Contains("UiClone.Asleep(sold.gameObject, sleep, ChipName)") && make.Contains("UiClone.StripGameScripts(copy, null);")
                && make.Contains("GetComponentsInChildren<TextLocalizationComponent>(true)") && make.Contains("DestroyImmediate(words);");
     }
 
