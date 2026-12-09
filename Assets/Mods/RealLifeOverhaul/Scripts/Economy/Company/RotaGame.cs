@@ -71,6 +71,8 @@ namespace RealLifeOverhaul.Economy
         public readonly List<string> Products = new List<string>(8);    // the game's names of the goods in Shop.Stock, in order
         public int UrgentPercent;           // the surcharge of the game's Urgent Order, per cent
         public int FixedCount;
+        public readonly RotaPriceRead Price = new RotaPriceRead();  // an office's price inputs for the Demand row (RotaGame.Price)
+        public int DemandKind;              // its calculator: 0 none, 1 retail, 2 office
     }
 
     /// <summary>

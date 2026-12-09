@@ -61,6 +61,7 @@ namespace RealLifeOverhaul.Economy
                 RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);
             }
             RotaReplaceRows(box, card, sheet, index, onPlan);
+            RotaDemandRow(box, sheet, index);
             string does = CompanyText.T(RotaDoKeys[RotaBrief.Does(r, sheet.Workers.Count)]);
             box.Row("reallife_rota_brief_plan", CompanyText.T("reallife_rota_brief_covered", "covered", r.Plan.CoveredHours.ToString(),
                 "wanted", r.Plan.WantedHours.ToString(), "does", does));

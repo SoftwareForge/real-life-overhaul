@@ -14,6 +14,7 @@ internal static partial class Program
         DemandAdvice();
         DemandQuiet();
         DemandEdges();
+        RotaDemandSourceChecks();
     }
 
     private static bool Near(double a, double b) => Math.Abs(a - b) < 1e-6;

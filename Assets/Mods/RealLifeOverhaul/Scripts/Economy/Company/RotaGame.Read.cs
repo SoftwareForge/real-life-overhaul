@@ -73,6 +73,7 @@ namespace RealLifeOverhaul.Economy
             ReadCustomers(sheet, reg, place.Type == RotaType.Customers, dayPromotion);
             ReadRoom(sheet, reg);
             ReadWorth(sheet, reg);
+            ReadPrice(sheet, reg);
             ReadStock(sheet, reg);
             ReadFees(shop, reg);
             ReadCleaning(sheet, reg);
