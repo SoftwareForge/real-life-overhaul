@@ -90,7 +90,7 @@ namespace RealLifeOverhaul.Economy
             .Column("reallife_sales_col_sold", 200f, TableSort.Number, sums: true)
             .Column("reallife_sales_col_revenue", 260f, TableSort.Money, sums: true)
             .Column("reallife_sales_col_businesses", 240f, TableSort.Number)
-            .Column("reallife_sales_col_need", 240f, TableSort.Number, sums: true)
+            .Column("reallife_sales_col_need", 240f, TableSort.Number)
             .Column("reallife_sales_col_on_hand", 240f, TableSort.Number, right: true)
             .Filter("reallife_sales_all_sources", SaleSources)
             .Order(6, false)

@@ -52,9 +52,12 @@ internal static partial class Program
             c => SurveyOrder(MemberText(c, "public static readonly TableSpec Sales = "),
                 "\"reallife_sales_col_product\", 560f, TableSort.Text, flexible: true", "\"reallife_sales_col_type\", 440f, TableSort.Text", "\"reallife_sales_col_source\", 220f, TableSort.Text",
                 "\"reallife_sales_col_sold\", 200f, TableSort.Number, sums: true", "\"reallife_sales_col_revenue\", 260f, TableSort.Money, sums: true",
-                "\"reallife_sales_col_businesses\", 240f, TableSort.Number", "\"reallife_sales_col_need\", 240f, TableSort.Number, sums: true",
+                "\"reallife_sales_col_businesses\", 240f, TableSort.Number", "\"reallife_sales_col_need\", 240f, TableSort.Number",
                 "\"reallife_sales_col_on_hand\", 240f, TableSort.Number, right: true"),
-            "\"reallife_sales_col_need\", 240f, TableSort.Number, sums: true", "\"reallife_sales_col_need\", 240f, TableSort.Number");
+            "\"reallife_sales_col_need\", 240f, TableSort.Number", "\"reallife_sales_col_need\", 90f, TableSort.Number");
+        SalesRule("the need column has no total: made goods and their raw materials would be added together", tables,
+            c => !MemberText(c, "public static readonly TableSpec Sales = ").Contains("\"reallife_sales_col_need\", 240f, TableSort.Number, sums"),
+            "\"reallife_sales_col_need\", 240f, TableSort.Number)", "\"reallife_sales_col_need\", 240f, TableSort.Number, sums: true)");
         Check(Occurs(MemberText(tables, "public static readonly TableSpec Sales = "), ".Column(") == 8 && 8 <= TableSpec.MaxColumns, "sales tab: eight columns, within the game's nine");
         SalesRule("the Sales table filters by source (all, bought, made) and opens ordered by need, most first", tables,
             c => SurveyOrder(MemberText(c, "public static readonly TableSpec Sales = "), ".Filter(\"reallife_sales_all_sources\", SaleSources)", ".Order(6, false)", ".Empty(\"reallife_sales_empty\")"),
@@ -82,6 +85,9 @@ internal static partial class Program
         SalesRule("a row is a pick of the product, the product shown by the game's own item name", page,
             c => MemberText(c, "private void SalesWriteRow(").Contains("Pick(\"sale:\" + r.Item, SalesGame.ItemName(r.Item)"),
             "SalesGame.ItemName(r.Item)", "r.Item");
+        SalesRule("a service's source cell says Service, not Bought, and the filter still goes by the source", page,
+            c => SurveyOrder(MemberText(c, "private void SalesWriteRow("), "string source = r.Service ? \"reallife_sales_service\" : r.Source == SalesSource.Made", "CompanyText.T(source)", "row.Kind = (int)r.Source;"),
+            "string source = r.Service ? \"reallife_sales_service\" : ", "string source = ");
         SalesRule("every row is plain: no tone is picked", page,
             c => Occurs(c, "Pick(") == 1 && MemberText(c, "private void SalesWriteRow(").Contains(", 0, ref selected);"),
             ", 0, ref selected);", ", 2, ref selected);");
@@ -114,8 +120,7 @@ internal static partial class Program
                 "i == 0 ? CompanyText.T(\"reallife_sales_as_all\") : SalesPercent((i - 1) * SalesBuffers.Step)", "SalesSlid(type, i == 0 ? -1 : (i - 1) * SalesBuffers.Step)"),
             "SalesSlid(type, i == 0 ? -1 : (i - 1) * SalesBuffers.Step)", "SalesSlid(type, (i - 1) * SalesBuffers.Step)");
         SalesRule("a slider that cannot be had leaves the value as a row", page,
-            c => MemberText(c, "private void SalesBufferPage(").Contains("box.Row(\"reallife_sales_buffer_all\", SalesPercent(b.All / SalesBuffers.Step * SalesBuffers.Step)")
-                 || MemberText(c, "private void SalesBufferPage(").Contains("box.Row(\"reallife_sales_buffer_all\""),
+            c => MemberText(c, "private void SalesBufferPage(").Contains("box.Row(\"reallife_sales_buffer_all\""),
             "box.Row(\"reallife_sales_buffer_all\"", "box.Row(\"reallife_sales_x\"");
         SalesRule("a slid step sets the buffer, then writes the rows again from the new sheet, not the page under the finger", page,
             c => SurveyOrder(MemberText(c, "private void SalesSlid("), "_director.SetSalesBuffer(type, percent);", "SalesRowsAgain();") && !MemberText(c, "private void SalesSlid(").Contains("Refresh();"),

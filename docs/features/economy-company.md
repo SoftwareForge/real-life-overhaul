@@ -230,7 +230,7 @@ And that the same seed gives the same history at every strictness.
 
 ## Not checked in the game (the game could not be run)
 
-That the Company app's five tabs and its pages fit the white box as Finance's do (the longest page is a strike's or an accountant's, eight or nine lines and one row of buttons).
+That the Company app's eight tabs and its pages fit the white box as Finance's do (the longest page is a strike's or an accountant's, eight or nine lines and one row of buttons).
 That the rows of three buttons in a request for a raise and over the staff (Agree to all, Offer less to all, Refuse all) read well.
 That the managers and executives the game's read finds at work are the ones a request is left to, in a save with the hierarchy on (the rule is run offline).
 That the icon's glyph (`Icon-Shop`) is in memory on the phone.

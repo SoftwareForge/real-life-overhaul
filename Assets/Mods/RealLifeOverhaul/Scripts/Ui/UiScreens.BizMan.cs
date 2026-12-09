@@ -67,7 +67,7 @@ namespace RealLifeOverhaul.Ui
                     "bizman_settings_terminate_contract", "bizman_shutdown_business_description", "reallife_ui_bizman_capacity_open",
                     "inventory_pricing_covered_by_pricing_manager", "common_unassigned", "reallife_ui_bizops_col_boxes", "marketeventtype_productbackorder",
                     "marketeventtype_productshortage", "bizman_purchasingagents_products_weekly_limit", "bizman_purchasingagents_products_import_index",
-                    "bizman_purchasingagents_products_ordered_last_week", "bizman_purchasingagents_products_sold_last_week",
+                    "bizman_purchasingagents_products_ordered_last_week", "bizman_purchasingagents_products_sold_last_week", "reallife_sales_note_need",
                     "ba:businesstype_bookstore", "ba:businesstype_clothingstore", "ba:businesstype_coffeeshop", "ba:businesstype_electronicsstore",
                     "ba:businesstype_fastfoodrestaurant", "ba:businesstype_florist", "ba:businesstype_giftshop", "ba:businesstype_gym", "ba:businesstype_jewelrystore",
                     "reallife_ui_bizman_customers_total", "common_products",

@@ -61,8 +61,8 @@ namespace RealLifeOverhaul.Economy
 
         private void SalesWriteRow(SalesRow r, ref string selected)
         {
-            Pick("sale:" + r.Item, SalesGame.ItemName(r.Item), SalesTypeNames(r), CompanyText.T(r.Source == SalesSource.Made ? "reallife_sales_made" : "reallife_sales_bought"),
-                null, 0, ref selected);
+            string source = r.Service ? "reallife_sales_service" : r.Source == SalesSource.Made ? "reallife_sales_made" : "reallife_sales_bought";
+            Pick("sale:" + r.Item, SalesGame.ItemName(r.Item), SalesTypeNames(r), CompanyText.T(source), null, 0, ref selected);
             TableRow row = Last;
             row.Kind = (int)r.Source;
             row.Set(3, r.Sold.ToString(Inv), r.Sold);

@@ -41351,7 +41351,7 @@
   "reallife_sales_col_sold": "Vendido",
   "reallife_sales_col_revenue": "Receita",
   "reallife_sales_col_businesses": "Negócios",
-  "reallife_sales_col_need": "Preciso/sem",
+  "reallife_sales_col_need": "Necess./sem",
   "reallife_sales_col_on_hand": "Em estoque",
   "reallife_sales_all_sources": "Todas as origens",
   "reallife_sales_bought": "Comprado",
@@ -41364,7 +41364,7 @@
   "reallife_sales_sec_buffer": "Margem",
   "reallife_sales_buffer_all": "Margem para tudo",
   "reallife_sales_as_all": "Como o geral",
-  "reallife_sales_buffer_note": "Preciso/sem são as vendas da última semana mais a margem, arredondadas para cima. Um tipo de negócio com margem própria usa essa em vez da margem para tudo.",
+  "reallife_sales_buffer_note": "Necess./sem são as vendas da última semana mais a margem, arredondadas para cima. Um tipo de negócio com margem própria usa essa em vez da margem para tudo.",
   "reallife_sales_pick": "Escolha um produto para ver a semana dele, do que é feito e o que precisa dele.",
   "reallife_sales_sec_week": "Últimos 7 dias",
   "reallife_sales_sec_need": "Necessidade e estoque",
@@ -41372,7 +41372,7 @@
   "reallife_sales_sec_used": "Usado para fazer",
   "reallife_sales_used": "Usado como ingrediente",
   "reallife_sales_per_unit": "{amount} por unidade",
-  "reallife_ui_bizops_col_soldneed": "Vendido / Preciso",
-  "reallife_sales_note_need": "Preciso/sem: {need}",
-  "reallife_guide_economy_company_sales": "# Vendas\n- A aba <b>Vendas</b> do app <b>Empresa</b> lista o que suas empresas venderam nos últimos 7 dias completos, com o que a mesma semana exige de novo e o que você tem em mãos. Ela só lê o jogo e não altera nada.\n- Escolha um produto para ver a semana dele, do que é feito e o que o usa. Sem escolha, a página mostra as margens.\n- A necessidade são as vendas mais uma margem, calculada para cada empresa e arredondada para cima uma só vez no fim. A margem começa em {co_sales_default}% para tudo. Cada tipo de empresa pode ter a sua, de 0 a {co_sales_most}% em passos de {co_sales_step}%, e a mantém enquanto você não tiver nenhuma desse tipo.\n- Um produto é feito quando uma máquina de um prédio que você aluga tem uma receita definida para ele e pode funcionar. Um produto feito é contado até os produtos de que é feito, que são os que se devem encomendar. Quando várias receitas fazem um produto, vale a definida em mais máquinas. A habilidade é ignorada, então valem as quantidades da própria receita.\n- Em estoque é o que está em prateleiras, no depósito, em paletes e em caixas dos prédios que você aluga, e nos veículos estacionados neles. Caixas dentro de caixas e veículos na estrada não contam.\n- Os serviços mostram só as vendas. Um produto que esgotou é contado pelo que vendeu, não pelo que os clientes queriam.\n- A tabela de produtos do plano de compras mostra <b>Vendido / Preciso</b>: as vendas da semana passada e depois a necessidade da semana. Um produto feito mostra só as vendas. A linha de uma loja em Entregas acrescenta <b>Preciso/sem</b>, a necessidade da própria loja."
+  "reallife_ui_bizops_col_soldneed": "Vendido / Necessário",
+  "reallife_sales_note_need": "Necess./sem: {need}",
+  "reallife_guide_economy_company_sales": "# Vendas\n- A aba <b>Vendas</b> do app <b>Empresa</b> lista o que suas empresas venderam nos últimos 7 dias completos, com o que a mesma semana exige de novo e o que você tem em mãos. Ela só lê o jogo e não altera nada.\n- Escolha um produto para ver a semana dele, do que é feito e o que o usa. Sem escolha, a página mostra as margens.\n- A necessidade são as vendas mais uma margem, calculada para cada empresa e arredondada para cima uma só vez no fim. A margem começa em {co_sales_default}% para tudo. Cada tipo de empresa pode ter a sua, de 0 a {co_sales_most}% em passos de {co_sales_step}%, e a mantém enquanto você não tiver nenhuma desse tipo.\n- Um produto é feito quando uma máquina de um prédio que você aluga tem uma receita definida para ele e pode funcionar. Um produto feito é contado até os produtos de que é feito, que são os que se devem encomendar. Quando várias receitas fazem um produto, vale a definida em mais máquinas. A habilidade é ignorada, então valem as quantidades da própria receita.\n- Em estoque é o que está em prateleiras, no depósito, em paletes e em caixas dos prédios que você aluga, e nos veículos estacionados neles. Caixas dentro de caixas e veículos na estrada não contam.\n- Os serviços mostram só as vendas. Um produto que esgotou é contado pelo que vendeu, não pelo que os clientes queriam.\n- A tabela de produtos do plano de compras mostra <b>Vendido / Necessário</b>: as vendas da semana passada e depois a necessidade da semana. Um produto feito mostra só as vendas. A linha de uma loja em Entregas acrescenta <b>Necess./sem</b>, a necessidade da própria loja."
 }

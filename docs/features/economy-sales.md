@@ -42,19 +42,19 @@ A good is **made** when a machine with a recipe set (`SelectedRecipe != null`) t
 
 ## On hand
 
-All the stock of a good in the player's rented buildings (shelves, tills, storage, pallets, boxes, factory pallet shelves) plus the vehicles parked at them, in one pass over the buildings and one over the vehicles. A box holding another box (nested cargo) is skipped. A vehicle on the road is not counted, and the one the player drives is left out as the game leaves it out.
+All the stock of a good in the player's rented buildings (shelves, tills, storage, pallets, boxes, factory pallet shelves) plus the vehicles parked at them, in one pass over the buildings and one over the vehicles. Cargo that holds other cargo (and what is packed in it) is not counted, as the game does not count it. A vehicle on the road is not counted, and the one the player drives is left out as the game leaves it out.
 
 ## Where the player orders
 
 - **Purchasing plan, goods table.** The column that was **Sold** is now **Sold / Need** (`reallife_ui_bizops_col_soldneed`, 120 wide). The cell reads `412 → 495`: last week's sales as the game counts them, then the sheet's total need of the good (`NeedOf`). A made good, a service or a game with no sheet shows the sold figure alone. The table still has nine columns.
-- **Deliveries.** A shop's goods row gets one part more in its second line: **Need/wk: 60**, that shop's own buffered need (`NeedIn` with the business's key, `SalesGame.KeyOf`), and a dash when the good is made there or unknown. The game's own four parts (limit, index, previous, sold) are unchanged.
+- **Deliveries.** A shop's goods row gets one part more in its second line: **Need/wk: 60**, that shop's own buffered need (`NeedIn` with the business's key, `SalesGame.KeyOf`), and a dash when the player's factories make the good, or when that place sold none of it in the last 7 full days. The game's own four parts (limit, index, previous, sold) are unchanged.
 
 The words are in `SalesText` (game-free): `SoldNeed` and `NeedNote`.
 
 ## Limits the owner accepted
 
 - Demand that went unmet because a good was out of stock is not counted: a good that sold out is counted at what it sold, not at what customers wanted.
-- The skill of the staff scales a recipe's speed in the game; the sheet uses the recipe's own amounts and ignores it.
+- Skill scales a batch's output in the game (`GetScaledOutputAmount`); the sheet uses the base output.
 - A vehicle on the road is not counted as stock.
 
 ## Checks
