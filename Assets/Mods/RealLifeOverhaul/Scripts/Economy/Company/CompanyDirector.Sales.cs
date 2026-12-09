@@ -48,21 +48,20 @@ namespace RealLifeOverhaul.Economy
         {
             get
             {
-                _ = Sales;   // read with the sheet
-                return _salesTypes;
+                return Sales != null ? _salesTypes : Array.Empty<string>();   // the sheet's read fills them
             }
         }
 
         /// <summary>
         /// Sets a buffer, 0 to 200 % in 5 % steps: the global one for a null type, else the type's override; -1 removes a type's
-        /// override. The sheet is built again from the lines, recipes and stock already read.
+        /// override (for no type, the default). The sheet is built again from the lines, recipes and stock already read.
         /// </summary>
         public void SetSalesBuffer(string type, int percent)
         {
             int p = SalesBuffers.Clamp(percent);
             if (type == null)
             {
-                _salesBuffers.All = p;
+                _salesBuffers.All = percent < 0 ? SalesBuffers.Default : p;
             }
             else if (percent < 0)
             {
@@ -140,6 +139,7 @@ namespace RealLifeOverhaul.Economy
         {
             _sales = null;
             _salesDay = -1;
+            _salesBroken = false;
             _salesBuffers = SalesStore.Load(save.modData, out int version);
             _salesUnread = SaveLines.IsKept(save.modData, SalesStore.Key);
             if (_salesUnread)

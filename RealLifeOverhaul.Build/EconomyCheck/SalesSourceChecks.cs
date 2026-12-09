@@ -74,9 +74,21 @@ internal static partial class Program
             c => MemberText(c, "public void SetSalesBuffer(").Contains("int p = SalesBuffers.Clamp(percent);"),
             "int p = SalesBuffers.Clamp(percent);", "int p = percent;");
         SalesRule("SetSalesBuffer with no type sets the global buffer, -1 removes a type's override", dir,
-            c => SurveyOrder(MemberText(c, "public void SetSalesBuffer("), "if (type == null)", "_salesBuffers.All = p;", "else if (percent < 0)", "_salesBuffers.ByType.Remove(type);",
-                "_salesBuffers.ByType[type] = p;"),
+            c => SurveyOrder(MemberText(c, "public void SetSalesBuffer("), "if (type == null)", "_salesBuffers.All = percent < 0 ? SalesBuffers.Default : p;", "else if (percent < 0)",
+                "_salesBuffers.ByType.Remove(type);", "_salesBuffers.ByType[type] = p;"),
             "else if (percent < 0)", "else if (percent < -1)");
+        SalesRule("a global buffer set to -1 goes back to the default, not to 0", dir,
+            c => MemberText(c, "public void SetSalesBuffer(").Contains("_salesBuffers.All = percent < 0 ? SalesBuffers.Default : p;"),
+            "percent < 0 ? SalesBuffers.Default : p;", "p;");
+        SalesRule("no sheet, no types to set a buffer for", dir,
+            c => MemberText(c, "public IReadOnlyList<string> SalesTypes").Contains("return Sales != null ? _salesTypes : Array.Empty<string>();"),
+            "Sales != null ? _salesTypes : Array.Empty<string>()", "_salesTypes");
+        SalesRule("a load clears an earlier fault, as the leases do", dir,
+            c => SurveyOrder(MemberText(c, "private void SalesLoad("), "_sales = null;", "_salesBroken = false;", "_salesBuffers = SalesStore.Load("),
+            "            _salesBroken = false;\n", string.Empty);
+        SalesRule("a delivery bag or box that holds other cargo is not counted as a stray unit under its own name", game,
+            c => MemberText(c, "private static void Add(").Contains("cargo.nestedCargoInstances != null && cargo.nestedCargoInstances.Count > 0"),
+            "cargo.nestedCargoInstances != null && cargo.nestedCargoInstances.Count > 0", "false");
         SalesRule("the read takes every part from the game, then builds", dir,
             c => SurveyOrder(MemberText(c, "private void SalesRead("), "SalesGame.ReadLines(_salesLines, day);", "SalesGame.ReadRecipes(_salesRecipes);", "SalesGame.ReadStock(_salesStock);",
                 "SalesGame.ReadService(_salesService, day);", "SalesGame.ReadTypes(_salesTypes, _salesLines);", "_sales = SalesSheet.Build("),

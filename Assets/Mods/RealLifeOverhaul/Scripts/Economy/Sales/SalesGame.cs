@@ -286,7 +286,8 @@ namespace RealLifeOverhaul.Economy
 
         private static void Add(Dictionary<string, int> into, CargoInstance cargo)
         {
-            if (cargo == null || string.IsNullOrEmpty(cargo.itemName) || cargo.amount <= 0)
+            // A bag or box that holds other cargo is left out, as the rota's stock leaves it, not counted under its own name.
+            if (cargo == null || string.IsNullOrEmpty(cargo.itemName) || cargo.amount <= 0 || (cargo.nestedCargoInstances != null && cargo.nestedCargoInstances.Count > 0))
             {
                 return;
             }
