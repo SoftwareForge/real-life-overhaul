@@ -31,7 +31,9 @@ namespace RealLifeOverhaul.Economy
             try
             {
                 CustomerEntriesCalculator calculator = CustomerEntriesCalculatorFactory.GetCustomerEntriesCalculator(reg);
-                sheet.DemandKind = calculator is CustomerEntriesCalculatorOffice ? 2 : calculator is CustomerEntriesCalculatorRetail ? 1 : 0;
+                // Cinemas and theatres use a subclass of the retail calculator; their figures are not read uncapped, so no row.
+                sheet.DemandKind = calculator is CustomerEntriesCalculatorOffice ? 2
+                    : calculator is CustomerEntriesCalculatorRetail && !(calculator is CustomerEntriesCalculatorCinemaTheater) ? 1 : 0;
                 List<string> products = reg.cachedAvailableProducts;
                 string item = products != null && products.Count > 0 ? products[0] : null;   // an office's one order (CustomerEntriesCalculatorOffice.AddProductsToCustomersEntriesList)
                 string district = GameRegistrations.District(reg);

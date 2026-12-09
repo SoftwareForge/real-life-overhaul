@@ -67,10 +67,14 @@ internal static partial class Program
         BriefRule("the price inputs are unknown before anything is read", p,
             c => SurveyOrder(m(c), "RotaPriceRead read = sheet.Price;", "read.Known = false;", "sheet.DemandKind = 0;", "try", "read.Known = true;"),
             "read.Known = false;\n", "\n");
-        BriefRule("the calculator's kind: 2 office, 1 retail (subclasses too), else 0", p,
-            c => SurveyOrder(m(c), "CustomerEntriesCalculatorFactory.GetCustomerEntriesCalculator(reg)",
-                "sheet.DemandKind = calculator is CustomerEntriesCalculatorOffice ? 2 : calculator is CustomerEntriesCalculatorRetail ? 1 : 0;"),
-            "calculator is CustomerEntriesCalculatorRetail ? 1", "calculator is CustomerEntriesCalculatorRetail ? 2");
+        const string kind = "sheet.DemandKind = calculator is CustomerEntriesCalculatorOffice ? 2\n"
+            + "                    : calculator is CustomerEntriesCalculatorRetail && !(calculator is CustomerEntriesCalculatorCinemaTheater) ? 1 : 0;";
+        Func<string, bool> kinds = c => SurveyOrder(m(c), "CustomerEntriesCalculatorFactory.GetCustomerEntriesCalculator(reg)", kind);
+        BriefRule("the calculator's kind: 2 office, 1 retail (its subclasses too, but cinemas and theatres), else 0", p, kinds,
+            "calculator is CustomerEntriesCalculatorRetail && ", "calculator is CustomerEntriesCalculatorOffice && ");
+        // CustomerEntriesCalculatorCinemaTheater derives from the retail calculator: cinemas and theatres get no row (spec).
+        BriefRule("cinemas and theatres are no retail here: no row", p, kinds,
+            " && !(calculator is CustomerEntriesCalculatorCinemaTheater)", string.Empty);
         BriefRule("prices are read for an office only, of its first product, in its district", p,
             c => SurveyOrder(m(c), "reg.cachedAvailableProducts", "products[0]", "GameRegistrations.District(reg)", "if (sheet.DemandKind != 2 || string.IsNullOrEmpty(item) || district == null)", "return;",
                 "read.Known = true;"),
