@@ -521,6 +521,12 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Ventures\DynastyPages.cs" Link="Mod\Ventures\DynastyPages.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\RotaLedger.cs" Link="Mod\RotaLedger.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\RotaLadder.cs" Link="Mod\RotaLadder.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SaleLine.cs" Link="Mod\Sales\SaleLine.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesRecipe.cs" Link="Mod\Sales\SalesRecipe.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesRow.cs" Link="Mod\Sales\SalesRow.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesBuffers.cs" Link="Mod\Sales\SalesBuffers.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesSheet.cs" Link="Mod\Sales\SalesSheet.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesStore.cs" Link="Mod\Sales\SalesStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\StaffSurvey.cs" Link="Mod\StaffSurvey.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\StaffSurvey.Replace.cs" Link="Mod\StaffSurvey.Replace.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\RotaQueue.cs" Link="Mod\RotaQueue.cs" />

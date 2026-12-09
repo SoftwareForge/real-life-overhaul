@@ -1984,6 +1984,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--sales")
+        {
+            SalesChecks();   // the weekly sales overview's core: sums, buffers, recipes resolved, the save's line (SalesChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--rota")
         {
             Rota();        // (the staff rota planner alone: the solver, the advice, the ladder, the stock and the degenerate problems: Rota*Checks.cs)
@@ -2238,6 +2244,7 @@ internal static partial class Program
         FundReturnChecks();  // each fund's return on the game's own EconoView Investments page, the kit's maths moved, not changed (FundReturnChecks.cs)
         StopSalesChecks();   // each stop's stock and sales on the game's own Logistics Managers page (StopSalesChecks.cs)
         StaffSurveyChecks(); // the staff overview's row of a business and its background cache (StaffSurveyChecks.cs)
+        SalesChecks();       // the weekly sales overview's core: sums, buffers, recipes resolved, the save's line (SalesChecks.cs)
         GlyphAtlases();      // a text's characters are in an atlas before it is built, and built again if they come late (GlyphChecks.cs)
         PhoneMap();          // the HUD over the phone after the map, the phone cut at the bar, the fast forward pressed, the help put back a frame later (PhoneMapChecks.cs)
         Work();
