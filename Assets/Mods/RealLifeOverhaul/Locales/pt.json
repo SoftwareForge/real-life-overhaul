@@ -41383,5 +41383,19 @@
   "reallife_rota_brief_demand_manager": "Um gerente de preços define os preços aqui e volta ao preço dele, a menos que você defina este preço manualmente.",
   "reallife_opt_sec_appkeys": "Teclas da interface",
   "reallife_rota_hour_closed_who": "Fechado: {who}",
-  "reallife_keys_headquarters": "Sede: abrir o BizMan na sua sede"
+  "reallife_keys_headquarters": "Sede: abrir o BizMan na sua sede",
+  "reallife_co_marks_title": "{count} selecionados",
+  "reallife_co_marks_how": "Marque linhas no quadrado à esquerda ou com Ctrl+clique, Shift+clique para um intervalo, Ctrl+A para todas as mostradas. Um clique simples abre a linha; Voltar regressa às marcadas.",
+  "reallife_co_marks_all": "Marcar todas as mostradas",
+  "reallife_co_marks_clear": "Limpar seleção",
+  "reallife_co_marks_raise_can": "{count} podem ser aumentados para o salário de mercado: mais {amount} por hora no total.",
+  "reallife_co_marks_raise_skip": "{count} ficam de fora: já ganham o salário de mercado ou mais, tiveram aumento há pouco, ou algo espera na página deles.",
+  "reallife_co_marks_raise_do": "Aumentar para o salário de mercado",
+  "reallife_co_marks_raise_done": "{done} aumentados, {skipped} ignorados.",
+  "reallife_co_marks_cover_can": "{count} podem ser segurados com {insurer}: {amount} por dia no total.",
+  "reallife_co_marks_cover_skip": "Ignorados: {insured} já segurados, {refused} que {insurer} não aceita.",
+  "reallife_co_marks_cover_do": "Contratar seguro",
+  "reallife_co_marks_cover_done": "{done} contratados, {skipped} ignorados.",
+  "reallife_co_note_marks_raised": "{count} aumentados para o salário de mercado: mais {raise} por hora no total ({skipped} ignorados).",
+  "reallife_co_note_marks_cover": "{count} apólices contratadas com {insurer}: {premium} por dia no total, a partir de amanhã de manhã ({skipped} ignoradas)."
 }

@@ -82,6 +82,7 @@ internal static partial class Program
         SalesNeedChipChecks(scripts);   // the week's need as a chip on the game's Purchasing agents page (SalesNeedChipChecks.cs)
         HeadquartersKeyChecks(scripts);   // Delete opens BizMan at the headquarters, on the tab last open there (HeadquartersKeyChecks.cs)
         TableKeysChecks(scripts);   // Up and Down step through the apps' tables (TableKeysChecks.cs)
+        TableMarksChecks(scripts);  // rows ticked in the apps' tables, bulk actions on Staff and Cover (TableMarksChecks.cs)
         CityReadyRules(scripts);   // a feature away in another city, the city table, the DLC rule in the sources (CityChecks.cs)
 
         if (!Directory.Exists(managed))

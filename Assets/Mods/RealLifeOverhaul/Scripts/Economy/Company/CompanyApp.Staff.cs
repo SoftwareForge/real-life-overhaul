@@ -83,6 +83,10 @@ namespace RealLifeOverhaul.Economy
             {
                 WriteOvertime(box, overtime);
             }
+            else if (MarkedRows() > 0)
+            {
+                WriteStaffMarks(box, state, day);
+            }
             else
             {
                 box.Title(CompanyText.T("reallife_co_tab_staff"));
@@ -110,6 +114,7 @@ namespace RealLifeOverhaul.Economy
                     "standing", CompanyText.Percent(CompanyCatalogue.SickStanding[state.SickPolicy]).TrimEnd('%')));
                 box.Note(CompanyText.T("reallife_co_staff_market"));
                 box.Note(CompanyText.T("reallife_co_staff_picked"));   // several at once go through the game's own list, where people are picked
+                box.Note(CompanyText.T("reallife_co_marks_how"));      // or are ticked here (CompanyApp.Marks)
                 Guide(box);
             }
         }

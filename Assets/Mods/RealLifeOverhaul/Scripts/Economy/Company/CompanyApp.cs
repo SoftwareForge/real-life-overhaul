@@ -51,6 +51,7 @@ namespace RealLifeOverhaul.Economy
             }
             _table.Money = amount => CompanyText.Money((float)amount);
             _table.SelectionLost = Back;
+            MarksOn();   // rows ticked on Staff and Cover (CompanyApp.Marks)
             _table.onRowSelected.AddListener(row => UiClone.Safe(() => RowClicked(row)));
             for (int i = 0; i < TabKeys.Length; i++)
             {

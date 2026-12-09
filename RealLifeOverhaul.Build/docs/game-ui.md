@@ -1781,3 +1781,14 @@ Checks: ContractCheck `TableKeysChecks.cs` (the rules `Start`, `Scroll` and `Rep
 component added in `On`, the quiet conditions, the step skipping total, empty and unpickable rows, each also on a broken
 copy it must reject). Inferred, to be seen in the game: the step on each page, the scroll on a long table, the held key,
 and no clash with the game's own use of the arrow keys.
+
+## 47. Ticked rows in the apps' tables (`DataTable.Marks`, `GameUi.TableMarksRules`, `DataCellView`'s square)
+
+An app lets rows be ticked by saying which (`DataTable.Markable`, by id; null for none) and hears every change (`MarksChanged`); it reads the ticks by id (`IsMarked`, `Marked`). Used by Company › Staff and Cover (`CompanyApp.Marks`).
+
+- **The square.** A copy of the row's first cell (`RloMark`), made once per row when its table first allows a tick, outside the layout (`LayoutElement.ignoreLayout`) over the row's 40 px left padding, so no column moves; "■" (U+25A0, the glyph the Dealer table shows), green when ticked, faint when not, only on rows that mean something and that the app allows. It has a button of its own, so a click on it ticks and does not open the row; with Shift it ticks the range.
+- **Clicks.** The table re-implements the scroller delegate's `GetCellView`: the game's row first, then, for a row that may be ticked, its button rewired: Shift-click ticks every allowed row from the last clicked or ticked one, Ctrl-click ticks or unticks it, a plain click selects it as the game's click does.
+- **Ctrl+A** (`TableKeys`, under the arrows' quiet rules): all allowed rows shown ticked, or unticked when all were.
+- **What stays ticked.** Each time the app writes its rows the ticks of rows gone, or no longer allowed (another tab), are dropped (`PruneMarks` after `Fill`). A filter hides ticked rows without unticking them.
+
+Checks: ContractCheck `TableMarksChecks.cs` (the rules on made-up rows: toggle, ranges both ways and from a row no longer shown, all, Ctrl+A both ways, pruning; and the sources: the pruning after `Fill`, the rewiring after the game's `GetCellView` inside the guard, the click order, what may be ticked, the square outside the layout with its button, Ctrl+A under the quiet rules, Company's allowed rows and pages, and the bulk raise and cover, each also on a broken copy it must reject). Inferred, to be seen in the game: the square's place and size in the padding, the clicks with Ctrl and Shift, Ctrl+A, no clash with the game's own use of Ctrl or Shift while the phone is open.

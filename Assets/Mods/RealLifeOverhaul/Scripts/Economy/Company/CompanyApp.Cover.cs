@@ -67,6 +67,10 @@ namespace RealLifeOverhaul.Economy
             {
                 WritePolicy(box, shop, kind);
             }
+            else if (MarkedRows() > 0)
+            {
+                WriteCoverMarks(box);
+            }
             else
             {
                 box.Title(CompanyText.T("reallife_co_tab_cover"));
@@ -78,6 +82,7 @@ namespace RealLifeOverhaul.Economy
                 box.Note(CompanyText.T("reallife_co_cover_what_theft"));
                 box.Note(CompanyText.T("reallife_co_cover_what_liability"));
                 box.Note(CompanyText.T("reallife_co_cover_pick"));
+                box.Note(CompanyText.T("reallife_co_marks_how"));   // several at once (CompanyApp.Marks)
                 Guide(box);
             }
         }

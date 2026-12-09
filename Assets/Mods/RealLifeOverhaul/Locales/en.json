@@ -41383,5 +41383,19 @@
   "reallife_rota_brief_demand_manager": "A pricing manager prices here and sets it back unless you set this price by hand.",
   "reallife_opt_sec_appkeys": "Interface keys",
   "reallife_rota_hour_closed_who": "Closed: {who}",
-  "reallife_keys_headquarters": "Headquarters: open BizMan at your HQ"
+  "reallife_keys_headquarters": "Headquarters: open BizMan at your HQ",
+  "reallife_co_marks_title": "{count} selected",
+  "reallife_co_marks_how": "Tick rows with the square at their left or Ctrl-click, Shift-click for a range, Ctrl+A for all shown. A plain click opens a row; Back returns to the ticked ones.",
+  "reallife_co_marks_all": "Tick all shown",
+  "reallife_co_marks_clear": "Clear selection",
+  "reallife_co_marks_raise_can": "{count} can be raised to the going rate: {amount} more an hour in all.",
+  "reallife_co_marks_raise_skip": "{count} left out: paid the going rate or more, raised lately, or something waits on their own page.",
+  "reallife_co_marks_raise_do": "Raise to going rate",
+  "reallife_co_marks_raise_done": "{done} raised, {skipped} skipped.",
+  "reallife_co_marks_cover_can": "{count} can be insured with {insurer}: {amount} a day in all.",
+  "reallife_co_marks_cover_skip": "Skipped: {insured} insured already, {refused} that {insurer} will not write.",
+  "reallife_co_marks_cover_do": "Take out cover",
+  "reallife_co_marks_cover_done": "{done} taken out, {skipped} skipped.",
+  "reallife_co_note_marks_raised": "{count} raised to the going rate: {raise} more an hour in all ({skipped} skipped).",
+  "reallife_co_note_marks_cover": "{count} policies taken out with {insurer}: {premium} a day in all, from tomorrow morning ({skipped} skipped)."
 }

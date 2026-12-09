@@ -40,6 +40,7 @@ Economy/Company/        the first eight are game-free and compiled by EconomyChe
   CompanyDirector.Tests   the test tools
   CompanyApp              the frame, the tabs, the Overview
   CompanyApp.Staff / .Cover / .Marketing / .Tax / .Licences         one tab's page each
+  CompanyApp.Marks / CompanyDirector.Marks   the ticked rows of Staff and Cover, and their bulk actions
   CompanyTables           the app's tables as data
   CompanyText             the words; CompanyGuide: the Guide page's figures, all from the catalogue
 Wiring/CompanyLinks.cs  business pressure, fires, break-ins, the courts, the paper, the Planner
@@ -47,6 +48,14 @@ Wiring/CompanyLinks.cs  business pressure, fires, break-ins, the courts, the pap
 
 **Adding a part** is a rules file (game-free, with checks), a `CompanyDirector.X.cs` that fills in the partial methods `XDay` and `XAlerts`, a `CompanyApp.X.cs` that fills in `WriteX`, a value of `CompanyPart`, a switch in the options and the names in the catalogue.
 The core calls a part's day inside its own `try`: a fault there switches that part off for the session with one line and the others go on.
+
+## Ticked rows on Staff and Cover (`CompanyApp.Marks`, `CompanyDirector.Marks`)
+
+Members of staff (Staff) and policies (Cover) can be ticked: by the square at a row's left, by Ctrl-click, by Shift-click for a range, or by Ctrl+A for all shown (the table's ticks, `GameUi` section 47). While any are ticked and no row is open, the box shows "N selected", what the bulk action would do, its button, "Tick all shown" and "Clear selection".
+- **Staff › Raise to going rate:** for each ticked person the single page would offer a raise to (`StaffRules.CanGive`: under the going rate, nothing waiting on their page, the rest since the last raise over), a raise to the going rate as Give raise gives it; nobody is paid less, and the rest are counted as left out.
+- **Cover › Take out cover:** the insurer is picked on the page (the same choice as a single policy's); every ticked policy not in force that the insurer will write is bought as Buy does it, the rest skipped.
+- One log line and one notification per bulk action, not one per row; the page then shows "x raised, y skipped" or "x taken out, y skipped" until the ticks change. The rows stay ticked, so another insurer can be tried on the rest.
+- Ticking closes the row open; opening a row shows it, and Back returns to the ticked ones. A filter hides ticked rows without unticking them; another tab drops the ticks.
 
 ## Rivals' offers matched by themselves (`RivalMatchRules`, `RivalMatches`)
 

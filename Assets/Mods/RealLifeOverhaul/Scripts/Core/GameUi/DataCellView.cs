@@ -22,6 +22,8 @@ namespace RealLifeOverhaul.GameUi
         private TableRow _row;
         private bool _bound;
         private int _laidOut = -1;
+        private TMP_Text _mark;   // the tick square in the left margin, made when the row's table first lets it be ticked
+        private bool _selected;
 
         protected override void Awake()
         {
@@ -158,6 +160,78 @@ namespace RealLifeOverhaul.GameUi
             return true;
         }
 
+        /// <summary>The tick square (DataTable.Marks): shown on a row its table lets be ticked, green when it is ticked.</summary>
+        public void ShowMark()
+        {
+            bool on = _table != null && _row != null && _table.CanMark(_row);
+            if (!on && _mark == null)
+            {
+                return;
+            }
+            if (_mark == null && (_mark = MakeMark()) == null)
+            {
+                return;
+            }
+            if (_mark.gameObject.activeSelf != on)
+            {
+                _mark.gameObject.SetActive(on);
+            }
+            var references = InstanceBehavior<GlobalReferences>.Instance;
+            if (!on || references == null)
+            {
+                return;
+            }
+            Color plain = _selected ? (Color)references.colors.midnight : (Color)references.colors.white;
+            _mark.color = _table.IsMarked(_row.Id) ? (Color)references.colors.green : new Color(plain.r, plain.g, plain.b, 0.3f);
+        }
+
+        // A copy of the first cell, outside the layout, over the row's left padding (no column moves), with a button of its
+        // own: a click on it ticks the row and does not open it.
+        private TMP_Text MakeMark()
+        {
+            if (_cells[0] == null)
+            {
+                return null;
+            }
+            GameObject copy = Instantiate(_cells[0].gameObject, transform, false);
+            copy.name = "RloMark";
+            MonoBehaviour[] scripts = copy.GetComponents<MonoBehaviour>();
+            for (int i = 0; i < scripts.Length; i++)
+            {
+                if (!(scripts[i] is TMP_Text))
+                {
+                    DestroyImmediate(scripts[i]);   // its width, its tooltip and its text room are the cell's
+                }
+            }
+            copy.AddComponent<LayoutElement>().ignoreLayout = true;
+            var rect = (RectTransform)copy.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(TableWidths.PadLeft, 0f);
+            TMP_Text text = copy.GetComponent<TMP_Text>();
+            text.text = ((char)0x25A0).ToString();   // the square the Dealer table shows already
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.raycastTarget = true;
+            Button button = copy.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.targetGraphic = text;
+            button.onClick.AddListener(() => UiClone.Safe(() =>
+            {
+                if (_table != null && _row != null)
+                {
+                    _table.MarkClicked(_row.Id);
+                }
+            }));
+            copy.transform.SetAsLastSibling();
+            copy.SetActive(true);
+            return text;
+        }
+
         private static void Size(LayoutElement element, float least, float wanted, float weight)
         {
             element.minWidth = least;
@@ -209,6 +283,8 @@ namespace RealLifeOverhaul.GameUi
             {
                 return;
             }
+            _selected = selected;
+            ShowMark();
             if (backgroundImage != null && _row.Info)
             {
                 Color clear = defaultBackgroundColor;

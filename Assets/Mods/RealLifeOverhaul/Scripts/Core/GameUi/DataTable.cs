@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.GameUi
     /// only as they come into view. Its columns share the row by their words (TableMeasure), the header and the rows alike.
     /// Costs nothing a frame of its own.
     /// </summary>
-    public sealed class DataTable : BaTable<DataCellView, TableRow>
+    public sealed partial class DataTable : BaTable<DataCellView, TableRow>
     {
         private static readonly FeatureGuard FrameGuard = Guard.For(null, "DataTable", typeof(DataTable));   // the game's calls of it
 
@@ -148,6 +148,7 @@ namespace RealLifeOverhaul.GameUi
         {
             _view.Apply();
             Fill();
+            PruneMarks();   // ticks of rows gone or no longer allowed (DataTable.Marks)
             Widths();
             SelectRow(null, selectedId);   // remembers who is selected; the row colours itself when the scroller makes it
             int jump = _jump ? Place(selectedId) : -1;

@@ -10,7 +10,8 @@ namespace RealLifeOverhaul.GameUi
     /// a text field has the keys (TypingNow), while the mod's keys are suspended, while the game's help or options are up, and
     /// while the table is not on screen. Each press clears the event system's selection, so the game's own arrow navigation
     /// between buttons never lights or presses another button. A table whose click opens a page is left to the mouse.
-    /// COST: two key reads a frame while the table is on screen.
+    /// Ctrl+A ticks every row shown that may be ticked, or unticks them when all were (DataTable.Marks).
+    /// COST: two key reads a frame while the table is on screen, two more on a table with ticks.
     /// </summary>
     public sealed class TableKeys : MonoBehaviour
     {
@@ -48,6 +49,10 @@ namespace RealLifeOverhaul.GameUi
             {
                 _held = 0;
                 return;
+            }
+            if (Table.Markable != null && Input.GetKeyDown(KeyCode.A) && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
+            {
+                Table.FlipMarks();   // Ctrl+A: every row shown that may be ticked (DataTable.Marks)
             }
             bool up = Input.GetKey(KeyCode.UpArrow), down = Input.GetKey(KeyCode.DownArrow);
             int by = up == down ? 0 : up ? -1 : 1;

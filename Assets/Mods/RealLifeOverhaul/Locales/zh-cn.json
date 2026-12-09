@@ -41383,5 +41383,19 @@
   "reallife_rota_brief_demand_manager": "这里由定价经理定价，除非你手动设定这个价格，否则他会把价格改回去。",
   "reallife_opt_sec_appkeys": "界面按键",
   "reallife_rota_hour_closed_who": "关门：{who}",
-  "reallife_keys_headquarters": "总部：在BizMan中打开总部"
+  "reallife_keys_headquarters": "总部：在BizMan中打开总部",
+  "reallife_co_marks_title": "已选 {count} 项",
+  "reallife_co_marks_how": "点击行左侧的方块或按住Ctrl点击来勾选，按住Shift点击选择一段，Ctrl+A选择所有显示的行。普通点击打开一行；返回会回到已勾选的行。",
+  "reallife_co_marks_all": "勾选所有显示的行",
+  "reallife_co_marks_clear": "清除选择",
+  "reallife_co_marks_raise_can": "{count} 人可加薪至市场工资：每小时共多 {amount}。",
+  "reallife_co_marks_raise_skip": "{count} 人未包括：工资已达到或高于市场工资、最近刚加过薪，或其页面上有待处理的事项。",
+  "reallife_co_marks_raise_do": "加薪至市场工资",
+  "reallife_co_marks_raise_done": "已加薪 {done} 人，跳过 {skipped} 人。",
+  "reallife_co_marks_cover_can": "{count} 项可向 {insurer} 投保：每天共 {amount}。",
+  "reallife_co_marks_cover_skip": "已跳过：{insured} 项已投保，{refused} 项 {insurer} 不予承保。",
+  "reallife_co_marks_cover_do": "投保",
+  "reallife_co_marks_cover_done": "已投保 {done} 项，跳过 {skipped} 项。",
+  "reallife_co_note_marks_raised": "{count} 人已加薪至市场工资：每小时共多 {raise}（跳过 {skipped} 人）。",
+  "reallife_co_note_marks_cover": "已向 {insurer} 投保 {count} 份保单：每天共 {premium}，从明天早上起（跳过 {skipped} 份）。"
 }
