@@ -9,8 +9,9 @@ namespace RealLifeOverhaul.Economy
         public int Price;       // hundredths
         public int Reference;   // R, hundredths
         // Classes 0 Working, 1 Middle, 2 Upper.
-        public readonly int[] RelPerMille = new int[3];
+        public readonly int[] Limit = new int[3];   // hundredths: the most each class pays, the game's float limit to a cent it accepts
         public readonly double[] Odds = new double[3];
+        public bool Managed;    // the game's pricing manager sets the prices in the district
     }
 
     /// <summary>The best price of an office at this demand and what it earns over the current one (hundredths a week).</summary>
@@ -29,6 +30,7 @@ namespace RealLifeOverhaul.Economy
     public static class RotaOverCapacity
     {
         public const int GainFloor = 1000, GainPercent = 2;
+        public const int PriceMost = 1000000;   // BizMan's highest price, $10,000 (InventoryProductCellView clamps a typed price)
 
         /// <summary>Class odds from the neighbourhood's percentages: biggest class first (ties Working, Middle, Upper), the remainder to the first.</summary>
         public static void ClassOdds(int working, int middle, int upper, double[] into)
@@ -57,10 +59,26 @@ namespace RealLifeOverhaul.Economy
             into[order[0]] += 1 - sum;
         }
 
-        public static int RelPerMille(int classIndexPerMille, int averagePerMille, bool monopoly)
-            => Math.Max(classIndexPerMille, averagePerMille) + (monopoly ? 300 : 0);
-
-        public static int Threshold(int reference, int relPerMille) => (int)((long)reference * relPerMille / 1000);
+        /// <summary>
+        /// The highest price in hundredths a class with this relative limit accepts: the game compares price &lt;= reference x rel in
+        /// floats, so the cent is the last one whose float stays at or under that product (often a cent under the round figure).
+        /// </summary>
+        public static int LimitCents(float reference, float rel)
+        {
+            float limit = reference * rel;
+            if (!(limit > 0f))
+            {
+                return 0;
+            }
+            // The floor's own float never lies above the limit; the next cent's may round down onto it, and the game takes that one too.
+            double floor = Math.Floor((double)limit * 100.0);
+            int cents = floor >= int.MaxValue - 1 ? int.MaxValue - 1 : (int)floor;
+            while (cents < int.MaxValue - 1 && (cents + 1) / 100f <= limit)
+            {
+                cents++;
+            }
+            return cents;
+        }
 
         /// <summary>The share of customers who pay the price: all at or below R, else the classes whose limit holds it.</summary>
         public static double Share(RotaPriceRead r, int price)
@@ -72,7 +90,7 @@ namespace RealLifeOverhaul.Economy
             double s = 0;
             for (int k = 0; k < 3; k++)
             {
-                if (price <= Threshold(r.Reference, r.RelPerMille[k]))
+                if (price <= r.Limit[k])
                 {
                     s += r.Odds[k];
                 }
@@ -133,9 +151,13 @@ namespace RealLifeOverhaul.Economy
             Add(cand, ref count, r.Reference);
             for (int k = 0; k < 3; k++)
             {
-                Add(cand, ref count, Threshold(r.Reference, r.RelPerMille[k]));
+                Add(cand, ref count, r.Limit[k]);
             }
             Add(cand, ref count, r.Price);
+            if (count == 0)
+            {
+                return a;
+            }
 
             int best = 0;
             long bestTakings = long.MinValue;
@@ -168,9 +190,9 @@ namespace RealLifeOverhaul.Economy
 
         private static void Add(int[] cand, ref int count, int price)
         {
-            if (price <= 0)
+            if (price <= 0 || price > PriceMost)
             {
-                return;
+                return;   // none, or more than BizMan takes
             }
             for (int i = 0; i < count; i++)
             {

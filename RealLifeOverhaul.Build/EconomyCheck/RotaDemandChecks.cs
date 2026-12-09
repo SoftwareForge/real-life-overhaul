@@ -8,7 +8,7 @@ internal static partial class Program
     private static void RotaDemandChecks()
     {
         DemandOdds();
-        DemandThresholds();
+        DemandLimits();
         DemandShare();
         DemandOver();
         DemandAdvice();
@@ -19,13 +19,13 @@ internal static partial class Program
 
     private static bool Near(double a, double b) => Math.Abs(a - b) < 1e-6;
 
-    // The Air3-like office: R 50.00, thresholds 65.00 / 70.00 / 85.00 (rel 1300 / 1400 / 1700).
+    // The Air3-like office: R 50.00, limits fed as whole cents 65.00 / 70.00 / 85.00 (R x max(class index, average) per mille: 1300 / 1400 / 1700).
     private static RotaPriceRead DemandRead(int price, double w = 0.7734, double m = 0.1764, double u = 0.0502, int reference = 5000, int avg = 1300)
     {
         var r = new RotaPriceRead { Known = true, Price = price, Reference = reference };
-        r.RelPerMille[0] = RotaOverCapacity.RelPerMille(1200, avg, false);
-        r.RelPerMille[1] = RotaOverCapacity.RelPerMille(1400, avg, false);
-        r.RelPerMille[2] = RotaOverCapacity.RelPerMille(1700, avg, false);
+        r.Limit[0] = (int)((long)reference * Math.Max(1200, avg) / 1000);
+        r.Limit[1] = (int)((long)reference * Math.Max(1400, avg) / 1000);
+        r.Limit[2] = (int)((long)reference * Math.Max(1700, avg) / 1000);
         r.Odds[0] = w;
         r.Odds[1] = m;
         r.Odds[2] = u;
@@ -66,12 +66,33 @@ internal static partial class Program
         Check(Near(p[0] + p[1] + p[2], 1) && p[0] >= 0 && p[1] >= 0 && p[2] >= 0, "rota demand: percentages out of range are held to 0..100");
     }
 
-    private static void DemandThresholds()
+    // The game's class limits are floats a hair under the round figures (CitizenHelper.MaxAcceptableRelativePrice: index x 0.01f; the
+    // monopoly's 0.29999998f), so R x rel lands just under the whole cent and the game refuses that cent (price <= limit in floats).
+    private static void DemandLimits()
     {
-        Check(RotaOverCapacity.RelPerMille(1200, 1450, false) == 1450, "rota demand: the class index below the neighbourhood average takes the average");
-        Check(RotaOverCapacity.RelPerMille(1700, 1450, false) == 1700, "rota demand: the class index above the average stays");
-        Check(RotaOverCapacity.RelPerMille(1400, 1000, true) == 1700, "rota demand: a monopoly adds 300 per mille");
-        Check(RotaOverCapacity.Threshold(5000, 1450) == 7250 && RotaOverCapacity.Threshold(3333, 1200) == 3999, "rota demand: a threshold is R times rel, rounded down");
+        float pct = 0.01f, working = 120 * pct, middle = 140 * pct, upper = 170 * pct, monopoly = 0.29999998f;
+        Check(RotaOverCapacity.LimitCents(50f, working) == 5999 && 6000 / 100f > 50f * working && 5999 / 100f <= 50f * working,
+            "rota demand: R 50.00 at the Working index takes 59.99, the game refuses 60.00");
+        Check(RotaOverCapacity.LimitCents(120f, working) == 14399, "rota demand: R 120.00 at the Working index takes 143.99, not 144.00");
+        // Here the float product rounds onto the whole cent (50 x 1.3f is 65 as a float), so the cent stays
+        Check(RotaOverCapacity.LimitCents(50f, 1.3f) == 6500 && RotaOverCapacity.LimitCents(50f, middle) == 7000 && RotaOverCapacity.LimitCents(50f, upper) == 8500,
+            "rota demand: the Air3-like office's limits are 65.00 / 70.00 / 85.00 in the game's floats");
+        Check(RotaOverCapacity.LimitCents(10f, 1.5f) == 1500, "rota demand: an exact product keeps its whole cent");
+        Check(RotaOverCapacity.LimitCents(0f, working) == 0 && RotaOverCapacity.LimitCents(50f, 0f) == 0 && RotaOverCapacity.LimitCents(-5f, working) == 0,
+            "rota demand: no reference or no rel, no limit");
+        int bad = 0, under = 0, tried = 0;
+        foreach (float rel in new[] { working, middle, upper, working + monopoly, upper + monopoly, 1.3f, 1.45f })
+        {
+            for (int cents = 1; cents <= 30000; cents += 7)
+            {
+                float reference = cents / 100f, limit = reference * rel;
+                int c = RotaOverCapacity.LimitCents(reference, rel);
+                bad += c / 100f <= limit && (c + 1) / 100f > limit ? 0 : 1;
+                under += c < (int)Math.Floor((double)limit * 100.0 + 1e-6) ? 1 : 0;
+                tried++;
+            }
+        }
+        Check(bad == 0, "rota demand: over " + tried + " references and rels the limit is the last cent the game's float accepts (" + bad + " not, " + under + " a cent under the round figure)");
     }
 
     private static void DemandShare()
@@ -150,9 +171,9 @@ internal static partial class Program
 
         // Tie: R 50.00, thresholds 60.00 / 100.00 / 100.00; at 100.00 only Middle pays (.6): 3000 x .6 x 10000 = 3000 x 6000 = the takings at 60.00
         var t = new RotaPriceRead { Known = true, Price = 5000, Reference = 5000 };
-        t.RelPerMille[0] = 1200;
-        t.RelPerMille[1] = 2000;
-        t.RelPerMille[2] = 2000;
+        t.Limit[0] = 6000;
+        t.Limit[1] = 10000;
+        t.Limit[2] = 10000;
         t.Odds[0] = 0.4;
         t.Odds[1] = 0.6;
         t.Odds[2] = 0;
@@ -162,15 +183,35 @@ internal static partial class Program
         // A later, lower candidate ties: R 50.00, thresholds 55.00 / 55.00 / 150.00, odds .6 / 0 / .4; one hour served 1. The current 149.99 is no
         // threshold and takes round(.4 x 149.99) = 6000, as 150.00 does (.4 x 15000); R 5000, 55.00 5500. The current price wins the tie.
         var tie = new RotaPriceRead { Known = true, Price = 14999, Reference = 5000 };
-        tie.RelPerMille[0] = 1100;
-        tie.RelPerMille[1] = 1100;
-        tie.RelPerMille[2] = 3000;
+        tie.Limit[0] = 5500;
+        tie.Limit[1] = 5500;
+        tie.Limit[2] = 15000;
         tie.Odds[0] = 0.6;
         tie.Odds[1] = 0;
         tie.Odds[2] = 0.4;
         a = RotaOverCapacity.Advise(tie, 70, new[] { true }, new[] { 1 }, new[] { 1 });
         Check(a.Known && a.Best == 14999 && a.TakingsNow == 6000 && a.Gain == 0 && !a.Better && a.SharePercent == 40,
             "rota demand: a tie with a lower price read later goes to it (the current price, no threshold)");
+
+        // A limit just under a whole cent (the game's 59.99 for a nominal 60.00) is the price named, and every class pays it
+        RotaPriceRead cent = DemandRead(5000);
+        cent.Limit[0] = 5999;
+        a = RotaOverCapacity.Advise(cent, 70, o, s, w);
+        Check(a.Best == 5999 && a.SharePercent == 100 && a.Gain == 3000L * 999 && RotaOverCapacity.Share(cent, 6000) < 1,
+            "rota demand: the limit a cent under the round figure is the one named, and the round figure loses Working");
+
+        // BizMan takes no price above 10 000.00: R 6000.00, limits 7800.00 / 8400.00 / 10 200.00, only Upper (odds 1)
+        var big = new RotaPriceRead { Known = true, Price = 600000, Reference = 600000 };
+        big.Limit[0] = 780000;
+        big.Limit[1] = 840000;
+        big.Limit[2] = 1020000;
+        big.Odds[2] = 1;
+        a = RotaOverCapacity.Advise(big, 70, o, s, w);
+        Check(a.Known && a.Best == 840000 && RotaOverCapacity.PriceMost == 1000000, "rota demand: a candidate above BizMan's 10 000.00 is dropped (" + a.Best + ")");
+        big.Reference = 2000000;
+        big.Price = 1500000;
+        big.Limit[0] = big.Limit[1] = big.Limit[2] = 2400000;
+        Check(!RotaOverCapacity.Advise(big, 70, o, s, w).Known, "rota demand: with every candidate above BizMan's limit there is no advice");
     }
 
     private static void DemandQuiet()

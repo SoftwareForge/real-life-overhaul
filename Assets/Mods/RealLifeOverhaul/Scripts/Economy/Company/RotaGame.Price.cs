@@ -17,12 +17,14 @@ namespace RealLifeOverhaul.Economy
     internal static partial class RotaGame
     {
         private static bool _priceWarned;   // one warning a session
+        private static readonly SocialClass[] Classes = { SocialClass.Working, SocialClass.Middle, SocialClass.Upper };   // RotaPriceRead's order
 
         // After ReadWorth. Any fault leaves the price unknown: the row then names no price.
         private static void ReadPrice(RotaSheet sheet, BuildingRegistration reg)
         {
             RotaPriceRead read = sheet.Price;
             read.Known = false;
+            read.Managed = false;
             sheet.DemandKind = 0;
             if (!sheet.Shop.HasCustomers)
             {
@@ -51,13 +53,20 @@ namespace RealLifeOverhaul.Economy
                 float reference = lowest < 0f ? fallback : Mathf.Min(fallback, lowest);
                 read.Price = Mathf.RoundToInt(ItemHelper.GetPrice(item, reg) * 100f);
                 read.Reference = Mathf.RoundToInt(reference * 100f);
-                int average = Mathf.RoundToInt(CitizenHelper.averagePriceIndicesInNeighborhoods[district] * 1000f);
+                // Each class's limit as ItemHelper.CalculateMaxAcceptablePrice makes it, in floats, with R as the reference.
                 bool monopoly = ProductMarketHelper.CanNeighborhoodHaveItemDemand(district, item) && ItemHelper.HasPlayerMonopoly(item, district);
-                read.RelPerMille[0] = RotaOverCapacity.RelPerMille(1200, average, monopoly);
-                read.RelPerMille[1] = RotaOverCapacity.RelPerMille(1400, average, monopoly);
-                read.RelPerMille[2] = RotaOverCapacity.RelPerMille(1700, average, monopoly);
+                for (int k = 0; k < 3; k++)
+                {
+                    float rel = CitizenHelper.MaxAcceptableRelativePrice(Classes[k], district);
+                    if (monopoly)
+                    {
+                        rel += 0.29999998f;   // the game's own figure
+                    }
+                    read.Limit[k] = RotaOverCapacity.LimitCents(reference, rel);
+                }
                 RotaOverCapacity.ClassOdds(Mathf.FloorToInt(data.workingClassPercentage), Mathf.FloorToInt(data.middleClassPercentage),
                     Mathf.FloorToInt(data.upperClassClassPercentage), read.Odds);
+                read.Managed = ManagerGame.PricingManagerCovers(district);
                 read.Known = true;
             }
             catch (Exception e)

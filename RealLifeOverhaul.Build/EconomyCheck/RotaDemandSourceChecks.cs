@@ -33,16 +33,24 @@ internal static partial class Program
                 "\"peak\", peak.ToString()"),
             "shop.Wanting[cell])", "0)");
         BriefRule("the row's words carry the over hours, the open hours, the busiest hour and what the stations serve", row,
-            c => SurveyOrder(m(c), "CompanyText.Fill(\"reallife_rota_brief_demand_over\"", "\"over\", over.ToString()", "\"open\", open.ToString()",
+            c => SurveyOrder(m(c), "CompanyText.Fill(a.Known ? \"reallife_rota_brief_demand_over_office\" : \"reallife_rota_brief_demand_over\"",
+                "\"over\", over.ToString()", "\"open\", open.ToString()",
                 "\"peak\", peak.ToString()", "\"cap\", cap.ToString()"),
             "\"cap\", cap.ToString()", "\"cap\", peak.ToString()");
         BriefRule("the row is plain, never a warning colour: nothing is wrong", row,
             c => c.Contains("box.Row(\"reallife_rota_brief_demand\", CompanyText.Fill(") && !c.Contains("CellTone") && !c.Contains("TableRow."),
             "box.Row(\"reallife_rota_brief_demand\", CompanyText.Fill(", "box.Row(\"reallife_rota_brief_demand\", CellTone.Yellow, CompanyText.Fill(");
-        Func<string, bool> price = c => SurveyOrder(m(c), "box.Row(\"reallife_rota_brief_demand\"", "if (sheet.DemandKind != 2)", "return;",
-            "RotaOverCapacity.Advise(sheet.Price, shop.Content, rung.Open, rung.Served, shop.Wanting)", "if (!a.Known)", "return;", "box.Note(");
-        BriefRule("the price line is for an office only", row, price, "sheet.DemandKind != 2", "sheet.DemandKind == 0");
+        Func<string, bool> price = c => SurveyOrder(m(c),
+            "RotaPriceAdvice a = sheet.DemandKind == 2 ? RotaOverCapacity.Advise(sheet.Price, shop.Content, rung.Open, rung.Served, shop.Wanting) : default;",
+            "box.Row(\"reallife_rota_brief_demand\"", "if (!a.Known)", "return;", "box.Note(");
+        BriefRule("the price line is for an office only", row, price, "sheet.DemandKind == 2 ?", "sheet.DemandKind != 0 ?");
         BriefRule("the price line needs the price inputs read", row, price, "if (!a.Known)", "if (false)");
+        BriefRule("the over line leaves the price out only where a price note stands under it", row,
+            c => SurveyOrder(m(c), "RotaPriceAdvice a =", "a.Known ? \"reallife_rota_brief_demand_over_office\" : \"reallife_rota_brief_demand_over\"", "if (!a.Known)"),
+            "a.Known ? \"reallife_rota_brief_demand_over_office\"", "true ? \"reallife_rota_brief_demand_over_office\"");
+        BriefRule("a named price where the game's pricing manager prices the district says it would set it back", row,
+            c => SurveyOrder(m(c), "box.Note(a.Better", "if (a.Better && sheet.Price.Managed)", "box.Note(CompanyText.T(\"reallife_rota_brief_demand_manager\"));"),
+            "a.Better && sheet.Price.Managed", "a.Better");
         BriefRule("a better price is named with the price, the current one, the share and the gain; else the current price earns most", row,
             c => SurveyOrder(m(c), "box.Note(a.Better", "CompanyText.Fill(\"reallife_rota_brief_demand_price\"", "\"price\", CompanyText.Wage(a.Best)",
                 "\"now\", CompanyText.Wage(a.Now)", "\"share\", a.SharePercent.ToString()", "\"gain\", RotaMoney(a.Gain)",
@@ -83,11 +91,17 @@ internal static partial class Program
             c => SurveyOrder(m(c), "ItemHelper.GetDefaultMarketPrice(item)", "LowestOther(item, district, reg)", "Mathf.Min(", "Mathf.RoundToInt(ItemHelper.GetPrice(item, reg) * 100f)",
                 "Mathf.RoundToInt(reference * 100f)"),
             "Mathf.Min(", "Mathf.Max(");
-        BriefRule("each class's limit: the class index or the district's average, 300 more for a monopoly", p,
-            c => SurveyOrder(m(c), "CitizenHelper.averagePriceIndicesInNeighborhoods[district] * 1000f",
-                "ProductMarketHelper.CanNeighborhoodHaveItemDemand(district, item) && ItemHelper.HasPlayerMonopoly(item, district)",
-                "RotaOverCapacity.RelPerMille(1200, average, monopoly)", "RotaOverCapacity.RelPerMille(1400, average, monopoly)", "RotaOverCapacity.RelPerMille(1700, average, monopoly)"),
-            "RotaOverCapacity.RelPerMille(1400, average", "RotaOverCapacity.RelPerMille(1200, average");
+        Func<string, bool> limits = c => SurveyOrder(m(c), "ProductMarketHelper.CanNeighborhoodHaveItemDemand(district, item) && ItemHelper.HasPlayerMonopoly(item, district)",
+            "for (int k = 0; k < 3; k++)", "float rel = CitizenHelper.MaxAcceptableRelativePrice(Classes[k], district);", "if (monopoly)", "rel += 0.29999998f;",
+            "read.Limit[k] = RotaOverCapacity.LimitCents(reference, rel);", "read.Known = true;")
+            && c.Contains("Classes = { SocialClass.Working, SocialClass.Middle, SocialClass.Upper };");
+        BriefRule("each class's limit is the game's own float, R x the class's relative price, to a cent it accepts", p, limits,
+            "RotaOverCapacity.LimitCents(reference, rel)", "RotaOverCapacity.LimitCents(fallback, rel)");
+        BriefRule("a monopoly adds the game's own 0.29999998f", p, limits, "rel += 0.29999998f;", "rel += 0.3f;");
+        BriefRule("the classes stand in the read's order", p, limits, "SocialClass.Middle, SocialClass.Upper }", "SocialClass.Upper, SocialClass.Middle }");
+        BriefRule("the read knows whether the game's pricing manager prices the district, never left from another business", p,
+            c => SurveyOrder(m(c), "read.Known = false;", "read.Managed = false;", "try", "read.Managed = ManagerGame.PricingManagerCovers(district);", "read.Known = true;"),
+            "read.Managed = false;", string.Empty);
         BriefRule("the class odds are the district's own percentages", p,
             c => SurveyOrder(m(c), "DistrictData(district)", "RotaOverCapacity.ClassOdds(", "workingClassPercentage", "middleClassPercentage", "upperClassClassPercentage", "read.Odds)")
                  && SurveyOrder(MemberText(c, "private static NeighborhoodData DistrictData("), "NeighborhoodHelper.NeighborhoodsData", ".neighbourhood == district"),
@@ -110,7 +124,8 @@ internal static partial class Program
 
     private static readonly string[] DemandKeys =
     {
-        "reallife_rota_brief_demand", "reallife_rota_brief_demand_over", "reallife_rota_brief_demand_price", "reallife_rota_brief_demand_kept"
+        "reallife_rota_brief_demand", "reallife_rota_brief_demand_over", "reallife_rota_brief_demand_price", "reallife_rota_brief_demand_kept",
+        "reallife_rota_brief_demand_over_office", "reallife_rota_brief_demand_manager"
     };
 
     private static void DemandLocales()
@@ -126,13 +141,19 @@ internal static partial class Program
                     missing++;
                     continue;
                 }
-                dashes += v.Contains(" - ") || v.Contains("–") || v.Contains("—") ? 1 : 0;
+                dashes += v.Contains(" - ") || v.Contains("\u2013") || v.Contains("\u2014") ? 1 : 0;
             }
             bool places = t.TryGetValue("reallife_rota_brief_demand_over", out string over) && over.Contains("{over}") && over.Contains("{open}") && over.Contains("{peak}") && over.Contains("{cap}")
                 && t.TryGetValue("reallife_rota_brief_demand_price", out string price) && price.Contains("{price}") && price.Contains("{now}") && price.Contains("{share}") && price.Contains("{gain}")
-                && t.TryGetValue("reallife_rota_brief_demand_kept", out string kept) && kept.Contains("{now}");
+                && t.TryGetValue("reallife_rota_brief_demand_kept", out string kept) && kept.Contains("{now}")
+                && t.TryGetValue("reallife_rota_brief_demand_over_office", out string office) && office.Contains("{over}") && office.Contains("{open}")
+                && office.Contains("{peak}") && office.Contains("{cap}");
+            string guide = t.TryGetValue("reallife_guide_economy_rota", out string g) ? g : string.Empty;
+            Check(guide.Split('\n').Length == 49 && !guide.Contains("\u2013") && !guide.Contains("\u2014") && !GuideDoubled(guide)
+                  && guide.Split('\n')[36].Length > (code == "zh-cn" ? 60 : 160),
+                "rota demand (" + code + "): the guide's bullet on customers past the stations tells of the Demand row, no line added, no dash");
             string next = t.TryGetValue("reallife_changes_next", out string n) ? n : string.Empty;
-            Check(missing == 0 && dashes == 0 && places && !next.Contains("–") && !next.Contains("—"),
+            Check(missing == 0 && dashes == 0 && places && !next.Contains("\u2013") && !next.Contains("\u2014"),
                 "rota demand (" + code + "): the texts are there with their places for words, none with a dash (" + missing + " missing, " + dashes + " dashes)");
         }
         var texts = LocaleFile("en");
@@ -140,9 +161,13 @@ internal static partial class Program
         Check(en("reallife_rota_brief_demand") == "Demand"
               && en("reallife_rota_brief_demand_over") == "Over capacity in {over} of {open} open hours (busiest {peak}, stations serve {cap}): ads add nothing then, more stations or a higher price would."
               && en("reallife_rota_brief_demand_price") == "At {price} (now {now}) {share}% of customers pay: about {gain}/wk more."
-              && en("reallife_rota_brief_demand_kept") == "Your price {now} already earns most at this demand.",
+              && en("reallife_rota_brief_demand_kept") == "Your price {now} already earns most at this demand."
+              && en("reallife_rota_brief_demand_over_office") == "Over capacity in {over} of {open} open hours (busiest {peak}, stations serve {cap}): ads add nothing then, more stations would."
+              && en("reallife_rota_brief_demand_manager") == "A pricing manager prices here and sets it back unless you set this price by hand.",
             "rota demand: the English texts read as the brief gives them");
         Check(en("reallife_changes_next").EndsWith("The Rota summary says when a business has more customers than its stations serve, so ads add nothing then, and for an office the price that would earn most.", StringComparison.Ordinal),
             "rota demand: the What's new row for the next version tells of it");
+        Check(en("reallife_guide_economy_rota").Contains("station would serve. The summary's Demand row says when this holds in enough open hours, so ads add nothing then, and for an office it names the price that would earn most.\n"),
+            "rota demand: the guide tells of the Demand row where it speaks of customers past the stations");
     }
 }

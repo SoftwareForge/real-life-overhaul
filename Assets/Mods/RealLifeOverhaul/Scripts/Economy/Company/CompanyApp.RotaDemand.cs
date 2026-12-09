@@ -29,13 +29,11 @@ namespace RealLifeOverhaul.Economy
             {
                 peak = System.Math.Max(peak, System.Math.Max(shop.Customers[cell], shop.Wanting[cell]));   // as the box's customers line
             }
-            box.Row("reallife_rota_brief_demand", CompanyText.Fill("reallife_rota_brief_demand_over", "over", over.ToString(), "open", open.ToString(),
-                "peak", peak.ToString(), "cap", cap.ToString()));
-            if (sheet.DemandKind != 2)
-            {
-                return;   // a shop sells many products at many prices: no one price to name
-            }
-            RotaPriceAdvice a = RotaOverCapacity.Advise(sheet.Price, shop.Content, rung.Open, rung.Served, shop.Wanting);
+            // A shop sells many products at many prices: no one price to name.
+            RotaPriceAdvice a = sheet.DemandKind == 2 ? RotaOverCapacity.Advise(sheet.Price, shop.Content, rung.Open, rung.Served, shop.Wanting) : default;
+            // With a price note under it the row leaves the price to the note.
+            box.Row("reallife_rota_brief_demand", CompanyText.Fill(a.Known ? "reallife_rota_brief_demand_over_office" : "reallife_rota_brief_demand_over",
+                "over", over.ToString(), "open", open.ToString(), "peak", peak.ToString(), "cap", cap.ToString()));
             if (!a.Known)
             {
                 return;
@@ -44,6 +42,10 @@ namespace RealLifeOverhaul.Economy
                 ? CompanyText.Fill("reallife_rota_brief_demand_price", "price", CompanyText.Wage(a.Best), "now", CompanyText.Wage(a.Now),
                     "share", a.SharePercent.ToString(), "gain", RotaMoney(a.Gain))
                 : CompanyText.T("reallife_rota_brief_demand_kept", "now", CompanyText.Wage(a.Now)));
+            if (a.Better && sheet.Price.Managed)
+            {
+                box.Note(CompanyText.T("reallife_rota_brief_demand_manager"));   // the game's pricing manager would set it back
+            }
         }
     }
 }
