@@ -8,8 +8,8 @@ namespace RealLifeOverhaul.GameUi
     /// The arrow keys in an app's table (every DataTable of the game-look apps): Up and Down pick the row above or below the
     /// selected one as a click picks it, scrolled into view; held, they step again after a moment (TableKeysRules). Quiet while
     /// a text field has the keys (TypingNow), while the mod's keys are suspended, while the game's help or options are up, and
-    /// while the table is not on screen. The row picked is also the event system's selection, so the game's own arrow
-    /// navigation between buttons never leaves another row lit.
+    /// while the table is not on screen. Each press clears the event system's selection, so the game's own arrow navigation
+    /// between buttons never lights or presses another button. A table whose click opens a page is left to the mouse.
     /// COST: two key reads a frame while the table is on screen.
     /// </summary>
     public sealed class TableKeys : MonoBehaviour
@@ -73,7 +73,8 @@ namespace RealLifeOverhaul.GameUi
 
         private void Step(int by)
         {
-            if (Table.Step(by) && EventSystem.current != null)
+            Table.Step(by);
+            if (EventSystem.current != null)
             {
                 EventSystem.current.SetSelectedGameObject(null);   // no button stays lit for the game's own arrow navigation
             }

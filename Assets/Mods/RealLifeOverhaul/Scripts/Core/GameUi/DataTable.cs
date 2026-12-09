@@ -228,9 +228,9 @@ namespace RealLifeOverhaul.GameUi
         /// </summary>
         public bool Step(int by)
         {
-            if (FrameGuard.Off || !_started || scroller == null)
+            if (FrameGuard.Off || !_started || scroller == null || _from != null || Spec == null || Spec.Opens)
             {
-                return false;
+                return false;   // a source's rows are lines to read, never picked; a table whose click opens a page is left to the mouse
             }
             int step = by > 0 ? 1 : -1;
             for (int i = TableKeysRules.Start(Place(GetSelectedRowDataId()), step, _shown.Count); i >= 0 && i < _shown.Count; i += step)
@@ -252,6 +252,7 @@ namespace RealLifeOverhaul.GameUi
                     scroller.SetScrollPositionImmediately(to);
                 }
                 var cell = scroller.GetCellViewAtDataIndex(i) as DataCellView;
+                TableSpec spec = Spec;
                 if (cell != null)
                 {
                     SelectRow(cell, IdOf(row));   // as the row's click selects it
@@ -260,6 +261,12 @@ namespace RealLifeOverhaul.GameUi
                 {
                     SelectRow(null, IdOf(row));
                     onRowSelected.Invoke(row);
+                }
+                if (!ReferenceEquals(spec, Spec))
+                {
+                    // The pick put another table in this one's place (a list whose rows open a page): its arrows stop here.
+                    spec.Opens = true;
+                    AppShell.Logger?.Info("Table (" + spec.Id + "): a row picked opens a page of its own, so the arrow keys leave this list to the mouse.");
                 }
                 return true;
             }

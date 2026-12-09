@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.GameUi
         public bool Touched;                // a header has been clicked: the first order no longer applies
         public bool Reported;               // the self-check's line for this table has been written
         public bool WidthsReported;         // and its line of column widths (TableMeasure.Report)
+        public bool Opens;                  // a row picked puts another table in its place: the arrow keys leave it to the mouse (DataTable.Step)
         public int Slot = -1;               // HotSpots slot of its sorts and filters (TableView); -1 until the first
 
         public TableSpec(string app, string tab)

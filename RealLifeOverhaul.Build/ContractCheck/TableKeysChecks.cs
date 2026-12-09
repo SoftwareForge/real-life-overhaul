@@ -54,6 +54,8 @@ internal static partial class Program
         Check(!Steps(step?.Replace("if (!row.Pick)", "if (false)")), "the step rule rejects a step onto a line of words");
         Check(!Steps(step?.Replace("SelectRow(cell, IdOf(row));", "SelectRow(null, IdOf(row));")), "the step rule rejects a pick the app never hears");
         Check(!Steps(step?.Replace("scroller.SetScrollPositionImmediately(to);", "")), "the step rule rejects a row picked out of view");
+        Check(!Steps(step?.Replace(" || _from != null", "")), "the step rule rejects a step through a source's rows (Cash flow: every row written, none picked)");
+        Check(!Steps(step?.Replace("spec.Opens = true;", "")), "the step rule rejects a list whose rows open a page being stepped again");
 
         string update = Body(keys, "private void OnUpdate()");
         Check(Quiet(update), "the keys are quiet while typing, while the mod's keys are suspended, under the game's help or options, and off screen");
@@ -73,7 +75,8 @@ internal static partial class Program
         int pick = step.IndexOf("SelectRow(cell, IdOf(row));", StringComparison.Ordinal);
         return step.Contains("ReferenceEquals(row, _total) || ReferenceEquals(row, _empty)") && step.Contains("row.Ready();")
                && skip >= 0 && scroll > skip && pick > scroll && step.Contains("onRowSelected.Invoke(row);")
-               && step.Contains("TableKeysRules.Start(") && step.Contains("TableKeysRules.Scroll(");
+               && step.Contains("TableKeysRules.Start(") && step.Contains("TableKeysRules.Scroll(")
+               && step.Contains(" || _from != null || Spec == null || Spec.Opens)") && step.Contains("spec.Opens = true;");
     }
 
     private static bool Quiet(string update)

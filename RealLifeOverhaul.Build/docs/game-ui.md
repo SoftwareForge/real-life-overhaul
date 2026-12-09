@@ -1772,6 +1772,9 @@ and Up the last. The total row, the "nothing here" row and rows that cannot be p
 - **Quiet** while the table is not on screen, while a text field has the keys (`TypingNow`), while the mod's keys are
   suspended, and while the game's help or options are up. After a step the event system's selection is cleared, so the
   game's own arrow navigation between buttons leaves no other row lit.
+- **Left to the mouse:** a table written from a source (Finance › Cash flow), whose rows are never picked; and a list
+  whose pick puts another table in its place (a page of its own, as Stocks › Companies): the first step that does so marks
+  its specification (`TableSpec.Opens`, one log line) and the arrows leave it alone for the session.
 - **Cost:** two key reads a frame per table on screen (`HotSpots` slot `GameUi: TableKeys.Update`).
 
 Checks: ContractCheck `TableKeysChecks.cs` (the rules `Start`, `Scroll` and `Repeats` on their edges; and the sources: the
