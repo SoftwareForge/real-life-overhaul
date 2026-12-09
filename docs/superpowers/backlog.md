@@ -30,6 +30,7 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Auswahlfelder der Mod-Apps als Dropdown des Spiels (Pfeile wie bisher, Klick in die Mitte öffnet die Liste, Tippen filtert; Rückfall auf reine Pfeile mit Log-Zeile): in main, Test offen – Checkliste `checklists/2026-12-08-selector-dropdown.md`. Offen: Breite springt evtl. beim Tippen (Market/Dealer); `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche.
 - Rota „wen ersetzen und warum“: Spalte „Replace“ in der Personal-Übersicht (bis 3 Personen, „Name +$/wk“, sortierbar) und Zeilen im Planer beim empfohlenen Plan plus eine Zeile in der Personen-Box (Grund: Wunschwörter + „a full-time <Rolle> in their place“). Rechnung: Person raus, wunschfreie 40-h-Kraft derselben Gruppe rein, Schwelle wie beim Einstellen; ohne Einstellkosten, Einarbeitung, Arbeitsmarkt-Prüfung; keine Vorschläge am Mitarbeiter-Limit: in main, Test offen. Ungeprüft im Spiel: Breite der 9 Spalten, Layout der Planer-Zeilen.
 - Wochenübersicht „Sales“ (Company-App, 8. Tab): verkauft pro Produkt über alle Geschäfte (letzte 7 volle Tage, inkl. Fabrik-Exporte), Bedarf/Woche mit Puffer (20 % Standard, pro Geschäftstyp einstellbar, 0–200 % in 5er-Schritten, im Spielstand), Rohstoffe über die eingestellten Maschinen-Rezepte zurückgerechnet, „Auf Lager“; im Purchasing-Agent-Fenster Spalte „Sold / Need“ („412 → 495“), in den Deliveries „Need/wk“: in main, Test offen. Ungeprüft im Spiel: 8 Tabs in der Leiste, Slider-Seite, Breite „412 → 495“, Typ-Namen an den Slidern. Nur in der Handy-App, nicht in der Kit-Ansicht.
+- Abgeschnittene Tabellentexte: jede mit „…“ gekürzte Zelle der RLO-Tabellen zeigt beim Drüberfahren (0,1 s) den ganzen Text als Tooltip des Spiels (Spaltentitel als Kopf); passende Zellen zeigen nichts: in main, Test offen. Im Spiel prüfen: Klick/Auswahl/Hover/Scrollen der Zeilen unverändert, kein leerer Kasten, Fenstergröße wechseln.
 
 ## In Arbeit
 - (nichts)
@@ -45,9 +46,6 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - **LLM Stufe 3 Kleinigkeiten:** `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche wie die Auswahlfelder; NoCard-Grund im Stundenlog, wenn der Dienst ruht; Größen-Check zählt die Karteninhalte nicht nach.
 - **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
-- **Abgeschnittene Texte** in den RLO-Tabellen: nach der Tabellenbreite (getestet 2026-12-07) ist es viel besser, aber
-  noch viele Texte werden mit „…“ gekürzt. Für die Rota-Seite gelöst (kurze Zellen, ganze Texte in der Box); andere Tabellen nach demselben Muster später. Owner: später eine Lösung suchen (z. B. Tooltip, Umbruch, kürzere Texte).
-
 ## Geparkt
 
 - **Eigenes Pack trainieren** (Owner 2026-12-08: eigenes, größeres Projekt, auch um den Trainingsprozess kennenzulernen): Trainingsdaten per KI erzeugen (Vertrag v7, ohne Platzhalter), kleines Modell auf GPU nachtrainieren, als Pack verteilen. Trainingsseite des Upstreams (AdultCudi) ist nicht öffentlich.
