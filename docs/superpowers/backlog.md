@@ -32,6 +32,7 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Wochenübersicht „Sales“ (Company-App, 8. Tab): verkauft pro Produkt über alle Geschäfte (letzte 7 volle Tage, inkl. Fabrik-Exporte), Bedarf/Woche mit Puffer (20 % Standard, pro Geschäftstyp einstellbar, 0–200 % in 5er-Schritten, im Spielstand), Rohstoffe über die eingestellten Maschinen-Rezepte zurückgerechnet, „Auf Lager“; im Purchasing-Agent-Fenster Spalte „Sold / Need“ („412 → 495“), in den Deliveries „Need/wk“: in main, Test offen. Ungeprüft im Spiel: 8 Tabs in der Leiste, Slider-Seite, Breite „412 → 495“, Typ-Namen an den Slidern. Nur in der Handy-App, nicht in der Kit-Ansicht.
 - Abgeschnittene Tabellentexte: jede mit „…“ gekürzte Zelle der RLO-Tabellen zeigt beim Drüberfahren (0,1 s) den ganzen Text als Tooltip des Spiels (Spaltentitel als Kopf); passende Zellen zeigen nichts: in main, Test offen. Im Spiel prüfen: Klick/Auswahl/Hover/Scrollen der Zeilen unverändert, kein leerer Kasten, Fenstergröße wechseln.
 - Planer-Hinweis „Nachfrage über Kapazität“: Zeile „Demand“ in der Rota-Kurzfassung (empfohlener Plan, neutral), wenn in mindestens einem Viertel der offenen Stunden mehr Kunden wollen, als alle Plätze bedienen (Werbung bringt dann nichts); Büros zusätzlich mit dem Preis, der am meisten bringt, nach der Annahme-Regel des Spiels je Schicht (Float-Grenze, auf Cent abgerundet), plus Wochengewinn; Hinweis, wenn ein Pricing Manager den Preis zurücksetzt. Nur Büros und Läden (keine Kinos/Theater/Casinos): in main, Test offen.
+- CatalogueCheck rot (Abschnitt „Keys“ 11 Zeilen): Phone-, Driver- und F9-Taste stehen jetzt im eigenen Abschnitt „Interface keys“ unter Controls (mit dem Hinweis zum Neubelegen); CatalogueCheck grün: in main, Test offen.
 
 ## In Arbeit
 - (nichts)
@@ -44,7 +45,6 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Volle EconomyCheck ohne Argumente lief über 10 Min ohne Ausgabe (Ursache unklar, ggf. alt).
 - **Rota-Kleinigkeiten (Reinigung außerhalb):** Tagestabelle nennt die Reinigungskraft in geschlossenen Stunden nicht; Live-Tagesansicht zeigt nur ±1 h um die Öffnung; `lone`-Sperre in `RotaFit.cs` nur bei 0 Stunden; Timing-Fixture mit Reiniger, den die Öffnung nicht hält.
 - **LLM Stufe 3 Kleinigkeiten:** `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche wie die Auswahlfelder; NoCard-Grund im Stundenlog, wenn der Dienst ruht; Größen-Check zählt die Karteninhalte nicht nach.
-- **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 
 ## Geparkt
