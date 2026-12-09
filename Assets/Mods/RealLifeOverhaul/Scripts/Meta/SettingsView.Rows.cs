@@ -66,7 +66,7 @@ namespace RealLifeOverhaul.Meta
                 string name = PresetName(_closest);
                 Paragraph(_exact ? T("reallife_set_box_same", "preset", name) : T("reallife_set_box_differ", "preset", name, "count", _counts[_closest].ToString()));
             }
-            else if (id == KeysSection)
+            else if (id == KeysSection || id == OptionsTree.AppKeysId)
             {
                 Paragraph(T("reallife_set_keys_note"));
             }

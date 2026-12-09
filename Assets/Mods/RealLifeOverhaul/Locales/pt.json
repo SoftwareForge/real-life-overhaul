@@ -41380,5 +41380,6 @@
   "reallife_rota_brief_demand_price": "A {price} (agora {now}) {share}% dos clientes pagam: cerca de {gain}/sem a mais.",
   "reallife_rota_brief_demand_kept": "Seu preço {now} já rende o máximo com esta demanda.",
   "reallife_rota_brief_demand_over_office": "Acima da capacidade em {over} de {open} horas abertas (pico {peak}, os postos atendem {cap}): anúncios não acrescentam nada nessas horas, mais postos sim.",
-  "reallife_rota_brief_demand_manager": "Um gerente de preços define os preços aqui e volta ao preço dele, a menos que você defina este preço manualmente."
+  "reallife_rota_brief_demand_manager": "Um gerente de preços define os preços aqui e volta ao preço dele, a menos que você defina este preço manualmente.",
+  "reallife_opt_sec_appkeys": "Teclas da interface"
 }

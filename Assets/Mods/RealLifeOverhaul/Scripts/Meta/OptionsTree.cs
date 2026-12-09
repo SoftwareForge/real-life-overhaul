@@ -192,6 +192,7 @@ namespace RealLifeOverhaul.Meta
         public const string OtherId = "other";                // the section for rows nothing claims
         public const string TestsId = "tests";                // the feature that is the test tools themselves
         public const string TroubleId = "trouble";            // the group the test tools and "Other" stand in
+        public const string AppKeysId = "appkeys";            // the second keys section (Keys holds at most MostRows)
         public const string StartId = "start";                // the group that is open the first time
 
         internal static readonly string[] None = new string[0];
@@ -534,9 +535,10 @@ namespace RealLifeOverhaul.Meta
 
             G("controls",
                 S("keys").For("keys").Buttons("reallife_keys_reset", "reallife_keys_camera_toggle", "reallife_keys_interact", "reallife_keys_interact_alt",
-                    "reallife_keys_free_cursor", "reallife_keys_look_behind", "reallife_keys_gentle_throttle", "reallife_keys_photo_mode",
-                    "reallife_keys_phone", "reallife_keys_driver", "reallife_keys_staff_overview")
+                    "reallife_keys_free_cursor", "reallife_keys_look_behind", "reallife_keys_gentle_throttle", "reallife_keys_photo_mode")
                     .Also("key bindings shortcuts hotkeys rebind keyboard"),
+                S(AppKeysId).Guide("keys").Buttons("reallife_keys_phone", "reallife_keys_driver", "reallife_keys_staff_overview")
+                    .Also("key bindings shortcuts hotkeys rebind keyboard phone driver staff overview rota"),
                 S("mouse").Guide("camera").Opt("camera_mouselook", "camera_enabled").Opt("camera_sensitivity", "camera_mouselook").Opts("enter_with_key")
                     .Also("input look cursor"),
                 S("onfoot").For("walking").Opts("walk_toggle").Buttons("reallife_keys_walk").Also("walk walking run running pace slow stroll speed sprint toggle"),
