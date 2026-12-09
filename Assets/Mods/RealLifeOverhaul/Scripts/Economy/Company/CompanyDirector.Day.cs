@@ -265,6 +265,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     HierarchyDay(day);   // after the managers' day and the books: a place's targets are judged on yesterday's profit after its costs
                 }
+                SalesDay(day);   // after the books: yesterday's sales are in the game's history
                 float ruled = Time.realtimeSinceStartup;
                 int written;
                 using (HotSpots.Time(HotWriteDay))
@@ -338,6 +339,7 @@ namespace RealLifeOverhaul.Economy
             HierarchySave(save);
             LeaseSave(save);
             PricePlansSave(save);
+            SalesSave(save);
             if (_beforeTests != null)
             {
                 save.modData[CompanyStore.TestKey] = _beforeTests;

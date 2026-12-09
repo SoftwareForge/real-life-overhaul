@@ -15,6 +15,7 @@ internal static partial class Program
         SalesEdges();
         SalesBufferChecks();
         SalesStoreChecks();
+        SalesSources();
     }
 
     private static SaleLine SLine(string business, string type, string item, int units, float revenue = 0f)
