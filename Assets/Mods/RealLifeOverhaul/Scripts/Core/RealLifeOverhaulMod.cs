@@ -1889,7 +1889,6 @@ namespace RealLifeOverhaul
             Guard.Step("WageShown", () => Guard.Add<WageShown>(_root));   // no Update; a one-second timer, a reference comparison a table
             Guard.Step("SalesNeedChip", () => Economy.SalesNeedChip.Logger = context.Logger);
             Guard.Step("SalesNeedChip", () => Guard.Add<Economy.SalesNeedChip>(_root));   // no Update; a one-second timer, a reference comparison
-            Guard.Step("PickedCount", () => Ui.PickedCount.Logger = context.Logger);
             Guard.Step("PickedCount", () => Guard.Add<Ui.PickedCount>(_root));   // no Update; a quarter-second timer while My Employees is open
             Guard.Step("HeadquartersKey", () => Ui.HeadquartersKey.Logger = context.Logger);
             Guard.Step("HeadquartersKey", () => Guard.Add<Ui.HeadquartersKey>(_root));   // one key read a frame (Delete by default: BizMan at the headquarters)

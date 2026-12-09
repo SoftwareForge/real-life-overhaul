@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using BAModAPI;
 using TMPro;
 using UI;
 using UI.Load;
@@ -18,8 +17,6 @@ namespace RealLifeOverhaul.Ui
     public sealed class PickedCount : MonoBehaviour
     {
         internal static readonly FeatureGuard Shown = Guard.For(null, "PickedCount", typeof(PickedCount));
-
-        public static IModLogger Logger;
 
         private TMP_Text _label;
         private string _basis, _written;
