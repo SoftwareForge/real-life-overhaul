@@ -42,7 +42,6 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Volle EconomyCheck ohne Argumente lief über 10 Min ohne Ausgabe (Ursache unklar, ggf. alt).
 - **Planer-Hinweis „Nachfrage über Kapazität“:** Liegt die Nachfrage der Spitzenstunde weit über dem, was das Gebäude bedienen kann (z. B. Air3 Holiday: 124 zu 50 Schreibtischen), sagt die Kurzfassung: Werbung bringt hier nichts, ein höherer Preis lohnt sich wahrscheinlich. Grundlage: `CustomerEntriesCalculatorOffice.GetCustomersByHour` kappt die Kunden auf die besetzten Plätze, der Überschuss entsteht gar nicht. Vorher prüfen, wie der Preis bei Büros Zufriedenheit und künftige Nachfrage senkt.
 - **Rota-Kleinigkeiten (Reinigung außerhalb):** Tagestabelle nennt die Reinigungskraft in geschlossenen Stunden nicht; Live-Tagesansicht zeigt nur ±1 h um die Öffnung; `lone`-Sperre in `RotaFit.cs` nur bei 0 Stunden; Timing-Fixture mit Reiniger, den die Öffnung nicht hält.
-- **Dateien aufteilen:** `TextServiceRules.cs` (637), `FlareScreen.Rows.cs` (612), `RotaGame.Read.cs` (648), `TextService.cs` (521).
 - **LLM Stufe 3 Kleinigkeiten:** `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche wie die Auswahlfelder; NoCard-Grund im Stundenlog, wenn der Dienst ruht; Größen-Check zählt die Karteninhalte nicht nach.
 - **CatalogueCheck rot auf main:** „options: the section keys has 11 rows: at most 10“ (Abschnitt „Keys“ zu voll; aufteilen).
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
