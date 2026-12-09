@@ -74,6 +74,7 @@ namespace RealLifeOverhaul.GameUi
             table._view = new TableView(shell) { RowCells = TableSpec.MaxColumns };
             table._view.Changed = filter => UiClone.Safe(() => table.Reshow(filter));
             table.data = table._shown;
+            table.gameObject.AddComponent<TableKeys>().Table = table;   // the arrow keys step through its rows
             return table;
         }
 
@@ -219,6 +220,50 @@ namespace RealLifeOverhaul.GameUi
         public void ClearSelection()
         {
             SelectRow(null, null);
+        }
+
+        /// <summary>
+        /// The arrow keys (GameUi/TableKeys): the next row that means something above (-1) or below (+1) the selected one,
+        /// scrolled into view and picked as a click picks it. False when there is none that way.
+        /// </summary>
+        public bool Step(int by)
+        {
+            if (FrameGuard.Off || !_started || scroller == null)
+            {
+                return false;
+            }
+            int step = by > 0 ? 1 : -1;
+            for (int i = TableKeysRules.Start(Place(GetSelectedRowDataId()), step, _shown.Count); i >= 0 && i < _shown.Count; i += step)
+            {
+                TableRow row = _shown[i];
+                if (row == null || ReferenceEquals(row, _total) || ReferenceEquals(row, _empty))
+                {
+                    continue;
+                }
+                row.Ready();
+                if (!row.Pick)
+                {
+                    continue;   // a line of words: a click on it means nothing
+                }
+                float top = scroller.GetScrollPositionForDataIndex(i, EnhancedScroller.CellViewPositionEnum.Before);
+                float to = TableKeysRules.Scroll(top, GetCellViewSize(scroller, i), scroller.ScrollPosition, scroller.ScrollRectSize);
+                if (to != scroller.ScrollPosition)
+                {
+                    scroller.SetScrollPositionImmediately(to);
+                }
+                var cell = scroller.GetCellViewAtDataIndex(i) as DataCellView;
+                if (cell != null)
+                {
+                    SelectRow(cell, IdOf(row));   // as the row's click selects it
+                }
+                else
+                {
+                    SelectRow(null, IdOf(row));
+                    onRowSelected.Invoke(row);
+                }
+                return true;
+            }
+            return false;
         }
 
         // The rows in the model's order, then the sentence for a filter that left nothing, or the totals.

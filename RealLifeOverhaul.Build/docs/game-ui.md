@@ -1758,3 +1758,23 @@ Checks: ContractCheck `SliderShapeChecks.cs` (the rule `SliderShape.KnobEdges` o
 always whole inside the slider; and the sources: the pictures cleared before the track is made, the track first, the round
 sprites, the row-wide hit picture, no transition, the inset bands with the knob's band its height, the guard, the shape's height, the fallback, each also on a broken copy it must reject).
 Inferred, to be seen in the game: the look on each page with a slider, the drag, and the click on the row.
+
+## 46. The arrow keys in the apps' tables (`GameUi.TableKeys`, `GameUi.TableKeysRules`, `DataTable.Step`)
+
+Every `DataTable` of the game-look apps gets a `TableKeys` beside it (`DataTable.On`). Up and Down pick the row above or
+below the selected one, as a click picks it (`SelectRow` and the page's `onRowSelected`, so the box follows); a held key
+steps again after `RepeatAfter` (0.35 s), then every `RepeatEvery` (0.07 s). With nothing selected, Down picks the first row
+and Up the last. The total row, the "nothing here" row and rows that cannot be picked are stepped over.
+
+- **Into view.** The row's place comes from the scroller (`GetScrollPositionForDataIndex`, `Before`) and its height from
+  the table's own sizes; `TableKeysRules.Scroll` moves the view only as far as it must: the row's top to the view's top when
+  it is above, its bottom to the view's bottom when it is below, never below 0.
+- **Quiet** while the table is not on screen, while a text field has the keys (`TypingNow`), while the mod's keys are
+  suspended, and while the game's help or options are up. After a step the event system's selection is cleared, so the
+  game's own arrow navigation between buttons leaves no other row lit.
+- **Cost:** two key reads a frame per table on screen (`HotSpots` slot `GameUi: TableKeys.Update`).
+
+Checks: ContractCheck `TableKeysChecks.cs` (the rules `Start`, `Scroll` and `Repeats` on their edges; and the sources: the
+component added in `On`, the quiet conditions, the step skipping total, empty and unpickable rows, each also on a broken
+copy it must reject). Inferred, to be seen in the game: the step on each page, the scroll on a long table, the held key,
+and no clash with the game's own use of the arrow keys.
