@@ -54,7 +54,8 @@ Backlog "Später", owner 2026-12-09: when a business cannot serve its busiest ho
 ## Settled after the builder check (designer's calls)
 - **Baseline pinned.** "Now" is the game's own state: k = 1 and the observed `reg.satisfaction.pricing`. A candidate moves overall by the *difference* of the modelled shares: overall(p) = overall now + (share(p) − share(now)) × 100 / 4, share(now) being the model's share at the current price. So model error in the class mix never shows as a gain at the current price; the current price's takings use the modelled share(now) the same way as every candidate.
 - **One customer, one entry.** The office's order is one entry of the first available product (`CustomerEntriesCalculatorOffice.AddProductsToCustomersEntriesList`); its price is `ItemHelper.GetPrice(item, reg)`. So a served customer pays p or nothing; `shop.Takings` is not used for the price line.
-- **Which businesses.** The row only for businesses whose calculator is the office calculator or the retail calculator (gyms, cinemas, casinos and the rest: no row; their figures are not shown uncapped).
+- **Which businesses.** The row only for businesses whose calculator is the office calculator or the retail calculator (`CustomerEntriesCalculatorFactory`: offices by building type; retail by building type, gyms included, and furniture, appliance and coffee shops; cinemas, theaters, casinos and the plain calculator: no row, their figures are not shown uncapped).
+- **R with no other seller** is the default market price: the own business always counts in the game's lowest price, so its fallback (`CalculateOptimalPriceByNeighborhood`) never applies to the player's own office.
 - **Steady state.** The weekly gain is the week once customers react to the new price (the game's pricing satisfaction lags a day); no wording about the lag, the docs say it.
 - **Over means `Wanting[h] > cap`** with all stations staffed, whatever the plan staffs that hour.
 
