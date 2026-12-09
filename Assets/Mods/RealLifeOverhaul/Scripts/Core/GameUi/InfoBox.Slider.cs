@@ -15,6 +15,7 @@ namespace RealLifeOverhaul.GameUi
     public sealed partial class InfoBox
     {
         private const string SliderTrackName = "RloTrack";   // the track the box draws under the game's cleared pictures
+        private const string SliderHitName = "RloHit";       // a clear picture over the whole row that takes the pointer
 
         private static readonly string[] SliderHarmless = { "ButtonEffects", "ToggleClickSound", "HoverEffect" };   // the game's scripts that only sound or show a hover
 
@@ -110,9 +111,10 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        // The card's own shape on any build of the game's slider that has a fill and a knob in areas of their own: the game's
-        // pictures made clear (they still take the pointer), a round track of the box's under them, the fill's and the knob's
-        // areas inset by the knob's half, the fill a pill of the track's height and the knob a circle.
+        // The card's own shape on any build of the game's slider whose fill and knob each have an area of their own straight
+        // under it: the game's pictures made clear, a clear picture over the whole row to take the pointer, a round track of
+        // the box's under the rest, the fill's and the knob's areas inset by the knob's half, the fill a pill of the track's
+        // height and the knob a circle.
         private bool ShapeSlider(Slider slider)
         {
             RectTransform fill = slider != null ? slider.fillRect : null, knob = slider != null ? slider.handleRect : null;
@@ -120,8 +122,8 @@ namespace RealLifeOverhaul.GameUi
             var knobArea = knob != null ? knob.parent as RectTransform : null;
             var fillImage = fill != null ? fill.GetComponent<Image>() : null;
             var knobImage = knob != null ? knob.GetComponent<Image>() : null;
-            if (_round == null || fillImage == null || knobImage == null || fillArea == null || knobArea == null
-                || fillArea == slider.transform || knobArea == slider.transform)
+            if (_round == null || fillImage == null || knobImage == null || fillArea == null || knobArea == null || fillArea == knobArea
+                || fillArea.parent != slider.transform || knobArea.parent != slider.transform)
             {
                 return false;
             }
@@ -129,13 +131,19 @@ namespace RealLifeOverhaul.GameUi
             {
                 picture.color = Color.clear;
             }
-            if (slider.transition != Selectable.Transition.ColorTint)
-            {
-                slider.transition = Selectable.Transition.None;   // a sprite swap or an animation would undo the round sprites
-            }
+            slider.transition = Selectable.Transition.None;   // a tint, sprite swap or animation made for the dark menu would undo the look
+            slider.SetDirection(UnityEngine.UI.Slider.Direction.LeftToRight, false);
+
+            Image hit = Picture(slider.transform, SliderHitName, null, Color.clear);
+            hit.raycastTarget = true;   // the whole row grabs the slider, whatever the game's pictures covered
+            var hitRect = (RectTransform)hit.transform;
+            hitRect.anchorMin = Vector2.zero;
+            hitRect.anchorMax = Vector2.one;
+            hitRect.offsetMin = hitRect.offsetMax = Vector2.zero;
+            hit.transform.SetAsFirstSibling();
 
             Image track = Picture(slider.transform, SliderTrackName, _round, Color.clear);
-            track.transform.SetAsFirstSibling();
+            track.transform.SetSiblingIndex(1);
             Band((RectTransform)track.transform, SliderShape.Track);
             Round(track, SliderShape.Track);
 
@@ -148,15 +156,10 @@ namespace RealLifeOverhaul.GameUi
             fillImage.type = Image.Type.Sliced;   // not Filled: the slider then moves the fill by its anchors
             Round(fillImage, SliderShape.Track);
 
-            knobArea.anchorMin = Vector2.zero;
-            knobArea.anchorMax = Vector2.one;
-            knobArea.pivot = new Vector2(0.5f, 0.5f);
-            knobArea.offsetMin = new Vector2(SliderShape.Inset, 0f);
-            knobArea.offsetMax = new Vector2(-SliderShape.Inset, 0f);
-            knob.anchorMin = new Vector2(knob.anchorMin.x, 0.5f);
-            knob.anchorMax = new Vector2(knob.anchorMax.x, 0.5f);
+            // The slider drives the knob's anchors to 0..1 across its area's height, so the area is the knob's height.
+            Band(knobArea, SliderShape.Knob);
             knob.pivot = new Vector2(0.5f, 0.5f);
-            knob.sizeDelta = new Vector2(SliderShape.Knob, SliderShape.Knob);
+            knob.sizeDelta = new Vector2(SliderShape.Knob, 0f);
             knob.anchoredPosition = Vector2.zero;
             knobImage.sprite = _round;
             knobImage.type = Image.Type.Simple;

@@ -4,7 +4,7 @@ using RealLifeOverhaul.GameUi;
 
 // The box's slider on the white card (Core/GameUi/SliderShape, InfoBox.Slider): a thin round track and fill and a round
 // knob that stays inside the card at both ends. The rule on every width and share, and the sources: the game's pictures
-// cleared, the box's own track, the areas inset, the knob square and round. Each source rule is also run on a broken copy.
+// cleared, a row-wide hit picture, the box's own track, the areas inset, the knob round. Each source rule is also run on a broken copy.
 internal static partial class Program
 {
     private static void SliderShapeChecks(string scripts)
@@ -57,14 +57,19 @@ internal static partial class Program
 
         Check(Reshaped(shape), "ShapeSlider clears the game's pictures, draws the box's track first and rounds the fill and the knob");
         Check(!Reshaped(shape?.Replace("picture.color = Color.clear;", "picture.color = picture.color;")), "the reshape rule rejects a slider whose game pictures stay painted");
-        Check(!Reshaped(shape?.Replace("SetAsFirstSibling()", "SetAsLastSibling()")), "the reshape rule rejects a track drawn over the fill and the knob");
+        Check(!Reshaped(shape?.Replace("track.transform.SetSiblingIndex(1)", "track.transform.SetAsLastSibling()")), "the reshape rule rejects a track drawn over the fill and the knob");
+        Check(!Reshaped(shape?.Replace("hit.raycastTarget = true;", "")), "the reshape rule rejects a row that only the game's old pictures let the pointer grab");
+        Check(!Reshaped(shape?.Replace("slider.transition = Selectable.Transition.None;", "")), "the reshape rule rejects a slider that keeps the dark menu's tint or sprite swap");
         Check(!Reshaped(shape?.Replace("knobImage.sprite = _round;", "")), "the reshape rule rejects a knob of the game's sprite");
 
-        Check(Inset(shape), "the track, the fill's area and the knob's area stand in by the knob's half, the knob is square");
-        Check(!Inset(shape?.Replace("knobArea.offsetMin = new Vector2(SliderShape.Inset, 0f);", "knobArea.offsetMin = Vector2.zero;")),
-            "the inset rule rejects a knob that travels to the slider's edge (the card would clip its half)");
-        Check(!Inset(shape?.Replace("knob.sizeDelta = new Vector2(SliderShape.Knob, SliderShape.Knob);", "knob.sizeDelta = new Vector2(SliderShape.Knob, 0f);")),
-            "the inset rule rejects a knob stretched to the row's height (an oval)");
+        Check(Inset(shape), "the track, the fill's area and the knob's area are bands inset by the knob's half, the knob's band its own height");
+        Check(!Inset(shape?.Replace("Band(knobArea, SliderShape.Knob);", "knobArea.offsetMin = knobArea.offsetMax = Vector2.zero;")),
+            "the inset rule rejects a knob's area of the row's whole width and height (the card clips the knob's half, the knob turns oval)");
+        Check(!Inset(shape?.Replace("knob.sizeDelta = new Vector2(SliderShape.Knob, 0f);", "knob.sizeDelta = new Vector2(SliderShape.Knob, SliderShape.Knob);")),
+            "the inset rule rejects a knob taller than its band (the slider stretches it across the band's height)");
+        Check(Guarded(shape), "a slider whose fill and knob do not each have an area of their own straight under it is not reshaped");
+        Check(!Guarded(shape?.Replace(" || fillArea == knobArea", "")), "the guard rule rejects a fill and a knob sharing one area");
+        Check(!Guarded(shape?.Replace("knobArea.parent != slider.transform", "false")), "the guard rule rejects a knob's area nested deeper");
 
         Check(SizedAndShaped(made), "the copy is reshaped before it is kept, falls back to arrows if it cannot be, and asks for the shape's height");
         Check(!SizedAndShaped(made?.Replace("SliderShape.Height", "Mathf.Max(36f, rect.rect.height)")), "the size rule rejects a slider stretched to the game's height");
@@ -84,18 +89,27 @@ internal static partial class Program
         }
         int clear = shape.IndexOf("picture.color = Color.clear;", StringComparison.Ordinal);
         int track = shape.IndexOf("Picture(slider.transform, SliderTrackName, _round", StringComparison.Ordinal);
-        return clear >= 0 && track > clear && shape.Contains("track.transform.SetAsFirstSibling()")
+        int hit = shape.IndexOf("Picture(slider.transform, SliderHitName", StringComparison.Ordinal);
+        return clear >= 0 && hit > clear && track > hit && shape.Contains("hit.transform.SetAsFirstSibling()")
+               && shape.Contains("hit.raycastTarget = true;") && shape.Contains("track.transform.SetSiblingIndex(1)")
+               && shape.Contains("slider.transition = Selectable.Transition.None;") && shape.Contains("SetDirection(UnityEngine.UI.Slider.Direction.LeftToRight")
                && shape.Contains("fillImage.sprite = _round;") && shape.Contains("knobImage.sprite = _round;")
                && shape.Contains("Round(fillImage, SliderShape.Track)") && shape.Contains("Round(knobImage, SliderShape.Knob)");
     }
 
-    // The bands inset by the knob's half (Band does it), the knob's area inset at both ends, the knob a square of its size.
+    // Track, fill's area and knob's area are bands inset by the knob's half (Band does it); the slider drives the knob's
+    // anchors to 0..1 of its band's height, so the knob is its width wide and no taller than the band.
     private static bool Inset(string shape)
     {
-        return shape != null && Regex.Matches(shape, @"\bBand\(").Count == 2
-               && shape.Contains("knobArea.offsetMin = new Vector2(SliderShape.Inset, 0f);")
-               && shape.Contains("knobArea.offsetMax = new Vector2(-SliderShape.Inset, 0f);")
-               && shape.Contains("knob.sizeDelta = new Vector2(SliderShape.Knob, SliderShape.Knob);");
+        return shape != null && Regex.Matches(shape, @"\bBand\(").Count == 3
+               && shape.Contains("Band(knobArea, SliderShape.Knob);") && shape.Contains("Band(fillArea, SliderShape.Track);")
+               && shape.Contains("knob.sizeDelta = new Vector2(SliderShape.Knob, 0f);");
+    }
+
+    private static bool Guarded(string shape)
+    {
+        return shape != null && shape.Contains("|| fillArea == knobArea")
+               && shape.Contains("fillArea.parent != slider.transform") && shape.Contains("knobArea.parent != slider.transform");
     }
 
     private static bool SizedAndShaped(string made)
