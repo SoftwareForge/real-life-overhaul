@@ -41397,5 +41397,7 @@
   "reallife_co_marks_cover_do": "投保",
   "reallife_co_marks_cover_done": "已投保 {done} 项，跳过 {skipped} 项。",
   "reallife_co_note_marks_raised": "{count} 人已加薪至市场工资：每小时共多 {raise}（跳过 {skipped} 人）。",
-  "reallife_co_note_marks_cover": "已向 {insurer} 投保 {count} 份保单：每天共 {premium}，从明天早上起（跳过 {skipped} 份）。"
+  "reallife_co_note_marks_cover": "已向 {insurer} 投保 {count} 份保单：每天共 {premium}，从明天早上起（跳过 {skipped} 份）。",
+  "reallife_contract_part_picked_count": "游戏的“我的员工”中已选人数",
+  "reallife_staff_picked_count": "已选 {count} 人"
 }

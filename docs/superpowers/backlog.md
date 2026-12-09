@@ -39,13 +39,13 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - HQ-Taste: **Entf** (F10 ist der Fotomodus der Mod, keine F-Taste mehr frei) öffnet BizMan direkt beim HQ auf dem zuletzt dort offenen Tab, auf dem HQ nochmal gedrückt schließt sie das Menü; in „Interface keys“ änderbar, B bleibt wie im Spiel: in main, Test offen.
 - Pfeiltasten in allen Mod-Tabellen: ↑/↓ wählt die Zeile darüber/darunter wie ein Klick (Box folgt), hält man die Taste, läuft die Auswahl weiter; Summen- und Leerzeilen werden übersprungen, die Liste scrollt mit; still beim Tippen, in Hilfe/Optionen: in main, Test offen.
 - Mehrfachauswahl in den Mod-Tabellen (Company › Staff und Cover): Kästchen ■ links in der Zeile, Strg-Klick, Shift-Klick (Bereich), Strg+A (alle gezeigten); die Box zeigt „N ausgewählt“, Staff: „Auf going rate anheben“ (nur anheben, wer die Einzelseite auch anbieten würde), Cover: Versicherer wählen, „Versicherung abschließen“ (schon Versicherte/abgelehnte übersprungen), Ergebnis „x abgeschlossen, y übersprungen“, eine Meldung statt 150; Filter entfernt Häkchen nicht, Tabwechsel schon. Andere Mod-Seiten: noch keine Sammelaktion: in main, Test offen.
+- Anzahl gewählter Leute in MyEmployees des Spiels (Employees und Candidates): „17 picked · Mass actions“ vorne im Massenaktions-Dropdown, solange dort nichts gewählt ist; in den Mod-Tabellen zeigt die Box „N ausgewählt“. Purchasing-Agents-Massenaktionen noch ohne Zähler: in main, Test offen.
 
 ## In Arbeit
 - (nichts)
 
 ## Als Nächstes
-Owner-Vorschläge 2026-12-09, Reihenfolge bestätigt; Owner erlaubt autonomes Abarbeiten über Nacht (je Feature Merge + Install):
-- **Anzahl gewählter Einträge anzeigen**, auch auf Spiel-Seiten mit Mehrfachauswahl (z. B. MyEmployees › Candidates: 30 Bewerber, 17 in eine Fabrik, Rest in eine andere).
+- (nichts; die Owner-Vorschläge vom 2026-12-09 sind erledigt, siehe oben)
 
 ## Später
 - Übersetzungen nachziehen: neue/geänderte Rota-Texte (Waren-Gründe, Guide-Satz zu Lieferzeiten) stehen in de/es/fr/ko/nl/pl/ru/tr noch englisch bzw. alt; locales.py meldet geänderte englische Texte nicht.

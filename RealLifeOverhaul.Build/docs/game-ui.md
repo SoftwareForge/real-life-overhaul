@@ -1792,3 +1792,12 @@ An app lets rows be ticked by saying which (`DataTable.Markable`, by id; null fo
 - **What stays ticked.** Each time the app writes its rows the ticks of rows gone, or no longer allowed (another tab), are dropped (`PruneMarks` after `Fill`). A filter hides ticked rows without unticking them.
 
 Checks: ContractCheck `TableMarksChecks.cs` (the rules on made-up rows: toggle, ranges both ways and from a row no longer shown, all, Ctrl+A both ways, pruning; and the sources: the pruning after `Fill`, the rewiring after the game's `GetCellView` inside the guard, the click order, what may be ticked, the square outside the layout with its button, Ctrl+A under the quiet rules, Company's allowed rows and pages, and the bulk raise and cover, each also on a broken copy it must reject). Inferred, to be seen in the game: the square's place and size in the padding, the clicks with Ctrl and Shift, Ctrl+A, no clash with the game's own use of Ctrl or Shift while the phone is open.
+
+## 48. The count of people picked in the game's My Employees (`Ui/Employees/PickedCount`, `PickedCountRules`)
+
+The game's My Employees ticks people for a mass action (its own tick boxes, Shift for a range, the "all" toggle) but never says how many. A quarter-second real-time timer, while My Employees is open, puts the count before the words of the mass actions' drop-down ("17 picked · Mass actions"), first so that it stays when the label's end is cut, and only while nothing is chosen in it; on Employees and Candidates alike.
+
+- The game's list (`MyEmployeesMassActionsUI.massActionSelectedEmployees`) is only read. The label is the drop-down's own (`selectedOptionPlaceholderLabel`, contract part `picked_count`); when the game writes it again (a reset after an action, another language), its words are taken up again (`PickedCountRules.Basis`), so they never grow.
+- Switched off by its guard or its contract part, the game's words are put back.
+
+Checks: ContractCheck `PickedCountChecks.cs` (the rules on made-up labels, forty ticks of a changing count; and the sources, each also on a broken copy). Inferred, to be seen in the game: the count's place in the drop-down, and that the label is the one shown before a mass action is chosen.

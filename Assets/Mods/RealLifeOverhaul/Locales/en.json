@@ -41397,5 +41397,7 @@
   "reallife_co_marks_cover_do": "Take out cover",
   "reallife_co_marks_cover_done": "{done} taken out, {skipped} skipped.",
   "reallife_co_note_marks_raised": "{count} raised to the going rate: {raise} more an hour in all ({skipped} skipped).",
-  "reallife_co_note_marks_cover": "{count} policies taken out with {insurer}: {premium} a day in all, from tomorrow morning ({skipped} skipped)."
+  "reallife_co_note_marks_cover": "{count} policies taken out with {insurer}: {premium} a day in all, from tomorrow morning ({skipped} skipped).",
+  "reallife_contract_part_picked_count": "the count of people picked in the game's My Employees",
+  "reallife_staff_picked_count": "{count} picked"
 }

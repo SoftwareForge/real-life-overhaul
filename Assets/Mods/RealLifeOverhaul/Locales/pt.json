@@ -41397,5 +41397,7 @@
   "reallife_co_marks_cover_do": "Contratar seguro",
   "reallife_co_marks_cover_done": "{done} contratados, {skipped} ignorados.",
   "reallife_co_note_marks_raised": "{count} aumentados para o salário de mercado: mais {raise} por hora no total ({skipped} ignorados).",
-  "reallife_co_note_marks_cover": "{count} apólices contratadas com {insurer}: {premium} por dia no total, a partir de amanhã de manhã ({skipped} ignoradas)."
+  "reallife_co_note_marks_cover": "{count} apólices contratadas com {insurer}: {premium} por dia no total, a partir de amanhã de manhã ({skipped} ignoradas).",
+  "reallife_contract_part_picked_count": "a contagem de pessoas escolhidas no My Employees do jogo",
+  "reallife_staff_picked_count": "{count} escolhidos"
 }
