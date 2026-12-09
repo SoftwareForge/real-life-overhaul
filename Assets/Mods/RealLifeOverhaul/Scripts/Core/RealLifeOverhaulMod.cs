@@ -1887,6 +1887,8 @@ namespace RealLifeOverhaul
             Guard.Step("RivalOfferGuard", () => Guard.Add<RivalOfferGuard>(_root));   // no Update
             Guard.Step("WageShown", () => WageShown.Logger = context.Logger);
             Guard.Step("WageShown", () => Guard.Add<WageShown>(_root));   // no Update; a one-second timer, a reference comparison a table
+            Guard.Step("SalesNeedChip", () => Economy.SalesNeedChip.Logger = context.Logger);
+            Guard.Step("SalesNeedChip", () => Guard.Add<Economy.SalesNeedChip>(_root));   // no Update; a one-second timer, a reference comparison
             Guard.Step("GameUi.BizManListSort", () => GameUi.BizManListSort.Logger = context.Logger);
             Guard.Step("GameUi.BizManListSort", () => Guard.Add<GameUi.BizManListSort>(_root));   // no Update; a one-second timer, a reference comparison
             Guard.Step("StaffLeave", () => StaffLeave.Logger = context.Logger);

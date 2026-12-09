@@ -49,6 +49,8 @@ All the stock of a good in the player's rented buildings (shelves, tills, storag
 - **Purchasing plan, goods table.** The column that was **Sold** is now **Sold / Need** (`reallife_ui_bizops_col_soldneed`, 120 wide). The cell reads `412 → 495`: last week's sales as the game counts them, then the sheet's total need of the good (`NeedOf`). A made good, a service or a game with no sheet shows the sold figure alone. The table still has nine columns.
 - **Deliveries.** A shop's goods row gets one part more in its second line: **Need/wk: 60**, that shop's own buffered need (`NeedIn` with the business's key, `SalesGame.KeyOf`), and a dash when the player's factories make the good, or when that place sold none of it in the last 7 full days. The game's own four parts (limit, index, previous, sold) are unchanged.
 
+- **The game's own Purchasing agents page** (BizMan › HQ, the game's interface, not the kit; owner 2026-12-09). The panel that opens under the chosen good gets a fifth chip **Need/wk: 2.188** beside the game's **Sold**: the sheet's total need of the good (`NeedOf`), a dash for a made good or one the sheet does not know, no chip while the company does not run. `Economy/Sales/SalesNeedChip` stands in as the goods table's scroller delegate (as `WageShown` does for the employee tables), hands every call on, and writes the chip into the cell the game's `GetCellView` returned (opening a row always reloads the table). The chip is a copy of the Sold chip without the game's scripts, made once per cell. If the chips stand in no layout, the need goes after the Sold figure instead (`1.823 → 2.188`, one log line). Its own guard (`SalesNeedChip`); switched off, the game's table is the delegate again. Checks: ContractCheck `SalesNeedChipChecks.cs`.
+
 The words are in `SalesText` (game-free): `SoldNeed` and `NeedNote`.
 
 ## Limits the owner accepted
@@ -67,3 +69,4 @@ The words are in `SalesText` (game-free): `SoldNeed` and `NeedNote`.
 - That the slider page lays out well: the default's slider and one for each business type, with the note under them.
 - That the cell `412 → 495` fits the 120 wide column at the largest figures, and that the arrow is in the game's font.
 - That the type sliders' labels (the type's name in the game's words, and "As everything" as the first step) read well.
+- That the Need/wk chip sits beside Sold on the game's Purchasing agents page with the same look, and that switching rows, scrolling and the target field work as before.

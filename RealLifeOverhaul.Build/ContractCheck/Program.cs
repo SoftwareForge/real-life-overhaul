@@ -79,6 +79,7 @@ internal static partial class Program
         SelectorChecks(scripts);   // the box's selector is the game's drop-down, its arrows the mod's (SelectorChecks.cs)
         CellTipChecks(scripts);   // a table cell's full text as a tooltip when it is cut (CellTipChecks.cs)
         SliderShapeChecks(scripts);   // the box's slider: a thin round track and a round knob inside the card (SliderShapeChecks.cs)
+        SalesNeedChipChecks(scripts);   // the week's need as a chip on the game's Purchasing agents page (SalesNeedChipChecks.cs)
         CityReadyRules(scripts);   // a feature away in another city, the city table, the DLC rule in the sources (CityChecks.cs)
 
         if (!Directory.Exists(managed))
