@@ -36,13 +36,13 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Rota-Kleinigkeiten (Reinigung außerhalb): Tagestabelle nennt in geschlossenen Stunden, wer arbeitet („Closed: …“); Live-Tagesansicht zeigt die ganze Arbeit des Tages (Öffnungsband wie bisher); `lone`-Sperre nur noch bei 0 Stunden (Reiniger mit Stunden erreicht sein Minimum über eine Einzelstunde): in main, getestet 2026-12-09. Timing-Check nicht eingebaut (siehe „Planer beschleunigen“).
 - Slider in den App-Boxen (Sales, Online-Gebühr, Eigene Bank, Tech-Studio): eigene schmale runde Spur und Füllung, runder Knopf in App-Farbe, Knopf bleibt an beiden Enden ganz in der Karte, ganze Zeile greifbar; der Slider des Spiels wird nur noch als Mechanik genutzt (Rückfall Pfeile, Aufbau einmal pro Sitzung im Log): in main, Test offen.
 - Bedarf aus Sales auf der Purchasing-Agents-Seite des Spiels: fünfter Chip „Need/wk: 2.188“ neben „Sold“ in der aufgeklappten Zeile (Gesamtbedarf aus dem Sales-Blatt, „-“ für selbst gemachte/unbekannte Waren): in main, Test offen.
+- HQ-Taste: **Entf** (F10 ist der Fotomodus der Mod, keine F-Taste mehr frei) öffnet BizMan direkt beim HQ auf dem zuletzt dort offenen Tab, auf dem HQ nochmal gedrückt schließt sie das Menü; in „Interface keys“ änderbar, B bleibt wie im Spiel: in main, Test offen.
 
 ## In Arbeit
 - (nichts)
 
 ## Als Nächstes
 Owner-Vorschläge 2026-12-09, Reihenfolge bestätigt; Owner erlaubt autonomes Abarbeiten über Nacht (je Feature Merge + Install):
-- **Tastenkürzel zur BizMan-HQ-Seite:** eigene Taste (Standard F10, in „Interface keys“ änderbar), öffnet BizMan direkt beim HQ, zuletzt offener Tab; die normale BizMan-Taste bleibt.
 - **Pfeiltasten in den Mod-Tabellen** (Beispiel Company › Overview): Zeile hoch/runter wählt die nächste Zeile; auf allen Mod-Seiten.
 - **Mehrfachauswahl in Mod-Tabellen mit Sammelaktionen** (ersetzt „auf alle anwenden“-Knöpfe): Staff › alle gewählten Löhne auf die „going rate“; Cover › Anbieter wählen und für alle gewählten Betriebe/Arten abschließen (heute ~150 Einzelschritte bei 50 Betrieben × 3 Versicherungen); überall, wo Auswahl + Sammeländerung Sinn ergibt. Entscheidungen: Bedienung Checkbox-Spalte UND Strg/Shift-Klick (Strg+A); Löhne nur anheben (über der going rate bleibt unverändert); Versicherung: schon anderweitig Versicherte überspringen (Zeile „x abgeschlossen, y übersprungen“).
 - **Anzahl gewählter Einträge anzeigen**, auch auf Spiel-Seiten mit Mehrfachauswahl (z. B. MyEmployees › Candidates: 30 Bewerber, 17 in eine Fabrik, Rest in eine andere).

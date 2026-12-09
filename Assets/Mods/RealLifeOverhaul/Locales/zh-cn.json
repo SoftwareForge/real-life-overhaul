@@ -41382,5 +41382,6 @@
   "reallife_rota_brief_demand_over_office": "{open} 个营业小时中有 {over} 个超出接待能力（最忙 {peak} 位，工位可服务 {cap} 位）：这些时段广告毫无作用，增加工位才有用。",
   "reallife_rota_brief_demand_manager": "这里由定价经理定价，除非你手动设定这个价格，否则他会把价格改回去。",
   "reallife_opt_sec_appkeys": "界面按键",
-  "reallife_rota_hour_closed_who": "关门：{who}"
+  "reallife_rota_hour_closed_who": "关门：{who}",
+  "reallife_keys_headquarters": "总部：在BizMan中打开总部"
 }

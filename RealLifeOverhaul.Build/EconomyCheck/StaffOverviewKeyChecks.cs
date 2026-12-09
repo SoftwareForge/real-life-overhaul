@@ -40,7 +40,7 @@ internal static partial class Program
             c => !c.Contains("KeyAction.StaffOverview") && c.Contains(".Diagnostic(KeyAction.PerfProbe, KeyAction.PerfBench, KeyAction.CharacterReport)"),
             ".Diagnostic(KeyAction.PerfProbe,", ".Diagnostic(KeyAction.StaffOverview, KeyAction.PerfProbe,");
         SurveyRule("the key is listed on the options page with the other keys", options,
-            c => c.Contains("\"reallife_keys_driver\", \"reallife_keys_staff_overview\")"),
-            "\"reallife_keys_staff_overview\")", "\"reallife_keys_driver\")");
+            c => c.Contains("\"reallife_keys_driver\", \"reallife_keys_staff_overview\""),
+            "\"reallife_keys_driver\", \"reallife_keys_staff_overview\"", "\"reallife_keys_driver\"");
     }
 }

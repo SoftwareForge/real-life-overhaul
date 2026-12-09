@@ -41382,5 +41382,6 @@
   "reallife_rota_brief_demand_over_office": "Over capacity in {over} of {open} open hours (busiest {peak}, stations serve {cap}): ads add nothing then, more stations would.",
   "reallife_rota_brief_demand_manager": "A pricing manager prices here and sets it back unless you set this price by hand.",
   "reallife_opt_sec_appkeys": "Interface keys",
-  "reallife_rota_hour_closed_who": "Closed: {who}"
+  "reallife_rota_hour_closed_who": "Closed: {who}",
+  "reallife_keys_headquarters": "Headquarters: open BizMan at your HQ"
 }

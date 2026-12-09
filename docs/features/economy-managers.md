@@ -133,3 +133,7 @@ Four buttons under the options: make the most skilled employee of a business its
 ## Not checked in the game (the game could not be run)
 
 That the seventh tab fits the Company app's bar. That a job board candidate hired by a manager takes their place as one hired from MyEmployees does. That a contract's amount set on a Sunday at noon is the one the game delivers on the Monday. The milliseconds of the price round in a late save.
+
+## The headquarters key (`Ui/BizMan/HeadquartersKey`)
+
+The managers' plans live on the headquarters' page of BizMan, which took several steps to reach. The headquarters key (`KeyAction.Headquarters`, **Delete** by default, in Options › Controls › Interface keys; F10 was the owner's wish but is the photo mode's, and Delete is free of the game, the mod and the system) opens BizMan straight at the player's headquarters in this city, on the tab last open there this session (the game's first tab until one was; read from `BizManBusiness._selectedTab`, the game contract's `BizTab`, while BizMan shows the headquarters). It answers where the game's own BizMan key answers (not while `GameManager.ShouldBlockKeyboardShortcuts`, and only if BizMan is open or `BizMan.CanOpenFromShortcut`), and pressed on the headquarters it closes the menu as the game's key does. The game's BizMan key (B) is untouched. Its own guard; a fault on a press switches it off for the session with one warning. Checks: ContractCheck `HeadquartersKeyChecks.cs`; EconomyCheck `--staff-survey` keeps the interface keys' row.

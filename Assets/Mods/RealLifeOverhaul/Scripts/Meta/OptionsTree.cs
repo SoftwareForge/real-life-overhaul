@@ -537,7 +537,7 @@ namespace RealLifeOverhaul.Meta
                 S("keys").For("keys").Buttons("reallife_keys_reset", "reallife_keys_camera_toggle", "reallife_keys_interact", "reallife_keys_interact_alt",
                     "reallife_keys_free_cursor", "reallife_keys_look_behind", "reallife_keys_gentle_throttle", "reallife_keys_photo_mode")
                     .Also("key bindings shortcuts hotkeys rebind keyboard"),
-                S(AppKeysId).Guide("keys").Buttons("reallife_keys_phone", "reallife_keys_driver", "reallife_keys_staff_overview")
+                S(AppKeysId).Guide("keys").Buttons("reallife_keys_phone", "reallife_keys_driver", "reallife_keys_staff_overview", "reallife_keys_headquarters")
                     .Also("key bindings shortcuts hotkeys rebind keyboard phone driver staff overview rota"),
                 S("mouse").Guide("camera").Opt("camera_mouselook", "camera_enabled").Opt("camera_sensitivity", "camera_mouselook").Opts("enter_with_key")
                     .Also("input look cursor"),

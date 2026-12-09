@@ -80,6 +80,7 @@ internal static partial class Program
         CellTipChecks(scripts);   // a table cell's full text as a tooltip when it is cut (CellTipChecks.cs)
         SliderShapeChecks(scripts);   // the box's slider: a thin round track and a round knob inside the card (SliderShapeChecks.cs)
         SalesNeedChipChecks(scripts);   // the week's need as a chip on the game's Purchasing agents page (SalesNeedChipChecks.cs)
+        HeadquartersKeyChecks(scripts);   // Delete opens BizMan at the headquarters, on the tab last open there (HeadquartersKeyChecks.cs)
         CityReadyRules(scripts);   // a feature away in another city, the city table, the DLC rule in the sources (CityChecks.cs)
 
         if (!Directory.Exists(managed))

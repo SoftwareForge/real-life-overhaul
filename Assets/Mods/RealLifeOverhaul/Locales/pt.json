@@ -41382,5 +41382,6 @@
   "reallife_rota_brief_demand_over_office": "Acima da capacidade em {over} de {open} horas abertas (pico {peak}, os postos atendem {cap}): anúncios não acrescentam nada nessas horas, mais postos sim.",
   "reallife_rota_brief_demand_manager": "Um gerente de preços define os preços aqui e volta ao preço dele, a menos que você defina este preço manualmente.",
   "reallife_opt_sec_appkeys": "Teclas da interface",
-  "reallife_rota_hour_closed_who": "Fechado: {who}"
+  "reallife_rota_hour_closed_who": "Fechado: {who}",
+  "reallife_keys_headquarters": "Sede: abrir o BizMan na sua sede"
 }
