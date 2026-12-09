@@ -41389,7 +41389,7 @@
   "reallife_co_marks_all": "勾选所有显示的行",
   "reallife_co_marks_clear": "清除选择",
   "reallife_co_marks_raise_can": "{count} 人可加薪至市场工资：每小时共多 {amount}。",
-  "reallife_co_marks_raise_skip": "{count} 人未包括：工资已达到或高于市场工资、最近刚加过薪，或其页面上有待处理的事项。",
+  "reallife_co_marks_raise_skip": "{count} 人未包括：工资已达到或高于市场工资、最近刚加过薪、即将离职，或其页面上有待处理的事项。",
   "reallife_co_marks_raise_do": "加薪至市场工资",
   "reallife_co_marks_raise_done": "已加薪 {done} 人，跳过 {skipped} 人。",
   "reallife_co_marks_cover_can": "{count} 项可向 {insurer} 投保：每天共 {amount}。",

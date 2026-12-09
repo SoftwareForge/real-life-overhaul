@@ -27,7 +27,7 @@ Non-goals:
   - a plain click opens the row as before.
   - A click on the square behaves like a Ctrl-click; with Shift, it ticks the range.
 - **Ctrl+A** (in `TableKeys`, under the same quiet rules as the arrows): ticks all allowed rows shown, or unticks all if they are all ticked already.
-- **What stays ticked.** Only allowed rows that are shown: a filter that hides a ticked row unticks it, and so does another tab. After a bulk action the rows stay ticked, so a second action can follow (for example a second insurer for the rest).
+- **What stays ticked.** Rows the app wrote that may be ticked: a filter hides a ticked row without unticking it (the page counts it, Ctrl+A flips only the rows shown); another tab drops the ticks (ruled while building: ticks kept across filters let one bulk action reach several businesses). After a bulk action the rows stay ticked, so a second action can follow (for example a second insurer for the rest).
 - **Box.** While anything is ticked and no row is open, the box shows the ticked page. Ticking closes an open row. Opening a row shows it as before; "Back" returns to the ticked page. The page offers "Tick all shown" and "Clear selection".
 - **Staff page:**
   - "{count} selected";

@@ -216,6 +216,7 @@ namespace RealLifeOverhaul.GameUi
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
             text.raycastTarget = true;
+            text.margin = Vector4.zero;   // the cell's text room may have left margins on it
             Button button = copy.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };

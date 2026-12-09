@@ -41389,7 +41389,7 @@
   "reallife_co_marks_all": "Tick all shown",
   "reallife_co_marks_clear": "Clear selection",
   "reallife_co_marks_raise_can": "{count} can be raised to the going rate: {amount} more an hour in all.",
-  "reallife_co_marks_raise_skip": "{count} left out: paid the going rate or more, raised lately, or something waits on their own page.",
+  "reallife_co_marks_raise_skip": "{count} left out: paid the going rate or more, raised lately, leaving, or something waits on their own page.",
   "reallife_co_marks_raise_do": "Raise to going rate",
   "reallife_co_marks_raise_done": "{done} raised, {skipped} skipped.",
   "reallife_co_marks_cover_can": "{count} can be insured with {insurer}: {amount} a day in all.",

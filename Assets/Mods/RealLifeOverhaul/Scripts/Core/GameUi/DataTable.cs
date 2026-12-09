@@ -254,6 +254,7 @@ namespace RealLifeOverhaul.GameUi
                 }
                 var cell = scroller.GetCellViewAtDataIndex(i) as DataCellView;
                 TableSpec spec = Spec;
+                _anchor = IdOf(row);   // a Shift-click's range starts from the row stepped to (DataTable.Marks)
                 if (cell != null)
                 {
                     SelectRow(cell, IdOf(row));   // as the row's click selects it

@@ -41389,7 +41389,7 @@
   "reallife_co_marks_all": "Marcar todas as mostradas",
   "reallife_co_marks_clear": "Limpar seleção",
   "reallife_co_marks_raise_can": "{count} podem ser aumentados para o salário de mercado: mais {amount} por hora no total.",
-  "reallife_co_marks_raise_skip": "{count} ficam de fora: já ganham o salário de mercado ou mais, tiveram aumento há pouco, ou algo espera na página deles.",
+  "reallife_co_marks_raise_skip": "{count} ficam de fora: já ganham o salário de mercado ou mais, tiveram aumento há pouco, vão sair, ou algo espera na página deles.",
   "reallife_co_marks_raise_do": "Aumentar para o salário de mercado",
   "reallife_co_marks_raise_done": "{done} aumentados, {skipped} ignorados.",
   "reallife_co_marks_cover_can": "{count} podem ser segurados com {insurer}: {amount} por dia no total.",
