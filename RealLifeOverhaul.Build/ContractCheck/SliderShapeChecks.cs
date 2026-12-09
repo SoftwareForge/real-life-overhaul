@@ -58,6 +58,7 @@ internal static partial class Program
         Check(Reshaped(shape), "ShapeSlider clears the game's pictures, draws the box's track first and rounds the fill and the knob");
         Check(!Reshaped(shape?.Replace("picture.color = Color.clear;", "picture.color = picture.color;")), "the reshape rule rejects a slider whose game pictures stay painted");
         Check(!Reshaped(shape?.Replace("track.transform.SetSiblingIndex(1)", "track.transform.SetAsLastSibling()")), "the reshape rule rejects a track drawn over the fill and the knob");
+        Check(!Reshaped(shape?.Replace("knobArea.SetAsLastSibling();", "")), "the reshape rule rejects a knob the fill may be drawn over");
         Check(!Reshaped(shape?.Replace("hit.raycastTarget = true;", "")), "the reshape rule rejects a row that only the game's old pictures let the pointer grab");
         Check(!Reshaped(shape?.Replace("slider.transition = Selectable.Transition.None;", "")), "the reshape rule rejects a slider that keeps the dark menu's tint or sprite swap");
         Check(!Reshaped(shape?.Replace("knobImage.sprite = _round;", "")), "the reshape rule rejects a knob of the game's sprite");
@@ -91,7 +92,7 @@ internal static partial class Program
         int track = shape.IndexOf("Picture(slider.transform, SliderTrackName, _round", StringComparison.Ordinal);
         int hit = shape.IndexOf("Picture(slider.transform, SliderHitName", StringComparison.Ordinal);
         return clear >= 0 && hit > clear && track > hit && shape.Contains("hit.transform.SetAsFirstSibling()")
-               && shape.Contains("hit.raycastTarget = true;") && shape.Contains("track.transform.SetSiblingIndex(1)")
+               && shape.Contains("hit.raycastTarget = true;") && shape.Contains("knobArea.SetAsLastSibling()") && shape.Contains("track.transform.SetSiblingIndex(1)")
                && shape.Contains("slider.transition = Selectable.Transition.None;") && shape.Contains("SetDirection(UnityEngine.UI.Slider.Direction.LeftToRight")
                && shape.Contains("fillImage.sprite = _round;") && shape.Contains("knobImage.sprite = _round;")
                && shape.Contains("Round(fillImage, SliderShape.Track)") && shape.Contains("Round(knobImage, SliderShape.Knob)");

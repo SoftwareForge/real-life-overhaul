@@ -158,6 +158,7 @@ namespace RealLifeOverhaul.GameUi
 
             // The slider drives the knob's anchors to 0..1 across its area's height, so the area is the knob's height.
             Band(knobArea, SliderShape.Knob);
+            knobArea.SetAsLastSibling();   // the knob over the fill, whatever order the game built them in
             knob.pivot = new Vector2(0.5f, 0.5f);
             knob.sizeDelta = new Vector2(SliderShape.Knob, 0f);
             knob.anchoredPosition = Vector2.zero;
