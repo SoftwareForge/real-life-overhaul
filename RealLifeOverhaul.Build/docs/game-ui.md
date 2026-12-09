@@ -1683,3 +1683,50 @@ Proven: every member named (reflection and IL of `BigAmbitions.dll`, `LoadProduc
 `margin` setter and `textBounds` (IL of `Unity.TextMeshPro.dll`), the `UnityEvent` call order (`UnityEngine.CoreModule.dll`), and the card's
 head, its buttons' saved calls and its arrows (`level4`, `DestinationTemplate`, read with UnityPy). Inferred: where the columns stand at a
 given screen and whether two fit, and how the arrow looks on our labels, are to be seen in the game with the line above.
+
+## 44. A cut table cell's full text as a tooltip (`GameUi.CellTip`)
+
+Every cell of a game-look table (`DataTable`, section 30) is one line cut with dots (`AppShell.OneLine`). Where the dots stand,
+the pointer resting on the cell shows the game's own tooltip: the column's title as the header (the `TitleKey` the header row
+shows, handed to `TooltipSystem.AddHeader` as a key, so the game writes it as the header does), a splitter, and the cell's whole
+text as a white label. A line of words (`TableRow.Info`) has no header. A cell whose text fits, an empty cell, a dash and a cell
+of tags only show nothing.
+
+- **Where it sits.** `AppShell.PrepareRow` puts one `CellTip` on each `Cell0..Cell8` of the row pattern (`CellTip.On`, guarded
+  by `GetComponent`), so every row the scroller copies has them. `DataCellView.Bind` finds them by `GetComponent`, and
+  `SetData` hands each the column's title key and the words it writes (`CellTip.Set`): two strings kept, nothing worked out.
+  Tables fed by an `ITableSource` go through the same `SetData`.
+- **Only when cut.** The cut is the text engine's own: `TMP_Text.isTextTruncated`, which TextMeshPro sets as it puts the dots
+  in (`GenerateTextMesh`, the `…` substitution) and clears at each new layout. It is read as the pointer comes to the cell
+  (`ForceMeshUpdate` first if new words are not drawn yet), and again when the game's tooltip opens. So a resize that lets a
+  text fit, or a refill, needs nothing of its own.
+- **No empty box.** The game's `TooltipTarget` shows its tooltip (`TooltipSystem.Show`) before it asks `ShowTooltip` for the
+  lines, and an empty tooltip is a visible empty box (the kit's card hands an empty model back to the game). `CellTip`
+  therefore takes the pointer's enter itself (it lists `IPointerEnterHandler` and `IPointerExitHandler` again, with `new`
+  methods, so the event system calls its own) and starts the game's delay only for a cut cell. If the words changed to fit
+  within that tenth of a second, `ShowTooltip` adds nothing and hides it again.
+- **Words that change under the pointer.** A row the table writes again while the pointer rests on one of its cells (a
+  refresh, a pooled row given another line) hides the tooltip and starts it again for the new words, if they are cut. A row
+  switched on again forgets that the pointer was on it, since the event system tells no exit to an object switched off.
+- **The click stays the row's.** The game's row takes the pointer on its `RaycastTarget` child (`UI.Components.RaycastTarget`,
+  a `Graphic` that draws nothing) and is selected by the `Button` that `BaTable.GetCellView` puts on the row itself. The
+  cells stand after `RaycastTarget` in the row, so with their text's `raycastTarget` on (`CellTip.On`) they are hit first,
+  as the game's own tick box and HR button over the same child are. A cell has no handler of a press, a click, a drag or the
+  wheel, so the event system takes those up the parents as before: the press and the click to the row's `Button`, a drag and
+  the wheel to the scroller. Moving between the cells of a row keeps the row itself under the pointer (enter and exit go only
+  to the objects below the row), so its hover look does not change.
+- **Faults.** `CellTip` has its own guard (`Guard.For(null, "CellTip")`): its pointer calls and `ShowTooltip` run in a try
+  whose catch is `Guard.Fail`, so a game without the tooltip's members stands it down with one log line and the table goes on.
+- **Rich text.** The label keeps the cell's tags (colours) but drops `<sprite…>` tags, which the tooltip's label cannot draw
+  (`CellTip.Plain`); the spaces either side of an icon become one.
+
+Checks: ContractCheck `CellTipChecks.cs` (the rules `CellTip.Wants` and `CellTip.Plain` on made-up texts, compiled from
+`CellTip.Rules.cs`; and the sources: the tip once per cell, the row's `Set`, the cut read before anything is added, the gated
+enter, the guard, each rule also run on a broken copy that it must reject).
+
+Proven: `TooltipTarget` (enter starts a 0.1 s real-time wait, then `TooltipSystem.Show` and `ShowTooltip`; exit and disable
+hide), `TooltipSystem` (`Show` sets the group visible a frame later, `AddHeader` writes a non-key as it is), `BaTableCellView`,
+`BaTable.GetCellView` (the row's `Button`) and `RaycastTarget` (decompiled), `isTextTruncated` and where it is set
+(`ilspycmd -t TMPro.TextMeshProUGUI`, `TMPro.TMP_Text` of the game's `Unity.TextMeshPro.dll`). Inferred, to be seen in the
+game: the hover reaching the cells over the row's `RaycastTarget`, a click, the selection, the hover look and scrolling
+unchanged, the tooltip's place and width with a long text, and no tooltip on a cell that fits after a resize.

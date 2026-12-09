@@ -16,6 +16,7 @@ namespace RealLifeOverhaul.GameUi
 
         private readonly TMP_Text[] _cells = new TMP_Text[TableSpec.MaxColumns];
         private readonly LayoutElement[] _widths = new LayoutElement[TableSpec.MaxColumns];
+        private readonly CellTip[] _tips = new CellTip[TableSpec.MaxColumns];
         private int _count;
         private DataTable _table;
         private TableRow _row;
@@ -47,6 +48,7 @@ namespace RealLifeOverhaul.GameUi
                 }
                 _cells[_count] = cell.GetComponent<TMP_Text>();
                 _widths[_count] = cell.GetComponent<LayoutElement>();
+                _tips[_count] = cell.GetComponent<CellTip>();
             }
         }
 
@@ -85,7 +87,12 @@ namespace RealLifeOverhaul.GameUi
                 {
                     if (_cells[i] != null)
                     {
-                        _cells[i].text = row.TextAt(i) ?? string.Empty;
+                        string text = row.TextAt(i) ?? string.Empty;
+                        _cells[i].text = text;
+                        if (_tips[i] != null)
+                        {
+                            _tips[i].Set(row.Info || spec == null ? null : spec.Columns[i].TitleKey, text);   // its tooltip where it is cut (CellTip)
+                        }
                     }
                 }
                 Look(false);

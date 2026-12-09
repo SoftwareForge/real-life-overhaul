@@ -120,6 +120,7 @@ namespace RealLifeOverhaul.GameUi
                 Transform cell = t.Find("Cell" + i);
                 Width(cell, 200f, i == 0);
                 OneLine(cell.GetComponent<TMP_Text>());
+                CellTip.On(cell.GetComponent<TMP_Text>());   // the full text as a tooltip where it is cut
             }
             return true;
         }

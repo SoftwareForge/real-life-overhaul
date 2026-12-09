@@ -77,6 +77,7 @@ internal static partial class Program
         PhoneLayoutChecks(scripts, Path.Combine(root, @"Assets\Mods\RealLifeOverhaul\Locales"));   // the phone's folders, dock and moves (PhoneLayoutChecks.cs)
         BoxClockChecks(scripts);   // the box's self-check times its own work, not the app's between its calls (BoxClockChecks.cs)
         SelectorChecks(scripts);   // the box's selector is the game's drop-down, its arrows the mod's (SelectorChecks.cs)
+        CellTipChecks(scripts);   // a table cell's full text as a tooltip when it is cut (CellTipChecks.cs)
         CityReadyRules(scripts);   // a feature away in another city, the city table, the DLC rule in the sources (CityChecks.cs)
 
         if (!Directory.Exists(managed))
