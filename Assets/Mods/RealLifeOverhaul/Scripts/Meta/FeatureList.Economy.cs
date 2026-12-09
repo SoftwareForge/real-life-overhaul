@@ -304,6 +304,7 @@ namespace RealLifeOverhaul.Meta
             Economy.CompanyGuide.AddFacts(Features.Add("economy_company", "reallife_meta_title_economy_company")
                 .Group("reallife_co_header")
                 .About("reallife_guide_economy_company_about").Help("reallife_guide_economy_company")
+                .HelpLine("co_lic_hours", "reallife_guide_economy_company_sales")   // the Sales tab's part, after the last of the licences
                 .Owns(Settings.EconomyCompanyId, Settings.EconomyCompanyStaffId, Settings.EconomyCompanyAgreeUpToId, Settings.EconomyCompanyMatchRivalsId,
                     Settings.EconomyCompanyCoverId, Settings.EconomyCompanyMarketingId, Settings.EconomyCompanyTaxId, Settings.EconomyCompanyHideId,
                     Settings.EconomyCompanyLicencesId)

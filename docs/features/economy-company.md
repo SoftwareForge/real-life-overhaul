@@ -13,6 +13,7 @@ What running a business has and the game leaves out: staff who know the going ra
 
 - The company calls no other feature and none calls it: `Wiring/CompanyLinks.cs` uses business pressure's footfall, closures, disputes, rivals, resignations, audits and inspections, and opens a tax case with Justice.
 - The [staff rota planner](economy-rota.md) is a tab of the same app.
+- The [sales overview](economy-sales.md) is a tab of the same app (its eighth): the goods sold in the last 7 full days, what the week needs with a buffer, and what is on hand.
 
 The fifth part of the economy (`Scripts/Economy/Company`; options under "Real Life Overhaul: Running a business", ids `economy_company`, `economy_company_level` and one switch for each part: `economy_company_staff`, `_cover`, `_marketing`, `_tax`, `_hide`, `_licences`).
 

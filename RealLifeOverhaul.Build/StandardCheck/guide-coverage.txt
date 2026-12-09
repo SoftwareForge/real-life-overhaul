@@ -48,6 +48,7 @@ economy-investors	reallife_guide_ventures	investors
 economy-managers	reallife_guide_economy_managers	managers
 economy-markets	reallife_guide_markets	the stock market
 economy-rota	reallife_guide_economy_rota	the staff rota planner
+economy-sales	reallife_guide_economy_company_sales	the Company app's Sales tab
 family	reallife_guide_family	family
 floors	-	how the mod's places share a building's floors: nothing a player sees
 garage	reallife_guide_garage	the custom shop

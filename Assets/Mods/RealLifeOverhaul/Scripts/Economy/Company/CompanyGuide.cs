@@ -101,7 +101,10 @@ namespace RealLifeOverhaul.Economy
                 .Fact("co_mgr_mistake", () => CompanyText.Share(ManagerCatalogue.MistakeMost))
                 .Fact("co_exec_premium", () => CompanyText.Share(HierarchyRules.ExecutivePremium))
                 .Fact("co_acct_fee_least", () => Guide.Money(CompanyCatalogue.AccountantFee[0]))
-                .Fact("co_acct_fee_most", () => Guide.Money(CompanyCatalogue.AccountantFee[CompanyCatalogue.Accountants - 1]));
+                .Fact("co_acct_fee_most", () => Guide.Money(CompanyCatalogue.AccountantFee[CompanyCatalogue.Accountants - 1]))
+                .Fact("co_sales_default", () => Whole(SalesBuffers.Default))
+                .Fact("co_sales_most", () => Whole(SalesBuffers.Most))
+                .Fact("co_sales_step", () => Whole(SalesBuffers.Step));
         }
 
         private static string Whole(int value)

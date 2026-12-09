@@ -1084,7 +1084,7 @@ namespace RealLifeOverhaul.Ui
                     new UiDataColumn { Title = UiText.T("reallife_ui_bizops_col_limit"), Kind = UiCellKind.Figure, Width = 88f },
                     new UiDataColumn { Title = UiText.T("reallife_ui_bizops_col_index"), Kind = UiCellKind.Figure, Width = 72f },
                     new UiDataColumn { Title = UiText.T("reallife_ui_bizops_col_previous"), Kind = UiCellKind.Figure, Width = 96f },
-                    new UiDataColumn { Title = UiText.T("reallife_ui_bizops_col_sold"), Kind = UiCellKind.Figure, Width = 88f },
+                    new UiDataColumn { Title = UiText.T("reallife_ui_bizops_col_soldneed"), Kind = UiCellKind.Figure, Width = 120f },
                     new UiDataColumn { Title = UiText.T("bizman_purchasingagents_designated_warehouse"), Kind = UiCellKind.Text, Width = 200f },
                 },
                 EmptyIcon = UiIcon.ShoppingCart, EmptyTitle = UiText.T("reallife_ui_bizops_imports_goods_none"), Offset = o.Table != null ? o.Table.Offset : 0f

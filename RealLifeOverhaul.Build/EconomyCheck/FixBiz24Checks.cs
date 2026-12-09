@@ -72,7 +72,8 @@ internal static partial class Program
               && table.Contains("reallife_ui_bizops_col_previous") && table.Contains("reallife_ui_bizops_col_sold") && !table.Contains("ImportNote"),
             "biz24: a purchasing agent's goods have a column each for the weekly limit, the index, last week's order and last week's sales");
         string figures = MemberText(market, "private static string[] ImportFigures(");
-        Check(figures.Contains("ShouldLimitImporterMaxAmount") && figures.Contains("importPriceIndex") && figures.Contains("amountOrderedLastWeek") && figures.Contains("ProductsSoldLastWeek"),
+        Check(figures.Contains("ShouldLimitImporterMaxAmount") && figures.Contains("importPriceIndex") && figures.Contains("amountOrderedLastWeek")
+              && MemberText(market, "private static string SoldNeed(").Contains("FinancialSummaryHelper.ProductsSoldLastWeek(item)"),
             "biz24: the four figures are the game's own, read as its purchasing row reads them");
         int cells = table.IndexOf("Cells = new[]", StringComparison.Ordinal);
         string tail = cells >= 0 ? table.Substring(cells) : string.Empty;

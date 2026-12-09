@@ -527,6 +527,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesBuffers.cs" Link="Mod\Sales\SalesBuffers.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesSheet.cs" Link="Mod\Sales\SalesSheet.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesStore.cs" Link="Mod\Sales\SalesStore.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Sales\SalesText.cs" Link="Mod\Sales\SalesText.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\StaffSurvey.cs" Link="Mod\StaffSurvey.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\StaffSurvey.Replace.cs" Link="Mod\StaffSurvey.Replace.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\RotaQueue.cs" Link="Mod\RotaQueue.cs" />

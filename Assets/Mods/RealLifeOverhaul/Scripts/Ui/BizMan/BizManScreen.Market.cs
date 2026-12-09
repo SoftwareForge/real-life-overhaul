@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Entities;
 using Extensions;
 using Helpers;
+using RealLifeOverhaul.Economy;
 using UI.Smartphone.Apps.BizMan;
 using UI.Smartphone.Apps.BizMan.PurchasingAgent;
 
@@ -35,7 +36,8 @@ namespace RealLifeOverhaul.Ui
             }
             string limit = !DeliveryHelper.AreWholesaleAndImportLimitsDisabled() && g.deliveryContractItem.ItemCached != null
                 ? (g.deliveryContractItem.ItemCached.maxWholesaleOrderAmount - g.deliveryContractItem.amountOrderedThisWeek).ToFormattedNumber() : "-";
-            return Joined(item, limit, g.deliveryContractItem.amountOrderedLastWeek, business != null ? FinancialSummaryHelper.ProductsSoldLastWeekInRegistration(item, business) : 0);
+            int sold = business != null ? FinancialSummaryHelper.ProductsSoldLastWeekInRegistration(item, business) : 0;
+            return Joined(item, limit, g.deliveryContractItem.amountOrderedLastWeek, sold, NeedFor(item, business));
         }
 
         // An import plan's good: the game's four figures, from the purchasing agent's cell (PurchasingAgentProductCellView.OpenBottomPart), each for a column of its own
@@ -57,9 +59,26 @@ namespace RealLifeOverhaul.Ui
             return new[]
             {
                 limit, market != null ? market.importPriceIndex.ToString("F1") : "-", p.productRef.amountOrderedLastWeek.ToFormattedNumber(),
-                FinancialSummaryHelper.ProductsSoldLastWeek(item).ToFormattedNumber()
+                SoldNeed(item)
             };
         }
+
+        // Last week's sales and, from the Company's Sales sheet, what the week needs: "412 -> 495". A made good, or no sheet, shows the sales alone.
+        private static string SoldNeed(string item)
+        {
+            int sold = FinancialSummaryHelper.ProductsSoldLastWeek(item);
+            SalesSheet sheet = CompanyDirector.Instance?.Sales;
+            return SalesText.SoldNeed(sold, sheet == null || sheet.Makes(item) ? -1 : sheet.NeedOf(item), Formatted);
+        }
+
+        // What that business itself needs of the good in a week, from the same sheet; a dash when the sheet does not know.
+        private static string NeedFor(string item, BuildingRegistration business)
+        {
+            SalesSheet sheet = business == null ? null : CompanyDirector.Instance?.Sales;
+            return SalesText.NeedNote(sheet == null ? -1 : sheet.NeedIn(item, SalesGame.KeyOf(business)), Formatted);
+        }
+
+        private static string Formatted(int number) => number.ToFormattedNumber();
 
         private static string ImportWarning(PurchasingAgentProductModel p) => p == null || p.productRef == null ? null : MarketWarning(p.productRef.itemName, null);
 
@@ -77,14 +96,15 @@ namespace RealLifeOverhaul.Ui
             return shortage ? UiText.T("marketeventtype_productshortage") : null;
         }
 
-        // The note's parts in the game's four labels ("Limit: 120", "Index: 1.2", "Previous: 80", "Sold: 40"), after any warning, as one line.
-        private static string Joined(string item, string limit, int orderedLastWeek, int soldLastWeek)
+        // The note's parts in the game's four labels ("Limit: 120", "Index: 1.2", "Previous: 80", "Sold: 40") and the shop's need ("Need/wk: 60"), after any warning, as one line.
+        private static string Joined(string item, string limit, int orderedLastWeek, int soldLastWeek, string need)
         {
             ProductMarketEntry market = ProductMarketHelper.GetProductMarketEntry(item);
             Noted.Add(UiText.Fill("bizman_purchasingagents_products_weekly_limit", "weeklyLimit", limit));
             Noted.Add(UiText.Fill("bizman_purchasingagents_products_import_index", "importIndex", market != null ? market.importPriceIndex.ToString("F1") : "-"));
             Noted.Add(UiText.Fill("bizman_purchasingagents_products_ordered_last_week", "orderedLastWeek", orderedLastWeek.ToFormattedNumber()));
             Noted.Add(UiText.Fill("bizman_purchasingagents_products_sold_last_week", "soldLastWeek", soldLastWeek.ToFormattedNumber()));
+            Noted.Add(UiText.Fill("reallife_sales_note_need", "need", need));
             return string.Join(", ", Noted);
         }
     }

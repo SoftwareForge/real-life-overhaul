@@ -1,6 +1,6 @@
 # Real Life Overhaul
 
-A mod for [Big Ambitions](https://store.steampowered.com/app/1331550/Big_Ambitions/) that adds everyday life to the city: a camera behind your character, accidents, crime, police and courts, buses and driving, a home, a family and friends, courses and careers, credit, a city economy and a stock market, and much more for your businesses, from staff and brands to a tech firm. Every part can be switched off by itself.
+A mod for [Big Ambitions](https://store.steampowered.com/app/1331550/Big_Ambitions/) that adds everyday life to the city: a camera behind your character, accidents, crime, police and courts, buses and driving, a home, a family and friends, courses and careers, credit, a city economy and a stock market, and much more for your businesses, from staff and brands to a weekly sales overview and a tech firm. Every part can be switched off by itself.
 
 **To play it, subscribe on the Steam Workshop:**
 https://steamcommunity.com/sharedfiles/filedetails/?id=3816536560

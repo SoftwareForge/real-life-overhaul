@@ -8,7 +8,7 @@ One credit rating worked out from how the player pays, the banks' terms moved by
 
 - Folders: [`Scripts/Economy/Banking`](../../Assets/Mods/RealLifeOverhaul/Scripts/Economy/Banking/) (its [README](../../Assets/Mods/RealLifeOverhaul/Scripts/Economy/Banking/README.md) says what lives where, and where each rate and fee is worked out), [`Scripts/Economy`](../../Assets/Mods/RealLifeOverhaul/Scripts/Economy/) (`EconomyBridges.cs`) and [`Finance`](../../Assets/Mods/RealLifeOverhaul/Scripts/Economy/Finance/). The files are listed in the code block below.
 - Read first: `Banking/EconomyDirector.cs`, `Banking/Rating/CreditScoring.cs` and `Banking/Rating/CreditLedger.cs`.
-- The other economy pages: [credit products and debt](economy-credit-products.md), [bank apps and your own bank](economy-banks.md), [the city](economy-city.md), [investors](economy-investors.md), [the market](economy-markets.md), [running a business](economy-company.md) and [the rota planner](economy-rota.md).
+- The other economy pages: [credit products and debt](economy-credit-products.md), [bank apps and your own bank](economy-banks.md), [the city](economy-city.md), [investors](economy-investors.md), [the market](economy-markets.md), [running a business](economy-company.md), [the rota planner](economy-rota.md) and [the sales overview](economy-sales.md).
 
 ## How it talks to other features
 
