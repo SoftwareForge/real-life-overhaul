@@ -1704,10 +1704,12 @@ of tags only show nothing.
   lines, and an empty tooltip is a visible empty box (the kit's card hands an empty model back to the game). `CellTip`
   therefore takes the pointer's enter itself (it lists `IPointerEnterHandler` and `IPointerExitHandler` again, with `new`
   methods, so the event system calls its own) and starts the game's delay only for a cut cell. If the words changed to fit
-  within that tenth of a second, `ShowTooltip` adds nothing and hides it again.
-- **Words that change under the pointer.** A row the table writes again while the pointer rests on one of its cells (a
-  refresh, a pooled row given another line) hides the tooltip and starts it again for the new words, if they are cut. A row
-  switched on again forgets that the pointer was on it, since the event system tells no exit to an object switched off.
+  within that tenth of a second, `ShowTooltip` adds nothing; the box is this target's (`CurrentTooltipTarget`), so the
+  pointer's exit closes it.
+- **Rows written anew.** A table writes its rows only through `EnhancedScroller.ReloadData` and the scroller's own reuse,
+  and both switch a row off (`_RecycleCell`) before `GetCellView` switches it on and `SetData` writes it. Switching off
+  hides the tooltip (`TooltipTarget`'s disable stops its delay and hides it), so no old words stay; the next enter shows
+  the new ones. `CellTip.Set` therefore only keeps the title and the words.
 - **The click stays the row's.** The game's row takes the pointer on its `RaycastTarget` child (`UI.Components.RaycastTarget`,
   a `Graphic` that draws nothing) and is selected by the `Button` that `BaTable.GetCellView` puts on the row itself. The
   cells stand after `RaycastTarget` in the row, so with their text's `raycastTarget` on (`CellTip.On`) they are hit first,
@@ -1722,11 +1724,12 @@ of tags only show nothing.
 
 Checks: ContractCheck `CellTipChecks.cs` (the rules `CellTip.Wants` and `CellTip.Plain` on made-up texts, compiled from
 `CellTip.Rules.cs`; and the sources: the tip once per cell, the row's `Set`, the cut read before anything is added, the gated
-enter, the guard, each rule also run on a broken copy that it must reject).
+enter, the exit that always hides, the guard, each rule also run on a broken copy that it must reject).
 
 Proven: `TooltipTarget` (enter starts a 0.1 s real-time wait, then `TooltipSystem.Show` and `ShowTooltip`; exit and disable
 hide), `TooltipSystem` (`Show` sets the group visible a frame later, `AddHeader` writes a non-key as it is), `BaTableCellView`,
-`BaTable.GetCellView` (the row's `Button`) and `RaycastTarget` (decompiled), `isTextTruncated` and where it is set
+`BaTable.GetCellView` (the row's `Button`) and `RaycastTarget` (decompiled), `EnhancedScroller.ReloadData`,
+`_RecycleCell` and `GetCellView` (`ilspycmd`, the game's `ExternalPlugins.dll`), `isTextTruncated` and where it is set
 (`ilspycmd -t TMPro.TextMeshProUGUI`, `TMPro.TMP_Text` of the game's `Unity.TextMeshPro.dll`). Inferred, to be seen in the
 game: the hover reaching the cells over the row's `RaycastTarget`, a click, the selection, the hover look and scrolling
 unchanged, the tooltip's place and width with a long text, and no tooltip on a cell that fits after a resize.

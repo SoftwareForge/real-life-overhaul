@@ -13,7 +13,8 @@ namespace RealLifeOverhaul.GameUi
     /// of a second (TooltipTarget). A text that fits shows nothing: the cut is the text engine's own (isTextTruncated), read
     /// as the pointer comes, so a resize that lets the text fit needs nothing. Put on each cell of the row pattern once
     /// (<see cref="On"/>, AppShell.PrepareRow), so every pooled row has one; the row hands it its words as it writes them
-    /// (DataCellView.SetData), and words that change under the pointer start the tooltip again. The cell takes the pointer
+    /// (DataCellView.SetData). A table writes rows anew only through ReloadData, which switches them off and on again: that
+    /// hides the tooltip (TooltipTarget's disable), and the next enter shows the new words. The cell takes the pointer
     /// for the hover only: it has no handler of a press, a click, a drag or the wheel, so those still go up to the row's
     /// button and the scroller. Cost: nothing a frame; two strings kept per write, the cut read as the pointer comes.
     /// </summary>
@@ -24,7 +25,6 @@ namespace RealLifeOverhaul.GameUi
         private TMP_Text _label;
         private string _title;   // the column's title key, or null for a line of words
         private string _text;    // the words the cell shows
-        private bool _over;      // the pointer is on the cell
 
         /// <summary>Gives a row pattern's cell its tip, once, and lets its text take the pointer.</summary>
         public static void On(TMP_Text text)
@@ -40,25 +40,11 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        /// <summary>The words the cell shows now and its column's title; under the pointer, new words start the tooltip again.</summary>
+        /// <summary>The words the cell shows now and its column's title, for the next time the pointer comes.</summary>
         public void Set(string title, string text)
         {
-            bool changed = _over && (!string.Equals(text, _text, StringComparison.Ordinal) || !string.Equals(title, _title, StringComparison.Ordinal));
             _title = title;
             _text = text;
-            if (!changed || TipGuard.Off)
-            {
-                return;
-            }
-            try
-            {
-                Hide();   // never the old words
-                OnPointerEnter(null);
-            }
-            catch (Exception e)
-            {
-                Guard.Fail(TipGuard, e);   // the tip's fault, not the row's
-            }
         }
 
         public new void OnPointerEnter(PointerEventData eventData)
@@ -69,7 +55,6 @@ namespace RealLifeOverhaul.GameUi
             }
             try
             {
-                _over = true;
                 if (isActiveAndEnabled && Wants(Cut(), _text))
                 {
                     base.OnPointerEnter(eventData);   // the game's delay, then ShowTooltip; a fitting cell never opens an empty tooltip
@@ -83,7 +68,6 @@ namespace RealLifeOverhaul.GameUi
 
         public new void OnPointerExit(PointerEventData eventData)
         {
-            _over = false;
             try
             {
                 base.OnPointerExit(eventData);
@@ -94,20 +78,13 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        // A pooled row comes back somewhere else: the pointer is not known to be on it.
-        private void OnEnable()
-        {
-            _over = false;
-        }
-
         protected override void ShowTooltip()
         {
             try
             {
                 if (TipGuard.Off || !Wants(Cut(), _text))
                 {
-                    Hide();   // the words changed to fit during the game's delay: nothing to show
-                    return;
+                    return;   // the words came to fit during the game's delay: nothing added; the box is this tip's, so the exit closes it
                 }
                 if (!string.IsNullOrEmpty(_title))
                 {

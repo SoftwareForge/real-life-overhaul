@@ -71,6 +71,15 @@ internal static partial class Program
         string enter = Body(tip, "public new void OnPointerEnter(PointerEventData eventData)");
         Check(EnterGated(tip, enter), "a pointer on a cell starts the game's tooltip only when the text is cut, so a fitting cell shows no empty box");
         Check(!EnterGated(tip, enter?.Replace("Wants(Cut(), _text)", "true")), "the enter rule rejects an ungated start");
+        Check(!EnterGated(tip?.Replace(", IPointerEnterHandler, IPointerExitHandler", ""), enter),
+            "the enter rule rejects a tip that does not list the pointer's interfaces again (the game's own enter would run ungated)");
+
+        string exit = Body(tip, "public new void OnPointerExit(PointerEventData eventData)");
+        Check(ExitAlwaysHides(exit), "the pointer leaving a cell always reaches the game's exit (base.OnPointerExit), whatever the guard says");
+        Check(!ExitAlwaysHides(exit?.Replace("base.OnPointerExit(", "Nothing(")), "the exit rule rejects an exit that never hides");
+        Check(!ExitAlwaysHides(exit == null ? null : Regex.Replace(exit, @"^(public new void OnPointerExit\(PointerEventData eventData\)\s*\{)",
+                "$1 if (TipGuard.Off) { return; }")),
+            "the exit rule rejects an exit skipped while the guard is off");
 
         Check(TipGuarded(tip, show), "CellTip has a feature guard (Guard.For) and its tooltip's faults go to Guard.Fail");
         Check(!TipGuarded(tip?.Replace("Guard.For(", "Guard.Fur("), show), "the guard rule rejects a tip without Guard.For");
@@ -120,6 +129,18 @@ internal static partial class Program
         int read = enter.IndexOf("Wants(Cut(), _text)", StringComparison.Ordinal);
         int start = enter.IndexOf("base.OnPointerEnter(", StringComparison.Ordinal);
         return Regex.IsMatch(tip, @"class CellTip : TooltipTarget, IPointerEnterHandler, IPointerExitHandler") && read >= 0 && start > read;
+    }
+
+    // The exit hides the game's tooltip every time: no guard check comes before the base call, which could skip it.
+    private static bool ExitAlwaysHides(string exit)
+    {
+        if (exit == null)
+        {
+            return false;
+        }
+        int hide = exit.IndexOf("base.OnPointerExit(", StringComparison.Ordinal);
+        int off = exit.IndexOf("TipGuard.Off", StringComparison.Ordinal);
+        return hide >= 0 && (off < 0 || off > hide);
     }
 
     private static bool TipGuarded(string tip, string show)
