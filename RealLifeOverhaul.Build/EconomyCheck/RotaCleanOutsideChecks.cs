@@ -18,6 +18,7 @@ internal static partial class Program
         RotaCleanSupermarket();
         RotaCleanRules();
         RotaCleanGenerated();
+        RotaCleanOutsideFixes();
     }
 
     // What breaks the rules for cleaning outside the opening hours in a rung, or null: somebody at work on a day it shuts, outside

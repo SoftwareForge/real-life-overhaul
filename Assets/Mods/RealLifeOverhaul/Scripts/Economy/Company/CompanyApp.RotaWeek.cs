@@ -286,7 +286,8 @@ namespace RealLifeOverhaul.Economy
                                + (w < sheet.Workers.Count ? RotaGame.WorkerName(sheet.Workers[w]) : CompanyText.T("reallife_rota_hour_new"));
                     }
                 }
-                row.D = !open ? CompanyText.T("reallife_rota_closed") : who.Length > 0 ? who : CompanyText.T("reallife_rota_hour_nobody_at_work");
+                row.D = !open ? (who.Length > 0 ? CompanyText.T("reallife_rota_hour_closed_who", "who", who) : CompanyText.T("reallife_rota_closed"))
+                    : who.Length > 0 ? who : CompanyText.T("reallife_rota_hour_nobody_at_work");
                 row.Tone = open != now ? (open ? TableRow.Green : TableRow.Yellow) : open && r.Served[cell] < r.Come[cell] ? TableRow.Red : TableRow.Plain;
             }
             box.Title(CompanyText.T("reallife_rota_day_title", "day", RotaDayName(d), "business", sheet.Place.Name));

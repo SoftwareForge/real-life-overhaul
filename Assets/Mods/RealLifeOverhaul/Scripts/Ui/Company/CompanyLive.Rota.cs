@@ -506,6 +506,16 @@ namespace RealLifeOverhaul.Ui
             }
             first = first == 24 ? 6 : Math.Max(0, first - 1);
             last = last == 0 ? 24 : Math.Min(24, last + 1);
+            int lo = first, hi = last;   // the open band stays the opening hours plus or minus one
+            for (int i = dd * RotaCatalogue.Hours * stations; i < (dd + 1) * RotaCatalogue.Hours * stations; i++)
+            {
+                int v = now.Plan.At[i];
+                if (v >= 0 && v < sheet.Workers.Count && v < sheet.Problem.Workers)
+                {
+                    first = Math.Min(first, i / stations % RotaCatalogue.Hours);   // the ruler reaches every shift a lane has that day
+                    last = Math.Max(last, i / stations % RotaCatalogue.Hours + 1);
+                }
+            }
             var hours = new string[last - first + 1];
             for (int h = first; h <= last; h++)
             {
@@ -555,7 +565,7 @@ namespace RealLifeOverhaul.Ui
             }
             return new UiBoardModel
             {
-                Days = days, Day = dd, FirstHour = first, LastHour = last, Hours = hours, OpenFrom = first * 60, OpenTo = last * 60, Lanes = lanes.ToArray(), Shifts = shifts.ToArray(), Faces = false,
+                Days = days, Day = dd, FirstHour = first, LastHour = last, Hours = hours, OpenFrom = lo * 60, OpenTo = hi * 60, Lanes = lanes.ToArray(), Shifts = shifts.ToArray(), Faces = false,
                 CoverTitle = w.T("reallife_rota_cover_title", "Staff / needed"), Cover = cover, Short = shortHere, EmptyTitle = CompanyText.T("reallife_rota_row_no_staff"),
                 EmptyBody = CompanyText.T("reallife_rota_day_explain"), LegendOpen = w.T("reallife_ui_bizops_legend_open", "Open hours"),
                 LegendClosed = w.T("reallife_ui_bizops_legend_closed", "Closed hours")

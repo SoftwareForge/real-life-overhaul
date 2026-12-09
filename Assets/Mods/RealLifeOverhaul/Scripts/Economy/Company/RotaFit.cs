@@ -290,7 +290,8 @@ namespace RealLifeOverhaul.Economy
                             {
                                 continue;
                             }
-                            bool beside = Beside(w, cell, s), lone = need == 1 && !CleanInHours && _shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Cleaning;
+                            // Lone: only a cleaner with no hours yet, whose single hour Mend would drop; with hours, Mend keeps it.
+                            bool beside = Beside(w, cell, s), lone = need == 1 && _hours[w] == 0 && !CleanInHours && _shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Cleaning;
                             if (_frag[w] >= 0 ? !(beside && (cell == _frag[w] - 1 || cell == _frag[w] + 1))
                                 : !beside && (_day[w * Days + cell / Hours] > 0 || ((need >= 2 || lone) && !Grows(w, cell, s, beyond || lone))))
                             {
