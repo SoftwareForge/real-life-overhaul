@@ -33,6 +33,7 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 - Abgeschnittene Tabellentexte: jede mit „…“ gekürzte Zelle der RLO-Tabellen zeigt beim Drüberfahren (0,1 s) den ganzen Text als Tooltip des Spiels (Spaltentitel als Kopf); passende Zellen zeigen nichts: in main, Test offen. Im Spiel prüfen: Klick/Auswahl/Hover/Scrollen der Zeilen unverändert, kein leerer Kasten, Fenstergröße wechseln.
 - Planer-Hinweis „Nachfrage über Kapazität“: Zeile „Demand“ in der Rota-Kurzfassung (empfohlener Plan, neutral), wenn in mindestens einem Viertel der offenen Stunden mehr Kunden wollen, als alle Plätze bedienen (Werbung bringt dann nichts); Büros zusätzlich mit dem Preis, der am meisten bringt, nach der Annahme-Regel des Spiels je Schicht (Float-Grenze, auf Cent abgerundet), plus Wochengewinn; Hinweis, wenn ein Pricing Manager den Preis zurücksetzt. Nur Büros und Läden (keine Kinos/Theater/Casinos): in main, Test offen.
 - CatalogueCheck rot (Abschnitt „Keys“ 11 Zeilen): Phone-, Driver- und F9-Taste stehen jetzt im eigenen Abschnitt „Interface keys“ unter Controls (mit dem Hinweis zum Neubelegen); CatalogueCheck grün: in main, Test offen.
+- Rota-Kleinigkeiten (Reinigung außerhalb): Tagestabelle nennt in geschlossenen Stunden, wer arbeitet („Closed: …“); Live-Tagesansicht zeigt die ganze Arbeit des Tages (Öffnungsband wie bisher); `lone`-Sperre nur noch bei 0 Stunden (Reiniger mit Stunden erreicht sein Minimum über eine Einzelstunde): in main, Test offen. Timing-Check nicht eingebaut (siehe „Planer beschleunigen“).
 
 ## In Arbeit
 - (nichts)
@@ -43,7 +44,7 @@ Stand 2026-12-08. Reihenfolge = vom Owner gewünschte Priorität, soweit genannt
 ## Später
 - Übersetzungen nachziehen: neue/geänderte Rota-Texte (Waren-Gründe, Guide-Satz zu Lieferzeiten) stehen in de/es/fr/ko/nl/pl/ru/tr noch englisch bzw. alt; locales.py meldet geänderte englische Texte nicht.
 - Volle EconomyCheck ohne Argumente lief über 10 Min ohne Ausgabe (Ursache unklar, ggf. alt).
-- **Rota-Kleinigkeiten (Reinigung außerhalb):** Tagestabelle nennt die Reinigungskraft in geschlossenen Stunden nicht; Live-Tagesansicht zeigt nur ±1 h um die Öffnung; `lone`-Sperre in `RotaFit.cs` nur bei 0 Stunden; Timing-Fixture mit Reiniger, den die Öffnung nicht hält.
+- **Planer beschleunigen (große Geschäfte):** Gemessen 2026-12-09 offline (40 Stationen, 60 Leute): der einzelne Rechenschritt liegt über 2 ms, wenn Reinigungskräfte den zweiten Reach-Versuch brauchen (2,2-4,1 ms, auch im Spielrahmen bis 50 h), und der Staff-first-„Sum“-Schritt bei kurzen Öffnungszeiten 2,8-8,7 ms, auch ganz ohne Reiniger. Im Spiel mehrfach langsamer, also ein kurzes Ruckeln beim Öffnen des Planers für sehr große Geschäfte. Danach den Timing-Check mit Reinigern außerhalb nachziehen (2,0-ms-Grenze).
 - **LLM Stufe 3 Kleinigkeiten:** `FilterDrop` (Tabellenfilter) hat dasselbe Muster einer verlassenen Suche wie die Auswahlfelder; NoCard-Grund im Stundenlog, wenn der Dienst ruht; Größen-Check zählt die Karteninhalte nicht nach.
 - **Tasten für angeheftete Apps** (optional, z. B. Strg+1…5).
 
