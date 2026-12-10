@@ -128,6 +128,26 @@ internal static partial class Program
         }
         RotaCase one = RotaSouvenirs(), two = RotaSouvenirs();
         Check(RotaLadderHash(RotaClimb(one)) == RotaLadderHash(RotaClimb(two, RotaMode.Auto, true)), "rota clean outside: the ladder made a step at a time is the one made in one go");
+
+        // A plan that keeps the cleaning as it is (RotaProblem.Keep, nobody placed there, as RotaPickRules.Put leaves it): on a floor dirty enough that
+        // cleaning hours pay, the ladder picks none, so none is uncovered and no cleaner is wanted.
+        RotaCase dirty = RotaCleanDirty(), kept = RotaCleanDirty();
+        kept.Problem.Keep[1] = true;
+        for (int w = 0; w < kept.Problem.Workers; w++)
+        {
+            kept.Problem.Can[w * kept.Problem.Stations + 1] = 0;
+        }
+        RotaLadderResult dirtyLadder = RotaClimb(dirty), keptLadder = RotaClimb(kept);
+        int keptShort = 0, keptHires = 0, group = kept.Shop.Group[1];
+        for (int i = 0; i < keptLadder.Count; i++)
+        {
+            RotaRung r = keptLadder.Rungs[i];
+            keptShort += r.Uncovered != null && r.Uncovered.Length > group ? r.Uncovered[group] : 0;
+            keptHires += r.Kind == RotaRungKind.Hire && r.Hire[r.Hires - 1] == group ? 1 : 0;
+        }
+        Check(dirtyLadder.StopGroup == group && keptShort == 0 && keptHires == 0 && keptLadder.StopGroup != group,
+            "rota clean outside: where the ladder would want a cleaner, a plan that keeps the cleaning leaves no cleaning hour uncovered and asks for none ("
+            + keptShort + ", " + RotaGapLadderText(keptLadder) + ")");
     }
 
     // A cleaner who asks for 60 hours and no shift between 22:00 and 6:00: the hours they get outside the opening hours are never in
@@ -390,6 +410,19 @@ internal static partial class Program
         Check(slow == 0, "rota clean outside: no ladder takes more than twice the steps it took cleaning in the opening hours only (" + slow + (firstSlow != null ? ", " + firstSlow : "") + ")");
         RotaNoGapReport(game);
         RotaNoGapReport(inHours);
+    }
+
+    // The souvenir shop with a floor so dirty and so busy that cleaning hours pay for themselves.
+    private static RotaCase RotaCleanDirty()
+    {
+        RotaCase c = RotaSouvenirs();
+        c.Shop.CleanNow = 5;
+        for (int cell = 0; cell < RotaCatalogue.Cells; cell++)
+        {
+            c.Shop.Customers[cell] += c.Shop.Open[cell] ? 20 : 0;
+            c.Shop.Wanting[cell] += c.Shop.Open[cell] ? 20 : 0;
+        }
+        return c;
     }
 
     private static bool RotaCleans(RotaCase c, int worker)

@@ -72,12 +72,28 @@ namespace RealLifeOverhaul.Economy
                     bool may = _open[cell] || (!CleanInHours && _cleanDay[d] && Cleanable(d, h));
                     for (int s = 0; s < stations && may; s++)
                     {
-                        free += shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning && !shop.Taken[cell * stations + s] ? 1 : 0;
+                        free += shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning && !Kept(s) && !shop.Taken[cell * stations + s] ? 1 : 0;
                     }
                     _cleanFree[cell] = free;
                     _cleanRank[cell] = _open[cell] ? 0 : Rank(_open, d, h);
                 }
             }
+        }
+
+        // A station of a kind the plan does not fill (RotaProblem.Keep): its shifts stay as they are.
+        private bool Kept(int s) => s < _base.Keep.Length && _base.Keep[s];
+
+        // True if somebody stands at a station of the group by their main skill: only they clean outside the opening hours.
+        private bool MainIn(int w, int group)
+        {
+            for (int s = 0; s < _shop.Stations; s++)
+            {
+                if (_shop.Group[s] == group && _base.Main(w, s))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // True if some cleaner of the week may work an hour.

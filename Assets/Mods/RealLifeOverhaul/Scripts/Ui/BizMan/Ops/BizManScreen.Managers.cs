@@ -55,7 +55,6 @@ namespace RealLifeOverhaul.Ui
         private string _goodOf;                     // the kind of manager it was chosen on
         private readonly List<int> _priceRows = new List<int>(32);      // the goods' table as filtered: each row's place in the game's own list
         private UiDataTableModel _tableWas;         // the table the page showed before this layout: only its scroll offset is kept, so a plan with no table shows none
-        private readonly List<BuildingRegistration> _planShops = new List<BuildingRegistration>(8);
         private readonly List<LogisticsManagerPlanDestination> _sending = new List<LogisticsManagerPlanDestination>(8);
         private int _priceFilter;                   // all the plan's goods, those set by hand, or those over the rivals' lowest
         private int _priceView;                     // the chosen pricing plan's half: its prices (0), or its plan and strategy (1)

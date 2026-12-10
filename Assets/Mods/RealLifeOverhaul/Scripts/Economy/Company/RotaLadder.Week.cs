@@ -23,7 +23,7 @@ namespace RealLifeOverhaul.Economy
             int cleaning = -1;
             for (int s = 0; s < stations && cleaning < 0; s++)
             {
-                cleaning = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning ? s : -1;
+                cleaning = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning && !Kept(s) ? s : -1;   // a plan that keeps the cleaning plans none
             }
             _cleanOn = shop.HasCustomers && !shop.Cleaned && cleaning >= 0 && shop.DirtPerCustomer > 0 && shop.CleanPerHour > 0;
             _cleanCount = _cleanTarget = _moveAt = 0;

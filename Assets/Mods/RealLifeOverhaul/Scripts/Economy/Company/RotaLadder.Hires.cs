@@ -207,7 +207,7 @@ namespace RealLifeOverhaul.Economy
             }
             for (int s = 0; s < stations && group < 0; s++)
             {
-                group = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning ? shop.Group[s] : -1;
+                group = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning && !Kept(s) ? shop.Group[s] : -1;
             }
             if (!_cleanOn || !CleanByWorth(shop) || group < 0 || at == null || at.Length < Cells * stations || _work.Stations != stations)
             {

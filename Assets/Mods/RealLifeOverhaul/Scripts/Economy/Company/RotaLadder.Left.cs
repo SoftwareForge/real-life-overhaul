@@ -98,20 +98,22 @@ namespace RealLifeOverhaul.Economy
             }
             for (int d = 0; d < Days; d++)
             {
-                uint may = 0;
+                uint may = 0, beyond = 0;
                 int people = 0, inside = 0, outside = 0;
                 for (int w = 0; clean && _heldDays[d] && w < _base.Workers; w++)
                 {
                     uint hours = _heldIn[w] ? Willing(_base.Worker[w], d) : 0;
+                    bool main = hours != 0 && MainIn(w, group);   // outside the opening hours by their main skill only, as May places them
                     may |= hours;
-                    people += hours != 0 ? 1 : 0;
+                    beyond |= main ? hours : 0;
+                    people += main ? 1 : 0;
                 }
                 for (int i = d * Hours * stations; i < (d + 1) * Hours * stations; i++)
                 {
                     int cell = i / stations;
                     bool mine = shop.Group[i % stations] == group && !shop.Taken[i], willing = ((may >> (cell % Hours)) & 1u) != 0;
                     inside += mine && open[cell] && (who < 0 || !clean || willing) ? 1 : 0;
-                    outside += mine && !open[cell] && willing ? 1 : 0;
+                    outside += mine && !open[cell] && ((beyond >> (cell % Hours)) & 1u) != 0 ? 1 : 0;
                 }
                 held += who >= 0 && clean ? inside + outside : Math.Max(inside, Math.Min(inside + outside, people * RotaCatalogue.ShiftCap));
             }

@@ -618,7 +618,7 @@ internal static partial class Program
             {
                 if (l.Key != null && l.Key.StartsWith("reallife_studio_build_progress", StringComparison.Ordinal))
                 {
-                    return StudioPairOf(l, "days")?.Replace(",", string.Empty);   // the page's own whole numbers carry thousands separators
+                    return StudioPairOf(l, "days")?.Replace(",", string.Empty).Replace(".", string.Empty);   // whole numbers carry thousands separators, by the machine's culture
                 }
             }
         }
