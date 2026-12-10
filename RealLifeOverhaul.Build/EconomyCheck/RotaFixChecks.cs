@@ -21,6 +21,7 @@ internal static partial class Program
         RotaRoundChecks();
         RotaWareChecks();
         RotaFixPage();
+        RotaFixKept();
     }
 
     private static void RotaFixState()

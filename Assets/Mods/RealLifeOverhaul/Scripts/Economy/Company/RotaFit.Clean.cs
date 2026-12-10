@@ -45,7 +45,7 @@ namespace RealLifeOverhaul.Economy
         {
             for (int s = 0; s < _s; s++)
             {
-                if (_p.Can[w * _s + s] != 0 && _shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Cleaning)
+                if (_p.Main(w, s) && _shop.GroupKind[_shop.Group[s]] == RotaGroupKind.Cleaning)   // by their main skill, as May places them
                 {
                     return true;
                 }

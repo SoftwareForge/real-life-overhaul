@@ -95,12 +95,16 @@ namespace RealLifeOverhaul.Economy
         private static int StationWage(RotaSheet sheet, int station)
         {
             int stations = sheet.Stations.Count, sum = 0, n = 0;
-            for (int w = 0; w < sheet.Workers.Count; w++)
+            for (int pass = 0; pass < 2 && n == 0; pass++)
             {
-                if (sheet.Problem.Can[w * stations + station] != 0)
+                // Those who stand there by their main skill; with none, those who can by a second one.
+                for (int w = 0; w < sheet.Workers.Count; w++)
                 {
-                    sum += sheet.Problem.Worker[w].Wage;
-                    n++;
+                    if (sheet.Problem.Can[w * stations + station] != 0 && (pass == 1 || sheet.Problem.Side[w * stations + station] == 0))
+                    {
+                        sum += sheet.Problem.Worker[w].Wage;
+                        n++;
+                    }
                 }
             }
             if (n > 0)

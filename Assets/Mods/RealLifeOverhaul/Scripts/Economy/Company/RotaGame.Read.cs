@@ -65,6 +65,7 @@ namespace RealLifeOverhaul.Economy
                 problem.Kind[s] = cleans ? RotaKind.Cleaning : RotaKind.Work;
                 problem.Whole[s] = hq && !cleans;   // the game's rule: one person at a headquarters desk all week (ScheduleAutoFiller.AddHeadquartersConstraint)
             }
+            RotaPickRules.Keep(Plan, sheet.GroupKeys, GroupOf, stations, problem.Keep);   // before the week is read: a kept station's shifts stay
             ReadWeek(sheet, reg);
             ReadSkillsAndDemands(sheet, reg, raise);
             PutPlan(sheet);
@@ -91,6 +92,7 @@ namespace RealLifeOverhaul.Economy
             sheet.StationSkill.Clear();
             sheet.StationSkills.Clear();
             sheet.GroupNames.Clear();
+            sheet.GroupKeys.Clear();
             sheet.Broken.Clear();
             GroupOf.Clear();
             CapOf.Clear();
@@ -174,6 +176,7 @@ namespace RealLifeOverhaul.Economy
                         GroupLimits.Add(pass == RotaGroupKind.Service ? ItemLimits[i] : null);
                         GroupKinds.Add(pass);
                         sheet.GroupNames.Add(Text(Items[i].ItemCached.itemName));
+                        sheet.GroupKeys.Add(ItemKeys[i]);
                     }
                     sheet.Stations.Add(Items[i]);
                     sheet.StationSkill.Add(ItemSkill[i]);
@@ -254,6 +257,7 @@ namespace RealLifeOverhaul.Economy
                 problem.Worker[w].Demands = RotaPlanRules.Capped(problem.Worker[w].Demands, plan);
             }
             problem.Shift = plan.Shift;
+            RotaPickRules.Put(problem, plan);
             RotaPlanRules.FloorCells(plan, sheet.Shop.Floor);
             for (int i = 0; i < sheet.Shop.Floor.Length && !sheet.Shop.HasFloor; i++)
             {
@@ -270,9 +274,14 @@ namespace RealLifeOverhaul.Economy
                 EmployeeInstance e = sheet.Workers[w];
                 // The game's wage at today's prices, as the city's cost of living pays it, and any agreed raise on top.
                 problem.Worker[w].Wage = PaidWage.Cents(PaidWage.Base(e.hourlyWage), Prices.Level, raise != null ? raise(e.id) : 0);
+                List<Skill> own = e.characterData.skills;
+                string main = own.Count > 0 && own[0] != null ? own[0].name : null;   // EmployeeInstance.GetPrimarySkill: the first
                 for (int s = 0; s < stations; s++)
                 {
-                    problem.Can[w * stations + s] = HowWell(e, sheet.StationSkills[s]);
+                    byte can = HowWell(e, sheet.StationSkills[s]);
+                    problem.Can[w * stations + s] = can;
+                    // A second skill by the skills the business staffs the station with, as the worker's fit is read.
+                    problem.Side[w * stations + s] = (byte)(can != 0 && RotaPickRules.Side(main, sheet.StationSkills[s]) ? 1 : 0);
                 }
                 Demands.Clear();
                 AvailabilityWindow window = AvailabilityGame.Of(e);
@@ -335,7 +344,7 @@ namespace RealLifeOverhaul.Economy
             }
             // Who is left as they are; the others' hours are the rota to rate, every other hour at a station is taken.
             RotaLedger.Fixed(Present, sheet.Problem.Whole, workers, sheet.Fixed);
-            RotaLedger.Lay(Counted, sheet.Fixed, stations, sheet.Now.At, shop.Taken);
+            RotaLedger.Lay(Counted, sheet.Fixed, stations, sheet.Now.At, shop.Taken, sheet.Problem.Keep, sheet.Problem.Held);
             for (int w = 0; w < workers; w++)
             {
                 sheet.FixedCount += sheet.Fixed[w] ? 1 : 0;
@@ -603,7 +612,7 @@ namespace RealLifeOverhaul.Economy
         private static void ReadCleaning(RotaSheet sheet, BuildingRegistration reg)
         {
             RotaShop shop = sheet.Shop;
-            int spots = reg.dirtSpots != null ? reg.dirtSpots.Count : 0, cleaning = 0, touched = 0, counted = 0, hands = 0, handed = 0;
+            int spots = reg.dirtSpots != null ? reg.dirtSpots.Count : 0, cleaning = 0, touched = 0, counted = 0, hands = 0, handed = 0, sideHands = 0, sideHanded = 0;
             for (int s = 0; s < sheet.Stations.Count; s++)
             {
                 bool cleans = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning;
@@ -616,10 +625,19 @@ namespace RealLifeOverhaul.Economy
                 }
                 for (int w = 0; cleans && w < sheet.Workers.Count; w++)
                 {
+                    // The cleaners' skill; a second skill (a shop assistant's) only where nobody cleans by their main one, as the rota places them.
                     int can = sheet.Problem.Can[w * sheet.Stations.Count + s];
-                    hands += can;
-                    handed += can > 0 ? 1 : 0;
+                    bool side = sheet.Problem.Side[w * sheet.Stations.Count + s] != 0;
+                    hands += side ? 0 : can;
+                    handed += can > 0 && !side ? 1 : 0;
+                    sideHands += side ? can : 0;
+                    sideHanded += can > 0 && side ? 1 : 0;
                 }
+            }
+            if (handed == 0)
+            {
+                hands = sideHands;
+                handed = sideHanded;
             }
             Building building = BuildingHelper.GetBuilding(reg.Address);
             if (spots == 0 || cleaning == 0 || building == null || !BuildingTypeHelper.GetData(building).NeedsCleaning)

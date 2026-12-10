@@ -529,6 +529,17 @@ namespace RealLifeOverhaul.Ui
                         due.Act = Act(CareerAct.WorkContract, c.Id, words.T("reallife_own_button_work", "Work on it"), UiButtonKind.Primary, UiIcon.Check, false,
                             stop == null ? null : CareersText.T(stop));
                         due.More.Add(Act(CareerAct.DropContract, c.Id, words.T("reallife_own_button_drop", "Drop it"), UiButtonKind.Destructive, UiIcon.Close));
+                        // a trade is worked at the client's building: its address and Show on map, or that it is gone
+                        ClientMark client = d.ClientMarkOf(c);
+                        if (client == ClientMark.Show)
+                        {
+                            contracts.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = CareersText.T("reallife_own_client_at", "address", CareersDirector.ClientAddress(c)) });
+                            due.More.Add(Act(CareerAct.ShowContract, c.Id, words.T("reallife_career_button_map", "Show on map"), UiButtonKind.Secondary, UiIcon.Locate, true));
+                        }
+                        else if (client == ClientMark.Gone)
+                        {
+                            contracts.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = CareersText.T("reallife_own_client_gone") });
+                        }
                     }
                     else
                     {
@@ -704,7 +715,7 @@ namespace RealLifeOverhaul.Ui
                         () => Said(d.WalkOut(), d), null, null, null, true, true);
                     return true;
                 case CareerAct.Retire:
-                    GameConfirm.Show("reallife_life_confirm_retire_title".Localize(), "reallife_life_confirm_retire_body".Localize(),
+                    GameConfirm.Show("reallife_life_confirm_retire_title".Localize(), "reallife_life_confirm_retire_body".Localize(CareersText.RetireFigures()),
                         () => Said(d.Retire(), d), null, null, null, true, true);
                     return true;
                 case CareerAct.ShowContract: return Said(d.ShowContractPlace(arg), d);

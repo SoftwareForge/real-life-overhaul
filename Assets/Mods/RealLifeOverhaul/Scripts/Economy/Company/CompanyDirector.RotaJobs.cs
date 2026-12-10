@@ -245,6 +245,7 @@ namespace RealLifeOverhaul.Economy
             {
                 RotaGame.Plan = null;
             }
+            RotaKindsSeen(place.Place, sheet);   // the kinds of station a plan may fill (upstream 1.0.43+)
             RotaGame.ReadDeep(sheet, RotaMarket(place));
             sheet.Stamp = RotaGame.Stamp(place, days);
             sheet.Permit = (days & 2) != 0;

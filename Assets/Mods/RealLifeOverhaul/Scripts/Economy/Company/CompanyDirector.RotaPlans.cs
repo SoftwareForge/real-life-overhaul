@@ -11,11 +11,33 @@ namespace RealLifeOverhaul.Economy
     public sealed partial class CompanyDirector
     {
         private readonly Dictionary<string, RotaPlanSet> _rotaPlans = new Dictionary<string, RotaPlanSet>(StringComparer.Ordinal);
+        private readonly Dictionary<string, RotaKinds> _rotaKinds = new Dictionary<string, RotaKinds>(StringComparer.Ordinal);
         private bool _rotaPlansUnread;
+
+        // A business moved (BusinessMoves): its plans and its staff-first or lean choice are under the new place, or the next save lets the plans go with the old building.
+        // Not while a line of a version this one cannot read is kept as it is: nothing is written for it.
+        private int RotaMoved(string from, string to)
+        {
+            int moved = 0;
+            if (!_rotaPlansUnread)
+            {
+                moved += RotaPlanStore.Moved(_rotaPlans, from, to);
+            }
+            if (!_rotaModesUnread)
+            {
+                moved += RotaStore.Moved(_rotaModes, from, to);
+            }
+            if (moved > 0 && !string.IsNullOrEmpty(from))
+            {
+                _rotaKinds.Remove(from);   // session only: the kinds of the new place are seen when its rota is read
+            }
+            return moved;
+        }
 
         partial void RotaPlansLoad(GameInstance save)
         {
             string text = null;
+            _rotaKinds.Clear();
             _rotaPlansUnread = save != null && save.modData != null && save.modData.TryGetValue(RotaPlanStore.Key, out text) && !RotaPlanStore.Read(text, _rotaPlans);
             if (_rotaPlansUnread)
             {
@@ -76,6 +98,31 @@ namespace RealLifeOverhaul.Economy
             set.Active = standard.Id;
             _rotaPlans[place] = set;
             return set;
+        }
+
+        /// <summary>The kinds of station a business had when its rota was last read this session; null before it is read once.</summary>
+        internal RotaKinds RotaKindsOf(string place)
+        {
+            RotaKinds kinds;
+            return place != null && _rotaKinds.TryGetValue(place, out kinds) ? kinds : null;
+        }
+
+        // The kinds of station a read found, kept for the plan's own page, which stays open while the week is worked out again.
+        private void RotaKindsSeen(string place, RotaSheet sheet)
+        {
+            RotaKinds kinds;
+            if (!_rotaKinds.TryGetValue(place, out kinds))
+            {
+                kinds = new RotaKinds();
+                _rotaKinds[place] = kinds;
+            }
+            kinds.Keys.Clear();
+            kinds.Names.Clear();
+            for (int g = 0; g < sheet.GroupKeys.Count && g < sheet.GroupNames.Count; g++)
+            {
+                kinds.Keys.Add(sheet.GroupKeys[g]);
+                kinds.Names.Add(sheet.GroupNames[g]);
+            }
         }
 
         /// <summary>The day a rota written now plans for: today, or the coming Monday from Sunday's rota hour on (the managers' Sunday write is for that week).</summary>
@@ -171,7 +218,7 @@ namespace RealLifeOverhaul.Economy
         }
 
         public const int PlanName = 0, PlanFrom = 1, PlanTo = 2, PlanParity = 3, PlanHours = 4, PlanOvertime = 5, PlanBlock = 6, PlanBlockCrew = 7, PlanBlockDelete = 8,
-            PlanShiftLeast = 9, PlanShiftMost = 10, PlanNoGaps = 11;
+            PlanShiftLeast = 9, PlanShiftMost = 10, PlanNoGaps = 11, PlanMainSkill = 12, PlanKind = 13;
 
         /// <summary>One figure of a plan changed (name by <see cref="RotaPlanRename"/>); the plan is put right and read again. For a block, <paramref name="at"/> is its place.</summary>
         public void RotaPlanChange(string place, int id, int field, int value, int at = 0)
@@ -195,6 +242,14 @@ namespace RealLifeOverhaul.Economy
                     break;
                 case PlanShiftMost: p.Shift.Most = value; break;   // Tidy brings the shortest down to it
                 case PlanNoGaps: p.Shift.NoGaps = value != 0; break;
+                case PlanMainSkill: p.MainSkill = value != 0; break;
+                case PlanKind:   // a kind of station filled or not; at is its place among the kinds the business had when last read
+                    RotaKinds kinds = RotaKindsOf(place);
+                    if (kinds == null || at < 0 || at >= kinds.Keys.Count || !RotaPickRules.Switch(p, kinds.Keys, kinds.Keys[at], value != 0))
+                    {
+                        return;   // the last kind filled stays filled: a plan that fills nothing would only empty the week
+                    }
+                    break;
                 case PlanBlockCrew:
                     if (at >= 0 && at < p.Blocks.Count)
                     {
@@ -232,5 +287,12 @@ namespace RealLifeOverhaul.Economy
             RotaPlanRules.Tidy(p);
             RotaPlansChanged(place);
         }
+    }
+
+    /// <summary>The kinds of station a business had when its rota was last read (RotaSheet.GroupKeys and GroupNames): never saved.</summary>
+    internal sealed class RotaKinds
+    {
+        public readonly List<string> Keys = new List<string>(8);
+        public readonly List<string> Names = new List<string>(8);
     }
 }

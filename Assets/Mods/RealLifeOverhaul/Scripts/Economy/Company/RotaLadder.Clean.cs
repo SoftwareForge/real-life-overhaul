@@ -50,7 +50,7 @@ namespace RealLifeOverhaul.Economy
                 _offDays[w] = _offHours[w] = 0;
                 for (int s = 0; s < stations; s++)
                 {
-                    _cleaner[w] |= p.Can[w * stations + s] != 0 && !p.Whole[s] && shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning;
+                    _cleaner[w] |= p.Main(w, s) && !p.Whole[s] && shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning;
                 }
                 RotaDemand[] demands = p.Worker[w].Demands;
                 for (int k = 0; demands != null && k < demands.Length; k++)

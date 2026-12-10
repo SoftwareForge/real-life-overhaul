@@ -61,6 +61,7 @@ namespace RealLifeOverhaul.Economy
         public readonly List<string[]> StationSkills = new List<string[]>(16);  // [station] the skills that count there (RotaSkillRules.Taken): who can stand there
         public readonly List<EmployeeInstance> Workers = new List<EmployeeInstance>(16);
         public readonly List<string> GroupNames = new List<string>(8);
+        public readonly List<string> GroupKeys = new List<string>(8);   // each group's key, beside GroupNames: the kinds of station a plan may fill (RotaPickRules)
         public readonly List<string> Broken = new List<string>(2);  // stations out of order, by name
         public bool FromBooks;              // a customer's worth is from the last days' books; false: from the prices
         public bool RequirementsMet = true; // the game sends customers only to a business that meets its requirements

@@ -25,6 +25,8 @@ namespace RealLifeOverhaul.Flare
     {
         public static readonly int[] TierFrom = { 0, 500, 5000, 25000, 100000 };   // followers: Newcomer, Local, Known, Influencer, Celebrity
 
+        public const FlareSource LastSource = FlareSource.Diploma;   // the highest kind of post this version knows: a new kind goes at the end and moves this, with the save's and the session's bounds
+
         public const int FollowFromStage = 1;      // acquaintances and closer follow the player
         public const int ReputationStart = 50;     // 0 to 100
         public const int StartExtra = 36;          // followers a new account has beyond the people the player has met
@@ -39,7 +41,7 @@ namespace RealLifeOverhaul.Flare
         public static readonly int[] SourceQuality =
         {
             0, 600, 750, 700, 1000, 1000, 850, 500, 650, 750, 900, 400, 800, 0, 0, 0, 0, 0, 0, 0, 0, 0, 700, 0, 0, 650, 800, 950,
-            850, 650, 600, 700, 0, 0, 0, 0, 0, 0
+            850, 650, 600, 700, 0, 0, 0, 0, 0, 0, 800, 950, 750, 700, 800   // ...Answer, then Engaged, Married, NewJob, NewCar, Diploma
         };
         public const int WithFriend = 250;         // a friend tagged in it
         public const int InsideShop = 100;         // a picture taken in one of the player's businesses
@@ -84,7 +86,12 @@ namespace RealLifeOverhaul.Flare
             { 1000, 1000, 1000, 1000 },
             { 1000, 1000, 1000, 1000 },
             { 1000, 1000, 1000, 1000 },
-            { 1000, 1000, 1000, 1000 }
+            { 1000, 1000, 1000, 1000 },
+            { 1150, 1150,  950,  900 },   // Engaged: glad news; cheerful and proud both suit it, cheek less
+            { 1150, 1150,  950,  900 },   // Married
+            { 1050, 1150,  950,  900 },   // NewJob: a thing to be proud of
+            { 1150, 1050,  950, 1000 },   // NewCar: cheerful, and cheek is fine
+            { 1100, 1150,  950,  900 }    // Diploma
         };
         public const int BadFit = 650;             // a fit under this goes badly
         public const int GoodFit = 1150;           // ...one at or over this is well liked: a point of reputation
@@ -196,6 +203,24 @@ namespace RealLifeOverhaul.Flare
                 best = ToneFit(source, (FlareTone)t) > ToneFit(source, (FlareTone)best) ? t : best;
             }
             return (FlareTone)best;
+        }
+
+        /// <summary>
+        /// Whether a booked vehicle purchase is the player buying a car for themselves: money out, and booked to no business. A dealership's stock buy and
+        /// trade-in are booked to the dealership's address, and a refund is money in, so none of them is news for the player's own feed.
+        /// </summary>
+        public static bool OwnCarBuy(float amount, bool hasAddress)
+        {
+            return amount < 0f && !hasAddress;
+        }
+
+        /// <summary>
+        /// The tone a post goes up in when the player pressed no chip, and the one the sheet shows lit and hints by: honest for a reply and a report
+        /// (a reply then says sorry, a report has no chips), the best tone otherwise. One rule, so the chip, the hint and the post agree.
+        /// </summary>
+        public static FlareTone DefaultTone(FlareSource source)
+        {
+            return source == FlareSource.Reply || source == FlareSource.Report ? FlareTone.Honest : BestTone(source);
         }
 
         /// <summary>What posting the same kind again leaves of a post, thousandths: half the next day, all of it again after ten days.</summary>

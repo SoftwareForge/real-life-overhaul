@@ -149,7 +149,7 @@ internal static partial class Program
                 && t.TryGetValue("reallife_rota_brief_demand_over_office", out string office) && office.Contains("{over}") && office.Contains("{open}")
                 && office.Contains("{peak}") && office.Contains("{cap}");
             string guide = t.TryGetValue("reallife_guide_economy_rota", out string g) ? g : string.Empty;
-            Check(guide.Split('\n').Length == 49 && !guide.Contains("\u2013") && !guide.Contains("\u2014") && !GuideDoubled(guide)
+            Check(guide.Split('\n').Length == 50 && !guide.Contains("\u2013") && !guide.Contains("\u2014") && !GuideDoubled(guide)
                   && guide.Split('\n')[36].Length > (code == "zh-cn" ? 60 : 160),
                 "rota demand (" + code + "): the guide's bullet on customers past the stations tells of the Demand row, no line added, no dash");
             string next = t.TryGetValue("reallife_changes_next", out string n) ? n : string.Empty;

@@ -9,7 +9,13 @@ namespace RealLifeOverhaul.Family
     internal static class WeddingDay
     {
         private static readonly string[] Receptions = { "reallife_family_reception_simple", "reallife_family_reception_classic", "reallife_family_reception_grand" };
-        private static int _stagingFailed;
+        private static int _stagingFailed;   // refused tries to stage this booking's ceremony: not saved, so it ends with the booking and with the save
+
+        /// <summary>A new booking, a day put back, a plan dropped, another save: the count of refused tries starts again, as a static would not.</summary>
+        public static void ResetStaging()
+        {
+            _stagingFailed = 0;
+        }
 
         /// <summary>What the key prompt at the venue does.</summary>
         public static void Begin()
@@ -148,6 +154,7 @@ namespace RealLifeOverhaul.Family
             FamilyState.Harmony(15f);
             FamilyState.Remember("reallife_family_memory_married", Partner.Name);
             Partner.Tell(FamilyEvent.Married, 10f, 10f);
+            FamilyBridges.Wed?.Invoke(true, Partner.Name);
             FamilyModifiers.Remove(FamilyModifiers.Engaged);
             FamilyModifiers.Remove(FamilyModifiers.Together);
             FamilyModifiers.Add(FamilyModifiers.Married);

@@ -94,7 +94,7 @@ namespace RealLifeOverhaul
                 {
                     _friend.Idle(0.3f);
                     _friend.PutAway(D.Props);
-                    Say(_who, SocialLines.Pick(_who.Together ? SocialCatalogue.PartingLove : SocialCatalogue.Parting));
+                    Say(_who, SocialLines.Pick(_who.Together ? SocialCatalogue.PartingLove : SocialCatalogue.PartingBy[(int)SocialDateRules.SpanOfApart(_apart)]));
                     Gesture(_friend, D.Props, ClipLibrary.Has("job_thank") ? "job_thank" : "wave_hello");
                 }
                 return;
@@ -219,6 +219,10 @@ namespace RealLifeOverhaul
             float affection = _def.Affection * liking * quality;
             float trust = _def.Trust * quality;
             int pay = Talk != null ? Talk.Pay : 0;
+            if (_paid <= 0 && pay != SceneTalk.Theirs)
+            {
+                pay = 0;   // answered, but nothing was paid (the outing never got as far as the bill): it does not count
+            }
             if (pay == SceneTalk.Treat)
             {
                 affection += 2f;

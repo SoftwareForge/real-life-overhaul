@@ -231,6 +231,10 @@ internal static partial class Program
         room.Problem.Can[1] = 0;
         room.Problem.Can[0] = 50;
         Check(RotaFit.Room(room.Shop, room.Problem, room.Shop.Open, 0, true) == 2, "rota clean outside: a cashier's room stays the opening hours");
+        room.Problem.Can[1] = 50;
+        room.Problem.Side[1] = 1;
+        Check(RotaFit.Room(room.Shop, room.Problem, room.Shop.Open, 0, true) == 2, "rota clean outside: and so does a cashier's who cleans only by a second skill");
+        room.Problem.Side[1] = 0;
 
         // The lanes: a cleaning station may be worked in the hours wanted of it outside the opening hours of a day the business opens.
         var p = RotaMake(2, 1);
