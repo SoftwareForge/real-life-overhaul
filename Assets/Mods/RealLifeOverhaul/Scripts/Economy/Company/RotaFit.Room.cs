@@ -48,7 +48,8 @@ namespace RealLifeOverhaul.Economy
                     for (int s = inside ? 0 : first; s < (inside ? stations : last + 1) && !can && (dayOn || inside) && ((not >> h) & 1UL) == 0; s++)
                     {
                         bool cleaning = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning;
-                        can = (open[d * Hours + h] || (dayOn && cleaning)) && !(shop.Cleaned && cleaning) && (inside ? problem.Can[worker * stations + s] != 0 : problem.Main(worker, s)) && !problem.Whole[s]
+                        can = (open[d * Hours + h] || (dayOn && cleaning)) && !(shop.Cleaned && cleaning) && !problem.Whole[s]
+                              && (inside ? problem.Can[worker * stations + s] != 0 : problem.Main(worker, s))   // outside: by their main skill
                               && !shop.Taken[(d * Hours + h) * stations + s] && ((kinds >> problem.Kind[s]) & 1UL) == 0;
                     }
                     room += can ? 1 : 0;
