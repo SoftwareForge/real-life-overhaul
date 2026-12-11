@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     public static class SalesGame
     {
+        // A factory has no customers: its order history holds its exports alone, and exports are not sales.
         public const string FactoryType = "ba:businesstype_factory";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -57,7 +58,7 @@ namespace RealLifeOverhaul.Economy
         // The last 7 full days, as the game's ProductsSoldLastWeek; today's entry is written at rollover as Day-1.
         private static bool InWeek(int dayNumber, int day) => dayNumber >= day - 7 && dayNumber <= day - 1;
 
-        /// <summary>A line per business and item sold in the last 7 full days, the player's rented businesses (factories' exports too).</summary>
+        /// <summary>A line per business and item sold in the last 7 full days, the player's rented businesses (factories left out).</summary>
         public static void ReadLines(List<SaleLine> into, int day)
         {
             into.Clear();
@@ -65,7 +66,7 @@ namespace RealLifeOverhaul.Economy
             for (int r = 0; all != null && r < all.Count; r++)
             {
                 BuildingRegistration reg = all[r];
-                if (!GoingPublic.Mine(reg) || reg.orderHistory == null)
+                if (!GoingPublic.Mine(reg) || reg.orderHistory == null || reg.businessTypeName == FactoryType)
                 {
                     continue;
                 }
@@ -93,7 +94,7 @@ namespace RealLifeOverhaul.Economy
             for (int r = 0; all != null && r < all.Count; r++)
             {
                 BuildingRegistration reg = all[r];
-                if (!GoingPublic.Mine(reg) || reg.orderHistory == null)
+                if (!GoingPublic.Mine(reg) || reg.orderHistory == null || reg.businessTypeName == FactoryType)
                 {
                     continue;
                 }
@@ -304,8 +305,8 @@ namespace RealLifeOverhaul.Economy
         private static string Spot(string street, int number) => (street ?? string.Empty) + "#" + number.ToString(Inv);
 
         /// <summary>
-        /// The business types the player runs now that sell goods (the factory too, whose exports count), and any type sold under
-        /// this week; in the game's order of its types, then any it does not list by id.
+        /// The business types the player runs now that sell goods, and any type sold under this week; in the game's order of its
+        /// types, then any it does not list by id.
         /// </summary>
         public static void ReadTypes(List<string> into, IReadOnlyList<SaleLine> lines)
         {
@@ -326,7 +327,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     continue;
                 }
-                if (reg.businessTypeName == FactoryType || BusinessTypeHelper.GetAllProducts(reg.businessTypeName).Count > 0)
+                if (BusinessTypeHelper.GetAllProducts(reg.businessTypeName).Count > 0)
                 {
                     Seen.Add(reg.businessTypeName);
                 }

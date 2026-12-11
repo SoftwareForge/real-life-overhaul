@@ -22,7 +22,7 @@ A table of goods, ordered by need with the most first, with a filter for **Bough
 
 ## The window
 
-The last 7 full days: the entries of a building's `orderHistory` with `Day - 7 <= dayNumber <= Day - 1`, as the game's own `ProductsSoldLastWeek` counts. Only buildings the player rents count, and a factory's `itemSales` (its exports) count too, as business type `ba:businesstype_factory`. The sheet is built on the first use and again on every new day, never per frame.
+The last 7 full days: the entries of a building's `orderHistory` with `Day - 7 <= dayNumber <= Day - 1`, as the game's own `ProductsSoldLastWeek` counts. Only buildings the player rents count, and not their factories: a factory has no customers, the game writes only its exports into its `orderHistory` (`ProcessDailyFactoryOrders`), and exports are not sales (owner 2026-12-11; they stand in for production the planning does not take yet). So a made good's inputs are counted from what the shops sold of it, and the factory gets no buffer slider. The sheet is built on the first use and again on every new day, never per frame.
 
 ## The buffer
 

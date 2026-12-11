@@ -28,6 +28,13 @@ internal static partial class Program
         SalesRule("ReadService reads the same week of the same businesses", game,
             c => MemberText(c, "public static void ReadService(").Contains("if (!GoingPublic.Mine(reg)") && MemberText(c, "public static void ReadService(").Contains("Week(reg, day);"),
             "Week(reg, day);\n                for (int k = 0; k < Items.Count; k++)", "for (int k = 0; k < Items.Count; k++)");
+        SalesRule("ReadLines and ReadService leave factories out: their order history is exports alone, not sales", game,
+            c => MemberText(c, "public static void ReadLines(").Contains("|| reg.businessTypeName == FactoryType)")
+                 && MemberText(c, "public static void ReadService(").Contains("|| reg.businessTypeName == FactoryType)"),
+            "reg.orderHistory == null || reg.businessTypeName == FactoryType)", "reg.orderHistory == null)");
+        SalesRule("ReadTypes offers no buffer for the factory, which sells nothing", game,
+            c => !MemberText(c, "public static void ReadTypes(").Contains("FactoryType"),
+            "if (BusinessTypeHelper.GetAllProducts(", "if (reg.businessTypeName == FactoryType || BusinessTypeHelper.GetAllProducts(");
         SalesRule("ReadRecipes reads the machines of the player's own rented buildings only", game,
             c => MemberText(c, "public static void ReadRecipes(").Contains("if (!GoingPublic.Mine(reg)"),
             "if (!GoingPublic.Mine(reg) || reg.itemInstances == null)\n                {\n                    continue;\n                }\n                foreach (ItemInstance instance",
