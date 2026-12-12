@@ -129,6 +129,12 @@ namespace RealLifeOverhaul.Ui
         /// </summary>
         public static int PayAmount(int chosen, int suggested, int most) => Math.Max(1, Math.Min(most, chosen > 0 ? chosen : suggested));
 
+        /// <summary>
+        /// The amount a card's Draw takes, shown and drawn alike: what the player chose on the Draw stepper (0 when they have not), else the whole free limit, and never over the
+        /// free limit. What is owed has no say in it (a payment is limited by the balance, a draw by the limit), and the Pay stepper's suggestion never reaches it.
+        /// </summary>
+        public static int DrawAmount(int chosen, int mostDraw) => Math.Max(1, Math.Min(mostDraw, chosen > 0 ? chosen : mostDraw));
+
         public const int ChartFew = 12, ChartLong = 32;   // a chart of more than 12 and under 32 points is sampled; 32 or more reads by its axis alone (UiChart.MostTargets)
 
         /// <summary>
