@@ -10,6 +10,7 @@ internal static partial class Program
     {
         RotaGuardValues();
         RotaGuardHire();
+        RotaGuardGenerated();
         RotaGuardSources();
     }
 
@@ -77,7 +78,7 @@ internal static partial class Program
         }
         bool forGuard = hire != null && hire.Hire[hire.Hires - 1] == 1;
         Check(best != null && best.Uncovered.Length > 1 && best.Uncovered[1] > 0 && forGuard && hire.Uncovered[1] < best.Uncovered[1]
-              && c.Maker.GuardHours(hire) > c.Maker.GuardHours(best) && l.Recommended >= Array.IndexOf(l.Rungs, hire),
+              && c.Maker.GuardGap(hire) < c.Maker.GuardGap(best) && hire.HoursOf[hire.Workers - 1] > 0 && l.Recommended >= Array.IndexOf(l.Rungs, hire),
             "rota guard: one guard for 84 open hours leaves the locker empty, and a second guard is advised though it adds too little ("
             + (best != null && best.Uncovered.Length > 1 ? best.Uncovered[1] : -1) + " hours empty, ladder of " + l.Count + ")");
 
@@ -94,6 +95,52 @@ internal static partial class Program
             }
         }
         Check(!guardHire, "rota guard: a support station that is not a guard's is not hired for unless it pays, as before");
+
+        // Every advised rung that hires for security gives the person to hire hours: one for whom the guard hours are only
+        // filled by the longer opening hours of the hire rung is not advised (Threads III, 2026-12-12: "1 Security Guard for 0 h").
+        bool working = true;
+        for (int i = 0; i < l.Count; i++)
+        {
+            RotaRung r = l.Rungs[i];
+            working &= !r.ForGuard || r.HoursOf[r.Workers - 1] > 0;
+        }
+        Check(working, "rota guard: a hire for security always works some of the guard hours left empty");
+        string log = CompanySource("CompanyDirector.RotaLog.cs");
+        Check(log.Contains("r.Gain >= RotaLadder.GainLeast || r.ForGuard") && log.Contains("(r.ForGuard ? \" for security\" : string.Empty)"),
+            "rota guard: the self-check line lets a hire for security add too little, and names it");
+    }
+
+    // The hire checks' generated shops with their support group made a guard's: every hire for security works, leaves fewer
+    // guard hours empty than the rung before, and no rung is advised for it while the guard hours are all manned.
+    private static void RotaGuardGenerated()
+    {
+        int shops = 0, hires = 0, bad = 0;
+        string first = null;
+        for (int seed = 1; seed <= 200; seed++)
+        {
+            RotaCase c = RotaHireRandom(seed);
+            if (c.Shop.Groups < 2 || c.Shop.GroupKind[1] != RotaGroupKind.Support)
+            {
+                continue;
+            }
+            c.Shop.GroupGuard[1] = true;
+            RotaLadderResult l = RotaClimb(c);
+            shops++;
+            for (int i = 1; i < l.Count; i++)
+            {
+                RotaRung r = l.Rungs[i], before = l.Rungs[i - 1];
+                if (!r.ForGuard)
+                {
+                    continue;
+                }
+                hires++;
+                bool ok = r.HoursOf[r.Workers - 1] > 0 && r.Hire[r.Hires - 1] == 1 && c.Maker.GuardGap(r) < c.Maker.GuardGap(before) && before.Uncovered[1] > 0;
+                bad += ok ? 0 : 1;
+                first = first ?? (ok ? null : "seed " + seed + " rung " + i);
+            }
+        }
+        Console.WriteLine("  rota guard over " + shops + " generated shops with a guard's station: " + hires + " hire(s) for security, " + bad + " wrong");
+        Check(shops > 20 && bad == 0, "rota guard: over generated shops every hire for security works and leaves fewer guard hours empty" + (first != null ? " (" + first + ")" : string.Empty));
     }
 
     private static void RotaGuardSources()
