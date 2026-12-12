@@ -9,7 +9,7 @@ internal static partial class Program
 {
     private static readonly StaffSurveyWords StatusWords = new StaffSurveyWords
     {
-        Gaps = "Uncovered hours: {hours}", Hire = "Hire {who}", HireItem = "{count} {role}", Surplus = "Surplus: {count}", Idle = "Not on the rota: {count}",
+        Gaps = "Uncovered hours: {hours}", Hire = "Hire {who}", HireItem = "{count} {role}", Surplus = "Surplus: {count}", Idle = "Not on the rota: {count}", Clean = "Cleaning short: {hours} h",
         Better = "Better plan: +{amount} a week", Optimal = "Optimal", Money = m => "$" + (m / 100).ToString(System.Globalization.CultureInfo.InvariantCulture)
     };
 
@@ -21,6 +21,7 @@ internal static partial class Program
         SurveyStatusGrey();
         SurveyStatusAdvised();
         SurveyStatusIdle();
+        SurveyStatusClean();
         SurveyStatusSources();
         SurveyNeedsStop();
     }
@@ -141,6 +142,28 @@ internal static partial class Program
         string app = CompanySource("CompanyApp.RotaSurvey.cs"), brief = CompanySource("CompanyApp.RotaBrief.cs");
         Check(app.Contains("_statusWords.Idle = CompanyText.T(\"reallife_rota_st_idle\");") && brief.Contains("box.Row(\"reallife_rota_brief_idle\", idle, CellTone.Yellow);"),
             "staff survey status: the list names it, and the business's summary lists who is not on the rota yet");
+    }
+
+    // Cleaning the rota as it is leaves short of what the dirt needs is yellow, after people not on the rota, before a better plan.
+    private static void SurveyStatusClean()
+    {
+        RotaLadderResult l = SurveyLadder(0, RotaEnd.Covered);
+        l.Rungs[0].Sum.Net = l.Rungs[1].Sum.Net = 100000;
+        l.Rungs[0].CleanShort = 7;
+        l.Rungs[1].CleanShort = 0;
+        StaffSurvey s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        Check(s.CleanShort == 7 && SvStatus(s, 3, 0, out CellTone t1) == "Cleaning short: 7 h" && t1 == CellTone.Yellow,
+            "staff survey status: cleaning the rota as it is leaves short of the dirt is yellow, not optimal, even where the best week cleans enough");
+        l.Rungs[1].Sum.Net = 200000;
+        StaffSurvey more = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        Check(SvStatus(more, 3, 0, out CellTone t2) == "Cleaning short: 7 h · Better plan: +$1000 a week" && t2 == CellTone.Yellow,
+            "staff survey status: cleaning short comes before a better plan");
+        l.Rungs[0].CleanShort = 0;
+        l.Rungs[1].Sum.Net = 100000;
+        StaffSurvey clean = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        Check(SvStatus(clean, 3, 0, out CellTone t3) == "Optimal" && t3 == CellTone.Green, "staff survey status: cleaning enough is no issue");
+        Check(CompanySource("CompanyApp.RotaSurvey.cs").Contains("_statusWords.Clean = CompanyText.T(\"reallife_rota_st_clean\");"),
+            "staff survey status: the list names cleaning short");
     }
 
     // Where the ladder advises the week as it is, its uncovered hours are no issue: nothing could be changed for the better.

@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Economy
                 row.Set(3, shop.HasCustomers ? RotaMoney(r.Sum.Net) : RotaMoney(-r.Sum.Wages));
                 string gain = i == 0 ? string.Empty
                     : r.Gain > 0 ? CompanyText.T("reallife_rota_plan_gain", "amount", RotaMoney(r.Gain))
-                    : CompanyText.T(r.ForGuard ? "reallife_rota_plan_guard" : "reallife_rota_plan_gain_none");
+                    : CompanyText.T(r.ForGuard ? "reallife_rota_plan_guard" : r.ForClean ? "reallife_rota_plan_clean" : "reallife_rota_plan_gain_none");
                 row.Set(4, gain, r.Gain > 0 ? TableRow.Green : TableRow.Plain);
                 row.Set(5, RotaNeedsShort(sheet, r), r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);   // the sentence is in the summary
             }

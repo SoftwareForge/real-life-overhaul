@@ -170,6 +170,8 @@ namespace RealLifeOverhaul.Economy
             Leftover(first, shop.Open);
             Array.Copy(shop.Open, first.Open, Cells);
             CopyPlan(_now, first.Plan);
+            DirtNeed(_outlook.Best, _needBest);
+            Short(first);
             r.Count = 1;
             r.Recommended = 0;
             r.Stop = RotaEnd.NoAdvice;
@@ -251,6 +253,7 @@ namespace RealLifeOverhaul.Economy
                 default:
                     Passing();
                     Guarding();
+                    Cleaning();
                     if (!_hireAny || Better(_cand, _hireBest))
                     {
                         CopyRung(_cand, _hireBest);
@@ -344,6 +347,7 @@ namespace RealLifeOverhaul.Economy
             r.Recommended = rung.Source == 0 ? 0 : 1;
             Valued();
             Uncover(rung);
+            Short(rung);
             if (!Advised)
             {
                 r.Stop = RotaEnd.NoAdvice;

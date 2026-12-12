@@ -38,6 +38,7 @@ namespace RealLifeOverhaul.Economy
                     _tryGroups[_tryCount++] = g;
                 }
             }
+            CleanFirst(r.Rungs[r.Count - 1]);   // then a cleaner's group where the dirt needs more cleaning than the week does
             for (int i = 0; i < _roles.Count && _tryCount < GroupsTried; i++)
             {
                 if (_roles[i].Hire > 0 && Array.IndexOf(_tryGroups, _roles[i].Group, 0, _tryCount) < 0)
@@ -54,7 +55,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _tryAt = 0;
-            _hireAny = _passAny = _guardAny = false;
+            _hireAny = _passAny = _guardAny = _cleanAny = false;
             _seq = SeqHire;
             Hire();
         }
@@ -87,7 +88,16 @@ namespace RealLifeOverhaul.Economy
                 gain = chosen.Sum.Net - before.Sum.Net;
                 guard = true;
             }
-            if (gain < need && !guard)
+            bool clean = false;
+            if (gain < need && !guard && _cleanAny)
+            {
+                // A cleaner too, where the cleaning the dirt needs is left undone (owner 2026-12-12).
+                chosen = _hireClean;
+                group = _cleanGroup;
+                gain = chosen.Sum.Net - before.Sum.Net;
+                clean = true;
+            }
+            if (gain < need && !guard && !clean)
             {
                 // Where the goods ran out more with that person than without, the stock holds the plans back.
                 r.Stop = _hireBest.Sum.StockShort > 0 && _hireBest.Sum.StockLost > before.Sum.StockLost ? RotaEnd.Stock : RotaEnd.TooLittle;
@@ -102,6 +112,7 @@ namespace RealLifeOverhaul.Economy
             _hired[_hires++] = group;
             rung.Kind = RotaRungKind.Hire;
             rung.ForGuard = guard;
+            rung.ForClean = clean;
             rung.Source = 3;
             rung.Hires = _hires;
             rung.Staff = _base.Workers;
@@ -116,6 +127,7 @@ namespace RealLifeOverhaul.Economy
             r.Recommended = r.Count - 1;
             Valued();
             Uncover(rung);
+            Short(rung);
             NextHire();
         }
 

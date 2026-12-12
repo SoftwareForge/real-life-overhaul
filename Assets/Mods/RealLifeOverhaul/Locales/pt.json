@@ -41475,5 +41475,11 @@
   "reallife_rota_sum_guard_hire": "Recomendado para que a segurança esteja ocupada em todas as horas de abertura, embora renda menos do que uma contratação deve render.",
   "reallife_rota_sum_guard_gap": "Os postos de segurança ficam vazios {hours} horas por semana durante o horário de abertura.",
   "reallife_rota_st_idle": "Fora da escala: {count}",
-  "reallife_rota_brief_idle": "Ainda fora da escala"
+  "reallife_rota_brief_idle": "Ainda fora da escala",
+  "reallife_rota_plan_clean": "Para a limpeza",
+  "reallife_rota_brief_clean": "Limpeza",
+  "reallife_rota_brief_clean_ok": "Acompanha a sujeira: {need} h por semana",
+  "reallife_rota_brief_clean_short": "{hours} das {need} h por semana que a sujeira exige ficam por fazer",
+  "reallife_rota_brief_clean_hire": "Recomendado para que o chão seja limpo tanto quanto a sujeira exige, embora renda menos do que uma contratação deve render.",
+  "reallife_rota_st_clean": "Limpeza em falta: {hours} h"
 }

@@ -8,15 +8,16 @@ namespace RealLifeOverhaul.Economy
     /// <summary>The formats of a status (locale texts with {hours}, {who}, {count}, {role}, {amount}) and how money is written.</summary>
     public sealed class StaffSurveyWords
     {
-        public string Gaps = "{hours}", Hire = "{who}", HireItem = "{count} {role}", Surplus = "{count}", Idle = "{count}", Better = "+{amount}", Optimal = string.Empty;
+        public string Gaps = "{hours}", Hire = "{who}", HireItem = "{count} {role}", Surplus = "{count}", Idle = "{count}", Clean = "{hours}", Better = "+{amount}", Optimal = string.Empty;
         public Func<long, string> Money = hundredths => (hundredths / 100).ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>
     /// A business's status in the Rota list's Rota column: its worst open issue in that issue's tone, the others after
-    /// <see cref="Join"/>. Worst first: red uncovered hours (not where the ladder advises the week as it is), orange a hire worth it, orange surplus, yellow people not on the
-    /// rota yet whom the best week gives hours, yellow a better plan with the people there are; green "Optimal" when none; a grey dash without staff or before the row is worked out. Heads short
-    /// where no hire pays colour nothing. Game-free.
+    /// <see cref="Join"/>. Worst first: red uncovered hours (not where the ladder advises the week as it is), orange a hire
+    /// worth it, orange surplus, yellow people not on the rota yet whom the best week gives hours, yellow cleaning the rota as
+    /// it is leaves short of the dirt, yellow a better plan with the people there are; green "Optimal" when none; a grey dash
+    /// without staff or before the row is worked out. Heads short where no hire pays colour nothing. Game-free.
     /// </summary>
     public static class StaffSurveyStatus
     {
@@ -99,6 +100,10 @@ namespace RealLifeOverhaul.Economy
             if (ready && s.Idle.Length > 0)
             {
                 Add(text, w.Idle.Replace("{count}", Count(s.Idle.Length)), CellTone.Yellow, ref tone);
+            }
+            if (ready && s.CleanShort > 0)
+            {
+                Add(text, w.Clean.Replace("{hours}", Count(s.CleanShort)), CellTone.Yellow, ref tone);
             }
             if (ready && Better(s))
             {

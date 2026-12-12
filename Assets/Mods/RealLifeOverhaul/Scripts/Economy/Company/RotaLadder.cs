@@ -97,6 +97,9 @@ namespace RealLifeOverhaul.Economy
         public int FitsFor = -1;        // the employee the hours were lengthened for (Source 4)
         public int[] Uncovered = new int[0];    // [group] paying station hours of the advised hours nobody stands at (best and hire rungs)
         public bool ForGuard;           // a hire advised for security every open hour though it adds less than a rung must
+        public bool ForClean;           // a hire advised for the cleaning the dirt needs though it adds less than a rung must
+        public int CleanShort;          // cleaning hours a week the dirt needs that the rung leaves undone, in its own hours (RotaLadder.CleanShortOf)
+        public int CleanNeed;           // cleaning hours a week the dirt of its own hours needs; 0: none (no cleaning station, a service cleans)
 
         /// <summary>True if everybody the plan gives hours works inside the range they ask for.</summary>
         public bool Usable => Out == 0;
@@ -521,6 +524,9 @@ namespace RealLifeOverhaul.Economy
             to.Out = from.Out;
             to.FitsFor = from.FitsFor;
             to.ForGuard = from.ForGuard;
+            to.ForClean = from.ForClean;
+            to.CleanShort = from.CleanShort;
+            to.CleanNeed = from.CleanNeed;
             to.Uncovered = RotaProblem.Room(to.Uncovered, from.Uncovered.Length);
             Array.Copy(from.Uncovered, to.Uncovered, from.Uncovered.Length);
         }

@@ -41475,5 +41475,11 @@
   "reallife_rota_sum_guard_hire": "建议雇用，以便营业时每小时都有保安值守，尽管其收益低于一次雇用应达到的标准。",
   "reallife_rota_sum_guard_gap": "营业期间，安保岗位每周有 {hours} 小时无人值守。",
   "reallife_rota_st_idle": "未排班：{count}",
-  "reallife_rota_brief_idle": "尚未排班"
+  "reallife_rota_brief_idle": "尚未排班",
+  "reallife_rota_plan_clean": "为了清洁",
+  "reallife_rota_brief_clean": "清洁",
+  "reallife_rota_brief_clean_ok": "跟得上脏污：每周 {need} 小时",
+  "reallife_rota_brief_clean_short": "脏污每周需要 {need} 小时清洁，其中 {hours} 小时没有完成",
+  "reallife_rota_brief_clean_hire": "建议雇用，以便清洁跟上脏污所需，尽管其收益低于一次雇用应达到的标准。",
+  "reallife_rota_st_clean": "清洁不足：{hours} 小时"
 }

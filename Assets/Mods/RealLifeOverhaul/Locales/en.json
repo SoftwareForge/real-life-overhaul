@@ -41475,5 +41475,11 @@
   "reallife_rota_sum_guard_hire": "Advised so that security is manned every open hour, though it adds less than a hire must.",
   "reallife_rota_sum_guard_gap": "Security stations stand empty {hours} hours a week while open.",
   "reallife_rota_st_idle": "Not on the rota: {count}",
-  "reallife_rota_brief_idle": "Not on the rota yet"
+  "reallife_rota_brief_idle": "Not on the rota yet",
+  "reallife_rota_plan_clean": "For cleaning",
+  "reallife_rota_brief_clean": "Cleaning",
+  "reallife_rota_brief_clean_ok": "Keeps up with the dirt: {need} h a week",
+  "reallife_rota_brief_clean_short": "{hours} of the {need} h a week the dirt needs left undone",
+  "reallife_rota_brief_clean_hire": "Advised so that the floor is cleaned as much as the dirt needs, though it adds less than a hire must.",
+  "reallife_rota_st_clean": "Cleaning short: {hours} h"
 }
