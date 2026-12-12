@@ -8,14 +8,14 @@ namespace RealLifeOverhaul.Economy
     /// <summary>The formats of a status (locale texts with {hours}, {who}, {count}, {role}, {amount}) and how money is written.</summary>
     public sealed class StaffSurveyWords
     {
-        public string Gaps = "{hours}", Hire = "{who}", HireItem = "{count} {role}", Surplus = "{count}", Better = "+{amount}", Optimal = string.Empty;
+        public string Gaps = "{hours}", Hire = "{who}", HireItem = "{count} {role}", Surplus = "{count}", Idle = "{count}", Better = "+{amount}", Optimal = string.Empty;
         public Func<long, string> Money = hundredths => (hundredths / 100).ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>
     /// A business's status in the Rota list's Rota column: its worst open issue in that issue's tone, the others after
-    /// <see cref="Join"/>. Worst first: red uncovered hours (not where the ladder advises the week as it is), orange a hire worth it, orange surplus, yellow a better plan with the
-    /// people there are; green "Optimal" when none; a grey dash without staff or before the row is worked out. Heads short
+    /// <see cref="Join"/>. Worst first: red uncovered hours (not where the ladder advises the week as it is), orange a hire worth it, orange surplus, yellow people not on the
+    /// rota yet whom the best week gives hours, yellow a better plan with the people there are; green "Optimal" when none; a grey dash without staff or before the row is worked out. Heads short
     /// where no hire pays colour nothing. Game-free.
     /// </summary>
     public static class StaffSurveyStatus
@@ -50,6 +50,7 @@ namespace RealLifeOverhaul.Economy
         }
 
         public const double Band = 1e12;   // a tone's band of the sort key: the severity within it stays below
+        private const long IdleBand = 10000000000L;   // within yellow: people not on the rota above any gain
 
         /// <summary>
         /// The column's sort key with the severity within a tone: more uncovered hours, more hires (then more surplus), a larger
@@ -65,7 +66,7 @@ namespace RealLifeOverhaul.Economy
             bool ready = s != null && s.Ready;
             double within = tone == CellTone.Red ? Math.Max(0, gapHours)
                 : tone == CellTone.Orange && ready ? s.HireSort * 1000.0 + s.Surplus.Length
-                : tone == CellTone.Yellow && ready ? Math.Max(0L, s.BestGain)
+                : tone == CellTone.Yellow && ready ? s.Idle.Length * IdleBand + Math.Min(Math.Max(0L, s.BestGain), IdleBand - 1)
                 : 0;
             return level * Band + Math.Min(within, Band - 1);
         }
@@ -94,6 +95,10 @@ namespace RealLifeOverhaul.Economy
             if (ready && s.Surplus.Length > 0)
             {
                 Add(text, w.Surplus.Replace("{count}", Count(s.Surplus.Length)), CellTone.Orange, ref tone);
+            }
+            if (ready && s.Idle.Length > 0)
+            {
+                Add(text, w.Idle.Replace("{count}", Count(s.Idle.Length)), CellTone.Yellow, ref tone);
             }
             if (ready && Better(s))
             {

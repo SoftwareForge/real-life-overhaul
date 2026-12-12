@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Economy
         private readonly List<RotaShortage> _rotaShort = new List<RotaShortage>(4);
         private readonly List<int> _rotaUnneeded = new List<int>(4);
         private readonly List<int> _rotaNoHours = new List<int>(4);
+        private readonly List<int> _rotaIdle = new List<int>(2);
 
         // The summary of rung `index`; its names open the person on the page it is written on (a plan's, or the business's).
         private void RotaSummary(InfoBox box, RotaSheet sheet, int index, bool onPlan)
@@ -59,6 +60,12 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Row("reallife_rota_brief_nohours", noHours, CellTone.Yellow);
                 RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);
+            }
+            string idle = index > 0 ? RotaIdleWords(sheet, r) : null;
+            if (idle != null)   // somebody hired and not on the rota yet, whom this plan gives hours
+            {
+                box.Row("reallife_rota_brief_idle", idle, CellTone.Yellow);
+                RotaNames(box, card, sheet, _rotaIdle, index, onPlan);
             }
             RotaReplaceRows(box, card, sheet, index, onPlan);
             RotaDemandRow(box, sheet, index);
@@ -147,6 +154,25 @@ namespace RealLifeOverhaul.Economy
                 string asks = RotaAsksHours(least, most), name = RotaGame.WorkerName(sheet.Workers[w]), hours = RotaBrief.HoursOf(r, w).ToString();
                 words = RotaJoin(words, asks != null ? CompanyText.T("reallife_rota_brief_nohours_person", "name", name, "hours", hours, "asks", asks)
                     : CompanyText.T("reallife_rota_brief_nohours_any", "name", name, "hours", hours));
+            }
+            return words;
+        }
+
+        // "Neil Bruno: 40 h" for each person not left as they are with no hours in the rota as it is and hours in the rung; null for nobody.
+        private string RotaIdleWords(RotaSheet sheet, RotaRung r)
+        {
+            _rotaIdle.Clear();
+            RotaRung now = sheet.Ladder.Rungs[0];
+            string words = null;
+            for (int w = 0; w < sheet.Workers.Count && w < sheet.Problem.Workers; w++)
+            {
+                bool kept = w < sheet.Fixed.Length && sheet.Fixed[w];
+                if (kept || RotaBrief.HoursOf(now, w) > 0 || RotaBrief.HoursOf(r, w) <= 0)
+                {
+                    continue;
+                }
+                _rotaIdle.Add(w);
+                words = RotaJoin(words, CompanyText.T("reallife_rota_brief_person_any", "name", RotaGame.WorkerName(sheet.Workers[w]), "hours", RotaBrief.HoursOf(r, w).ToString()));
             }
             return words;
         }
