@@ -88,6 +88,15 @@ namespace RealLifeOverhaul.Economy
             box.Line(CompanyText.T("reallife_rota_intro_plans"));
             box.Line(CompanyText.T("reallife_rota_intro_fill"));
             box.Note(CompanyText.T("reallife_rota_intro_pick"));
+            if (_director.SurveyOn && places.Count > 0)   // every business worked out again, one after another
+            {
+                InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_rota_recalc", () =>
+                {
+                    _director.SurveyRecalculate();
+                    Refresh();
+                });
+                box.Note(CompanyText.T("reallife_rota_recalc_note"));
+            }
             return selected;
         }
 

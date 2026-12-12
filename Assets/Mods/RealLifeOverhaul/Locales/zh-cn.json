@@ -41481,5 +41481,7 @@
   "reallife_rota_brief_clean_ok": "跟得上脏污：每周 {need} 小时",
   "reallife_rota_brief_clean_short": "脏污每周需要 {need} 小时清洁，其中 {hours} 小时没有完成",
   "reallife_rota_brief_clean_hire": "建议雇用，以便清洁跟上脏污所需，尽管其收益低于一次雇用应达到的标准。",
-  "reallife_rota_st_clean": "清洁不足：{hours} 小时"
+  "reallife_rota_st_clean": "清洁不足：{hours} 小时",
+  "reallife_rota_recalc": "全部重新计算",
+  "reallife_rota_recalc_note": "逐一重新计算所有企业，包括今天已计算过的。每行在新数据出来之前保留原有数据，“截至”一栏显示省略号。"
 }
