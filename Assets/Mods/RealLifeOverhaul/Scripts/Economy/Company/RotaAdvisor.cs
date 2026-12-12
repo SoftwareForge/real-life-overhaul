@@ -291,11 +291,13 @@ namespace RealLifeOverhaul.Economy
                     {
                         for (int s = 0; s < stations; s++)
                         {
-                            into.Value[cell * stations + s] = _need[s] && !shop.Taken[cell * stations + s] ? RotaCatalogue.ValueWork : 0;
+                            into.Value[cell * stations + s] = !_need[s] || shop.Taken[cell * stations + s] ? 0
+                                : shop.GroupGuard[shop.Group[s]] ? RotaCatalogue.ValueWork + 1 : RotaCatalogue.ValueWork;   // a guard's station first
                         }
                         continue;
                     }
                     bool anyService = false;
+                    int crew = int.MaxValue;   // the least worth of a group's first station: the smallest selling crew
                     for (int g = 0; g < shop.Groups; g++)
                     {
                         if (shop.GroupKind[g] != RotaGroupKind.Service)
@@ -313,17 +315,21 @@ namespace RealLifeOverhaul.Economy
                             anyService = true;
                             int more = Math.Min(customers, sum + shop.Cap[s]) - Math.Min(customers, sum);
                             sum += shop.Cap[s];
+                            crew = k == _groupStart[g] ? Math.Min(crew, Worth(more, shop.Margin)) : crew;
                             into.Value[cell * stations + s] = shop.Taken[cell * stations + s] ? 0 : Worth(more, shop.Margin);
                         }
                     }
                     bool first = !anyService;   // no station limits the customers: the one person of the smallest crew is worth all of them
+                    // A guard's station comes right after the smallest selling crew (owner 2026-12-12): somebody who can work both
+                    // stays at the till, and a guard stands before cleaning and the extra tills that bring less.
+                    int guard = anyService ? Math.Max(RotaCatalogue.ValueSupport + 1, crew - 1) : Worth(customers, shop.Margin);
                     for (int s = 0; s < stations; s++)
                     {
                         if (shop.GroupKind[shop.Group[s]] != RotaGroupKind.Support || shop.Taken[cell * stations + s])
                         {
                             continue;
                         }
-                        into.Value[cell * stations + s] = first ? Worth(customers, shop.Margin) : RotaCatalogue.ValueSupport;
+                        into.Value[cell * stations + s] = shop.GroupGuard[shop.Group[s]] ? guard : first ? Worth(customers, shop.Margin) : RotaCatalogue.ValueSupport;
                         first = false;
                     }
                 }

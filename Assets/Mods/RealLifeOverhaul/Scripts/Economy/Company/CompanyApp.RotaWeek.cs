@@ -1,3 +1,4 @@
+using System;
 using Entities;
 using RealLifeOverhaul.GameUi;
 
@@ -99,6 +100,7 @@ namespace RealLifeOverhaul.Economy
             }
             box.Note(RotaWhyPlan(sheet, r, index));
             RotaSummary(box, sheet, index, true);
+            RotaGuardLines(box, sheet, r);
             box.Section("reallife_ibox_sec_week");
             if (shop.HasCustomers)
             {
@@ -307,6 +309,24 @@ namespace RealLifeOverhaul.Economy
                 _table.ClearSelection();
                 Refresh();
             });
+        }
+
+        // Security: a hire advised for it alone, and the hours its stations stand empty in the rung (best and hire rungs count them).
+        private static void RotaGuardLines(InfoBox box, RotaSheet sheet, RotaRung r)
+        {
+            int hours = 0;
+            for (int g = 0; g < sheet.Shop.Groups && g < sheet.Shop.GroupGuard.Length && g < r.Uncovered.Length; g++)
+            {
+                hours += sheet.Shop.GroupGuard[g] ? Math.Max(0, r.Uncovered[g]) : 0;
+            }
+            if (r.ForGuard)
+            {
+                box.Line(CompanyText.T("reallife_rota_sum_guard_hire"));
+            }
+            if (hours > 0)
+            {
+                box.Line(CompanyText.T("reallife_rota_sum_guard_gap", "hours", hours.ToString()), CellTone.Yellow);
+            }
         }
     }
 }

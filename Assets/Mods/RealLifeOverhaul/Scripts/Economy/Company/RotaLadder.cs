@@ -96,6 +96,7 @@ namespace RealLifeOverhaul.Economy
         public int Out;                 // people at work outside the hours they ask for (only the week as it is can have any)
         public int FitsFor = -1;        // the employee the hours were lengthened for (Source 4)
         public int[] Uncovered = new int[0];    // [group] paying station hours of the advised hours nobody stands at (best and hire rungs)
+        public bool ForGuard;           // a hire advised for security every open hour though it adds less than a rung must
 
         /// <summary>True if everybody the plan gives hours works inside the range they ask for.</summary>
         public bool Usable => Out == 0;
@@ -519,6 +520,7 @@ namespace RealLifeOverhaul.Economy
             to.Stock.CopyFrom(from.Stock);
             to.Out = from.Out;
             to.FitsFor = from.FitsFor;
+            to.ForGuard = from.ForGuard;
             to.Uncovered = RotaProblem.Room(to.Uncovered, from.Uncovered.Length);
             Array.Copy(from.Uncovered, to.Uncovered, from.Uncovered.Length);
         }

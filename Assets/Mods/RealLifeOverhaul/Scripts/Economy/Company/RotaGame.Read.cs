@@ -61,6 +61,7 @@ namespace RealLifeOverhaul.Economy
             {
                 shop.Group[s] = GroupOf[s];
                 shop.Cap[s] = CapOf[s];
+                shop.GroupGuard[GroupOf[s]] |= GroupKinds[GroupOf[s]] == RotaGroupKind.Support && s < sheet.StationSkill.Count && sheet.StationSkill[s] == GuardSkill;
                 bool cleans = GroupKinds[GroupOf[s]] == RotaGroupKind.Cleaning;
                 problem.Kind[s] = cleans ? RotaKind.Cleaning : RotaKind.Work;
                 problem.Whole[s] = hq && !cleans;   // the game's rule: one person at a headquarters desk all week (ScheduleAutoFiller.AddHeadquartersConstraint)

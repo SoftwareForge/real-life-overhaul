@@ -10,8 +10,9 @@ namespace RealLifeOverhaul.Economy
     public sealed partial class RotaLadder
     {
         private readonly RotaRung _hirePass = new RotaRung();   // the best candidate of a round that adds enough
-        private int _tryHead, _passGroup;                       // groups from the head count; the group of _hirePass
-        private bool _passAny;
+        private readonly RotaRung _hireGuard = new RotaRung();  // the candidate that leaves the fewest guard hours empty, paying or not
+        private int _tryHead, _passGroup, _guardGroup, _guardHours;   // groups from the head count; the group of _hirePass, of _hireGuard, its empty guard hours
+        private bool _passAny, _guardAny;
 
         /// <summary>For the checks: hires tried only for the groups the head count names, as the ladder was before the gap groups.</summary>
         internal bool HeadCountOnly { get; set; }
@@ -26,11 +27,20 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             // Who the hours worth opening still lack (Valued): the head count first, then the paying hours left uncovered.
+            // A guard's group with hours nobody mans goes first: security is wanted every open hour.
             _advisor.Roles(_shop, _work, _roles);
             _tryCount = 0;
+            int[] gaps = r.Rungs[r.Count - 1].Uncovered;
+            for (int g = 0; g < _shop.Groups && g < gaps.Length && _tryCount < GroupsTried; g++)
+            {
+                if (_shop.GroupGuard[g] && gaps[g] > 0)
+                {
+                    _tryGroups[_tryCount++] = g;
+                }
+            }
             for (int i = 0; i < _roles.Count && _tryCount < GroupsTried; i++)
             {
-                if (_roles[i].Hire > 0)
+                if (_roles[i].Hire > 0 && Array.IndexOf(_tryGroups, _roles[i].Group, 0, _tryCount) < 0)
                 {
                     _tryGroups[_tryCount++] = _roles[i].Group;
                 }
@@ -44,7 +54,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _tryAt = 0;
-            _hireAny = _passAny = false;
+            _hireAny = _passAny = _guardAny = false;
             _seq = SeqHire;
             Hire();
         }
@@ -62,13 +72,22 @@ namespace RealLifeOverhaul.Economy
             long gain = _hireBest.Sum.Net - before.Sum.Net, need = Need(before);
             RotaRung chosen = _hireBest;
             int group = _hireGroup;
+            bool guard = false;
             if (gain < need && _passAny)
             {
                 chosen = _hirePass;
                 group = _passGroup;
                 gain = chosen.Sum.Net - before.Sum.Net;
             }
-            if (gain < need)
+            if (gain < need && _guardAny)
+            {
+                // Security is hired for even where it adds too little: a guard every open hour (owner 2026-12-12).
+                chosen = _hireGuard;
+                group = _guardGroup;
+                gain = chosen.Sum.Net - before.Sum.Net;
+                guard = true;
+            }
+            if (gain < need && !guard)
             {
                 // Where the goods ran out more with that person than without, the stock holds the plans back.
                 r.Stop = _hireBest.Sum.StockShort > 0 && _hireBest.Sum.StockLost > before.Sum.StockLost ? RotaEnd.Stock : RotaEnd.TooLittle;
@@ -82,6 +101,7 @@ namespace RealLifeOverhaul.Economy
             CopyRung(chosen, rung);
             _hired[_hires++] = group;
             rung.Kind = RotaRungKind.Hire;
+            rung.ForGuard = guard;
             rung.Source = 3;
             rung.Hires = _hires;
             rung.Staff = _base.Workers;
@@ -106,6 +126,43 @@ namespace RealLifeOverhaul.Economy
         public static bool Loses(RotaLadderResult l)
         {
             return l != null && (l.Stop == RotaEnd.TooLittle || l.Stop == RotaEnd.Stock) && l.StopGain <= 0;
+        }
+
+        // A candidate for a guard's group with hours nobody mans is kept aside where the person to hire works and the guard
+        // hours left empty are fewer than in the rung before, both counted in the advised hours: the fewest, then the better week.
+        private void Guarding()
+        {
+            int g = _tryGroups[_tryAt];
+            RotaRung before = _into.Rungs[_into.Count - 1];
+            if (!_shop.GroupGuard[g] || g >= before.Uncovered.Length || before.Uncovered[g] <= 0 || _cand.HoursOf[_base.Workers + _hires] <= 0)
+            {
+                return;
+            }
+            int empty = GuardGap(_cand);
+            if (empty < GuardGap(before) && (!_guardAny || empty < _guardHours || (empty == _guardHours && Better(_cand, _hireGuard))))
+            {
+                CopyRung(_cand, _hireGuard);
+                _guardGroup = g;
+                _guardHours = empty;
+                _guardAny = true;
+            }
+        }
+
+        /// <summary>The station hours at guards' stations nobody stands at in the advised hours (<see cref="RotaOutlook.Best"/>), whatever a rung keeps open.</summary>
+        internal int GuardGap(RotaRung rung)
+        {
+            RotaShop shop = _shop;
+            int stations = shop.Stations, n = 0;
+            short[] at = rung.Plan.Stations == stations ? rung.Plan.At : null;
+            for (int cell = 0; cell < Cells; cell++)
+            {
+                for (int s = 0; _outlook.Best[cell] && s < stations; s++)
+                {
+                    int i = cell * stations + s;
+                    n += shop.GroupGuard[shop.Group[s]] && !shop.Taken[i] && (at == null || at[i] < 0) ? 1 : 0;
+                }
+            }
+            return n;
         }
 
         private static long Need(RotaRung before) => Math.Max(GainLeast, before.Sum.Net > 0 ? before.Sum.Net * ShareLeast / 100 : 0);
