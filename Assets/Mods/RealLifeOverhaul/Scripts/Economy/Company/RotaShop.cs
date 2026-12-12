@@ -13,6 +13,7 @@ namespace RealLifeOverhaul.Economy
         public int[] Cap = new int[0];              // [station] customers an hour it serves when staffed; 0: none itself
         public int[] StationWage = new int[0];      // [station] an hour of somebody at it, for hours nobody is rostered for yet
         public byte[] GroupKind = new byte[0];      // [group] RotaGroupKind
+        public bool[] GroupGuard = new bool[0];     // [group] a guard's station (security locker): manned first, every open hour
         public bool[] Taken = new bool[0];          // [cell * Stations + station] somebody the planner leaves alone stands there
         public int[] GroupRoom = new int[0];        // [group] the most customers an hour the rest of the building allows; 0: not known
         public readonly int[] Customers = new int[RotaCatalogue.Cells];
@@ -57,6 +58,7 @@ namespace RealLifeOverhaul.Economy
             Cap = RotaProblem.Room(Cap, stations);
             StationWage = RotaProblem.Room(StationWage, stations);
             GroupKind = RotaProblem.Room(GroupKind, groups);
+            GroupGuard = RotaProblem.Room(GroupGuard, groups);
             Taken = RotaProblem.Room(Taken, RotaCatalogue.Cells * stations);
             GroupRoom = RotaProblem.Room(GroupRoom, groups);
             Array.Clear(Customers, 0, Customers.Length);

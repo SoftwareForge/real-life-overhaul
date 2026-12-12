@@ -250,6 +250,7 @@ namespace RealLifeOverhaul.Economy
                     break;
                 default:
                     Passing();
+                    Guarding();
                     if (!_hireAny || Better(_cand, _hireBest))
                     {
                         CopyRung(_cand, _hireBest);
