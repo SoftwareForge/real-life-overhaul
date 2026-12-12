@@ -18,7 +18,7 @@ namespace RealLifeOverhaul.Economy
             string refusal = CompanyDirector.RotaRefusal(sheet);
             if (at.Type == RotaType.Warehouse || sheet.Stations.Count == 0)
             {
-                box.Title(at.Name);
+                box.TitleLink(at.Name, () => OpenBizMan(at.Reg));
                 box.Subtitle(RotaGame.TypeName(at.Reg));
                 _spec = CompanyTables.RotaWeek;
                 Say("refused", RotaRefused(refusal));
@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Economy
                 row.Set(3, shop.HasCustomers ? RotaMoney(r.Sum.Net) : RotaMoney(-r.Sum.Wages));
                 string gain = i == 0 ? string.Empty
                     : r.Gain > 0 ? CompanyText.T("reallife_rota_plan_gain", "amount", RotaMoney(r.Gain))
-                    : CompanyText.T(r.ForGuard ? "reallife_rota_plan_guard" : "reallife_rota_plan_gain_none");
+                    : CompanyText.T(r.ForGuard ? "reallife_rota_plan_guard" : r.ForClean ? "reallife_rota_plan_clean" : "reallife_rota_plan_gain_none");
                 row.Set(4, gain, r.Gain > 0 ? TableRow.Green : TableRow.Plain);
                 row.Set(5, RotaNeedsShort(sheet, r), r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);   // the sentence is in the summary
             }
@@ -55,7 +55,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return;
             }
-            box.Title(at.Name);
+            box.TitleLink(at.Name, () => OpenBizMan(at.Reg));
             box.Subtitle(RotaGame.TypeName(at.Reg));
 
             bool gaps = !at.Shut && at.Staff > 0 && at.GapHours > 0;

@@ -29,6 +29,8 @@ namespace RealLifeOverhaul.Economy
         public long BestGain;           // what the best week with the people there are adds to it; 0 without either
         public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role (ShortOf)
         public string[] Surplus = NoNames;                      // names of those the best week gives no hours (Not needed, No hours)
+        public string[] Idle = NoNames;                         // names of those with no hours in the rota as it is whom the best week gives hours (a new hire)
+        public int CleanShort;          // cleaning hours a week the dirt needs that the rota as it is leaves undone (RotaRung.CleanShort)
 
         /// <summary>Sort key of the hire column: "4+" above 4.</summary>
         public int HireSort => HireCount * 2 + (HireMore ? 1 : 0);
@@ -170,7 +172,28 @@ namespace RealLifeOverhaul.Economy
             RotaRung now = count > 0 && ladder.Rungs[0].Kind == RotaRungKind.AsItIs ? ladder.Rungs[0] : null;
             s.AsItIs = now != null ? now.Sum.Net : 0;
             s.BestGain = now != null && best != null ? best.Sum.Net - now.Sum.Net : 0;
+            s.Idle = IdleOf(now, best, workers, fixedOf);
+            s.CleanShort = now != null ? now.CleanShort : 0;
             return s;
+        }
+
+        // Nobody left as they are who has no hours in the rota as it is and hours in the best week: somebody hired, not yet on it.
+        private static string[] IdleOf(RotaRung now, RotaRung best, string[] workers, bool[] fixedOf)
+        {
+            if (now == null || best == null || workers == null)
+            {
+                return NoNames;
+            }
+            var into = new List<string>(1);
+            for (int w = 0; w < workers.Length && w < now.Workers && w < best.Workers; w++)
+            {
+                bool kept = fixedOf != null && w < fixedOf.Length && fixedOf[w];
+                if (!kept && now.HoursOf[w] == 0 && best.HoursOf[w] > 0)
+                {
+                    into.Add(workers[w] ?? "?");
+                }
+            }
+            return into.Count > 0 ? into.ToArray() : NoNames;
         }
 
         private static (string role, int count)[] Shorts(int[] shortOf, string[] groupNames)

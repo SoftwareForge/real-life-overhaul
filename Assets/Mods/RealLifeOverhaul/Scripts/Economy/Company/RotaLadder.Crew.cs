@@ -64,13 +64,19 @@ namespace RealLifeOverhaul.Economy
         }
 
         // Without the rule: first the one that keeps the hours rule for more people (nobody outside their range, fewer left
-        // without hours), then what the week comes to. The mode is chosen by this, on the hours kept now.
+        // without hours), then the one leaving less of the cleaning the dirt needs undone, then what the week comes to. The mode is
+        // chosen by this, on the hours kept now.
         private bool Ahead(RotaRung a, RotaRung b)
         {
             int wrongA = a.Out * 1000 + a.Left.Count, wrongB = b.Out * 1000 + b.Left.Count;
             if (wrongA != wrongB)
             {
                 return wrongA < wrongB;
+            }
+            int leftA = CleanLeft(a), leftB = CleanLeft(b);
+            if (leftA != leftB)
+            {
+                return leftA < leftB;   // the cleaning the dirt needs before what the week comes to (owner 2026-12-12)
             }
             if (_shop.HasCustomers)
             {

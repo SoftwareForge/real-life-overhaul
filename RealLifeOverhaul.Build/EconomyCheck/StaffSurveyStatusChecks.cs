@@ -9,7 +9,7 @@ internal static partial class Program
 {
     private static readonly StaffSurveyWords StatusWords = new StaffSurveyWords
     {
-        Gaps = "Uncovered hours: {hours}", Hire = "Hire {who}", HireItem = "{count} {role}", Surplus = "Surplus: {count}",
+        Gaps = "Uncovered hours: {hours}", Hire = "Hire {who}", HireItem = "{count} {role}", Surplus = "Surplus: {count}", Idle = "Not on the rota: {count}", Clean = "Cleaning short: {hours} h",
         Better = "Better plan: +{amount} a week", Optimal = "Optimal", Money = m => "$" + (m / 100).ToString(System.Globalization.CultureInfo.InvariantCulture)
     };
 
@@ -20,6 +20,8 @@ internal static partial class Program
         SurveyStatusThreshold();
         SurveyStatusGrey();
         SurveyStatusAdvised();
+        SurveyStatusIdle();
+        SurveyStatusClean();
         SurveyStatusSources();
         SurveyNeedsStop();
     }
@@ -108,6 +110,60 @@ internal static partial class Program
         Check(StaffSurveyStatus.Better(StatusRow(-300000, -290000)) && !StaffSurveyStatus.Better(StatusRow(-300000, -290001)),
             "staff survey status: a business at a loss needs $100 more");
         Check(!StaffSurveyStatus.Better(null) && !StaffSurveyStatus.Better(StaffSurvey.None("p", 1, 0)), "staff survey status: no row, or one not worked out, has no better plan");
+    }
+
+    // Somebody hired and not on the rota yet: no hours in the week as it is, hours in the best week. Yellow before a better plan,
+    // never "Optimal", whatever the gain (a guard hired for security adds too little to be a better plan).
+    private static void SurveyStatusIdle()
+    {
+        RotaLadderResult l = SurveyLadder(0, RotaEnd.Covered);
+        RotaRung now = l.Rungs[0], best = l.Rungs[1];
+        now.Size(3);
+        best.Size(3);
+        now.Workers = best.Workers = 3;
+        now.HoursOf[0] = best.HoursOf[0] = 20;
+        now.HoursOf[1] = 0;
+        best.HoursOf[1] = 30;
+        now.HoursOf[2] = 0;
+        best.HoursOf[2] = 12;
+        now.Sum.Net = best.Sum.Net = 100000;
+        string[] names = { "Ann", "Neil", "Bo" };
+        StaffSurvey s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, new[] { false, false, true });
+        Check(s.Idle.Length == 1 && s.Idle[0] == "Neil", "staff survey status: somebody with no hours in the rota as it is and hours in the best week is not on the rota; nobody left as they are");
+        Check(SvStatus(s, 3, 0, out CellTone t1) == "Not on the rota: 1" && t1 == CellTone.Yellow,
+            "staff survey status: a hire not on the rota yet is yellow, not optimal, even where the best week adds nothing");
+        best.Sum.Net = 200000;
+        StaffSurvey more = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, names, new bool[3]);
+        Check(SvStatus(more, 3, 0, out CellTone t2) == "Not on the rota: 2 · Better plan: +$1000 a week" && t2 == CellTone.Yellow,
+            "staff survey status: not on the rota comes before a better plan");
+        double R(StaffSurvey x) { StaffSurveyStatus.Text(x, 3, 0, StatusWords, out CellTone t); return StaffSurveyStatus.Rank(t, x, 0); }
+        Check(R(s) > R(StatusRow(100000, 900000)) && R(more) > R(s) && R(s) < StaffSurveyStatus.Rank(CellTone.Orange, null, 0),
+            "staff survey status: within yellow people not on the rota sort above any gain, more of them first, below orange");
+        string app = CompanySource("CompanyApp.RotaSurvey.cs"), brief = CompanySource("CompanyApp.RotaBrief.cs");
+        Check(app.Contains("_statusWords.Idle = CompanyText.T(\"reallife_rota_st_idle\");") && brief.Contains("box.Row(\"reallife_rota_brief_idle\", idle, CellTone.Yellow);"),
+            "staff survey status: the list names it, and the business's summary lists who is not on the rota yet");
+    }
+
+    // Cleaning the rota as it is leaves short of what the dirt needs is yellow, after people not on the rota, before a better plan.
+    private static void SurveyStatusClean()
+    {
+        RotaLadderResult l = SurveyLadder(0, RotaEnd.Covered);
+        l.Rungs[0].Sum.Net = l.Rungs[1].Sum.Net = 100000;
+        l.Rungs[0].CleanShort = 7;
+        l.Rungs[1].CleanShort = 0;
+        StaffSurvey s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        Check(s.CleanShort == 7 && SvStatus(s, 3, 0, out CellTone t1) == "Cleaning short: 7 h" && t1 == CellTone.Yellow,
+            "staff survey status: cleaning the rota as it is leaves short of the dirt is yellow, not optimal, even where the best week cleans enough");
+        l.Rungs[1].Sum.Net = 200000;
+        StaffSurvey more = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        Check(SvStatus(more, 3, 0, out CellTone t2) == "Cleaning short: 7 h · Better plan: +$1000 a week" && t2 == CellTone.Yellow,
+            "staff survey status: cleaning short comes before a better plan");
+        l.Rungs[0].CleanShort = 0;
+        l.Rungs[1].Sum.Net = 100000;
+        StaffSurvey clean = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        Check(SvStatus(clean, 3, 0, out CellTone t3) == "Optimal" && t3 == CellTone.Green, "staff survey status: cleaning enough is no issue");
+        Check(CompanySource("CompanyApp.RotaSurvey.cs").Contains("_statusWords.Clean = CompanyText.T(\"reallife_rota_st_clean\");"),
+            "staff survey status: the list names cleaning short");
     }
 
     // Where the ladder advises the week as it is, its uncovered hours are no issue: nothing could be changed for the better.

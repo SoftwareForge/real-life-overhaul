@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Economy
         private readonly List<RotaShortage> _rotaShort = new List<RotaShortage>(4);
         private readonly List<int> _rotaUnneeded = new List<int>(4);
         private readonly List<int> _rotaNoHours = new List<int>(4);
+        private readonly List<int> _rotaIdle = new List<int>(2);
 
         // The summary of rung `index`; its names open the person on the page it is written on (a plan's, or the business's).
         private void RotaSummary(InfoBox box, RotaSheet sheet, int index, bool onPlan)
@@ -60,8 +61,15 @@ namespace RealLifeOverhaul.Economy
                 box.Row("reallife_rota_brief_nohours", noHours, CellTone.Yellow);
                 RotaNames(box, card, sheet, _rotaNoHours, index, onPlan);
             }
+            string idle = index > 0 ? RotaIdleWords(sheet, r) : null;
+            if (idle != null)   // somebody hired and not on the rota yet, whom this plan gives hours
+            {
+                box.Row("reallife_rota_brief_idle", idle, CellTone.Yellow);
+                RotaNames(box, card, sheet, _rotaIdle, index, onPlan);
+            }
             RotaReplaceRows(box, card, sheet, index, onPlan);
             RotaDemandRow(box, sheet, index);
+            RotaCleanRow(box, r);
             string does = CompanyText.T(RotaDoKeys[RotaBrief.Does(r, sheet.Workers.Count)]);
             box.Row("reallife_rota_brief_plan", CompanyText.T("reallife_rota_brief_covered", "covered", r.Plan.CoveredHours.ToString(),
                 "wanted", r.Plan.WantedHours.ToString(), "does", does));
@@ -149,6 +157,48 @@ namespace RealLifeOverhaul.Economy
                     : CompanyText.T("reallife_rota_brief_nohours_any", "name", name, "hours", hours));
             }
             return words;
+        }
+
+        // "Neil Bruno: 40 h" for each person not left as they are with no hours in the rota as it is and hours in the rung; null for nobody.
+        private string RotaIdleWords(RotaSheet sheet, RotaRung r)
+        {
+            _rotaIdle.Clear();
+            RotaRung now = sheet.Ladder.Rungs[0];
+            string words = null;
+            for (int w = 0; w < sheet.Workers.Count && w < sheet.Problem.Workers; w++)
+            {
+                bool kept = w < sheet.Fixed.Length && sheet.Fixed[w];
+                if (kept || RotaBrief.HoursOf(now, w) > 0 || RotaBrief.HoursOf(r, w) <= 0)
+                {
+                    continue;
+                }
+                _rotaIdle.Add(w);
+                words = RotaJoin(words, CompanyText.T("reallife_rota_brief_person_any", "name", RotaGame.WorkerName(sheet.Workers[w]), "hours", RotaBrief.HoursOf(r, w).ToString()));
+            }
+            return words;
+        }
+
+        // Cleaning against what the dirt needs (RotaRung.CleanNeed): enough, or the hours left undone in warning colour; a hire
+        // advised for it alone says so. Nothing where the business needs no cleaning of its own.
+        private static void RotaCleanRow(InfoBox box, RotaRung r)
+        {
+            if (r.CleanNeed <= 0)
+            {
+                return;
+            }
+            string need = r.CleanNeed.ToString();
+            if (r.CleanShort > 0)
+            {
+                box.Row("reallife_rota_brief_clean", CompanyText.T("reallife_rota_brief_clean_short", "hours", r.CleanShort.ToString(), "need", need), CellTone.Yellow);
+            }
+            else
+            {
+                box.Row("reallife_rota_brief_clean", CompanyText.T("reallife_rota_brief_clean_ok", "need", need), CellTone.Green);
+            }
+            if (r.ForClean)
+            {
+                box.Note(CompanyText.T("reallife_rota_brief_clean_hire"));
+            }
         }
 
         // A worker's employee id, the person picks' key: an index shifts when somebody before them leaves.

@@ -176,6 +176,7 @@ namespace RealLifeOverhaul.Economy
             }
             if (_cleanPays)
             {
+                CleanToNeed();
                 Array.Copy(_dayClean, _dayPaid, Days);
             }
             _cleanPays = false;

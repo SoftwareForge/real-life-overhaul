@@ -40,7 +40,7 @@ namespace RealLifeOverhaul.Economy
             RotaSheet sheet = _director.RotaSheetFor(at);
             if (sheet == null)
             {
-                box.Title(at.Name);
+                box.TitleLink(at.Name, () => OpenBizMan(at.Reg));
                 string why = _director.RotaNoSheetText(at);
                 box.Line(CompanyText.T(why), CellTone.Yellow);
                 BackButton(box);

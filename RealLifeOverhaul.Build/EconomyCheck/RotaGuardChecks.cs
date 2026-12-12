@@ -106,7 +106,7 @@ internal static partial class Program
         }
         Check(working, "rota guard: a hire for security always works some of the guard hours left empty");
         string log = CompanySource("CompanyDirector.RotaLog.cs");
-        Check(log.Contains("r.Gain >= RotaLadder.GainLeast || r.ForGuard") && log.Contains("(r.ForGuard ? \" for security\" : string.Empty)"),
+        Check(log.Contains("r.Gain >= RotaLadder.GainLeast || r.ForGuard") && log.Contains("(r.ForGuard ? \" for security\" :"),
             "rota guard: the self-check line lets a hire for security add too little, and names it");
     }
 

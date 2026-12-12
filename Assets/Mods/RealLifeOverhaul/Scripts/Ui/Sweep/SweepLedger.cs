@@ -121,7 +121,8 @@ namespace RealLifeOverhaul.Ui
 
             // ------------------------------------------------------------------------------------------------ the parts every mod window is made of (Core/GameUi)
             Row("AppShell, InfoBox and their parts", SweepState.WayBack, "shell_frame", "the old pages of an app; the kit's face stands over the app's panel while its switch is on",
-                "Core/GameUi/AppShell.cs", "Core/GameUi/InfoBox.cs", "Core/GameUi/InfoBox.Frame.cs", "Core/GameUi/InfoBox.Look.cs", "Core/GameUi/InfoBox.Slider.cs"),
+                "Core/GameUi/AppShell.cs", "Core/GameUi/InfoBox.cs", "Core/GameUi/InfoBox.Frame.cs", "Core/GameUi/InfoBox.Look.cs", "Core/GameUi/InfoBox.Parts.cs",
+                "Core/GameUi/InfoBox.Slider.cs"),
             Row("The help frame", SweepState.WayBack, "game_help", "the old Guide pages and the build mode window", "Core/GameUi/HelpFrame.cs"),
             Row("The pick list (TravelList, DeskList)", SweepState.Follows, "world_picker",
                 "every list window but the scene windows and the Garage's is read by the picker, which leaves a scene's to the scenes screen and the Garage's to the garage strip",

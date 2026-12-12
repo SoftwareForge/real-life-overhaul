@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _cleanWage = shop.StationWage[cleaning];
+            DirtNeed(_open, _needDay);   // the least the week cleans, whatever the hours bring (CleanToNeed)
             for (int cell = 0; cell < Cells; cell++)
             {
                 int served = 0, wage, count;

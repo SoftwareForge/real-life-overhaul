@@ -76,9 +76,9 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < l.Count; i++)
             {
                 RotaRung r = l.Rungs[i];
-                pass &= r.Kind != RotaRungKind.Hire || r.Gain >= RotaLadder.GainLeast || r.ForGuard;   // security is hired for though it adds too little
+                pass &= r.Kind != RotaRungKind.Hire || r.Gain >= RotaLadder.GainLeast || r.ForGuard || r.ForClean;   // security and cleaning are hired for though they add too little
                 rungs += (i > 0 ? " > " : string.Empty) + (r.Kind == RotaRungKind.AsItIs ? "now" : r.Kind == RotaRungKind.Best ? "best" : "hire " + r.Hires)
-                         + " " + r.Sum.Hours + " h " + r.Sum.Net / 100 + (r.ForGuard ? " for security" : string.Empty);
+                         + " " + r.Sum.Hours + " h " + r.Sum.Net / 100 + (r.ForGuard ? " for security" : r.ForClean ? " for cleaning" : string.Empty);
             }
             string stop = RotaLadder.Loses(l) ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would cost " + -l.StopGain / 100 + " a week more than it brings"
                 : l.Stop == RotaEnd.TooLittle ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100
