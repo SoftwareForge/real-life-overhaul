@@ -43,7 +43,7 @@ namespace RealLifeOverhaul.Economy
 
         public SalesBuffers SalesBuffers => _salesBuffers;
 
-        /// <summary>The business types the player runs now (the factory too), in the game's order: those a buffer can be set for.</summary>
+        /// <summary>The business types the player runs now that sell goods, in the game's order: those a buffer can be set for.</summary>
         public IReadOnlyList<string> SalesTypes
         {
             get
