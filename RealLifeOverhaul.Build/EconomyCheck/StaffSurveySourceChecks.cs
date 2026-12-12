@@ -80,9 +80,9 @@ internal static partial class Program
             c => MemberText(c, "internal void SurveyAll()").Contains("SurveyWake();") && !MemberText(c, "internal void SurveyAll()").Contains("SurveyAsk(")
                  && MemberText(c, "internal StaffSurvey SurveyOf(string place)").Contains("if (at != null && (s == null || s.Stale))\n                {\n                    SurveyWake();")
                  && MemberText(c, "private void SurveyWake()").Contains("StartCoroutine(Guard.Routine(SurveyPace()));"),
-            "SurveyWake();\n            }\n        }\n\n        /// <summary>True while", "for (int i = 0; i < _rotaPlaces.Count; i++) { SurveyAsk(_rotaPlaces[i]); }\n            }\n        }\n\n        /// <summary>True while");
+            "SurveyWake();\n            }\n        }\n\n        /// <summary>\n        /// Every business worked out again", "for (int i = 0; i < _rotaPlaces.Count; i++) { SurveyAsk(_rotaPlaces[i]); }\n            }\n        }\n\n        /// <summary>\n        /// Every business worked out again");
         SurveyRule("a stale row is still given, marked", survey,
-            c => MemberText(c, "internal StaffSurvey SurveyOf(string place)").Contains("s.Stale = at == null || StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, at.Roster);"),
+            c => MemberText(c, "internal StaffSurvey SurveyOf(string place)").Contains("s.Stale = at == null || StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, at.Roster) || _surveyForced.Contains(place);"),
             "s.Stale = at == null || ", "s.Stale = ");
         SurveyRule("finished surveys redraw only the Rota list, at most once a second, and never the kit's face", jobs + survey,
             c => SurveyOrder(MemberText(c, "private bool RotaSlice()"), "if (job.Kind == JobSurvey)\n                {\n                    SurveyDone();", "else if (job.Kind != JobTell)", "&& job.Kind != JobSurvey)")

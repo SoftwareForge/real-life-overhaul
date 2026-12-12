@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Economy
 
         private readonly Dictionary<string, StaffSurvey> _surveys = new Dictionary<string, StaffSurvey>(16);
         private readonly HashSet<string> _surveyTried = new HashSet<string>();   // asked since the places were last read
+        private readonly HashSet<string> _surveyForced = new HashSet<string>();  // to be worked out again whatever their day and staff (Recalculate)
         private bool _surveyOff, _surveyPacing, _surveyMore, _surveyRedraw;
         private float _surveyRedrawAt;              // real time of the last redraw for finished surveys
 
@@ -39,7 +40,7 @@ namespace RealLifeOverhaul.Economy
                 _surveys.TryGetValue(place, out StaffSurvey s);
                 if (s != null)
                 {
-                    s.Stale = at == null || StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, at.Roster);
+                    s.Stale = at == null || StaffSurvey.IsStale(s.Day, s.Roster, Save.Day, at.Roster) || _surveyForced.Contains(place);
                 }
                 if (at != null && (s == null || s.Stale))
                 {
@@ -60,6 +61,35 @@ namespace RealLifeOverhaul.Economy
             if (SurveyOn && Save != null)
             {
                 SurveyWake();
+            }
+        }
+
+        /// <summary>
+        /// Every business worked out again, whatever its day and staff (the Rota list's Recalculate): the staff counted anew, the
+        /// sheet a page shows dropped, a business the planner failed on tried again. The rows keep their figures until their new
+        /// ones are there; the pass goes on one business at a time as ever.
+        /// </summary>
+        internal void SurveyRecalculate()
+        {
+            if (!SurveyOn || Save == null)
+            {
+                return;
+            }
+            try
+            {
+                RotaGame.CountStaff(_rotaPlaces);
+                _rotaSheetGood = false;
+                _rotaFailed.Clear();
+                _surveyTried.Clear();
+                for (int i = 0; i < _rotaPlaces.Count; i++)
+                {
+                    _surveyForced.Add(_rotaPlaces[i].Place);
+                }
+                SurveyWake();
+            }
+            catch (Exception e)
+            {
+                SurveyFault("recalculating", e);
             }
         }
 
@@ -100,7 +130,7 @@ namespace RealLifeOverhaul.Economy
 
         private bool SurveyStale(RotaPlace place)
         {
-            return !_surveys.TryGetValue(place.Place, out StaffSurvey s) || s.Due(Save.Day, place.Roster);
+            return !_surveys.TryGetValue(place.Place, out StaffSurvey s) || s.Due(Save.Day, place.Roster) || _surveyForced.Contains(place.Place);
         }
 
         // Once between two readings of the places: a business that keeps changing is not asked for over and over.
@@ -268,6 +298,7 @@ namespace RealLifeOverhaul.Economy
                     string skill = RotaGame.GroupSkill(sheet, g);
                     roles[g] = !string.IsNullOrEmpty(skill) ? skill : g < sheet.GroupNames.Count ? sheet.GroupNames[g] : null;
                 }
+                _surveyForced.Remove(place.Place);
                 _surveys[place.Place] = StaffSurvey.Summarize(place.Place, Save.Day, place.Roster, sheet.Ladder, SurveyShort(sheet), roles, names, sheet.Fixed, ids);
             }
             catch (Exception e)
@@ -287,6 +318,7 @@ namespace RealLifeOverhaul.Economy
         {
             if (SurveyOn && place != null && Save != null)
             {
+                _surveyForced.Remove(place.Place);
                 _surveys[place.Place] = StaffSurvey.None(place.Place, Save.Day, place.Roster);
             }
         }
@@ -299,6 +331,7 @@ namespace RealLifeOverhaul.Economy
             }
             _surveyOff = true;
             _surveys.Clear();
+            _surveyForced.Clear();
             for (int i = _rotaJobs.Count - 1; i >= 1; i--)
             {
                 if (_rotaJobs[i].Kind == JobSurvey)
@@ -314,6 +347,7 @@ namespace RealLifeOverhaul.Economy
         {
             _surveys.Clear();
             _surveyTried.Clear();
+            _surveyForced.Clear();
             _surveySheet = null;
         }
     }

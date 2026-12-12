@@ -41481,5 +41481,7 @@
   "reallife_rota_brief_clean_ok": "Keeps up with the dirt: {need} h a week",
   "reallife_rota_brief_clean_short": "{hours} of the {need} h a week the dirt needs left undone",
   "reallife_rota_brief_clean_hire": "Advised so that the floor is cleaned as much as the dirt needs, though it adds less than a hire must.",
-  "reallife_rota_st_clean": "Cleaning short: {hours} h"
+  "reallife_rota_st_clean": "Cleaning short: {hours} h",
+  "reallife_rota_recalc": "Recalculate all",
+  "reallife_rota_recalc_note": "Works out every business again, one after another, whatever was worked out today. Each row keeps its figures, with dots under As of, until its new ones are there."
 }
