@@ -102,6 +102,14 @@ namespace RealLifeOverhaul.GameUi
             header.transform.Find("Accent").GetComponent<Image>().color = _accent;   // by name: a text grows children of its own when it draws
             var title = header.transform.Find("Title").GetComponent<TMP_Text>();
             title.text = words ?? string.Empty;
+            Button link = title.GetComponent<Button>();   // a header used again may have been a link (TitleLink)
+            if (link != null)
+            {
+                link.onClick.RemoveAllListeners();
+                link.enabled = false;
+                title.raycastTarget = false;
+                title.fontStyle &= ~FontStyles.Underline;
+            }
             if (_pageKey == null)
             {
                 _pageKey = title.text;   // the same title is the same page written again: its scroll is kept
@@ -111,6 +119,24 @@ namespace RealLifeOverhaul.GameUi
             _chips = null;
             _chipsWidth = 0f;
             _chipsBelow = false;
+            return title;
+        }
+
+        /// <summary>The page's title as a link, underlined: a click runs <paramref name="click"/> (a business's own page in the game, say).</summary>
+        public TMP_Text TitleLink(string words, Action click)
+        {
+            using var own = Timed();
+            TMP_Text title = Header(words);
+            if (click == null)
+            {
+                return title;
+            }
+            Button link = title.GetComponent<Button>() ?? title.gameObject.AddComponent<Button>();
+            link.transition = Selectable.Transition.None;
+            link.enabled = true;
+            link.onClick.AddListener(Guard.Listener(() => click()));
+            title.raycastTarget = true;
+            title.fontStyle |= FontStyles.Underline;
             return title;
         }
 

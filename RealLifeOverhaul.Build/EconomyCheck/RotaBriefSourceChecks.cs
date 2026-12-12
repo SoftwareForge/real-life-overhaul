@@ -11,12 +11,12 @@ internal static partial class Program
         string brief = SurveySource("CompanyApp.RotaBrief.cs"), shorts = SurveySource("CompanyApp.RotaShort.cs"), link = SurveySource("CompanyApp.RotaLink.cs");
         string page = MemberText(plans, "private void RotaPlans(");
         BriefRule("the business's page leads its box with the summary of the advised plan, before Customers", plans,
-            c => SurveyOrder(MemberText(c, "private void RotaPlans("), "box.Title(at.Name);", "RotaSummary(box, sheet, l.Recommended, false);",
+            c => SurveyOrder(MemberText(c, "private void RotaPlans("), "box.TitleLink(at.Name, () => OpenBizMan(at.Reg));", "RotaSummary(box, sheet, l.Recommended, false);",
                 "box.Section(\"reallife_ibox_sec_customers\");"),
             "RotaSummary(box, sheet, l.Recommended, false);", "RotaSummary(box, sheet, 0, false);");
         BriefRule("a person picked on the business's page has the box to themselves, in the advised plan", plans,
             c => SurveyOrder(MemberText(c, "private void RotaPlans("), "RotaYourPeople(sheet, l.Recommended, ref selected);",
-                "if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))", "return;", "box.Title(at.Name);"),
+                "if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))", "return;", "box.TitleLink(at.Name, () => OpenBizMan(at.Reg));"),
             "if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))", "if (who >= 0 && RotaPerson(box, sheet, 0, who))");
         BriefRule("with a person picked a plan clicked opens with that person in it: the details follow the plan", plans,
             c => MemberText(c, "private void RotaPlans(").Contains("TableRow row = Row(person ? RotaBrief.PersonIn(place, i, RotaIdOf(sheet, who)) : \"rung:\" + place + \":\" + i);"),
@@ -124,6 +124,23 @@ internal static partial class Program
             "OpenStaff(\"emp:\" + id);", string.Empty);
         Check(!plans.Contains("private void RotaYourPeople(") && page.Length > 0 && SurveyLines(plans) <= 450 && SurveyLines(brief) <= 400 && SurveyLines(shorts) <= 400 && SurveyLines(link) <= 400
               && SurveyLines(week) <= 400 && SurveyLines(rota) <= 400, "rota brief: the files stay in size");
+        RotaTitleLinks(plans, rota);
+    }
+
+    // The business's name in the box's title opens its own page in the game's BizMan; a header used again is plain again.
+    private static void RotaTitleLinks(string plans, string rota)
+    {
+        const string Link = "box.TitleLink(at.Name, () => OpenBizMan(at.Reg));";
+        BriefRule("the business's page has its name as a link to its BizMan page", plans,
+            c => MemberText(c, "private void RotaPlans(").Split(Link).Length == 3 && !c.Contains("box.Title(at.Name);"), Link, "box.Title(at.Name);");
+        BriefRule("the business with no rota sheet has its name as a link too", rota, c => c.Contains(Link), Link, "box.Title(at.Name);");
+        string parts = ModSource(@"Core\GameUi\InfoBox.Parts.cs").Replace("\r\n", "\n");
+        BriefRule("a header used again drops the link it had", parts,
+            c => SurveyOrder(MemberText(c, "public TMP_Text Header("), "link.onClick.RemoveAllListeners();", "link.enabled = false;", "title.raycastTarget = false;"),
+            "link.onClick.RemoveAllListeners();", string.Empty);
+        BriefRule("the title link listens only when it was given a click", parts,
+            c => SurveyOrder(MemberText(c, "public TMP_Text TitleLink("), "if (click == null)", "return title;", "link.onClick.AddListener("),
+            "if (click == null)", "if (false)");
     }
 
     // A rule holds for the source and fails for a variant of it, so the rule can see what it guards.
