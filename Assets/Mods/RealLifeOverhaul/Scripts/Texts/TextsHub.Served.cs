@@ -46,7 +46,7 @@ namespace RealLifeOverhaul.Texts
         public string ServedLine(TextRequest r, string words, bool mended)
         {
             var b = new StringBuilder(256);
-            b.Append("RLO Texts line: ").Append(r.Intent ?? "?");
+            b.Append("RLO Texts line: ").Append((r.Source == TextSource.Service ? ServiceCardOf(r) : r.Intent) ?? "?");
             if (r.Key != null)
             {
                 b.Append(" (").Append(r.Key).Append(')');

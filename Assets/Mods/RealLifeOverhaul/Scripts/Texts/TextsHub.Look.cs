@@ -299,6 +299,7 @@ namespace RealLifeOverhaul.Texts
             w.Intent = intent;
             w.Sheet = sheet;
             w.Card = TextCard.Card(sheet);
+            w.Mended = false;   // the service's mending is not the pack's
             w.Lang = pack.Lang;
             w.Untold = pack.Untold;
             w.Lowercase = pack.Lowercase;
@@ -420,7 +421,7 @@ namespace RealLifeOverhaul.Texts
                 Shown++;
                 ServiceShown += w.ViaService ? 1 : 0;
                 w.Request.Shown = TextShownWhy.Model;
-                Tally.Count(w.ViaService ? ServiceTally : Pack, w.Request.Intent, TextShownWhy.Model);
+                Tally.Count(w.ViaService ? ServiceTally : Pack, w.ViaService ? ServiceCardOf(w.Request) : w.Request.Intent, TextShownWhy.Model);
                 return;
             }
             ServiceFell += w.ViaService && !w.Request.ServiceOnly ? 1 : 0;   // a service request that ended in the written line without reaching the pack

@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Texts
         public TextUse Use;
         public string Key;                  // what it is for, and what kept words go under; the same key asked again replaces the request
         public string Intent;               // "friend.invite.coffee"
+        public string ServiceIntent;        // the card Your own AI is asked with instead of Intent; null: Intent. The pack keeps Intent
         public string Branch;               // the outcome the game decided, for intents with more than one card; null for one
         public readonly TextWho Who = new TextWho();
         public readonly TextSlots Slots = new TextSlots();

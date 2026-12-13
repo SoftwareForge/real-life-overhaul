@@ -735,6 +735,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextSignIn.cs" Link="Mod\TextSignIn.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextService.cs" Link="Mod\TextService.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextServiceContext.cs" Link="Mod\TextServiceContext.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextCallBudget.cs" Link="Mod\TextCallBudget.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextLanguages.cs" Link="Mod\TextLanguages.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextSlotKinds.cs" Link="Mod\TextSlotKinds.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextMemoryRules.cs" Link="Mod\TextMemoryRules.cs" />
