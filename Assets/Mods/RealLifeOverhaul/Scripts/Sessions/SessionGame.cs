@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using BigAmbitions.Items;
 using Controllers;
 using Entities;
 using Helpers;
 using Player.HUD.ItemInfoOverlays;
 using RealLifeOverhaul.Careers;
+using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.Tech;
 using UI.Notification;
 using UnityEngine;
@@ -81,7 +83,7 @@ namespace RealLifeOverhaul.Sessions
 
         /// <summary>
         /// The office's computer workstations with their chairs (the stations the game seats its people at), how many of them
-        /// nobody is rostered at in the business's week, and the owner's desk: the first of those by the layout's ids, the
+        /// nobody is rostered at in the business's week, and the owner's desk: the one named as theirs (RotaSeatRules), else the first of those by the layout's ids, the
         /// same every visit and on every machine; null with none. One pass over the building's items and its week.
         /// </summary>
         public static EmployeeStationController OwnDesk(BuildingManager manager, BuildingRegistration reg, out int desks, out int free)
@@ -116,6 +118,14 @@ namespace RealLifeOverhaul.Sessions
             free = Found.Count;
             Found.Sort(ById);
             EmployeeStationController own = Found.Count > 0 ? Found[0] : null;
+            for (int i = 0; i < Found.Count; i++)
+            {
+                if (RotaSeatRules.Mine(Found[i].ItemInstance.alias))
+                {
+                    own = Found[i];   // the one the player keeps by its name
+                    break;
+                }
+            }
             Found.Clear();
             Rostered.Clear();
             return own;
@@ -130,7 +140,7 @@ namespace RealLifeOverhaul.Sessions
         /// <summary>
         /// A number that changes when somebody is put on or taken off a workstation in the week's rota. Taking a person off the last
         /// free desk changes no item, so without it the owner's desk was never looked for again until the player left and came back.
-        /// One pass over the week's shifts, once a second at most.
+        /// The desks named as the owner's count too (RotaSeatRules). One pass over the week's shifts and the items, once a second at most.
         /// </summary>
         public static int Roster(BuildingRegistration reg)
         {
@@ -144,6 +154,16 @@ namespace RealLifeOverhaul.Sessions
                     if (shifts[s] != null && !string.IsNullOrEmpty(shifts[s].employeeId) && !string.IsNullOrEmpty(shifts[s].itemInstanceId))
                     {
                         sig = unchecked(sig * 31 + shifts[s].itemInstanceId.GetHashCode());
+                    }
+                }
+            }
+            if (reg != null && reg.itemInstances != null)
+            {
+                foreach (KeyValuePair<string, ItemInstance> item in reg.itemInstances)
+                {
+                    if (item.Value != null && RotaSeatRules.Mine(item.Value.alias))
+                    {
+                        sig = unchecked(sig + item.Key.GetHashCode());   // a desk renamed to be the owner's
                     }
                 }
             }

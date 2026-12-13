@@ -713,6 +713,10 @@ namespace RealLifeOverhaul.Ui
             {
                 beside.Add(Note(CompanyText.T("reallife_rota_broken", "station", sheet.Broken[i]), UiRole.WarnText));
             }
+            for (int i = 0; i < sheet.Seats.Count && i < 2; i++)
+            {
+                beside.Add(Note(CompanyText.T("reallife_rota_seat", "station", sheet.Seats[i]), UiRole.Muted));
+            }
             if (shop.Stock.Products > 0 && runsOut)
             {
                 RotaWeekSum adv = l.Rungs[l.Recommended].Sum;

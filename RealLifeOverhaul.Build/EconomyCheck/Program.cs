@@ -2101,6 +2101,7 @@ internal static partial class Program
         {
             Rota();        // (the staff rota planner alone: the solver, the advice, the ladder, the stock and the degenerate problems: Rota*Checks.cs)
             RotaFixes();   // (and its director's faults: RotaFixChecks.cs)
+            RotaSeatChecks();   // (a workstation the owner keeps by its name: RotaSeatChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -2502,6 +2503,7 @@ internal static partial class Program
         ChessFixes();   // street chess: the whole setup clear of crossings in both placement paths (ChessFixChecks.cs)
         FrameFixes();   // the first car's and the street chess stutters: What's new in all eleven languages (FrameFixChecks.cs)
         ContactsTalk();   // the Contacts thread keeps a call's conversation: the history's order, caps, save, the places that keep and read it, What's new in all eleven languages (ContactsTalkChecks.cs)
+        RotaSeatChecks(); // a workstation the owner keeps by its name: no station of the planner's, the desk of the sessions (RotaSeatChecks.cs)
         TalkCallsChecks(); // a contact's lines split into calls and the earlier calls that fit a budget (TalkCallsChecks.cs)
         TalkThreadChecks(); // past calls as blocks among the texts of the game's Contacts thread, and what keeps that thread the game's (TalkThreadChecks.cs)
         TextServiceContextChecks(); // LM Studio's loaded context length is read for the model in use, 0 when unknown (TextServiceContextChecks.cs)
