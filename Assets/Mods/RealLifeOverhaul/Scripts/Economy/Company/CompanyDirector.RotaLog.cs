@@ -45,7 +45,8 @@ namespace RealLifeOverhaul.Economy
                    + " of " + s.Come + " customers served (" + s.LostUnmanned + " found nobody, " + s.LostFull + " over what the stations serve), sales "
                    + s.Sales / 100 + " (dirt takes " + s.Clean / 100 + "), wages " + s.Wages / 100 + ", fees " + s.Fees / 100 + ", theft " + s.Theft / 100
                    + ", night risk " + s.Night / 100 + ", demands " + s.Demands / 100 + ", net " + s.Net / 100
-                   + (r.Kind != RotaRungKind.AsItIs ? ", gain " + r.Gain / 100 : string.Empty) + ", " + r.Plan.UnmetCount + " demand(s) unmet";
+                   + (r.Kind != RotaRungKind.AsItIs ? ", gain " + r.Gain / 100 : string.Empty) + ", " + r.Plan.UnmetCount + " demand(s) unmet"
+                   + (r.CleanLow >= 0 ? ", the floor at " + r.CleanLow + " at its dirtiest and under " + RotaDirt.Least + " in " + r.CleanShort + " open h" : string.Empty);
         }
 
         // A business's ladder in the log: the self-check line of each working out (verbose), and every rung for the test.
@@ -80,6 +81,11 @@ namespace RealLifeOverhaul.Economy
                 rungs += (i > 0 ? " > " : string.Empty) + (r.Kind == RotaRungKind.AsItIs ? "now" : r.Kind == RotaRungKind.Best ? "best" : "hire " + r.Hires)
                          + " " + r.Sum.Hours + " h " + r.Sum.Net / 100 + (r.ForGuard ? " for security" : r.ForClean ? " for cleaning" : string.Empty);
             }
+            string lets = string.Empty;
+            for (int i = 0; i < l.LetCount && l.Lets[i].Worker < sheet.Workers.Count; i++)
+            {
+                lets += (i == 0 ? "; better without " : ", then ") + RotaGame.WorkerName(sheet.Workers[l.Lets[i].Worker]) + " +" + l.Lets[i].Gain / 100;
+            }
             string stop = RotaLadder.Loses(l) ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would cost " + -l.StopGain / 100 + " a week more than it brings"
                 : l.Stop == RotaEnd.TooLittle ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100
                                                         + ", under the " + l.StopNeed / 100 + " a rung must"
@@ -88,14 +94,15 @@ namespace RealLifeOverhaul.Economy
                 : l.Stop == RotaEnd.Stock ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100 + ", under the "
                                             + l.StopNeed / 100 + " a rung must, because the goods run out first"
                 : "everybody the paying hours take is there";
-            string line = "Company check (rota plans, " + place.Name + "): " + rungs + "; recommended rung " + l.Recommended + "; ends because " + stop + "; "
+            string line = "Company check (rota plans, " + place.Name + "): " + rungs + "; recommended rung " + l.Recommended + lets + "; ends because " + stop + "; "
                           + (l.Mode == RotaMode.StaffFirst ? "staff first" : "lean")
                           + (l.ModeAuto ? " (chosen by the week: lean " + l.LeanNet / 100 + ", staff first " + l.StaffNet / 100 + ")" : " (the player's choice)")
                           + (shop.Cleaned ? "; the cleaning service cleans it" : string.Empty)
                           + "; everybody in every plan inside the hours a week they ask for or without hours (" + left + " left without, over the plans and the fill)"
                           + "; customers a week by the hour of the day (the game's calculator): " + hours + "; a customer " + shop.Margin
                           + " hundredths, satisfaction " + shop.Content + ", cleanliness " + shop.CleanNow + ", dirt a customer " + shop.DirtPerCustomer
-                          + " and a cleaner's hour " + shop.CleanPerHour + " (thousandths of a point), theft a customer " + shop.TheftRate
+                          + " and a cleaner's hour " + shop.CleanPerHour + " (thousandths of a point, " + (shop.Dirt.Known ? "its floor known spot by spot" : "by its mean dirt")
+                           + "), theft a customer " + shop.TheftRate
                           + " hundredths up to " + shop.TheftLimit + " an hour, a night shut " + shop.NightRisk + " hundredths; " + l.Steps + " step(s): "
                           + (pass ? "PASS" : "FAIL");
             if (always)

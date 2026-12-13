@@ -13,6 +13,7 @@ namespace RealLifeOverhaul.Economy
     {
         private readonly int[] _needDay = new int[Days], _needRung = new int[Days], _needBest = new int[Days];
         private readonly RotaRung _hireClean = new RotaRung();   // the candidate that leaves the least of that undone, paying or not
+        private const int CleanWorth = 3;   // a hire for cleaning alone lifts the floor by at least so much (Judge's tens of points) where it is known
         private int _cleanGroup, _cleanLeft;
         private bool _cleanAny;
 
@@ -85,10 +86,25 @@ namespace RealLifeOverhaul.Economy
         /// rung leaves undone: one target for every week, so a week closing hours is not cleaner for it. Weeks are compared by it
         /// before what they come to, and a hire for cleaning is judged by it.
         /// </summary>
-        internal int CleanLeft(RotaRung rung) => Undone(rung, _needBest);
+        internal int CleanLeft(RotaRung rung)
+        {
+            if (!KnowsDirt(_shop))
+            {
+                return Undone(rung, _needBest);
+            }
+            Judge(rung.Plan, rung.Open, _outlook.Best, _servedBest, out _, out int missing);
+            return missing;
+        }
 
         private void Short(RotaRung rung)
         {
+            if (KnowsDirt(_shop))
+            {
+                rung.CleanShort = Judge(rung.Plan, rung.Open, rung.Open, rung.Served, out rung.CleanLow, out _);
+                rung.CleanNeed = 0;
+                return;
+            }
+            rung.CleanLow = -1;
             rung.CleanShort = CleanShortOf(rung, rung.Open, _needRung);
             rung.CleanNeed = 0;
             for (int d = 0; d < Days; d++)
@@ -160,7 +176,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             int was = CleanLeft(_into.Rungs[_into.Count - 1]), left = CleanLeft(_cand);
-            if (left < was && (!_cleanAny || left < _cleanLeft || (left == _cleanLeft && Better(_cand, _hireClean))))
+            if (left < was && (!KnowsDirt(_shop) || was - left >= CleanWorth) && (!_cleanAny || left < _cleanLeft || (left == _cleanLeft && Better(_cand, _hireClean))))
             {
                 CopyRung(_cand, _hireClean);
                 _cleanGroup = g;

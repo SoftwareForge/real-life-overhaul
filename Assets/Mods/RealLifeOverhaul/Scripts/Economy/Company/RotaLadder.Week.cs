@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Economy
             _cleanOn = shop.HasCustomers && !shop.Cleaned && cleaning >= 0 && shop.DirtPerCustomer > 0 && shop.CleanPerHour > 0;
             _cleanCount = _cleanTarget = _moveAt = 0;
             _cleanPays = true;
+            _known = false;
             Array.Clear(_clean, 0, Cells);
             Array.Clear(_dayClean, 0, Days);
             Array.Clear(_dayPaid, 0, Days);
@@ -48,10 +49,15 @@ namespace RealLifeOverhaul.Economy
                 _servedEst[cell] = served;
             }
             CleanRoom();
+            _known = KnowsDirt(shop) && !_byMean;
+            if (_known)
+            {
+                DirtBegin();
+            }
             for (int w = 0; w < _base.Workers; w++)
             {
                 int home = Home(_base, w);
-                _cleanTarget += !_benched[w] && w != _without && home >= 0 && shop.GroupKind[home] == RotaGroupKind.Cleaning ? Least(_base.Worker[w]) : 0;
+                _cleanTarget += !_benched[w] && !Away(w) && home >= 0 && shop.GroupKind[home] == RotaGroupKind.Cleaning ? Least(_base.Worker[w]) : 0;
             }
             _phase = PhaseClean;
         }
@@ -99,7 +105,7 @@ namespace RealLifeOverhaul.Economy
                 int asked = 0, wanted = 0;
                 for (int w = 0; w < _base.Workers; w++)
                 {
-                    asked += Home(_base, w) == g && !_benched[w] && w != _without ? Least(_base.Worker[w]) : 0;
+                    asked += Home(_base, w) == g && !_benched[w] && !Away(w) ? Least(_base.Worker[w]) : 0;
                 }
                 for (int i = 0; asked > 0 && i < Cells * stations; i++)
                 {
@@ -174,7 +180,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     _work.Can[w * stations + s] = _base.Can[w * stations + s];
                 }
-                tried |= w != _without && _fit.HoursOf(w) == 0;
+                tried |= !Away(w) && _fit.HoursOf(w) == 0;
             }
             if (tried)
             {

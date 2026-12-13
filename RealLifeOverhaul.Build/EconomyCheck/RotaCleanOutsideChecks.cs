@@ -216,6 +216,7 @@ internal static partial class Program
         {
             RotaCase o = RotaGapCleanersCase(), c = RotaGapCleanersCase();
             o.Maker.CleanInHours = true;
+            c.Maker.NoLetGo = true;   // whether the shop does better without one of them is RotaLetGoChecks' matter: here, that the week left nobody out
             RotaLadderResult before = RotaClimb(o, mode), l = RotaClimb(c, mode);
             RotaRung best = l.Rungs[1], was = before.Rungs[1];
             string wrong = RotaCleanWrong(c, best), text = " (mode " + mode + ": " + RotaGapLadderText(l) + ")";
@@ -343,6 +344,7 @@ internal static partial class Program
                 RotaCase c = RotaGenCase(seed), o = RotaGenCase(seed), ck = RotaGenCase(seed), ok = RotaGenCase(seed);
                 o.Maker.CleanInHours = ok.Maker.CleanInHours = true;
                 ck.Maker.KeepGaps = ok.Maker.KeepGaps = true;
+                c.Maker.NoLetGo = o.Maker.NoLetGo = ck.Maker.NoLetGo = ok.Maker.NoLetGo = true;   // the steps counted are those of the rungs
                 RotaLadderResult l = RotaClimb(c, mode), before = RotaClimb(o, mode);
                 RotaNoGapAdd(game, seed, mode, c, l, RotaClimb(ck, mode));
                 RotaNoGapAdd(inHours, seed, mode, o, before, RotaClimb(ok, mode));

@@ -670,6 +670,7 @@ namespace RealLifeOverhaul.Economy
             // The ladder's two rates: points of mean dirt a customer adds, and points a cleaner's hour takes off.
             shop.DirtPerCustomer = Mathf.Max(1, Mathf.RoundToInt(shop.DirtEvents * 10f * perSpot));
             shop.CleanPerHour = Mathf.Max(1, Mathf.RoundToInt(1000f * Mathf.Max(1f, skill) / force));
+            ReadDirt(sheet, reg, Mathf.RoundToInt(force));   // the floor spot by spot, where its customers are known
         }
     }
 }

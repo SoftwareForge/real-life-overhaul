@@ -34,6 +34,7 @@ namespace RealLifeOverhaul.Economy
         public int[] GroupGoing = new int[0];   // [group] hundredths an hour for somebody new; 0: the station's wage is taken
         public int DirtPerCustomer;     // thousandths of a point of the game's mean dirt, a customer served
         public int CleanPerHour;        // thousandths of a point of it one cleaner's hour takes off
+        public readonly RotaDirt Dirt = new RotaDirt();     // its floor spot by spot, as its customers dirty it; not known where the books say nothing
         public int Content = 75;        // the customers' satisfaction now, 0 to 100 (the game's overall figure)
         public int CleanNow = 100;      // the cleanliness the last days' customers found, the one Margin was earned at
         public int TheftRate;           // hundredths the game's hourly theft takes for each customer who comes in the hour...
@@ -70,6 +71,7 @@ namespace RealLifeOverhaul.Economy
             Margin = Takings = DirtEvents = CleanHours = 0;
             HasCustomers = FixedHours = false;
             Stock.Clear();
+            Dirt.Clear();
         }
     }
 }

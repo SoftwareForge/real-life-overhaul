@@ -69,7 +69,8 @@ namespace RealLifeOverhaul.Economy
                     uint busy = _busy[w * Days + d2];
                     for (int h2 = 0; busy != 0 && h2 < Hours; h2++)
                     {
-                        if (((busy >> h2) & 1u) != 0 && Swap(level, w, d2 * Hours + h2, _pos[w * Cells + d2 * Hours + h2], cell, s, value))
+                        int held = ((busy >> h2) & 1u) != 0 ? _pos[w * Cells + d2 * Hours + h2] : -1;   // busy at a kept station (Hold): nowhere, and not given up
+                        if (held >= 0 && Swap(level, w, d2 * Hours + h2, held, cell, s, value))
                         {
                             return true;
                         }
@@ -169,7 +170,7 @@ namespace RealLifeOverhaul.Economy
                     Move(d, s, x, y, w);
                     int unmet = Unmet(holder) + Unmet(w) - before;
                     Move(d, s, x, y, holder);
-                    int wage = (_p.Worker[w].Wage - _p.Worker[holder].Wage) * (y - x);
+                    int wage = (Price(w, s) - Price(holder, s)) * (y - x);
                     bool better = unmet < 0 || (unmet == 0 && (wage < 0 || (wage == 0 && _p.Can[w * _s + s] > _p.Can[holder * _s + s])));
                     if (better && (best < 0 || unmet < bestUnmet
                         || (unmet == bestUnmet && (wage < bestWage || (wage == bestWage && _p.Can[w * _s + s] > _p.Can[best * _s + s])))))

@@ -128,6 +128,10 @@ namespace RealLifeOverhaul.Economy
         private void CleanOne()
         {
             RotaShop shop = _shop;
+            if (_known && !NeedStep())
+            {
+                return;   // first what the floor needs (RotaLadder.Dirt), then what pays by itself
+            }
             if (_cleanPays && _cleanCount < CleanMost)
             {
                 // A move is one hour more, or the same run of one to three hours more on every day (one hour alone may change
@@ -135,17 +139,25 @@ namespace RealLifeOverhaul.Economy
                 int end;
                 if (_moveAt == 0)
                 {
-                    CleanSales(shop, _open, _servedEst, _clean, 0, out _moveWarm);
-                    _moveNow = CleanSales(shop, _open, _servedEst, _clean, _moveWarm, out end);
+                    if (_known)
+                    {
+                        SettleClean();
+                        _moveNow = DirtySales();
+                    }
+                    else
+                    {
+                        CleanSales(shop, _open, _servedEst, _clean, 0, out _moveWarm);
+                        _moveNow = CleanSales(shop, _open, _servedEst, _clean, _moveWarm, out end);
+                    }
                     _moveMost = 0;
                     _moveBest = -1;
                 }
-                for (int n = 0; n < Hours && _moveAt < CleanMoves; n++, _moveAt++)
+                for (int n = 0, most = _known ? NeedTries : Hours; n < most && _moveAt < CleanMoves; n++, _moveAt++)
                 {
                     int added = CleanMove(_moveAt, 1);
-                    if (added > 0)
+                    if (added > 0 && (!_known || Workable(added)))
                     {
-                        long left = CleanSales(shop, _open, _servedEst, _clean, _moveWarm, out end) - _moveNow - (long)added * _cleanWage;
+                        long left = (_known ? DirtySales() : CleanSales(shop, _open, _servedEst, _clean, _moveWarm, out end)) - _moveNow - (long)added * _cleanWage;
                         if (left > _moveMost)
                         {
                             _moveMost = left;
@@ -176,13 +188,23 @@ namespace RealLifeOverhaul.Economy
             }
             if (_cleanPays)
             {
-                CleanToNeed();
+                if (!_known)
+                {
+                    CleanToNeed();
+                }
                 Array.Copy(_dayClean, _dayPaid, Days);
             }
             _cleanPays = false;
             CleanLeast(false);
             CleanLeast(true);
-            CleanBlocks();
+            if (_known)
+            {
+                CleanTidy();
+            }
+            else
+            {
+                CleanBlocks();
+            }
             _phase = PhaseLay;
         }
 

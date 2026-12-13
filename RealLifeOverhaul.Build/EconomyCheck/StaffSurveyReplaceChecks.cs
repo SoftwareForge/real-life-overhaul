@@ -103,8 +103,8 @@ internal static partial class Program
             c => MemberText(c, "private void RotaSurveyFormats()").Contains("_surveyReplace = CompanyText.T(\"reallife_rota_sv_replace\");") && !MemberText(c, "private void RotaSurveyCells(").Contains("CompanyText.T("),
             "_surveyReplace = CompanyText.T(\"reallife_rota_sv_replace\");", "_surveyReplace = string.Empty;");
         SurveyRule("the row keeps the people's ids from the sheet's workers, beside their names", survey,
-            c => SurveyOrder(MemberText(c, "private void SurveyKeep("), "names[w] = RotaGame.WorkerName(sheet.Workers[w]);", "ids[w] = sheet.Workers[w] != null ? sheet.Workers[w].id : null;", "StaffSurvey.Summarize(", "names, sheet.Fixed, ids);"),
-            "names, sheet.Fixed, ids);", "names, sheet.Fixed);");
+            c => SurveyOrder(MemberText(c, "private void SurveyKeep("), "names[w] = RotaGame.WorkerName(sheet.Workers[w]);", "ids[w] = sheet.Workers[w] != null ? sheet.Workers[w].id : null;", "StaffSurvey.Summarize(", "names, sheet.Fixed, ids, RotaPastOf(sheet));"),
+            "names, sheet.Fixed, ids, RotaPastOf(sheet));", "names, sheet.Fixed);");
         Check(SurveyLines(SurveySource("StaffSurvey.cs")) <= 400 && SurveyLines(SurveySource("StaffSurvey.Replace.cs")) <= 400 && SurveyLines(survey) <= 400
               && SurveyLines(cells) <= 400, "staff survey replace: the files stay under 400 lines");
     }

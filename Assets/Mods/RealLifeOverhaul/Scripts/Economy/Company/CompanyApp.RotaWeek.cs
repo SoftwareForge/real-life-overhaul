@@ -124,9 +124,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 if (index > 0)
                 {
-                    box.Line(r.Gain > 0 ? CompanyText.T("reallife_rota_sum_gain", "amount", RotaMoney(r.Gain), "plan", RotaPlanName(sheet, l.Rungs[index - 1]))
-                            : CompanyText.T("reallife_rota_plan_gain_none"),
-                        r.Gain > 0 ? CellTone.Green : CellTone.Plain);
+                    RotaGainLines(box, sheet, index);
                 }
             }
             else

@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Economy
         private readonly Dictionary<string, StaffSurvey> _surveys = new Dictionary<string, StaffSurvey>(16);
         private readonly HashSet<string> _surveyTried = new HashSet<string>();   // asked since the places were last read
         private readonly HashSet<string> _surveyForced = new HashSet<string>();  // to be worked out again whatever their day and staff (Recalculate)
+        private readonly RotaMemory _rotaMemory = new RotaMemory();   // each business's last plans, for what a departure did
         private bool _surveyOff, _surveyPacing, _surveyMore, _surveyRedraw;
         private float _surveyRedrawAt;              // real time of the last redraw for finished surveys
 
@@ -299,13 +300,20 @@ namespace RealLifeOverhaul.Economy
                     roles[g] = !string.IsNullOrEmpty(skill) ? skill : g < sheet.GroupNames.Count ? sheet.GroupNames[g] : null;
                 }
                 _surveyForced.Remove(place.Place);
-                _surveys[place.Place] = StaffSurvey.Summarize(place.Place, Save.Day, place.Roster, sheet.Ladder, SurveyShort(sheet), roles, names, sheet.Fixed, ids);
+                if (sheet.Shop.HasCustomers)
+                {
+                    _rotaMemory.Keep(place.Place, Save.Day, ids, names, sheet.Ladder);
+                }
+                _surveys[place.Place] = StaffSurvey.Summarize(place.Place, Save.Day, place.Roster, sheet.Ladder, SurveyShort(sheet), roles, names, sheet.Fixed, ids, RotaPastOf(sheet));
             }
             catch (Exception e)
             {
                 SurveyFault("summing up " + place.Name, e);
             }
         }
+
+        /// <summary>What a sheet's business came to before somebody left it lately (<see cref="RotaMemory"/>); null where nobody did.</summary>
+        internal RotaPast RotaPastOf(RotaSheet sheet) => Save != null && sheet != null && sheet.Place != null && sheet.Shop.HasCustomers ? _rotaMemory.Of(sheet.Place.Place, Save.Day) : null;
 
         // The heads each station group is short of full cover: the best week's uncovered paying hours over 40 (StaffSurvey.ShortOf).
         private static int[] SurveyShort(RotaSheet sheet)
@@ -345,6 +353,7 @@ namespace RealLifeOverhaul.Economy
 
         private void SurveyStop()
         {
+            _rotaMemory.Clear();
             _surveys.Clear();
             _surveyTried.Clear();
             _surveyForced.Clear();

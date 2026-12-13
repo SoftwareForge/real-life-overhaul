@@ -34,6 +34,7 @@ internal static partial class Program
         RotaHireRulesChecks();
         RotaGuardChecks();
         RotaCleanNeedChecks();
+        RotaDirtChecks();
         RotaShiftChecks();
         RotaRangeChecks();
         RotaStockChecks();
@@ -45,6 +46,8 @@ internal static partial class Program
         RotaBriefReplaceChecks();
         RotaDemandChecks();
         RotaReplaceChecks();
+        RotaLetGoChecks();
+        RotaPastChecks();
     }
 
     // ---------------------------------------------------------------- making a problem by hand
