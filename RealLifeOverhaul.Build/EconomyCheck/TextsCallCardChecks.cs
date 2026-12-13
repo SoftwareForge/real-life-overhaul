@@ -22,6 +22,8 @@ internal static partial class Program
         CallCardHistory();
         CallCardStyle();
         CallCardSize();
+        CallAnswerLabels();
+        CallAnswerOthers();
     }
 
     private static TextIntent CallCard(string key) => TextIntents.FindService(key, null, TextsHub.Newest);
@@ -115,7 +117,7 @@ internal static partial class Program
         Check(TextServicePrompt.For(call, "en").Contains(rule) && TextServicePrompt.For(mom, "en").Contains(rule) && !TextServicePrompt.For(dm, "en").Contains(rule)
               && !TextServicePrompt.For(greet, "en").Contains(rule) && TextServicePrompt.For(dm, "en") == TextServicePrompt.Of("en"),
             "call prompt: a call's system turn has the call rule, a direct message's and a spoken greeting's stay as they were");
-        Check(rule.Contains("who line") && rule.Contains("player line") && rule.Contains("role and memory") && rule.Contains("last line")
+        Check(rule.Contains("who line") && rule.Contains("player line") && rule.Contains("In role and memory the word you means the player; in news it means") && rule.Contains("last line")
               && rule.Contains("by your own name") && rule.Contains("texting or chat") && rule.Split(". ").Length <= 6 && rule.Length <= 620,
             "call prompt: the rule says who the speaker is, whose lines are whose, what an earlier call is, to answer the last line and never to use"
             + " one's own name for the player; six short sentences at most");
@@ -315,6 +317,117 @@ internal static partial class Program
             most = Math.Max(most, bytes / PromptBytesAToken);
         }
         Console.WriteLine("    call cards: the system turn and the examples are about " + most + " tokens at most");
-        Check(most <= 1300, "call prompt: the system turn and the examples stay under 1300 tokens in every language, which leaves room in a context of 4096 (" + most + ")");
+        Check(most <= 1000, "call prompt: the system turn and the examples stay under 1000 tokens in every language, which leaves room in a context of 4096 (" + most + ")");
+    }
+
+    // One answer of the service's through the hub for a card: the words shown, or null for the written line; the verdict with them.
+    private static string CallAnswered(string intent, string serviceIntent, bool mom, string raw, out TextVerdict verdict, out bool mended)
+    {
+        var serviceQ = new TextQueue();
+        TextsHub hub = CallHub(new TextQueue(), serviceQ, "en");
+        var log = new List<string>();
+        hub.Runner = null;   // no pack behind it: a refusal is the written line
+        hub.Detailed = () => true;
+        hub.LineLog = s => log.Add(s);
+        string got = "(none)";
+        TextRequest r = TextsAskOf("call:a", intent, null, w => got = w);
+        r.ServiceIntent = serviceIntent;
+        if (mom)
+        {
+            CallMom(r.Who);
+        }
+        r.History.Add(new TextSaid(r.Who.Player, "The shop was empty all day."));
+        hub.Ask(r, 0);
+        TextJob job = serviceQ.Take(0.1, true);
+        serviceQ.Done(job, raw, 0.5, null);
+        hub.Look(0.7);
+        verdict = TextVerdict.Ok;
+        foreach (TextVerdict v in Enum.GetValues(typeof(TextVerdict)))
+        {
+            verdict = hub.Verdicts(v) > 0 ? v : verdict;
+        }
+        mended = log.Count == 1 && log[0].EndsWith("(mended before the check)", StringComparison.Ordinal);
+        return got;
+    }
+
+    // A model that writes the call on as the card has it: its own label and a note are taken off, the player's is refused.
+    private static void CallAnswerLabels()
+    {
+        const string said = "Empty all day sounds restful to me.";
+        string[] stripped =
+        {
+            "Dana: " + said, "dana : " + said, "**Dana:** " + said, "**Dana**: " + said, "\"Dana: " + said + "\"", "Dana Reyes: " + said, "Dana:\n" + said,
+            "note: this call, now\nDana: " + said, "Note: this call, now\n\n" + said, "note: an earlier call today\nnote: this call, now\n" + said,
+            "Dana: " + said + "\nAlex: I am bored."
+        };
+        var odd = new List<string>();
+        foreach (string raw in stripped)
+        {
+            string got = CallAnswered("friend.dm.answer", CallKeys[0], false, raw, out TextVerdict v, out bool mended);
+            if (got != said || v != TextVerdict.Ok || !mended)
+            {
+                odd.Add(raw.Replace('\n', '|') + " -> " + got + " (" + v + ")");
+            }
+        }
+        Check(odd.Count == 0, "call answer: the speaker's own label in front and the notes are taken off and the words under them shown (" + string.Join("; ", odd) + ")");
+        odd.Clear();
+        string mom = CallAnswered(CallKeys[2], null, true, "Mom: " + said, out _, out _);
+        string capital = CallAnswered("friend.dm.answer", CallKeys[0], false, "Dana: empty all day sounds restful.", out _, out _);
+        Check(mom == said && capital == "Empty all day sounds restful.", "call answer: Mom's label is \"Mom:\", and what follows a label starts with a capital (" + mom + ", " + capital + ")");
+
+        foreach (string raw in new[] { "note: this call, now", "note: this call, now\n", "Dana:", "note: this call, now\nDana:\n" })
+        {
+            string got = CallAnswered("friend.dm.answer", CallKeys[0], false, raw, out TextVerdict v, out _);
+            if (got != null || v != TextVerdict.Empty)
+            {
+                odd.Add(raw.Replace('\n', '|') + " -> " + got + " (" + v + ")");
+            }
+        }
+        Check(odd.Count == 0, "call answer: a note or a label with nothing under it is refused as an empty answer (" + string.Join("; ", odd) + ")");
+        odd.Clear();
+
+        foreach (string raw in new[] { "Alex: I am bored.", "alex : I am bored.", "\"Alex: I am bored.\"", "**Alex:** I am bored.",
+                     "note: this call, now\nAlex: I am bored.\nDana: " + said, "Dana: Alex: I am bored." })
+        {
+            string got = CallAnswered("friend.dm.answer", CallKeys[0], false, raw, out TextVerdict v, out _);
+            if (got != null || v != TextVerdict.Side)
+            {
+                odd.Add(raw.Replace('\n', '|') + " -> " + got + " (" + v + ")");
+            }
+        }
+        string momPlayer = CallAnswered(CallKeys[2], null, true, "Noor: I am bored.", out TextVerdict momSide, out _);
+        Check(odd.Count == 0 && momPlayer == null && momSide == TextVerdict.Side,
+            "call answer: an answer that begins with the player's label speaks for the player and is refused, Mom's too (" + string.Join("; ", odd) + ")");
+        odd.Clear();
+
+        foreach (string raw in new[] { "Alex, that sounds restful.", "Dana here, and that sounds restful.", "Danas: an odd word.", "Here is a plan: close early.", said })
+        {
+            string got = CallAnswered("friend.dm.answer", CallKeys[0], false, raw, out TextVerdict v, out bool mended);
+            if (got != raw || v != TextVerdict.Ok || mended)
+            {
+                odd.Add(raw + " -> " + got + " (" + v + ")");
+            }
+        }
+        Check(odd.Count == 0, "call answer: a name with a comma, a longer word and a colon further on are left as they are (" + string.Join("; ", odd) + ")");
+    }
+
+    // Every other card's answer is judged as before, and the pack's words for a call too.
+    private static void CallAnswerOthers()
+    {
+        bool same = true;
+        foreach (string raw in new[] { "Dana: that sounds restful.", "Alex: that sounds restful.", "Note: the shop is open." })
+        {
+            same &= CallAnswered("friend.dm.answer", null, false, raw, out TextVerdict v, out bool mended) == raw && v == TextVerdict.Ok && !mended;
+        }
+        Check(same, "call answer: a direct message that starts with a name or a note and a colon is judged as before");
+        var packQ = new TextQueue();
+        var hub = new TextsHub(packQ, new TextQueue()) { Runner = new PretendRunner(), Data = TextIntents.DataV6, Languages = TextLanguages.All, Language = "en", English = true };
+        string got = "(none)";
+        TextRequest r = TextsAskOf("call:p", "friend.dm.answer", null, w => got = w);
+        r.ServiceIntent = CallKeys[0];
+        hub.Ask(r, 0);
+        packQ.Done(packQ.Take(0.1, true), "Dana: that sounds restful.", 0.5, null);
+        hub.Look(0.7);
+        Check(got == "Dana: that sounds restful." && !r.ByService, "call answer: the pack's words are never mended (" + got + ")");
     }
 }

@@ -338,7 +338,8 @@ namespace RealLifeOverhaul.Texts
             {
                 words = Mend(w, words, ref cut);   // "!" and dashes, quotes, a line too long: mended before the check
             }
-            TextVerdict verdict = w.Lang != null
+            bool forPlayer = w.ViaService && w.Intent.Shape == "call" && TextCallAnswer.ForPlayer(words, w.Sheet.Player);   // a line of the player's, written for them
+            TextVerdict verdict = forPlayer ? TextVerdict.Side : w.Lang != null
                 ? TextCheck.JudgeSix(words, w.Intent, w.Sheet, w.Card, Recent(w.Request.Speaker), w.Lang, cut, w.Untold, w.Lowercase)
                 : TextCheck.Judge(words, w.Intent, w.Sheet, w.Card, Recent(w.Request.Speaker));
             if (w.ViaService)

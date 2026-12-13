@@ -53,7 +53,7 @@ namespace RealLifeOverhaul.Texts
         /// </summary>
         public const string CallRule =
             "These cards are phone calls, and you are the character on the who line. "
-            + "In role and memory the word you means the player. "
+            + "In role and memory the word you means the player; in news it means your character. "
             + "History lines that start with your first name were said by you, and lines that start with the name on the player line were said by the player. "
             + "Lines under \"" + TextCallNotes.Speaker + ": " + TextCallNotes.EarlierCall + "\" are from before, "
             + "lines under \"" + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall + "\" are from this call. "
