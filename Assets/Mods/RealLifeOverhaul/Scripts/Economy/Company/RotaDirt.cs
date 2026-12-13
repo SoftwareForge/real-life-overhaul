@@ -11,8 +11,8 @@ namespace RealLifeOverhaul.Economy
     public sealed class RotaDirt
     {
         public const int KindsMost = 12;
-        public const int Least = 75;        // the cleanliness a health inspection passes at (BusinessCatalogue.HealthPass)
-        public const int Aim = 80;          // what a plan is laid for: customers come by chance, so some room above the least
+        public const int Least = 90;        // the cleanliness every open hour is to keep (owner 2026-12-13); a health inspection passes at 75 (BusinessCatalogue.HealthPass)
+        public const int Aim = 94;          // what a plan is laid for: customers come by chance, so some room above the least
         public const int Full = 100000;     // as clean, or as dirty, as a spot gets
         private const int Shows = 5000;     // dirt from here on is seen (BuildingCleanliness.DirtinessNeededToShowVisualDirt)
         private const float Step = 0.7f;    // a kind's most against the kind before

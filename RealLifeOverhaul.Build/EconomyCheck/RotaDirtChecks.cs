@@ -3,7 +3,7 @@ using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.GameUi;
 
 // The floor spot by spot (owner 2026-12-13): RotaDirt runs a week as the game dirties and cleans it, the ladder lays the
-// cleaning so that no open hour falls under what an inspection passes at (RotaLadder.Dirt), in one to three shifts a day, and
+// cleaning so that no open hour falls under the least (RotaLadder.Dirt), in one to three shifts a day, and
 // judges a week by the people it went to: their skill and their satisfaction (RotaLadder.DirtJudge).
 internal static partial class Program
 {
@@ -69,7 +69,7 @@ internal static partial class Program
             p.Worker[3 + k].Wage = 900;
             p.Worker[3 + k].Demands = new[] { RotaAsk(RotaDemandKind.Hours, 2, 30, 45) };
         }
-        RotaDirtFloor(shop);
+        RotaDirtFloor(shop, 0.5f);   // one good cleaner can just keep it at the least
         return c;
     }
 
@@ -174,7 +174,7 @@ internal static partial class Program
             least = Math.Min(least, shortest);
             same |= again;
         }
-        Check(best.CleanShort == 0 && best.CleanLow >= RotaDirt.Least, "rota dirt: no open hour of a long day is under what an inspection passes at (lowest " + best.CleanLow + ")");
+        Check(best.CleanShort == 0 && best.CleanLow >= RotaDirt.Least, "rota dirt: no open hour of a long day is under the least (lowest " + best.CleanLow + ")");
         Check(most >= 2 && most <= RotaLadder.RunsMost && least >= RotaLadder.RunLeast && same && best.HoursOf[3] >= 30 && best.HoursOf[3] <= 45,
             "rota dirt: it is cleaned in two or three shifts a day of two hours or more by the same person, inside the hours they ask for (" + most + " a day, shortest " + least + ", "
             + best.HoursOf[3] + " h)");
@@ -349,6 +349,6 @@ internal static partial class Program
         l.Rungs[0].CleanLow = 40;
         StaffSurvey s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
         Check(SvStatus(s, 3, 0, out CellTone tone) == "Too dirty: 9 h a week" && tone == CellTone.Yellow, "rota dirt: a rota that leaves open hours too dirty is not optimal in the list");
-        Check(CompanySource("../../Business/BusinessCatalogue.cs").Contains("HealthPass = " + RotaDirt.Least + ";"), "rota dirt: the least is what a health inspection passes at");
+        Check(CompanySource("../../Business/BusinessCatalogue.cs").Contains("HealthPass = 75;") && RotaDirt.Least == 90, "rota dirt: the least is 90, well over what a health inspection passes at");
     }
 }

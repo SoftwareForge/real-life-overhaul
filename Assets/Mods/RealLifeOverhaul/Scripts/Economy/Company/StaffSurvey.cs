@@ -31,7 +31,7 @@ namespace RealLifeOverhaul.Economy
         public string[] Surplus = NoNames;                      // names of those the best week gives no hours (Not needed, No hours)
         public string[] Idle = NoNames;                         // names of those with no hours in the rota as it is whom the best week gives hours (a new hire)
         public int CleanShort;          // cleaning hours a week the dirt needs that the rota as it is leaves undone (RotaRung.CleanShort)...
-        public bool FloorKnown;         // ...or, where the floor is known (RotaRung.CleanLow), its open hours a week too dirty for an inspection
+        public bool FloorKnown;         // ...or, where the floor is known (RotaRung.CleanLow), its open hours a week under RotaDirt.Least
 
         /// <summary>Sort key of the hire column: "4+" above 4.</summary>
         public int HireSort => HireCount * 2 + (HireMore ? 1 : 0);

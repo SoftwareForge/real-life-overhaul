@@ -4,7 +4,7 @@ namespace RealLifeOverhaul.Economy
 {
     /// <summary>
     /// The cleaning of a candidate week where the floor is known spot by spot (<see cref="RotaShop.Dirt"/>; owner 2026-12-13): laid
-    /// so that no open hour is dirtier than an inspection allows. The dirtiest open hour is looked for, and the run of cleaning in
+    /// so that no open hour falls under <see cref="RotaDirt.Least"/>. The dirtiest open hour is looked for, and the run of cleaning in
     /// the day before it that helps most an hour is added, until every hour is clean or the cleaners have no more hours; so a long
     /// day is cleaned in two or three shifts rather than one. What the week does not need is taken out again, and hours that pay
     /// by themselves are added as before. The week is then judged by the people it was really given to, and laid again where

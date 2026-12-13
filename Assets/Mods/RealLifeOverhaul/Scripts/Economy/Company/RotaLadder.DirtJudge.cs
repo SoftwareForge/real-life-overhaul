@@ -32,8 +32,8 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// How clean the hours <paramref name="open"/> are with the people of a plan at work: the open hours under what an
-        /// inspection passes at, the lowest cleanliness of any, and how much they lack in all, in tens of points begun.
+        /// How clean the hours <paramref name="open"/> are with the people of a plan at work: the open hours under
+        /// <see cref="RotaDirt.Least"/>, the lowest cleanliness of any, and how much they lack in all, in tens of points begun.
         /// </summary>
         internal int Judge(RotaPlan plan, bool[] days, bool[] open, int[] served, out int low, out int missing)
         {
