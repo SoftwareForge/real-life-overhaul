@@ -12,6 +12,7 @@ internal static partial class Program
 
     private static void TextsCallCardChecks()
     {
+        CallCardNotes();
         CallCardTable();
         CallCardValues();
         CallCardPrompt();
@@ -42,6 +43,23 @@ internal static partial class Program
         who.Style = "fussy, signs off Love, Mom";
         who.Player = "Noor";
         who.When = "Sunday 11:20";
+    }
+
+    // The marker words, pinned here once; the rule, the example and the card are compared with the members.
+    private static void CallCardNotes()
+    {
+        Check(TextCallNotes.Speaker == "note" && TextCallNotes.ThisCall == "this call, now" && TextCallNotes.EarlierCall == "an earlier call"
+              && TextCallNotes.Earlier(0) == "an earlier call today" && TextCallNotes.Earlier(1) == "an earlier call, 1 day ago" && TextCallNotes.Earlier(3) == "an earlier call, 3 days ago"
+              && TextCallNotes.Earlier(12) == "an earlier call, 12 days ago" && TextCallNotes.Earlier(-1) == TextCallNotes.Earlier(0),
+            "call notes: an earlier call today, 1 day ago, N days ago, and this call, now");
+        bool clash = false;
+        for (int days = 0; days < 3; days++)
+        {
+            clash |= TextCallNotes.Earlier(days).Contains(TextCallNotes.ThisCall) || !TextCallNotes.Earlier(days).StartsWith(TextCallNotes.EarlierCall, StringComparison.Ordinal);
+        }
+        Check(!clash && TextServicePrompt.CallRule.Contains("\"" + TextCallNotes.Speaker + ": " + TextCallNotes.EarlierCall + "\"")
+              && TextServicePrompt.CallRule.Contains("\"" + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall + "\""),
+            "call notes: the rule quotes both notes as the card writes them");
     }
 
     private static void CallCardTable()
@@ -97,8 +115,7 @@ internal static partial class Program
         Check(TextServicePrompt.For(call, "en").Contains(rule) && TextServicePrompt.For(mom, "en").Contains(rule) && !TextServicePrompt.For(dm, "en").Contains(rule)
               && !TextServicePrompt.For(greet, "en").Contains(rule) && TextServicePrompt.For(dm, "en") == TextServicePrompt.Of("en"),
             "call prompt: a call's system turn has the call rule, a direct message's and a spoken greeting's stay as they were");
-        Check(rule.Contains("who line") && rule.Contains("player line") && rule.Contains("role and memory") && rule.Contains("an earlier call")
-              && rule.Contains("which comes last") && rule.Contains("last line")
+        Check(rule.Contains("who line") && rule.Contains("player line") && rule.Contains("role and memory") && rule.Contains("last line")
               && rule.Contains("by your own name") && rule.Contains("texting or chat") && rule.Split(". ").Length <= 6 && rule.Length <= 620,
             "call prompt: the rule says who the speaker is, whose lines are whose, what an earlier call is, to answer the last line and never to use"
             + " one's own name for the player; six short sentences at most");
@@ -134,7 +151,7 @@ internal static partial class Program
             firsts.Add(CallFirst(others[1]));
             firsts.Add(CallFirst(others[3]));
         }
-        bool form = examples.Length == 4, marked = false, answers = true;
+        bool form = examples.Length == 4, marked = false, unmarked = false, answers = true;
         for (int i = 0; form && i < 4; i += 2)
         {
             string card = examples[i], said = examples[i + 1];
@@ -146,15 +163,18 @@ internal static partial class Program
             {
                 own |= line.StartsWith("  " + name + ": ", StringComparison.Ordinal);
                 player |= line.StartsWith("  Noor: ", StringComparison.Ordinal);
-                marked |= line == "  note: an earlier call, 2 days ago";
                 stray |= !line.StartsWith("  " + name + ": ", StringComparison.Ordinal) && !line.StartsWith("  Noor: ", StringComparison.Ordinal)
                     && !line.StartsWith("  note: ", StringComparison.Ordinal);
             }
+            int earlier = Array.IndexOf(lines, "  " + TextCallNotes.Speaker + ": " + TextCallNotes.Earlier(2)), now = Array.IndexOf(lines, "  " + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall);
+            marked |= earlier == 0 && now > earlier + 1 && now < lines.Length - 1;
+            unmarked |= earlier < 0 && now < 0;
             form &= own && player && !stray && card.Contains("\nplayer: Noor\n") && lines[lines.Length - 1].StartsWith("  Noor: ", StringComparison.Ordinal);
             answers &= !TextServiceExtras.HasDigit(said) && ReferenceEquals(Mended(said), said) && said.Length <= 140 && firsts.Add(CallFirst(said)) && !TextCheck.Names(said, name)
                        && !StreetCards.Chatty(said) && TextCheck.JudgeSix(said, CallCard(CallKeys[i]), new TextSheet(), card, null, "en", false, null, false) == TextVerdict.Ok;
         }
-        Check(form && marked, "call examples: two cards, each with a history of two named speakers ending in the player's line, one with the note of an earlier call as the card writes it");
+        Check(form && marked && unmarked,
+            "call examples: two cards, each with a history of two named speakers ending in the player's line; one with an earlier call under its note and this call under its own, one with neither");
         Check(answers, "call examples: each answer passes the checks of a real one, has no figure and no word of chat, begins with a word of its own and never calls the player by the speaker's name");
 
         var r = new TextRequest();
@@ -238,17 +258,18 @@ internal static partial class Program
         TextsHub hub = CallHub(new TextQueue(), serviceQ, "en");
         TextRequest r = TextsAskOf("call:2", "partner.dm.answer", null, w => { });
         r.ServiceIntent = CallKeys[1];
-        r.AddServiceLine("note", "an earlier call, 2 days ago");
+        r.AddServiceLine(TextCallNotes.Speaker, TextCallNotes.Earlier(2));
         r.AddServiceLine("Alex", "I burnt the rice.");
-        r.AddServiceLine("note", "an earlier call today");
+        r.AddServiceLine(TextCallNotes.Speaker, TextCallNotes.Earlier(0));
         r.AddServiceLine("Dana", "Buy bread, please.");
+        r.AddServiceLine(TextCallNotes.Speaker, TextCallNotes.ThisCall);
         r.History.Add(new TextSaid("Alex", "The bread is sold out."));
         r.Memory.Add(new TextFact(TextMemoryKinds.Talked, "call", 3));
         hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
         Check(job != null && job.Card.Contains("\nmemory: talked to you on the phone, ") && job.Card.Contains("\nhistory:\n  note: an earlier call, 2 days ago\n  Alex: I burnt the rice.\n"
-                  + "  note: an earlier call today\n  Dana: Buy bread, please.\n  Alex: The bread is sold out.\nwrite: phone call reply\n"),
-            "call card, the history: the notes of earlier calls and the named lines stand on the card in the form the rule and the example name, the memory before them");
+                  + "  note: an earlier call today\n  Dana: Buy bread, please.\n  note: this call, now\n  Alex: The bread is sold out.\nwrite: phone call reply\n"),
+            "call card, the history: the notes of earlier calls and of this one, and the named lines, stand on the card in the form the rule and the example name, the memory before them");
     }
 
     private static void CallCardStyle()
