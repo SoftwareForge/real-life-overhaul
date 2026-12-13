@@ -19627,7 +19627,7 @@
   "reallife_social_test_composer": "Ligar agora para a pessoa escolhida e digitar a conversa",
   "reallife_social_test_composer_off": "Teste social: digitar nas ligações está desligado (Mensagens de pessoas, Digitar suas próprias palavras nas ligações).",
   "reallife_social_test_composer_nopack": "Teste social: digitar nas ligações precisa de um pacote do RLO Texts instalado e funcionando, o jogo em inglês e as mensagens de pessoas ligadas.",
-  "reallife_social_test_composer_nobody": "Teste social: ninguém pode ter uma conversa digitada agora. A Mãe ainda não tem conversa digitada, e as outras pessoas que você conhece já conversaram hoje.",
+  "reallife_social_test_composer_nobody": "Teste social: ninguém pode ter uma conversa digitada agora. Este teste nunca liga para a Mãe, e as outras pessoas que você conhece já conversaram hoje.",
   "reallife_changes_034_0_title": "0.34.0",
   "reallife_changes_034_0": "Ligações com quem você conhece: com um pacote do RLO Texts, quando a pessoa puxa um assunto você digita sua própria resposta e ela responde com as próprias palavras. Vale o mesmo que a resposta simpática; planos, favores e presentes continuam como botões. Sem pacote, com a Mãe, ou com Digitar suas próprias palavras nas ligações desligado, você escolhe entre duas respostas como antes.",
   "reallife_changes_035_0_title": "0.35.0",

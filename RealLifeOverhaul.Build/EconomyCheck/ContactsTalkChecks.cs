@@ -102,7 +102,7 @@ internal static partial class Program
         string screen = TextsSource(@"Ui\Contacts\ContactsScreen.cs");
         Check(System.Text.RegularExpressions.Regex.IsMatch(guard, @"^\s*TalkLogGame\.Page\(entry\);", System.Text.RegularExpressions.RegexOptions.Multiline) && game.Contains("dialog.contact") && game.Contains("page.Template != DialogEntry.TemplateType.Text") && game.Contains("OwnPages"),
             "contacts talk: every page one of the mod's dialogs shows (Guard.Entry) in a contact's call is kept as that contact's line, forms and the player's own words left out");
-        Check(person.Contains("TalkLogGame.Said(SocialLife.T(warm ? topic.ReplyA : topic.ReplyB, data))") && person.Contains("Chose(topic, warm, data);") && person.Contains("TalkLogGame.Said(words);")
+        Check(person.Contains("string words = SocialLife.T(warm ? topic.ReplyA : topic.ReplyB, data);") && person.Contains("Chose(topic, warm, data);") && person.Split("TalkLogGame.Said(words);").Length == 3
               && person.Contains("TalkLogGame.Own(Mine(words))"),
             "contacts talk: the answer the player pressed and the words the player typed are kept as the player's lines");
         Check(thread.Contains("TalkLogGame.Lines(c)") && thread.Contains("TalkLogRules.Before(talk[said].Minute, minute)") && thread.Contains("sig = sig * 31 + TalkLogGame.Changes;")

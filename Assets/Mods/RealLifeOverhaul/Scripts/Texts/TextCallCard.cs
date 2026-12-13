@@ -23,6 +23,7 @@ namespace RealLifeOverhaul.Texts
             {
                 return;
             }
+            // The call comes with its last SocialComposerRules.LinesKept lines: older ones were dropped there and leave no trace here.
             int left = tokens * CharsAToken, from = cardFrom;
             while (from > 0 && Cost(call[from - 1].Who, call[from - 1].Said) <= left)
             {

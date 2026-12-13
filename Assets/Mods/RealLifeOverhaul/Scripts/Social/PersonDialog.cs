@@ -176,10 +176,12 @@ namespace RealLifeOverhaul
             return Onward(Line(Answered(topic, warm), data));
         }
 
-        // The answer the player pressed, kept in the contact's talk history as the player's line, before their reaction is.
-        private static void Chose(SocialTopic topic, bool warm, Dictionary<string, string> data)
+        // The answer the player pressed, kept in the contact's talk history and the call's lines as the player's, before their reaction is.
+        private void Chose(SocialTopic topic, bool warm, Dictionary<string, string> data)
         {
-            TalkLogGame.Said(SocialLife.T(warm ? topic.ReplyA : topic.ReplyB, data));
+            string words = SocialLife.T(warm ? topic.ReplyA : topic.ReplyB, data);
+            TalkLogGame.Said(words);
+            SocialComposerRules.Keep(_lines, true, words);
         }
 
         // What an answer is worth, a choice's or typed words' alike, settled now; the key of their written reaction.

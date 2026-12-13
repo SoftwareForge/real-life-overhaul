@@ -201,12 +201,19 @@ internal static partial class Program
         hub.Allowed = (use, shared) => use != TextUse.People;
         string off = TextCallCard.WhyNot(hub, card, null, hold);
         hub.Allowed = null;
+        serviceQ.Expected(hold + 2.0);
+        string slow = TextCallCard.WhyNot(hub, card, null, hold);
+        serviceQ.Expected(hold - 2.0);
+        string quick = TextCallCard.WhyNot(hub, card, null, hold);
         hub.Service = null;
         string none = TextCallCard.WhyNot(hub, card, null, hold);
         Check(up == null && down != null && down.Contains("your own AI service is not ready yet") && resting != null && resting.Contains("resting after a fault")
               && language != null && language.Contains("your own AI is not asked in xx") && off != null && none != null,
             "composer, Mom: typed only while Your own AI can answer; down, resting, in a language it is not asked in, people's texts off "
             + "or with only a pack she keeps her two answers, and the reason is the service's (" + down + ")");
+
+        Check(slow != null && slow.Contains("your own AI service is expected to take longer than that") && quick == null,
+            "composer, Mom: Your own AI up but expected to take longer than the hold of " + hold + " s: her two answers, and typed again once it is quick enough (" + slow + ")");
 
         // Late, refused: no words, and the pack is never asked; the call then shows her written reaction.
         var ends = new List<string>();
@@ -264,6 +271,13 @@ internal static partial class Program
         int shown = dialog.IndexOf("Show(", StringComparison.Ordinal);
         Check(start >= 0 && shown > start && MemberText(composer, "private void Typed(string text)").Contains("SocialLinks.AnswerTyped(_p, _lines, _callStart, "),
             "composer: the call's start is kept before its first page, and handed on with the typed words");
+        string all = dialog + composer + ModSource(@"Social\PersonDialog.CallBack.cs"), chose = MemberText(dialog, "private void Chose(");
+        int logged = chose.IndexOf("TalkLogGame.Said(words);", StringComparison.Ordinal), kept = chose.IndexOf("SocialComposerRules.Keep(_lines, true, words);", StringComparison.Ordinal);
+        string reply = MemberText(dialog, "private DialogEntry Reply("), heard = MemberText(all, "private DialogEntry Heard(");
+        Check(logged >= 0 && kept > logged && all.Split("TalkLogGame.Said(").Length == 3 && all.Split("SocialComposerRules.Keep(_lines, true, ").Length == 3
+              && reply.IndexOf("Chose(", StringComparison.Ordinal) >= 0 && reply.IndexOf("Chose(", StringComparison.Ordinal) < reply.IndexOf("Line(", StringComparison.Ordinal)
+              && heard.IndexOf("Chose(", StringComparison.Ordinal) >= 0 && heard.IndexOf("Chose(", StringComparison.Ordinal) < heard.IndexOf("Line(", StringComparison.Ordinal),
+            "composer: a reply the player pressed is a line of the call, the same words the talk history keeps as theirs, once, before what is said to it");
         Check(SocialComposerRules.LinesKept == 20, "composer: the call keeps its last 20 lines");
     }
 }

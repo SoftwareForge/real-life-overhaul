@@ -8,8 +8,8 @@ using RealLifeOverhaul.GameUi;
 namespace RealLifeOverhaul
 {
     /// <summary>
-    /// A call's composer. While RLO Texts can answer this person now (SocialLinks.ComposerWhyNot: a pack running whose data
-    /// knows the card, the model loaded and quick enough) and "Type what you say in calls" is on, a topic they raise is
+    /// A call's composer. While RLO Texts can answer this person now (SocialLinks.ComposerWhyNot: Your own AI up, or but for
+    /// Mom a pack whose data knows the card, quick enough) and "Type what you say in calls" is on, a topic they raise is
     /// answered by the player's own words, typed in the game's text box (Core/GameUi/TextBox), in place of its two answers,
     /// and they answer in their own words, asked of the model off the game's thread (SocialLinks.AnswerTyped). The typed
     /// words are worth the warm answer (SocialComposerRules.TypedWarm), settled the moment they are sent, whatever they
