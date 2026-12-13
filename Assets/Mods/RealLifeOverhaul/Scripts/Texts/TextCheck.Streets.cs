@@ -12,7 +12,7 @@ namespace RealLifeOverhaul.Texts
         private const string NoDay = @"(?!\s+(?:of|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|floor|place|birthday|time|day))";
 
         private static readonly Regex Street = new Regex(
-            @"(?<=\b(?:on|at|near|along|down|off|past|between|across|around|corner\s+of)\s+(?:(?:east|west)\s+)?)" + Ordinal + NoDay + @"(?:\s+(?:and|&)\s+" + Ordinal + NoDay + ")?"
+            @"(?<=\b(?:on|at|near|along|down|off|past|between|across|around|corner\s+of)\s+(?:(?:east|west|e|w)\s+)?)" + Ordinal + NoDay + @"(?:\s+(?:and|&)\s+" + Ordinal + NoDay + ")?"
             + "|" + Ordinal + @"(?=\s+(?:st|street|ave|avenue)\b)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 

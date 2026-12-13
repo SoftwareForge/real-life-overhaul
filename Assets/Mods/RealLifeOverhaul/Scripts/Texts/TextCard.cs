@@ -21,6 +21,7 @@ namespace RealLifeOverhaul.Texts
     public sealed class TextSheet
     {
         public string Who, Role, Mood, Style, Player, When, News, Write;
+        public string Opening;   // how the message begins: a citizen's post for Your own AI only (TextOpenings)
         public string Lang = "en";
         public readonly List<string> Traits = new List<string>(3);
         public readonly List<string> Facts = new List<string>(4);
@@ -31,7 +32,7 @@ namespace RealLifeOverhaul.Texts
 
         public void Clear()
         {
-            Who = Role = Mood = Style = Player = When = News = Write = null;
+            Who = Role = Mood = Style = Player = When = News = Write = Opening = null;
             Lang = "en";
             Traits.Clear();
             Facts.Clear();
@@ -123,6 +124,7 @@ namespace RealLifeOverhaul.Texts
                     t.Append("\n  ").Append(s.History[i].Who).Append(": ").Append(s.History[i].Said);
                 }
             }
+            Line(t, start, "opening", s.Opening);
             Line(t, start, "write", s.Write);
             List(t, start, "must", s.Must);
             Line(t, start, "lang", s.Lang);
