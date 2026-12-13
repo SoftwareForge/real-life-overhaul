@@ -31,7 +31,8 @@ internal static partial class Program
               && TextServiceContext.Loaded("{\"data\":[{\"id\":\"m\",\"state\":\"loaded\",\"loaded_context_length\":\"big\"}]}", "m") == 0
               && TextServiceContext.Loaded("{\"data\":[{\"id\":\"m\",\"state\":\"loaded\",\"loaded_context_length\":-5}]}", "m") == 0,
             "lm studio's context unreadable: not JSON, no data, no length or a wrong one is 0, never an error");
-        Check(TextServiceContext.Url("http://127.0.0.1:1234/v1") == "http://127.0.0.1:1234/api/v0/models" && TextServiceContext.Url("http://127.0.0.1:1234/v1/") == "http://127.0.0.1:1234/api/v0/models"
+        Check(TextServiceContext.Url("http://127.0.0.1:1234/v1") == "http://127.0.0.1:1234/api/v0/models"
+              && TextServiceContext.Url("http://127.0.0.1:1234/v1/") == "http://127.0.0.1:1234/api/v0/models"
               && TextServiceContext.Url("http://127.0.0.1:1234/") == "http://127.0.0.1:1234/api/v0/models" && TextServiceContext.Url("http://127.0.0.1:1234") == "http://127.0.0.1:1234/api/v0/models"
               && TextServiceContext.Url("http://localhost:5000/v1") == "http://localhost:5000/api/v0/models" && TextServiceContext.Url(null) == null && TextServiceContext.Url("") == null,
             "lm studio's context: the address is the program's own /api/v0/models, whatever way the base ends");
@@ -216,13 +217,6 @@ internal static partial class Program
         }
     }
 
-    private static TextServiceStart ContextStart(TextProvider id, string model, int workers)
-    {
-        TextServiceStart s = ContextStart(id, model);
-        s.Workers = workers;
-        return s;
-    }
-
     // Starts the service, waits for the connect's read, answers three requests one by one, stops it and tells the GETs asked in all.
     private static int ContextGets(ContextWeb web, TextProvider id, Action<TextService> between, out TextService run, List<string> logs)
     {
@@ -273,6 +267,8 @@ internal static partial class Program
         gets = ContextGets(web, TextProvider.Ollama, null, out run, logs);
         Check(gets == 0 && run.Context == 0 && web.Others >= 3, "lm studio's context again: Ollama never asks (" + gets + " GETs)");
 
+        ContextAnsweredEarly(notLoaded, loadedLater);
+
         // A restart of the same service: the old length is gone as soon as it starts, and the new read finds none.
         var gate = new ManualResetEventSlim(false);
         var restart = new ContextWeb
@@ -299,6 +295,39 @@ internal static partial class Program
         gate.Set();
         run.Dispose();
         Check(had && goneAtStart && goneWhileAsking && run.Context == 0, "lm studio's context again: a restart of the same service forgets the old length at once, and a failed read leaves none");
+    }
+
+    // The other worker answers a request while the connect's read is still out: that read, finding none, asks the one more time itself.
+    private static void ContextAnsweredEarly(string notLoaded, string loadedLater)
+    {
+        var held = new ManualResetEventSlim(false);
+        var web = new ContextWeb
+        {
+            Context = n =>
+            {
+                if (n == 1)
+                {
+                    held.Wait(5000);
+                    return Ans(200, notLoaded);
+                }
+                return Ans(200, loadedLater);
+            }
+        };
+        var q = new TextQueue();
+        var run = new TextService(q, ContextStart(TextProvider.LmStudio), web, s => { });
+        run.Start();
+        bool asking = Until(() => web.Gets == 1, 3000);
+        TextJob job = ServiceJob(q, "early", 20);
+        run.Nudge();
+        bool early = Until(() => job.State == TextJobState.Written, 3000) && web.Gets == 1 && run.Context == 0;
+        held.Set();
+        bool found = Until(() => run.Context == 22528, 3000);
+        TextJob later = ServiceJob(q, "later", 20);
+        run.Nudge();
+        Until(() => later.State == TextJobState.Written, 3000);
+        run.Dispose();
+        Check(asking && early && found && web.Gets == 2,
+            "lm studio's context again: an answer that comes while the connect's read is still out is not lost: the second GET finds the context, exactly 2 GETs (" + web.Gets + " GETs)");
     }
 
     private static void ContextHub()

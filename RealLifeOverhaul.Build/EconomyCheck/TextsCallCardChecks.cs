@@ -178,7 +178,8 @@ internal static partial class Program
                 stray |= !line.StartsWith("  " + name + ": ", StringComparison.Ordinal) && !line.StartsWith("  Noor: ", StringComparison.Ordinal)
                     && !line.StartsWith("  note: ", StringComparison.Ordinal);
             }
-            int earlier = Array.IndexOf(lines, "  " + TextCallNotes.Speaker + ": " + TextCallNotes.Earlier(2)), now = Array.IndexOf(lines, "  " + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall);
+            int earlier = Array.IndexOf(lines, "  " + TextCallNotes.Speaker + ": " + TextCallNotes.Earlier(2));
+            int now = Array.IndexOf(lines, "  " + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall);
             marked |= earlier == 0 && now > earlier + 1 && now < lines.Length - 1;
             unmarked |= earlier < 0 && now < 0;
             form &= own && player && !stray && card.Contains("\nplayer: Noor\n") && lines[lines.Length - 1].StartsWith("  Noor: ", StringComparison.Ordinal);
@@ -458,6 +459,10 @@ internal static partial class Program
         }
         Check(odd.Count == 0, "call answer: the speaker's own label in front and the notes are taken off and the words under them shown (" + string.Join("; ", odd) + ")");
         odd.Clear();
+        string low = CallAnswered("friend.dm.answer", CallKeys[0], false, "„Dana: " + said + "“", out _, out _);
+        string angle = CallAnswered("friend.dm.answer", CallKeys[0], false, "«Dana: " + said + "»", out _, out _);
+        Check(low == "„" + said + "“" && angle == "«" + said + "»",
+            "call answer: a label behind the quotes of other languages is taken off too, the quotes left as without a label (" + low + ", " + angle + ")");
         string mom = CallAnswered(CallKeys[2], null, true, "Mom: " + said, out _, out _);
         string capital = CallAnswered("friend.dm.answer", CallKeys[0], false, "Dana: empty all day sounds restful.", out _, out _);
         Check(mom == said && capital == "Empty all day sounds restful.", "call answer: Mom's label is \"Mom:\", and what follows a label starts with a capital (" + mom + ", " + capital + ")");
@@ -473,7 +478,7 @@ internal static partial class Program
         Check(odd.Count == 0, "call answer: a note or a label with nothing under it is refused as an empty answer (" + string.Join("; ", odd) + ")");
         odd.Clear();
 
-        foreach (string raw in new[] { "Alex: I am bored.", "alex : I am bored.", "\"Alex: I am bored.\"", "**Alex:** I am bored.",
+        foreach (string raw in new[] { "Alex: I am bored.", "alex : I am bored.", "\"Alex: I am bored.\"", "**Alex:** I am bored.", "„Alex: I am bored.“", "« Alex: I am bored. »",
                      "note: this call, now\nAlex: I am bored.\nDana: " + said, "Dana: Alex: I am bored." })
         {
             string got = CallAnswered("friend.dm.answer", CallKeys[0], false, raw, out TextVerdict v, out _);
@@ -516,5 +521,26 @@ internal static partial class Program
         packQ.Done(packQ.Take(0.1, true), "Dana: that sounds restful.", 0.5, null);
         hub.Look(0.7);
         Check(got == "Dana: that sounds restful." && !r.ByService, "call answer: the pack's words are never mended (" + got + ")");
+
+        // Your own AI's answer refused: the pack's, asked next, is left as the pack wrote it.
+        var serviceQ = new TextQueue();
+        packQ = new TextQueue();
+        hub = CallHub(packQ, serviceQ, "en");
+        got = "(none)";
+        r = TextsAskOf("call:f", "friend.dm.answer", null, w => got = w);
+        r.ServiceIntent = CallKeys[0];
+        CallSay(r, "The shop was empty all day.");
+        hub.Ask(r, 0);
+        serviceQ.Done(serviceQ.Take(0.1, true), "Alex: I am bored.", 0.5, null);
+        hub.Look(0.7);
+        TextJob packJob = packQ.Take(0.8, true);
+        bool refused = got == "(none)" && packJob != null && hub.Verdicts(TextVerdict.Side) == 1;
+        if (packJob != null)
+        {
+            packQ.Done(packJob, "Dana: that sounds restful.", 0.5, null);
+            hub.Look(1.4);
+        }
+        Check(refused && got == "Dana: that sounds restful." && !r.ByService && r.Source == TextSource.Pack,
+            "call answer: a refused answer of your own AI falls back to the pack, whose words stay untouched (" + got + ")");
     }
 }

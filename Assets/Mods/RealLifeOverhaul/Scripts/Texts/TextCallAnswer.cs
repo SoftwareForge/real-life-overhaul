@@ -39,7 +39,7 @@ namespace RealLifeOverhaul.Texts
 
         private static readonly char[] Breaks = { '\n', '\r', '\u0085', '\u2028', '\u2029', '\v', '\f' };
 
-        private static bool Quote(char c) => c == '"' || c == '“' || c == '”';
+        private static bool Quote(char c) => c == '"' || c == '“' || c == '”' || c == '„' || c == '«';
 
         // Just past the colon when the words begin with the name and a colon, any case, an opening quote and a bold label's stars passed over; else 0.
         private static int LabelEnd(string s, string name)

@@ -108,7 +108,8 @@ internal static partial class Program
         t.Hub.Look(0.2);
         TextJob packJob = t.Pack.Take(0.3, true);
         string expected = TextCard.ChatMl(PackSheet(PackCard, r));
-        Check(got == "(none)" && packJob != null && packJob.Prompt == expected && packJob.Key == "si2" && packJob.Card == null && packJob.System == null && packJob.Examples == null,
+        Check(got == "(none)" && packJob != null && packJob.Prompt == expected && packJob.Key == "si2" && packJob.Card == null && packJob.System == null && packJob.Examples == null
+              && packJob.Tokens == 0 && packJob.Grammar == null && packJob.BanName == null,
             "service intent: a service that rests sends the request to the pack with the pack's own prompt, the very one it would have had alone");
         Check(!packJob.Prompt.Contains("talking about a fire") && !packJob.Prompt.Contains("ONLYSERVICELINE") && !packJob.Prompt.Contains("onlyservicefact") && packJob.Prompt.Contains("Dana Reyes"),
             "service intent: nothing of the service's card (its news line, its lines, its facts) is on the pack's");
@@ -156,7 +157,8 @@ internal static partial class Program
         }
         Check(serviceRow && !wrong, "service intent: the service's line is counted under your own AI and the card it was asked");
         string line = t.Hub.ServedLine(r, got, false);
-        Check(line.StartsWith("RLO Texts line: " + ServiceCard + " (si3) from your own AI", StringComparison.Ordinal), "service intent: the log line of the service's words names the card it was asked");
+        Check(line.StartsWith("RLO Texts line: " + ServiceCard + " (si3) from your own AI", StringComparison.Ordinal),
+            "service intent: the log line of the service's words names the card it was asked");
 
         // words the checks refuse go to the pack, whose own card is checked afresh
         got = "(none)";

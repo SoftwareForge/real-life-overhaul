@@ -19,7 +19,8 @@ internal static partial class Program
 
     private static void TalkCallsChecks()
     {
-        Check(TalkLog.LinesKept == 100 && TalkCalls.GapMinutes == 30 && TalkCalls.EarlierMost == 80, "talk calls: a contact keeps 100 lines, a call ends after a gap of 30 minutes, earlier calls count 80 lines at most");
+        Check(TalkLog.LinesKept == 100 && TalkCalls.GapMinutes == 30 && TalkCalls.EarlierMost == 80,
+            "talk calls: a contact keeps 100 lines, a call ends after a gap of 30 minutes, earlier calls count 80 lines at most");
 
         List<TalkLine> lines = CallLines(600, 605, 640, 900);
         List<TalkCall> calls = TalkCalls.Split(lines, int.MaxValue);
@@ -45,6 +46,9 @@ internal static partial class Program
         Check(TalkCalls.Earlier(lines, 900, 0).Count == 0 && TalkCalls.Earlier(lines, 900, -5).Count == 0 && TalkCalls.Earlier(lines, 600, 1000).Count == 0
               && TalkCalls.Earlier(null, 900, 1000).Count == 0, "talk calls: no tokens, no earlier lines or no list give no earlier calls");
 
+        // both calls are 18 characters: exactly 5 tokens
+        Check(TalkCalls.Earlier(lines, 900, 5).Count == 2 && TalkCalls.Earlier(lines, 900, 4).Count == 1, "talk calls: calls of exactly the token budget fit, one token less leaves the older out");
+
         // a newer call that does not fit stops the picking, so an older small call is never remembered across a gap
         List<TalkLine> gap = CallLines(100, 110, 300, 310, 320, 330, 340, 350, 900);
         List<TalkCall> stopped = TalkCalls.Earlier(gap, 900, 3);
@@ -56,12 +60,23 @@ internal static partial class Program
             big.Add(new TalkLine { Minute = 1000 + i, Mine = i % 2 == 0, Text = "x" });
         }
         big.Add(new TalkLine { Minute = 5000, Mine = true, Text = "now" });
-        Check(TalkCalls.Split(big, 5000).Count == 1 && TalkCalls.Split(big, 5000)[0].Count == 81 && TalkCalls.Earlier(big, 5000, 100000).Count == 0,
+        List<TalkCall> whole = TalkCalls.Split(big, 5000);
+        Check(whole.Count == 1 && whole[0].Count == 81 && TalkCalls.Earlier(big, 5000, 100000).Count == 0,
             "talk calls: an earlier call of 81 lines is never returned, a call is whole or not at all");
         big.RemoveAt(0);
-        big.RemoveAt(0);
-        Check(TalkCalls.Earlier(big, 5000, 100000).Count == 1 && TalkCalls.Earlier(big, 5000, 100000)[0].Count == 79,
-            "talk calls: a call of 79 lines fits the 80 line cap");
+        List<TalkCall> most = TalkCalls.Earlier(big, 5000, 100000);
+        Check(most.Count == 1 && most[0].Count == 80, "talk calls: a call of exactly 80 lines fits the 80 line cap");
+
+        var pair = new List<TalkLine>();
+        for (int i = 0; i < 81; i++)
+        {
+            pair.Add(new TalkLine { Minute = i < 41 ? 1000 : 2000, Mine = i % 2 == 0, Text = "x" });
+        }
+        List<TalkCall> over = TalkCalls.Earlier(pair, 5000, 100000);
+        pair.RemoveAt(0);
+        List<TalkCall> full = TalkCalls.Earlier(pair, 5000, 100000);
+        Check(over.Count == 1 && CallIs(over[0], 41, 40, 2000) && full.Count == 2 && full[0].Count + full[1].Count == 80,
+            "talk calls: the 80 lines are counted over all the calls picked: 41 and 40 give the newer alone, 40 and 40 both");
 
         var log = new TalkLog();
         for (int i = 0; i < 101; i++)
