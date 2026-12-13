@@ -92,6 +92,12 @@ namespace RealLifeOverhaul.Texts
         /// <summary>True while the AI service takes requests: ready, and not resting after a fault.</summary>
         public bool ServiceUp => Service != null && _serviceQueue != null && Service.State == TextServerState.Ready && !Service.Resting;
 
+        /// <summary>The loaded context length of the service's model in tokens; 0 when there is no service or it is not known.</summary>
+        public int ServiceContext => Service != null ? Service.Context : 0;
+
+        /// <summary>The kind of the service in use; Off while there is none.</summary>
+        public TextProvider ServiceProvider => Service?.Provider != null ? Service.Provider.Id : TextProvider.Off;
+
         private bool PackUp => Runner != null && Runner.State != TextServerState.Failed && Runner.State != TextServerState.Off;
 
         /// <summary>Which uses may ask now, by the options and Going Public's rule; set by the director.</summary>
@@ -218,7 +224,7 @@ namespace RealLifeOverhaul.Texts
             {
                 r.ServiceOnly = true;   // the pack has no card for it: never asked of the pack, the written line otherwise
             }
-            string service = ServiceWhy(r.Use, r.Shared, r.Intent, r.Branch);
+            string service = ServiceWhy(r.Use, r.Shared, ServiceCardOf(r), r.Branch);
             if (service == null && ToService(r, now))
             {
                 return true;
@@ -360,7 +366,7 @@ namespace RealLifeOverhaul.Texts
                 double reserve = PackReserve(r);
                 double left = Math.Max(0.0, w.Job.Asked + _serviceQueue.Expect - now);   // what the service is still expected to take
                 double waits = SpokenWait(r.Seconds, left, reserve);
-                bool same = w.ViaService && open && ServiceUp && Spoken(r) && !r.Shared && w.Request.Intent == r.Intent && w.Request.Branch == r.Branch;
+                bool same = w.ViaService && open && ServiceUp && Spoken(r) && !r.Shared && ServiceCardOf(w.Request) == ServiceCardOf(r) && w.Request.Branch == r.Branch;
                 if (!same || (state != TextJobState.Written && waits - reserve < left))
                 {
                     QueueOf(w).Drop(w.Job);

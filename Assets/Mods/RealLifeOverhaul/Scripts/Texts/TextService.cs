@@ -9,6 +9,12 @@ namespace RealLifeOverhaul.Texts
     {
         /// <summary>True while the service rests after a fault: nothing is sent meanwhile.</summary>
         bool Resting { get; }
+
+        /// <summary>The service's kind; null when it names none.</summary>
+        TextProviderInfo Provider { get; }
+
+        /// <summary>LM Studio's loaded context length in tokens for the model in use; 0 when unknown or not LM Studio.</summary>
+        int Context { get; }
     }
 
     /// <summary>What a service runner is started with.</summary>
@@ -47,6 +53,8 @@ namespace RealLifeOverhaul.Texts
         private volatile TextServerState _state = TextServerState.Off;
         private volatile bool _stop, _quiet = true, _noReasoning, _noTemperature, _modelRefused;
         private string _model;
+        private volatile int _context;   // written by the workers, read by the hub's thread
+        private int _contextTry, _answered;   // _contextTry: 0 not yet, 1 one more read allowed, 2 spent; _answered: 1 once a request was answered
         private double _restUntil;
         private TextFault _lastFault;
         private int _inRow, _written, _missed;
@@ -99,6 +107,9 @@ namespace RealLifeOverhaul.Texts
 
         public TextProviderInfo Provider => _start.Provider;
 
+        /// <summary>LM Studio's loaded context length for the model in use; 0 when unknown, and for every other service.</summary>
+        public int Context => _context;
+
         /// <summary>For the Player2 App: why it gives no key now (not running, nobody signed in); SignedIn otherwise.</summary>
         public TextAppState AppState => _appState;
 
@@ -141,6 +152,9 @@ namespace RealLifeOverhaul.Texts
                 return;
             }
             _stop = false;
+            _context = 0;   // before any worker runs: a restart keeps no length of the last run
+            _contextTry = 0;
+            _answered = 0;
             _state = _model == null ? TextServerState.Loading : TextServerState.Ready;
             for (int i = 0; i < Math.Max(1, _start.Workers); i++)
             {
@@ -182,6 +196,10 @@ namespace RealLifeOverhaul.Texts
                 if ((int)index == 0 && _model == null && !FindModel())
                 {
                     return;
+                }
+                if ((int)index == 0)
+                {
+                    ReadContext();   // the service is Ready already: the other worker takes requests meanwhile
                 }
                 while (!_stop && _state != TextServerState.Failed)
                 {
@@ -283,6 +301,46 @@ namespace RealLifeOverhaul.Texts
             return false;
         }
 
+        // LM Studio only: the loaded context of the model in use, once for each connect; 0 (unknown) when it cannot be read.
+        private void ReadContext()
+        {
+            _context = 0;
+            if (_start.Provider.Id != TextProvider.LmStudio || _model == null || _stop)
+            {
+                return;
+            }
+            int context = TextServiceContext.Read(_web, _start.Base, _model);
+            if (_stop)
+            {
+                return;
+            }
+            _context = context;
+            Log(TextServiceContext.Said(_start.Provider.Name, _model, context));
+            if (context == 0)
+            {
+                Interlocked.Exchange(ref _contextTry, 1);   // LM Studio may load the model on its first request: one more read after an answer
+                if (Interlocked.CompareExchange(ref _answered, 0, 0) == 1)
+                {
+                    ReadContextAgain();   // the first answer came while this read was on its way
+                }
+            }
+        }
+
+        // The one more read of a connect, by whichever worker gets there first; it logs only when it finds a context.
+        private void ReadContextAgain()
+        {
+            if (Interlocked.CompareExchange(ref _contextTry, 2, 1) != 1 || _stop)
+            {
+                return;
+            }
+            int context = TextServiceContext.Read(_web, _start.Base, _model);
+            if (context > 0 && !_stop)
+            {
+                _context = context;
+                Log(TextServiceContext.Said(_start.Provider.Name, _model, context));
+            }
+        }
+
         // Waits out the rest, every request meanwhile missed at once.
         private void Rested()
         {
@@ -353,6 +411,8 @@ namespace RealLifeOverhaul.Texts
                 }
                 job.Cut = result.Cut;   // cut back to a whole sentence, or refused, before it is shown
                 _queue.Done(job, result.Words, took, null);
+                Interlocked.Exchange(ref _answered, 1);
+                ReadContextAgain();   // after the answer is handed over; a no-op unless this connect found no context
                 Beat(secret);
                 return;
             }

@@ -104,7 +104,7 @@ namespace RealLifeOverhaul.Texts
         /// <summary>True for the voices whose training lines use an exclamation mark now and then; never from data v6.</summary>
         public bool Exclaims => Data < TextIntents.DataV6 && (Voice == "mom" || Voice == "partner");
 
-        /// <summary>Data v6: the kind of message in the contract's words (spoken, text, dm, post, comment, review, paper); null before.</summary>
+        /// <summary>Data v6: the kind of message in the contract's words (spoken, text, dm, post, comment, review, paper), or call, which only Your own AI has; null before.</summary>
         public string Shape { get; internal set; }
 
         /// <summary>Data v6: the memory lines a card may carry (none for what everybody reads: a post, a comment, the paper).</summary>
@@ -181,6 +181,10 @@ namespace RealLifeOverhaul.Texts
         {
             sheet.Clear();
             TextFaces.Fill(intent.Face, who, sheet);
+            if (intent.Shape == "call")
+            {
+                sheet.Style = SpokenStyle(sheet.Style);
+            }
             string news = Put(intent.News, who, slots);
             if (news == null)
             {

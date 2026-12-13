@@ -86,7 +86,8 @@ namespace RealLifeOverhaul.Economy
         }
 
         // The stations in the planner's order: service group by group, then support, then cleaning. A station that
-        // lacks a requirement is not read: the game's day passes over it, and whoever has a shift there stays.
+        // lacks a requirement is not read: the game's day passes over it, and whoever has a shift there stays. One the
+        // owner keeps by its name (RotaSeatRules) is not read either, and a fill takes out whoever has a shift there (Coded).
         private static void ReadStations(RotaSheet sheet, BuildingRegistration reg)
         {
             sheet.Stations.Clear();
@@ -95,6 +96,7 @@ namespace RealLifeOverhaul.Economy
             sheet.GroupNames.Clear();
             sheet.GroupKeys.Clear();
             sheet.Broken.Clear();
+            sheet.Seats.Clear();
             GroupOf.Clear();
             CapOf.Clear();
             GroupKeys.Clear();
@@ -119,6 +121,11 @@ namespace RealLifeOverhaul.Economy
                 string key = null, limit = null;
                 // Only a station with a skill the business staffs is planned, by that skill (the game lists no other as assignable).
                 string[] taken = data != null ? RotaSkillRules.Taken(data.suitableSkills, primary, building, officeStaff) : null;
+                if (taken != null && RotaSeatRules.Mine(item.alias))
+                {
+                    sheet.Seats.Add(Name(item));   // the owner's own: nobody is planned there
+                    taken = null;
+                }
                 if (taken != null)
                 {
                     bool cleans = Array.IndexOf(data.suitableSkills, Cleaning) >= 0;   // as the game's auto fill tells a cleaning shift (ScheduleAutoFiller.GetWorkStationInfo)

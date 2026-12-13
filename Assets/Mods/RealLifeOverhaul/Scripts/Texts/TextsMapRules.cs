@@ -161,6 +161,18 @@ namespace RealLifeOverhaul.Texts
             }
         }
 
+        /// <summary>The call card Your own AI alone is asked with (TextIntents.Calls.cs): a friend's, the partner's or Mom's; null for anybody else.</summary>
+        public static string Calling(From from)
+        {
+            switch (from)
+            {
+                case From.Friend: return "friend.call.answer";
+                case From.Partner: return "partner.call.answer";
+                case From.Mom: return "mom.call.answer";
+                default: return null;
+            }
+        }
+
         /// <summary>A City Ledger piece's intent by its key, and the names its values go by; null for a piece with none.</summary>
         public static string Ledger(string key)
         {

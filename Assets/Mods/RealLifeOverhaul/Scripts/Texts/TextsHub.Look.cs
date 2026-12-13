@@ -299,6 +299,7 @@ namespace RealLifeOverhaul.Texts
             w.Intent = intent;
             w.Sheet = sheet;
             w.Card = TextCard.Card(sheet);
+            w.Mended = false;   // the service's mending is not the pack's
             w.Lang = pack.Lang;
             w.Untold = pack.Untold;
             w.Lowercase = pack.Lowercase;
@@ -337,7 +338,8 @@ namespace RealLifeOverhaul.Texts
             {
                 words = Mend(w, words, ref cut);   // "!" and dashes, quotes, a line too long: mended before the check
             }
-            TextVerdict verdict = w.Lang != null
+            bool forPlayer = w.ViaService && w.Intent.Shape == "call" && TextCallAnswer.ForPlayer(words, w.Sheet.Player);   // a line of the player's, written for them
+            TextVerdict verdict = forPlayer ? TextVerdict.Side : w.Lang != null
                 ? TextCheck.JudgeSix(words, w.Intent, w.Sheet, w.Card, Recent(w.Request.Speaker), w.Lang, cut, w.Untold, w.Lowercase)
                 : TextCheck.Judge(words, w.Intent, w.Sheet, w.Card, Recent(w.Request.Speaker));
             if (w.ViaService)
@@ -420,7 +422,7 @@ namespace RealLifeOverhaul.Texts
                 Shown++;
                 ServiceShown += w.ViaService ? 1 : 0;
                 w.Request.Shown = TextShownWhy.Model;
-                Tally.Count(w.ViaService ? ServiceTally : Pack, w.Request.Intent, TextShownWhy.Model);
+                Tally.Count(w.ViaService ? ServiceTally : Pack, w.ViaService ? ServiceCardOf(w.Request) : w.Request.Intent, TextShownWhy.Model);
                 return;
             }
             ServiceFell += w.ViaService && !w.Request.ServiceOnly ? 1 : 0;   // a service request that ended in the written line without reaching the pack

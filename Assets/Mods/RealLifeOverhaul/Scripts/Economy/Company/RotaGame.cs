@@ -63,6 +63,7 @@ namespace RealLifeOverhaul.Economy
         public readonly List<string> GroupNames = new List<string>(8);
         public readonly List<string> GroupKeys = new List<string>(8);   // each group's key, beside GroupNames: the kinds of station a plan may fill (RotaPickRules)
         public readonly List<string> Broken = new List<string>(2);  // stations out of order, by name
+        public readonly List<string> Seats = new List<string>(1);   // stations the owner keeps for themselves, by name (RotaSeatRules)
         public bool FromBooks;              // a customer's worth is from the last days' books; false: from the prices
         public bool RequirementsMet = true; // the game sends customers only to a business that meets its requirements
         public bool Late;                   // it opens late or early now without the late opening permit
@@ -301,6 +302,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     h = RotaLedger.Mix(h, item.Key);
                     h = RotaLedger.Mix(h, ItemHelper.HasAnyMissingRequirements(item.Value) ? 1 : 2);
+                    h = RotaLedger.Mix(h, RotaSeatRules.Mine(item.Value.alias) ? 5 : 4);   // renamed to be the owner's, or no longer
                 }
             }
             for (int i = 0; reg.retailPrices != null && i < reg.retailPrices.Count; i++)

@@ -24,7 +24,8 @@ namespace RealLifeOverhaul.Texts
         Article,     // data v6: "a" before a vowel or "an" before a consonant, in English
         Name,        // data v6: the player's name from somebody the card says does not know it
         Cut,         // data v6: the reply ran to its most tokens and was cut off
-        Side         // a friend writing of their own birthday wishes the player a happy birthday: the words are from the wrong side
+        Side         // a friend writing of their own birthday wishes the player a happy birthday: the words are from the wrong side;
+                     // or Your own AI wrote the player's line of a call
     }
 
     /// <summary>

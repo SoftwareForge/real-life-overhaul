@@ -201,7 +201,7 @@ namespace RealLifeOverhaul
             if (person == null)
             {
                 TestRefusals.TellKey(Logger, test, noPack != null ? "reallife_social_test_composer_nopack" : "reallife_social_test_composer_nobody",
-                    noPack ?? (chatted ? "everybody it could be has had today's chat" : "nobody but Mom is known, and no pack answers her yet"));
+                    noPack ?? (chatted ? "everybody it could be has had today's chat" : "nobody but Mom is known, and this test never calls her"));
                 return;
             }
             PersonDialog.TestTopic = SocialCatalogue.TopicShopBad;

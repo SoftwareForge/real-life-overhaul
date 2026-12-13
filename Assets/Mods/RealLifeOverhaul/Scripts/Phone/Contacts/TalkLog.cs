@@ -20,7 +20,7 @@ namespace RealLifeOverhaul
     /// </summary>
     public sealed class TalkLog
     {
-        public const int LinesKept = 30;     // lines for one contact: the newest, as the game keeps twenty texts
+        public const int LinesKept = 100;    // lines for one contact: the newest, enough for several calls
         public const int MostPeople = 40;    // contacts with a history: the one talked to longest ago goes first
         public const int LineMost = 200;     // characters in a line
 

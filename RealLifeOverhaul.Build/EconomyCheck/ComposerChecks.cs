@@ -6,8 +6,9 @@ using RealLifeOverhaul.Texts;
 // A call's composer (Social/PersonDialog.Composer, SocialComposerRules, Wiring/TextsCalls): with an RLO Texts pack that can
 // answer, a topic a friend raises on a call is answered by the player's typed words, which are worth the warm answer, and
 // they answer in the model's words. Checked: the two answers stay without a pack, with the option off, while the model is
-// not ready, for a pack of an older data version and for Mom; typed words are worth the warm answer and no more, with the
-// same limits a day; nothing a rule decides reads the model's words; typed words are one clean line within their length.
+// not ready, for a pack of an older data version and for Mom without Your own AI (TextCallCardChecks.cs); typed words are
+// worth the warm answer and no more, with the same limits a day; nothing a rule decides reads the model's words; typed
+// words are one clean line within their length.
 // What the typed words say, and the written answer that picks, is TypedReadingChecks.cs.
 internal static partial class Program
 {
@@ -17,6 +18,7 @@ internal static partial class Program
         ComposerWorth();
         ComposerWordsChangeNothing();
         ComposerTypedWords();
+        ComposerSlip();
         ComposerTexts();
     }
 
@@ -66,7 +68,7 @@ internal static partial class Program
 
         Check(TextsMapRules.Answering(TextsMapRules.From.Friend) == friend && TextsMapRules.Answering(TextsMapRules.From.Partner) == partner
               && TextsMapRules.Answering(TextsMapRules.From.Mom) == null && TextsMapRules.Answering(TextsMapRules.From.Boss) == null,
-            "composer: a friend's call is answered by friend.dm.answer, the partner's by partner.dm.answer, and Mom's by none yet (her calls keep their two answers)");
+            "composer: a friend's call is answered by friend.dm.answer, the partner's by partner.dm.answer, and Mom's by no card of the pack's (Your own AI alone answers her)");
         TextIntent f = TextIntents.Find(TextsMapRules.Answering(TextsMapRules.From.Friend) ?? "?"), p = TextIntents.Find(TextsMapRules.Answering(TextsMapRules.From.Partner) ?? "?");
         Check(f != null && p != null && f.Data == TextIntents.DataV3 && p.Data == TextIntents.DataV3 && f.Use == TextUse.People && p.Use == TextUse.People
               && f.MaxLen >= SocialComposerRules.TypedMost - 40,
@@ -236,6 +238,31 @@ internal static partial class Program
             "composer: what was typed is cleaned by TextCheck within its length before it is shown or put on the card, and the game's box takes no more");
     }
 
+    // Something they let slip after a topic's opening is said on the page, so it is in the call's line too.
+    private static void ComposerSlip()
+    {
+        const string open = "The shop is quiet.", shown = "The shop is quiet. By the way, I love jazz.";
+        var lines = new List<SocialCallLine>();
+        SocialComposerRules.Reword(lines, shown);
+        bool none = lines.Count == 0;
+        SocialComposerRules.Keep(lines, true, "Hi.");
+        SocialComposerRules.Keep(lines, false, open);
+        SocialComposerRules.Reword(lines, shown);
+        Check(none && lines.Count == 2 && lines[0].Player && lines[0].Words == "Hi." && !lines[1].Player && lines[1].Words == shown,
+            "composer, a hint: their last line becomes the words shown, the hint with them, and no line is added (" + lines[lines.Count - 1].Words + ")");
+        SocialComposerRules.Reword(lines, null);
+        SocialComposerRules.Keep(lines, true, "Me too.");
+        SocialComposerRules.Reword(lines, "Something else.");
+        Check(lines.Count == 3 && lines[1].Words == shown && lines[2].Player && lines[2].Words == "Me too.",
+            "composer, a hint: no words change nothing, and a line of the player's is never theirs");
+
+        string chat = MemberText(ModSource(@"Social\PersonDialog.cs"), "private DialogEntry Chat()"), weave = MemberText(ModSource(@"Social\SocialHintGame.cs"), "public static void Weave(");
+        int line = chat.IndexOf("Line(open, data)", StringComparison.Ordinal), hint = chat.IndexOf("SocialHintGame.Weave(", StringComparison.Ordinal);
+        int kept = chat.IndexOf("SocialComposerRules.Reword(_lines, _p.LastSaid);", StringComparison.Ordinal), typed = chat.IndexOf("if (Composing(", StringComparison.Ordinal);
+        Check(line >= 0 && hint > line && kept > hint && typed > kept && weave.Contains("person.LastSaid = text.Replace("),
+            "composer, a hint: a call's page with a hint woven in is the call's line before the player answers it");
+    }
+
     // Its texts in every language, the Guide's line, and What's new.
     private static void ComposerTexts()
     {
@@ -270,6 +297,18 @@ internal static partial class Program
         }
         Check(guide && langs[0]["reallife_guide_social"].Contains("Type a reply") && langs[0]["reallife_guide_social"].Contains(langs[0]["reallife_social_composer"]),
             "composer: the Guide's Social page says how typing on a call works and that it needs an RLO Texts pack, in every language");
+        Dictionary<string, string> en = langs[0];
+        string ai = en["reallife_guide_textsai"], sent = ai.Substring(ai.IndexOf("# What is sent", StringComparison.Ordinal));
+        sent = sent.Substring(0, sent.IndexOf("\n# ", StringComparison.Ordinal));
+        Check(sent.Contains("a friend, your partner or Mom") && sent.Contains("that call so far and your latest earlier calls") && sent.Contains("Ollama gets only the last lines of a call")
+              && en["reallife_opt_tip_texts_service"].Contains("your earlier calls") && en["reallife_textsai_note_sending"].Contains("your earlier calls"),
+            "composer: the Guide, the option's tip and the notice say that a call's card takes earlier calls to the service, and that Ollama's does not");
+        Check(en["reallife_opt_tip_social_composer"].Contains("With Your own AI or an RLO Texts pack") && en["reallife_social_test_composer_nopack"].Contains("needs Your own AI or an RLO Texts pack")
+              && !en["reallife_social_test_composer_nopack"].Contains("in English"),
+            "composer: the tip and the test's refusal say that Your own AI does as well as a pack, in the game's language");
+        Check(en["reallife_guide_social"].Contains("Mom's calls take typed words only with Your own AI") && !en["reallife_guide_social"].Contains("Without either, for Mom,")
+              && !ai.Contains("the same card the newest pack is given"),
+            "composer: the Guide says that Mom can be typed to with Your own AI, and no longer that its card is the pack's");
         bool line = false;
         foreach (KeyValuePair<string, string> row in langs[0])
         {

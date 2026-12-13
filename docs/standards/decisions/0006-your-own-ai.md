@@ -12,7 +12,7 @@ The mod can send the card RLO Texts builds for its pack, with the same system tu
 
 ## Consequences
 
-- With a service chosen, each card leaves the PC: who speaks, the place, the time, what happened, the last lines of the thread and what the player typed. The options and the Guide say so; Ollama and LM Studio stay on the PC (only 127.0.0.1 is accepted for them).
+- With a service chosen, each card leaves the PC: who speaks, the player's character's name, the place, the time, what happened, what the person remembers of the player, the last lines of the thread and what the player typed; on a call with a friend, the partner or Mom also the call so far and earlier calls with them (at most 80 lines of the save's talk history, the player's chosen replies and typed words among them; see the addendum of 13 December 2026). The options and the Guide say so in English, Portuguese and Chinese; the other eight languages still have the older text, without the calls, until their next translation round. Ollama and LM Studio stay on the PC (only 127.0.0.1 is accepted for them), and Ollama gets the call's last three lines and no earlier call.
 - Keys and tokens are kept in one file per Windows user, sealed with Windows' protection of the user's data (`Texts/TextKeys`), never in a save, the options or a log; every log line of the runner goes through `TextServiceRules.Clean`.
 - The runner (`Texts/TextService`) has its own queue and at most two requests in flight, each within the time left to its deadline and at most six seconds, on worker threads; the game's thread only hands words over. After a fault it rests and the hub falls back to the pack, then to the written line (`Texts/TextsHub`).
 - In a Going Public session nothing shared (the shared feed and paper, which must agree on every machine) is ever sent to a service; only the player's own lines are, and nothing new goes over the session's network.
@@ -41,6 +41,16 @@ The owner's next log (LM Studio, a small local model, 41 requests in four game h
 - The pack's card, system turn and prompt are byte for byte as before; the checker's rules did not change.
 
 The checks: `EconomyCheck/TextsOwnAiStopChecks.cs` (`--own-ai`), with the owner's three logged answers as fixtures. A first line over the card's most is still refused as too long (one of the three, 142 characters, would be in a 140-character comment). Whether a given LM Studio or Ollama build honours `stop` was not tried against a real one; the mending keeps the first line either way.
+
+## Addendum, 13 December 2026: calls get the whole call
+
+The owner's calls rarely made sense: an answer was asked of the Flare message card with the last three lines, and a model once called the player by the speaker's name; earlier calls were unknown to it, and Mom could not be typed to. LM Studio would now run with 32,768 tokens, so cards could carry much more.
+
+- **A card for a call** (`friend.call.answer`, `partner.call.answer`, `mom.call.answer`, `TextIntents.Calls.cs`): service-only, so no pack, spec or fixture changes. A request names it as `ServiceIntent`; the pack's card stays behind it for a friend or the partner (`TextsHub.ServiceCardOf`). Mom is answered by Your own AI alone.
+- **The context:** the whole call (20 lines kept, the player's button replies among them) and the earlier calls with that person from the talk log, whole calls, newest first, at most 80 lines, under notes that say which is which, and the news line quotes the player's last words. The system turn ends with a rule of who is who. The answer has its own label taken off, and one that speaks for the player is refused.
+- **The size** (`TextCallBudget`): LM Studio half its loaded context, at most 12,000 tokens, less 500 (its context read once when the service connects and once after the first answer if unknown, 4,096 assumed); every other service 4,000; Ollama none. Estimated at characters / 4.
+- **Tried:** llama-3.1-8b-instruct with 32,768 tokens loaded, outside the game: the answers follow the last line nearly always; about 2 s for a card of 7,600 tokens the first time, 0.9 s for the next message of the same call, 0.6 to 0.9 s with 100 earlier lines (about 3,000 tokens). The news line quotes the last words and stands before the history, so each message has the history read anew. Not tried in the game.
+- The checks: `EconomyCheck --call-log`. Details: [Social, Calls with Your own AI](../../features/social.md#calls-with-your-own-ai-the-calls-own-card).
 
 ## Rules
 

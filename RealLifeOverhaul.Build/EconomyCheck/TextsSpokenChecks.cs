@@ -287,7 +287,7 @@ internal static partial class Program
               && texts.Contains("c.Waits = r.Waits;") && texts.Contains("Adopted(ref guessed, r)") && texts.Contains("if (hub.Writing(key))") && calls.Contains("Spoken = true"),
             "spoken lines: street talk's lines and a call's answers are marked spoken; the panel opens by the line's own wait; a guess still being written is waited for");
         Check(talk.Contains("string how = model ? c.Heard ?? \"RLO Texts\"") && talk.Contains("\"the written line \" + key") && texts.Contains("TextsDirector.Words.From(r.Source) + \", \" + Card(r)")
-              && texts.Contains("c.Heard = hub.From(from) + (said != null") && calls.Contains("TextsDirector.Words.From(r.Source) + \", \" + r.Intent")
+              && texts.Contains("c.Heard = hub.From(from) + (said != null") && calls.Contains("TextsDirector.Words.From(r.Source) + \", \" + Card(r)")
               && !talk.Contains("\"written \" + key"),
             "spoken lines, the log: every turn line and call line names whose words they were: your own AI, the pack, or the written line");
         int line = talk.IndexOf("private DialogEntry Line(StreetLine kind", StringComparison.Ordinal);

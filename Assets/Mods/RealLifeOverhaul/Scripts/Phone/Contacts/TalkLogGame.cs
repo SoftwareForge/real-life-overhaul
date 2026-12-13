@@ -26,6 +26,7 @@ namespace RealLifeOverhaul
         private static TalkLog _log = new TalkLog();
         private static GameInstance _save;      // the save the log was read for
         private static Action _onSave;          // made once: the save hook keeps its reference
+        private static readonly TalkRunning Running = new TalkRunning();
 
         /// <summary>The log's changes, 0 outside a city: the Contacts screen looks again when this moves.</summary>
         public static int Changes => Ready() ? _log.Changes : 0;
@@ -36,6 +37,7 @@ namespace RealLifeOverhaul
         /// </summary>
         public static void Page(DialogEntry page)
         {
+            Began();
             if (page == null || page.Template != DialogEntry.TemplateType.Text || string.IsNullOrEmpty(page.messageData.Key) || Fault.Off)
             {
                 return;
@@ -65,6 +67,7 @@ namespace RealLifeOverhaul
             }
             try
             {
+                Began();
                 DialogController dialog = DialogController.current;
                 Keep(dialog != null ? dialog.contact : null, true, words);
             }
@@ -100,6 +103,35 @@ namespace RealLifeOverhaul
             if (contact != null && Ready() && _log.Clear(contact.id))
             {
                 Guard.Logger?.Info("Contacts: the talk history of " + contact.id + " was cleared with its chat.");
+            }
+        }
+
+        /// <summary>The game's minute the call that runs with this contact began; <c>int.MaxValue</c> when none of the mod's calls runs with them.</summary>
+        public static int RunningSince(Contact contact)
+        {
+            DialogController dialog = DialogController.current;
+            return dialog != null ? Running.Since(dialog.dialog, dialog.contact, contact) : int.MaxValue;
+        }
+
+        // Notes the minute a contact's call began, at its first page, before a line of it is kept.
+        private static void Began()
+        {
+            if (Fault.Off)
+            {
+                return;
+            }
+            try
+            {
+                DialogController dialog = DialogController.current;
+                Contact contact = dialog != null ? dialog.contact : null;
+                if (contact != null && SaveGameManager.Current != null)
+                {
+                    Running.Page(dialog.dialog, contact, (int)TimeHelper.NowInMinutes());
+                }
+            }
+            catch (Exception e)
+            {
+                Guard.Fail(Fault, e);
             }
         }
 

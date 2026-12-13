@@ -146,6 +146,7 @@ namespace RealLifeOverhaul.Texts
                 case "spoken": return "spoken";
                 case "text": return "text";
                 case "ledger": return "paper";
+                case "phone": return "call";
                 case "flare_post": return t.Key == "citizen.review" ? "review" : "post";
                 default:
                     return t.Face == TextFace.CitizenDm || t.Face == TextFace.CitizenDmMood || t.Key.IndexOf(".dm.", StringComparison.Ordinal) >= 0 ? "dm" : "comment";

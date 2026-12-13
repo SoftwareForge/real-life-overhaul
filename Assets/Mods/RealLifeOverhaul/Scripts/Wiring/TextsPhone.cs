@@ -358,7 +358,8 @@ namespace RealLifeOverhaul
                 who.When = TextsGame.When();
             }
 
-            private static void MomWho(SocialPerson p, TextWho who)
+            /// <summary>Mom as the speaker of her texts and of a call: no name of her own.</summary>
+            internal static void MomWho(SocialPerson p, TextWho who)
             {
                 who.Clear();
                 who.Age = p.Age;

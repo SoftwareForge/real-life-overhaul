@@ -28,7 +28,7 @@ Wiring/Wiring.SessionLinks       the meeting as the first kind; the managers; th
 
 ## Finding the desk
 
-The owner's desk is the first computer workstation with a chair that nobody is on the rota at, by the layout's ids; it is found when the player is inside the office. The notice that a session waits names the office's address, and a tech firm's page (the Tech app, both interfaces, and the firm page of the kit) always has **Go to the desk** while sessions are held there, with a line under At your desk saying which desk is meant. The button sets the office as the destination, the same way the My job page's does for an employer, and the game's marker is on the desk once the player is inside and a session is due (`SectorViews.Firm`, `SessionGame.AddressOf`).
+The owner's desk is the first computer workstation with a chair that nobody is on the rota at, by the layout's ids; one the player named as theirs ("My Seat", `RotaSeatRules`) comes before the others, and the rota planner keeps that one free. It is found when the player is inside the office. The notice that a session waits names the office's address, and a tech firm's page (the Tech app, both interfaces, and the firm page of the kit) always has **Go to the desk** while sessions are held there, with a line under At your desk saying which desk is meant. The button sets the office as the destination, the same way the My job page's does for an employer, and the game's marker is on the desk once the player is inside and a session is due (`SectorViews.Firm`, `SessionGame.AddressOf`).
 
 ## A kind of session
 

@@ -9,12 +9,13 @@ namespace RealLifeOverhaul.Texts
         // spoken line waits for the service, the end of the wait kept for the pack.
         private bool ToService(TextRequest r, double now)
         {
-            TextIntent intent = TextIntents.FindService(r.Intent, r.Branch, Newest);
+            string card = ServiceCardOf(r);
+            TextIntent intent = TextIntents.FindService(card, r.Branch, Newest);
             var sheet = new TextSheet();
             bool built = BuildService(intent, r, sheet);
             if (!built)
             {
-                r.Why = "a value the card " + r.Intent + " needs is missing";
+                r.Why = "a value the card " + card + " needs is missing";
                 return false;
             }
             for (int i = (r.ServiceHistory?.Count ?? 0) - 1; i >= 0; i--)
@@ -24,7 +25,7 @@ namespace RealLifeOverhaul.Texts
             TextServiceExtras.Add(r, sheet);   // the service's persona and facts, capped
             double reserve = Spoken(r) ? PackReserve(r) : 0.0;
             double waits = Spoken(r) ? SpokenWait(r.Seconds, _serviceQueue.Expect, reserve) : r.Seconds;
-            var job = new TextJob { Key = r.Key ?? r.Intent, Priority = r.Priority, Deadline = now + waits - reserve, Guess = r.Guess };
+            var job = new TextJob { Key = r.Key ?? card, Priority = r.Priority, Deadline = now + waits - reserve, Guess = r.Guess };
             var w = new Waiting { Request = r, Intent = intent, Sheet = sheet, Job = job, ViaService = true, Until = now + waits };
             if (intent.Data >= TextIntents.DataV6)
             {
@@ -45,6 +46,9 @@ namespace RealLifeOverhaul.Texts
             Service.Nudge();
             return true;
         }
+
+        /// <summary>The card Your own AI is asked for a request: its service intent, else its intent (the pack's card).</summary>
+        public static string ServiceCardOf(TextRequest r) => r.ServiceIntent ?? r.Intent;
 
         // What a service-only request not taken is counted as: the first reason ServiceWhy gave, else why the card or the queue refused it.
         private TextShownWhy ServiceUnasked(TextRequest r)

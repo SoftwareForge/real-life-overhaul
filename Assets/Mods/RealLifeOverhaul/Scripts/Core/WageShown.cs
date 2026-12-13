@@ -112,6 +112,7 @@ namespace RealLifeOverhaul
         // Once per city: the game's tables of employees and the labels that name one wage. A screen the game lacks is left out.
         private void Find(FullMenu menu)
         {
+            TalkThreadWatch.On(menu.contactsApp);   // the past calls in the Contacts thread, once per city too: first, so no fault of the wages leaves them out
             _tables.Clear();
             _watches.Clear();
             MyEmployees employees = menu.myEmployees;

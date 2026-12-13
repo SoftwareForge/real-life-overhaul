@@ -44,6 +44,7 @@ namespace RealLifeOverhaul
         public PersonDialog(int index)
         {
             using var age = TalkAgeGame.Making(this);   // the first page is headed with their age too
+            _callStart = (int)TimeHelper.NowInMinutes();
             _testTopic = TestTopicFor == index ? TestTopic : -1;
             TestTopic = TestTopicFor = -1;
             _p = SocialState.Get(index);
@@ -158,6 +159,7 @@ namespace RealLifeOverhaul
             string open = SocialLines.Pick(topic.Open);
             DialogEntry entry = Line(open, data);
             SocialHintGame.Weave(entry, _p, open, data, HintWhere.Call);   // now and then they let something about themselves slip
+            SocialComposerRules.Reword(_lines, _p.LastSaid);   // (...and the call's line has it too, as the page shows it)
             if (Composing(topic, data, entry))
             {
                 return entry;   // (the player's own words answer it: PersonDialog.Composer)
@@ -175,10 +177,12 @@ namespace RealLifeOverhaul
             return Onward(Line(Answered(topic, warm), data));
         }
 
-        // The answer the player pressed, kept in the contact's talk history as the player's line, before their reaction is.
-        private static void Chose(SocialTopic topic, bool warm, Dictionary<string, string> data)
+        // The answer the player pressed, kept in the contact's talk history and the call's lines as the player's, before their reaction is.
+        private void Chose(SocialTopic topic, bool warm, Dictionary<string, string> data)
         {
-            TalkLogGame.Said(SocialLife.T(warm ? topic.ReplyA : topic.ReplyB, data));
+            string words = SocialLife.T(warm ? topic.ReplyA : topic.ReplyB, data);
+            TalkLogGame.Said(words);
+            SocialComposerRules.Keep(_lines, true, words);
         }
 
         // What an answer is worth, a choice's or typed words' alike, settled now; the key of their written reaction.

@@ -203,9 +203,10 @@ namespace RealLifeOverhaul.Economy
             {
                 coded.Station = s;
             }
-            else if (!string.IsNullOrEmpty(shift.itemInstanceId) && !reg.itemInstances.ContainsKey(shift.itemInstanceId))
+            else if (!string.IsNullOrEmpty(shift.itemInstanceId)
+                     && (!reg.itemInstances.TryGetValue(shift.itemInstanceId, out ItemInstance item) || (item != null && RotaSeatRules.Mine(item.alias))))
             {
-                coded.Station = RotaLedger.Gone;
+                coded.Station = RotaLedger.Gone;   // sold, or the owner keeps it now: whoever is there is placed elsewhere
             }
             return coded;
         }

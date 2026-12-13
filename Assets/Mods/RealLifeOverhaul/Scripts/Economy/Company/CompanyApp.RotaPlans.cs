@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Economy
                 row.Set(5, RotaNeedsShort(sheet, r), r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);   // the sentence is in the summary
             }
             RotaYourPeople(sheet, l.Recommended, ref selected);
-            RotaStations(sheet);
+            RotaSeats(sheet);
             RotaGoods(sheet, l.Rungs[l.Recommended], "goods", true);
             if (who >= 0 && RotaPerson(box, sheet, l.Recommended, who))
             {
