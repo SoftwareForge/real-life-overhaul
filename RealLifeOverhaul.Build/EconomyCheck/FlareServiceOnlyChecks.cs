@@ -204,7 +204,9 @@ internal static partial class Program
             "service-only sources: the guard fails when a shared feed's post may ask it");
         Check(!ServiceTalkWired(texts.Replace("!FlareBridges.TextWantsService(r.Use)", "false")), "service-only sources: the guard fails when the post is asked while the service is not up");
         Check(!ServiceTalkWired(texts.Replace("FlareTextsMap.ServiceFacts(p, r,", "FlareTextsMap.PostFacts(p, r,")), "service-only sources: the guard fails when the post's facts are not the service-only ones");
-        Check(ServiceRouted(hub) && !ServiceRouted(hub.Replace("TextIntents.FindService(r.Intent, r.Branch, Newest)", "TextIntents.Find(r.Intent, r.Branch, Newest)"))
+        Check(ServiceRouted(hub) && !ServiceRouted(hub.Replace("TextIntents.FindService(card, r.Branch, Newest)", "TextIntents.Find(card, r.Branch, Newest)"))
+              && !ServiceRouted(hub.Replace("string card = ServiceCardOf(r);", "string card = r.ServiceIntent;")) && !ServiceRouted(hub.Replace("r.ServiceIntent ?? r.Intent;", "r.ServiceIntent;"))
+              && !ServiceRouted(hub.Replace("ServiceWhy(r.Use, r.Shared, ServiceCardOf(r), r.Branch)", "ServiceWhy(r.Use, r.Shared, r.ServiceIntent, r.Branch)"))
               && !ServiceRouted(hub.Replace("r.ServiceOnly = true;", "r.ServiceOnly = false;")) && !ServiceRouted(hub.Replace("TextIntents.FindService(intent, branch, Newest)", "TextIntents.Find(intent, branch, Newest)")),
             "service-only sources: the hub finds the card for the service, marks the request service-only before it goes, and the guard fails on each breaking variant");
         string fallback = FlareMethod(look, "private bool Fallback(");
@@ -242,6 +244,9 @@ internal static partial class Program
         int mark = ask.IndexOf("if (TextIntents.IsServiceOnly(r.Intent))", StringComparison.Ordinal);
         int markSet = mark >= 0 ? ask.IndexOf("r.ServiceOnly = true;", mark, StringComparison.Ordinal) : -1;
         int send = ask.IndexOf("ToService(r, now)", StringComparison.Ordinal);
-        return mark > 0 && markSet > mark && send > markSet && toService.Contains("TextIntents.FindService(r.Intent, r.Branch, Newest)") && why.Contains("TextIntents.FindService(intent, branch, Newest)");
+        int named = toService.IndexOf("string card = ServiceCardOf(r);", StringComparison.Ordinal);   // the request's service card, else its own intent
+        int found = toService.IndexOf("TextIntents.FindService(card, r.Branch, Newest)", StringComparison.Ordinal);
+        return mark > 0 && markSet > mark && send > markSet && named >= 0 && found > named && hub.Contains("string ServiceCardOf(TextRequest r) => r.ServiceIntent ?? r.Intent;")
+               && ask.Contains("ServiceWhy(r.Use, r.Shared, ServiceCardOf(r), r.Branch)") && why.Contains("TextIntents.FindService(intent, branch, Newest)");
     }
 }
