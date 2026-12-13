@@ -27,7 +27,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 
 ## The player's life
 
-- [Social life](social.md): the people the player knows, outings, texts and the morning paper.
+- [Social life](social.md): the people the player knows, outings, texts, calls (typed, and answered by Your own AI from the whole call and earlier ones) and the morning paper.
 - [Networking](networking.md): people the player knows who hold a position, and the favours they do as the relationship grows.
 - [Family](family.md): a partner, a wedding, children, the wider family.
 - [Home life and health](home.md): needs, cooking, illness and the doctor.
@@ -100,7 +100,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Meta](meta.md): the Guide, presets, the options page and the save tools.
 - [The Planner](planner.md): the phone's agenda.
 - [The Calendar](calendar.md): the month on the phone, as the year you chose divides it.
-- [The phone](phone.md): folders on the home screen, pinned apps, pinning and moving any app (the game's too), Back to the first page, the Banks app, the groups of the Contacts app, Back and Forward over the full menu, and BizMan's business list keeping its sort.
+- [The phone](phone.md): folders on the home screen, pinned apps, pinning and moving any app (the game's too), Back to the first page, the Banks app, the groups of the Contacts app, the past calls in its thread, Back and Forward over the full menu, and BizMan's business list keeping its sort.
 - [Floors](floors.md): the mod's places on floors of the buildings it holds: the university's classrooms, the tech companies' towers, places to come.
 - [The district save](district-save.md): the records of the mod's own places kept in the mod's part of the save, so a save loads without the mod.
 - [Cinematic shots](cinematic-shots.md): a developer's tool that takes the mod's own pictures: a list of composed shots in the loaded city, in four lights, saved at 3840 by 2160 with everything put back.

@@ -42,6 +42,16 @@ The owner's next log (LM Studio, a small local model, 41 requests in four game h
 
 The checks: `EconomyCheck/TextsOwnAiStopChecks.cs` (`--own-ai`), with the owner's three logged answers as fixtures. A first line over the card's most is still refused as too long (one of the three, 142 characters, would be in a 140-character comment). Whether a given LM Studio or Ollama build honours `stop` was not tried against a real one; the mending keeps the first line either way.
 
+## Addendum, 13 December 2026: calls get the whole call
+
+The owner's calls rarely made sense: an answer was asked of the Flare message card with the last three lines, and a model once called the player by the speaker's name; earlier calls were unknown to it, and Mom could not be typed to. LM Studio would now run with 32,768 tokens, so cards could carry much more.
+
+- **A card for a call** (`friend.call.answer`, `partner.call.answer`, `mom.call.answer`, `TextIntents.Calls.cs`): service-only, so no pack, spec or fixture changes. A request names it as `ServiceIntent`; the pack's card stays behind it for a friend or the partner (`TextsHub.ServiceCardOf`). Mom is answered by Your own AI alone.
+- **The context:** the whole call (20 lines kept, the player's button replies among them) and the earlier calls with that person from the talk log, whole calls, newest first, at most 80 lines, under notes that say which is which, and the news line quotes the player's last words. The system turn ends with a rule of who is who. The answer has its own label taken off, and one that speaks for the player is refused.
+- **The size** (`TextCallBudget`): LM Studio half its loaded context, at most 12,000 tokens, less 500 (its context read once when the service connects and once after the first answer if unknown, 4,096 assumed); every other service 4,000; Ollama none. Estimated at characters / 4.
+- **Tried:** llama-3.1-8b-instruct with 32,768 tokens loaded, outside the game: the answers follow the last line nearly always; about 2 s for a card of 7,600 tokens the first time, well under 1 s after. Not tried in the game.
+- The checks: `EconomyCheck --call-log`. Details: [Social, Calls with Your own AI](../../features/social.md#calls-with-your-own-ai-the-calls-own-card).
+
 ## Rules
 
 [RLO-PERF-001](../performance.md#rlo-perf-001-an-idle-feature-costs-one-comparison-a-frame), [RLO-MP-004](../multiplayer.md#rlo-mp-004-same-inputs-same-answer), [RLO-MP-007](../multiplayer.md#rlo-mp-007-nothing-new-that-an-older-or-absent-rlo-cannot-read), [RLO-ARC-009](../architecture.md#rlo-arc-009-fail-safe), [RLO-ARC-012](../architecture.md#rlo-arc-012-no-dependency-beyond-the-game).
