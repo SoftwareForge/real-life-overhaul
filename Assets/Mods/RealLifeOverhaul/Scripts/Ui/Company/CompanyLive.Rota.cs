@@ -649,6 +649,7 @@ namespace RealLifeOverhaul.Ui
                 p.AdviceNote = l.Recommended == 0 ? CompanyText.T("reallife_rota_advice_none")
                     : advised.Hires > 0 ? CompanyText.T(CompanyApp.RotaHireAdvice(more), "plan", CompanyApp.RotaPlanWords(sheet, advised), "amount", CompanyApp.RotaMoneyWords(Math.Abs(more)))
                     : CompanyText.T(CompanyApp.RotaBestAdvice(sheet, advised, more), "amount", CompanyApp.RotaMoneyWords(Math.Abs(more)));
+                p.AdviceNote = CompanyApp.RotaAdviceNote(sheet, d.RotaPastOf(sheet), p.AdviceNote);
             }
             var rungs = new CompanyRung[l.Count];
             for (int i = 0; i < l.Count; i++)
@@ -660,8 +661,7 @@ namespace RealLifeOverhaul.Ui
                     Name = CompanyApp.RotaPlanWords(sheet, r), Line = CompanyApp.RotaNeedsLine(sheet, r),
                     Hours = unmanned ? CompanyText.T("reallife_rota_plan_hours", "hours", r.Sum.Hours.ToString(), "manned", r.Sum.Manned.ToString()) : CompanyText.T("reallife_rota_plan_hours_all",
                         "hours", r.Sum.Hours.ToString()),
-                    Net = shop.HasCustomers ? CompanyApp.RotaMoneyWords(r.Sum.Net) : CompanyApp.RotaMoneyWords(-r.Sum.Wages), Gain = i == 0 ? null : r.Gain > 0
-                        ? CompanyText.T("reallife_rota_plan_gain", "amount", CompanyApp.RotaMoneyWords(r.Gain)) : null,
+                    Net = shop.HasCustomers ? CompanyApp.RotaMoneyWords(r.Sum.Net) : CompanyApp.RotaMoneyWords(-r.Sum.Wages), Gain = CompanyApp.RotaGainWords(sheet, i, d.RotaPastOf(sheet)),
                     Advised = i == l.Recommended && l.Count > 1
                 };
                 SetUse(ref rungs[i], sheet, i, place, refusal, w);
@@ -721,6 +721,10 @@ namespace RealLifeOverhaul.Ui
             {
                 RotaWeekSum adv = l.Rungs[l.Recommended].Sum;
                 beside.Add(Note(CompanyText.T("reallife_rota_box_stock_short", "count", adv.StockShort.ToString(), "amount", CompanyApp.RotaMoneyWords(adv.StockLost)), UiRole.WarnText));
+            }
+            for (int i = 0; i < RotaBrief.LetCount(l, l.Recommended) && l.Lets[i].Worker < sheet.Workers.Count; i++)
+            {
+                beside.Add(Note(CompanyText.T("reallife_rota_brief_let") + ": " + CompanyApp.RotaLetLine(sheet, l.Lets[i]), UiRole.WarnText));
             }
             AddWaysOut(beside, d, sheet, l.Rungs[l.Recommended]);
             if (sheet.Late)

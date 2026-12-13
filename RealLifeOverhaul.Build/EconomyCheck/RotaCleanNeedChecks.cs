@@ -178,7 +178,7 @@ internal static partial class Program
 
     private static void RotaCleanNeedSources()
     {
-        string log = CompanySource("CompanyDirector.RotaLog.cs"), plans = CompanySource("CompanyApp.RotaPlans.cs"), brief = CompanySource("CompanyApp.RotaBrief.cs");
+        string log = CompanySource("CompanyDirector.RotaLog.cs"), plans = CompanySource("CompanyApp.RotaPlus.cs"), brief = CompanySource("CompanyApp.RotaBrief.cs");
         string steps = CompanySource("RotaLadder.Steps.cs"), clean = CompanySource("RotaLadder.Clean.cs"), week = CompanySource("RotaLadder.Week.cs");
         Check(log.Contains("r.Gain >= RotaLadder.GainLeast || r.ForGuard || r.ForClean") && log.Contains("r.ForClean ? \" for cleaning\""),
             "rota clean need: the self-check line lets a hire for cleaning add too little, and names it");

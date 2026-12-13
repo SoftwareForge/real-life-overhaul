@@ -26,7 +26,8 @@ namespace RealLifeOverhaul.Economy
         public string[] HireGroups = NoNames;                   // the roles of those hires, each once
         public (string role, int count)[] HireBy = NoShort;     // those hires counted by role, in the ladder's order
         public long AsItIs;             // what the week as it is comes to, hundredths
-        public long BestGain;           // what the best week with the people there are adds to it; 0 without either
+        public long BestGain;           // what the best week with the people there are adds to it, gaps it only fills apart; 0 without either
+        public long GapLoss;            // ...and what it only wins back by filling shifts nobody works (RotaPlus.Gap)
         public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role (ShortOf)
         public string[] Surplus = NoNames;                      // names of those the best week gives no hours (Not needed, No hours)
         public string[] Idle = NoNames;                         // names of those with no hours in the rota as it is whom the best week gives hours (a new hire)
@@ -137,10 +138,11 @@ namespace RealLifeOverhaul.Economy
         /// The summary of a finished sheet. <paramref name="groupNames"/> is each station group's role, <paramref name="shortOf"/>
         /// the heads each group is short, <paramref name="workers"/> the people in the sheet's order and <paramref name="fixedOf"/>
         /// those left as they are (sheet.Fixed), <paramref name="ids"/> their ids (for the swaps' names). Surplus: left out for Shared or Service, or no hours in the best week without
-        /// being fixed, or left out because the plan closes the hours they need (Closed), or for their own Hours (the page's No hours).
+        /// being fixed, or left out because the plan closes the hours they need (Closed), or for their own Hours (the page's No hours), or
+        /// better without (the ladder's Let go phase). <paramref name="past"/>: what the business came to before somebody left lately.
         /// </summary>
         public static StaffSurvey Summarize(string place, int day, int roster, RotaLadderResult ladder, int[] shortOf,
-            string[] groupNames, string[] workers, bool[] fixedOf, string[] ids = null)
+            string[] groupNames, string[] workers, bool[] fixedOf, string[] ids = null, RotaPast past = null)
         {
             var s = new StaffSurvey { Place = place ?? string.Empty, Day = day, Roster = roster, Ready = true, AsItIsAdvised = RotaBrief.AsItIsAdvised(ladder) };
             RotaRung last = null, best = null;
@@ -168,11 +170,13 @@ namespace RealLifeOverhaul.Economy
             }
             s.HireMore = s.HireCount > 0 && ladder.Stop == RotaEnd.Most;
             s.Short = Shorts(shortOf, groupNames);
-            s.Surplus = SurplusOf(best, workers, fixedOf);
+            s.Surplus = SurplusOf(best, workers, fixedOf, ladder);
             s.Swaps = SwapsOf(ladder, groupNames, workers, ids);
             RotaRung now = count > 0 && ladder.Rungs[0].Kind == RotaRungKind.AsItIs ? ladder.Rungs[0] : null;
             s.AsItIs = now != null ? now.Sum.Net : 0;
-            s.BestGain = now != null && best != null ? best.Sum.Net - now.Sum.Net : 0;
+            RotaPlus plus = now != null && best != null ? RotaPlus.Of(ladder, best, past) : new RotaPlus();
+            s.BestGain = plus.Gain;
+            s.GapLoss = plus.Gap;
             s.Idle = IdleOf(now, best, workers, fixedOf);
             s.CleanShort = now != null ? now.CleanShort : 0;
             s.FloorKnown = now != null && now.CleanLow >= 0;
@@ -225,16 +229,22 @@ namespace RealLifeOverhaul.Economy
             into.Add((role, count));
         }
 
-        private static string[] SurplusOf(RotaRung best, string[] workers, bool[] fixedOf)
+        private static string[] SurplusOf(RotaRung best, string[] workers, bool[] fixedOf, RotaLadderResult ladder)
         {
             if (best == null || workers == null)
             {
                 return NoNames;
             }
             var into = new List<string>(2);
+            int lets = Math.Min(ladder.LetCount, ladder.Lets.Length);
             for (int w = 0; w < workers.Length; w++)
             {
-                if (RotaBrief.NotNeeded(best, w, fixedOf) || RotaBrief.NoHours(best, w, fixedOf))   // the page's Not needed and No hours, for the best week
+                bool without = false;   // the week does better without them, though it gives them hours
+                for (int i = 0; i < lets; i++)
+                {
+                    without |= ladder.Lets[i].Worker == w;
+                }
+                if (without || RotaBrief.NotNeeded(best, w, fixedOf) || RotaBrief.NoHours(best, w, fixedOf))   // the page's Better without, Not needed and No hours, for the best week
                 {
                     into.Add(workers[w] ?? "?");
                 }

@@ -81,6 +81,11 @@ namespace RealLifeOverhaul.Economy
                 rungs += (i > 0 ? " > " : string.Empty) + (r.Kind == RotaRungKind.AsItIs ? "now" : r.Kind == RotaRungKind.Best ? "best" : "hire " + r.Hires)
                          + " " + r.Sum.Hours + " h " + r.Sum.Net / 100 + (r.ForGuard ? " for security" : r.ForClean ? " for cleaning" : string.Empty);
             }
+            string lets = string.Empty;
+            for (int i = 0; i < l.LetCount && l.Lets[i].Worker < sheet.Workers.Count; i++)
+            {
+                lets += (i == 0 ? "; better without " : ", then ") + RotaGame.WorkerName(sheet.Workers[l.Lets[i].Worker]) + " +" + l.Lets[i].Gain / 100;
+            }
             string stop = RotaLadder.Loses(l) ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would cost " + -l.StopGain / 100 + " a week more than it brings"
                 : l.Stop == RotaEnd.TooLittle ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100
                                                         + ", under the " + l.StopNeed / 100 + " a rung must"
@@ -89,7 +94,7 @@ namespace RealLifeOverhaul.Economy
                 : l.Stop == RotaEnd.Stock ? "one more for " + RotaGame.GroupSkill(sheet, l.StopGroup) + " would add " + l.StopGain / 100 + ", under the "
                                             + l.StopNeed / 100 + " a rung must, because the goods run out first"
                 : "everybody the paying hours take is there";
-            string line = "Company check (rota plans, " + place.Name + "): " + rungs + "; recommended rung " + l.Recommended + "; ends because " + stop + "; "
+            string line = "Company check (rota plans, " + place.Name + "): " + rungs + "; recommended rung " + l.Recommended + lets + "; ends because " + stop + "; "
                           + (l.Mode == RotaMode.StaffFirst ? "staff first" : "lean")
                           + (l.ModeAuto ? " (chosen by the week: lean " + l.LeanNet / 100 + ", staff first " + l.StaffNet / 100 + ")" : " (the player's choice)")
                           + (shop.Cleaned ? "; the cleaning service cleans it" : string.Empty)

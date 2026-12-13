@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Economy
             _statusWords.Idle = CompanyText.T("reallife_rota_st_idle");
             _statusWords.Clean = CompanyText.T("reallife_rota_st_clean");
             _statusWords.Floor = CompanyText.T("reallife_rota_st_floor");
+            _statusWords.Fill = CompanyText.T("reallife_rota_st_fill");
             _statusWords.Better = CompanyText.T("reallife_rota_st_better");
             _statusWords.Optimal = CompanyText.T("reallife_rota_st_optimal");
             _statusWords.Money = RotaStatusMoney;

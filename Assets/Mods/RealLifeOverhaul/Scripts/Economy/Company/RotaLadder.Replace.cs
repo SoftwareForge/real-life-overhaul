@@ -52,7 +52,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>For the checks: the week the stand-in weeks were set against.</summary>
         internal RotaRung ReplaceBase => _swapTries > 0 ? _swapBase : null;
 
-        // The ladder's end: picks whom to try a stand-in for and begins the first stand-in week, or is done.
+        // The rungs' end: picks whom to try a stand-in for and begins the first stand-in week, or goes on to the Let go phase.
         private void Replacing()
         {
             RotaLadderResult r = _into;
@@ -62,17 +62,20 @@ namespace RealLifeOverhaul.Economy
             _seq = SeqDone;
             if (NoReplace || !Advised || r.Count < 2 || _base.Workers + _hires + 1 > RotaCatalogue.WorkersMost)
             {
+                Letting();
                 return;
             }
             RotaRung rec = r.Rungs[r.Recommended];
             _swapBase = rec.Kind == RotaRungKind.Hire ? rec : r.Rungs[1];
             if (_swapBase.Hires != _hires)
             {
+                Letting();
                 return;   // never so: hires are only ever rungs, and the recommended is the last
             }
             Pick(_swapBase);
             if (_swapTries == 0)
             {
+                Letting();
                 return;
             }
             _swapAt = 0;
@@ -162,8 +165,7 @@ namespace RealLifeOverhaul.Economy
                 Stand();
                 return;
             }
-            _without = -1;
-            _seq = SeqDone;
+            Letting();
         }
 
         // The stand-in week keeps the no-gap rule if the baseline does and leaves out nobody the baseline gives hours, so its
@@ -178,16 +180,18 @@ namespace RealLifeOverhaul.Economy
             return (Gapless(_cand) || !Gapless(b)) && _cand.Out <= b.Out && _cand.Left.Count <= others;
         }
 
-        // In a stand-in week the person stands nowhere and asks for nothing: they are gone.
+        // In a stand-in week, and in one of the Let go phase, whoever is away stands nowhere and asks for nothing: they are gone.
         private void Without(RotaProblem to, int stations)
         {
-            if (_without < 0)
+            for (int w = 0; w < _base.Workers; w++)
             {
-                return;
+                if (Away(w))
+                {
+                    to.Worker[w].Wage = 0;
+                    to.Worker[w].Demands = RotaWorker.Empty;
+                    Array.Clear(to.Can, w * stations, stations);
+                }
             }
-            to.Worker[_without].Wage = 0;
-            to.Worker[_without].Demands = RotaWorker.Empty;
-            Array.Clear(to.Can, _without * stations, stations);
         }
     }
 }

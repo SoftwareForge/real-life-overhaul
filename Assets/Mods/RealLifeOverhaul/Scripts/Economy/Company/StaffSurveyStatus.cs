@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Economy
     public sealed class StaffSurveyWords
     {
         public string Gaps = "{hours}", Hire = "{who}", HireItem = "{count} {role}", Surplus = "{count}", Idle = "{count}", Clean = "{hours}", Better = "+{amount}", Optimal = string.Empty;
-        public string Floor = "{hours}";
+        public string Floor = "{hours}", Fill = "{amount}";
         public Func<long, string> Money = hundredths => (hundredths / 100).ToString(CultureInfo.InvariantCulture);
     }
 
@@ -17,7 +17,8 @@ namespace RealLifeOverhaul.Economy
     /// A business's status in the Rota list's Rota column: its worst open issue in that issue's tone, the others after
     /// <see cref="Join"/>. Worst first: red uncovered hours (not where the ladder advises the week as it is), orange a hire
     /// worth it, orange surplus, yellow people not on the rota yet whom the best week gives hours, yellow cleaning the rota as
-    /// it is leaves short of the dirt (or the open hours it leaves too dirty), yellow a better plan with the people there are; green "Optimal" when none; a grey dash
+    /// it is leaves short of the dirt (or the open hours it leaves too dirty), yellow shifts nobody works that cost it
+    /// (never called a gain), yellow a better plan with the people there are; green "Optimal" when none; a grey dash
     /// without staff or before the row is worked out. Heads short where no hire pays colour nothing. Game-free.
     /// </summary>
     public static class StaffSurveyStatus
@@ -31,6 +32,9 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>True when the row's best week with the people there are is a better plan than the week as it is.</summary>
         public static bool Better(StaffSurvey s) => s != null && s.Ready && s.BestGain >= BetterLeast(s.AsItIs);
+
+        /// <summary>True when filling the shifts nobody works wins back as much as a better plan must add.</summary>
+        public static bool Fills(StaffSurvey s) => s != null && s.Ready && s.GapLoss >= BetterLeast(s.AsItIs);
 
         /// <summary>
         /// True when uncovered hours are an issue: always before the row is worked out (or where the planner cannot plan), but not
@@ -68,7 +72,7 @@ namespace RealLifeOverhaul.Economy
             bool ready = s != null && s.Ready;
             double within = tone == CellTone.Red ? Math.Max(0, gapHours)
                 : tone == CellTone.Orange && ready ? s.HireSort * 1000.0 + s.Surplus.Length
-                : tone == CellTone.Yellow && ready ? s.Idle.Length * IdleBand + Math.Min(Math.Max(0L, s.BestGain), IdleBand - 1)
+                : tone == CellTone.Yellow && ready ? s.Idle.Length * IdleBand + Math.Min(Math.Max(0L, s.BestGain + s.GapLoss), IdleBand - 1)
                 : 0;
             return level * Band + Math.Min(within, Band - 1);
         }
@@ -105,6 +109,10 @@ namespace RealLifeOverhaul.Economy
             if (ready && s.CleanShort > 0)
             {
                 Add(text, (s.FloorKnown ? w.Floor : w.Clean).Replace("{hours}", Count(s.CleanShort)), CellTone.Yellow, ref tone);
+            }
+            if (ready && Fills(s))
+            {
+                Add(text, w.Fill.Replace("{amount}", w.Money != null ? w.Money(s.GapLoss) : Count(s.GapLoss / 100)), CellTone.Yellow, ref tone);
             }
             if (ready && Better(s))
             {

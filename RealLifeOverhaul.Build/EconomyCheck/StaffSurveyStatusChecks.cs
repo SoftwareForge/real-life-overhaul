@@ -10,7 +10,7 @@ internal static partial class Program
     private static readonly StaffSurveyWords StatusWords = new StaffSurveyWords
     {
         Gaps = "Uncovered hours: {hours}", Hire = "Hire {who}", HireItem = "{count} {role}", Surplus = "Surplus: {count}", Idle = "Not on the rota: {count}", Clean = "Cleaning short: {hours} h", Floor = "Too dirty: {hours} h a week",
-        Better = "Better plan: +{amount} a week", Optimal = "Optimal", Money = m => "$" + (m / 100).ToString(System.Globalization.CultureInfo.InvariantCulture)
+        Fill = "Fill gaps: {amount} a week", Better = "Better plan: +{amount} a week", Optimal = "Optimal", Money = m => "$" + (m / 100).ToString(System.Globalization.CultureInfo.InvariantCulture)
     };
 
     private static void StaffSurveyStatusChecks()

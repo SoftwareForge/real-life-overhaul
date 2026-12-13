@@ -6,8 +6,8 @@ namespace RealLifeOverhaul.Economy
     /// <summary>The ladder made a step at a time: the order of its candidate weeks, which become rungs, and what a rung changes.</summary>
     public sealed partial class RotaLadder
     {
-        private const int PhaseIdle = 0, PhaseGrid = 1, PhaseClean = 2, PhaseLay = 3, PhaseSolve = 4, PhaseCut = 5, PhaseSum = 6, PhaseFit = 7;
-        private const int SeqStart = 0, SeqLean = 1, SeqStaff = 2, SeqCut = 3, SeqAdvised = 4, SeqHire = 5, SeqDone = 6, SeqExtend = 7, SeqReplace = 8;
+        private const int PhaseIdle = 0, PhaseGrid = 1, PhaseClean = 2, PhaseLay = 3, PhaseSolve = 4, PhaseCut = 5, PhaseSum = 6, PhaseFit = 7, PhaseRank = 8;
+        private const int SeqStart = 0, SeqLean = 1, SeqStaff = 2, SeqCut = 3, SeqAdvised = 4, SeqHire = 5, SeqDone = 6, SeqExtend = 7, SeqReplace = 8, SeqLetGo = 9;
         private const int CutNone = 0, CutPlain = 1, CutBlocks = 2;
 
         private RotaShop _shop;
@@ -60,6 +60,8 @@ namespace RealLifeOverhaul.Economy
             _hires = 0;
             _without = -1;
             into.SwapCount = into.SwapTried = 0;
+            ClearGone();
+            into.LetCount = into.LetTried = 0;
             into.Count = 0;
             into.Steps = 0;
         }
@@ -126,6 +128,9 @@ namespace RealLifeOverhaul.Economy
                     break;
                 case PhaseCut:
                     Cut();
+                    break;
+                case PhaseRank:
+                    LetRank();
                     break;
                 default:
                     Evaluate(_advisor, _shop, _work, _open, _plan, _cand, _base);
@@ -264,6 +269,9 @@ namespace RealLifeOverhaul.Economy
                     break;
                 case SeqReplace:
                     Replaced();
+                    break;
+                case SeqLetGo:
+                    LetMade();
                     break;
                 default:
                     Passing();

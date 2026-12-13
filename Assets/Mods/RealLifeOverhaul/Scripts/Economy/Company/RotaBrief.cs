@@ -365,6 +365,21 @@ namespace RealLifeOverhaul.Economy
             return -1;
         }
 
+        /// <summary>How many of the people the week does better without rung <paramref name="index"/> names: all on the recommended plan, as the swaps.</summary>
+        public static int LetCount(RotaLadderResult l, int index) =>
+            l != null && index >= 0 && index < l.Count && index == l.Recommended ? System.Math.Min(l.LetCount, l.Lets.Length) : 0;
+
+        /// <summary>The place of worker <paramref name="w"/> among them (in the order they would go); -1 for none.</summary>
+        public static int LetOf(RotaLadderResult l, int index, int w)
+        {
+            int count = LetCount(l, index), at = -1;
+            for (int i = 0; i < count && at < 0; i++)
+            {
+                at = l.Lets[i].Worker == w ? i : -1;
+            }
+            return at;
+        }
+
         /// <summary>Where Back goes from a person: the page they were picked on; null for any other pick.</summary>
         public static string BackOf(string pick)
         {

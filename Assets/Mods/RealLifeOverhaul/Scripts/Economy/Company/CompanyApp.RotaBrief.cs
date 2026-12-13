@@ -67,6 +67,7 @@ namespace RealLifeOverhaul.Economy
                 box.Row("reallife_rota_brief_idle", idle, CellTone.Yellow);
                 RotaNames(box, card, sheet, _rotaIdle, index, onPlan);
             }
+            RotaLetRows(box, card, sheet, index, onPlan);
             RotaReplaceRows(box, card, sheet, index, onPlan);
             RotaDemandRow(box, sheet, index);
             RotaCleanRow(box, r);
@@ -267,6 +268,7 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Line(CompanyText.T("reallife_rota_brief_unneeded_line"), CellTone.Red);
             }
+            RotaLetPerson(box, sheet, index, w);
             RotaReplacePerson(box, sheet, index, w);
             if (fixedHere)
             {

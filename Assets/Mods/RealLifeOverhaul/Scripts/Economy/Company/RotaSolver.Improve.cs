@@ -69,7 +69,8 @@ namespace RealLifeOverhaul.Economy
                     uint busy = _busy[w * Days + d2];
                     for (int h2 = 0; busy != 0 && h2 < Hours; h2++)
                     {
-                        if (((busy >> h2) & 1u) != 0 && Swap(level, w, d2 * Hours + h2, _pos[w * Cells + d2 * Hours + h2], cell, s, value))
+                        int held = ((busy >> h2) & 1u) != 0 ? _pos[w * Cells + d2 * Hours + h2] : -1;   // busy at a kept station (Hold): nowhere, and not given up
+                        if (held >= 0 && Swap(level, w, d2 * Hours + h2, held, cell, s, value))
                         {
                             return true;
                         }

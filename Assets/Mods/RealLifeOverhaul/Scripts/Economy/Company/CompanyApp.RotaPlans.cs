@@ -42,10 +42,7 @@ namespace RealLifeOverhaul.Economy
                     : CompanyText.T("reallife_rota_plan_hours_all", "hours", r.Sum.Hours.ToString()), unmannedWarns ? TableRow.Yellow : TableRow.Plain);
                 row.Set(2, r.Hires > 0 ? CompanyText.T("reallife_rota_plan_staff_hire", "count", r.Staff.ToString(), "hire", r.Hires.ToString()) : r.Staff.ToString());
                 row.Set(3, shop.HasCustomers ? RotaMoney(r.Sum.Net) : RotaMoney(-r.Sum.Wages));
-                string gain = i == 0 ? string.Empty
-                    : r.Gain > 0 ? CompanyText.T("reallife_rota_plan_gain", "amount", RotaMoney(r.Gain))
-                    : CompanyText.T(r.ForGuard ? "reallife_rota_plan_guard" : r.ForClean ? "reallife_rota_plan_clean" : "reallife_rota_plan_gain_none");
-                row.Set(4, gain, r.Gain > 0 ? TableRow.Green : TableRow.Plain);
+                RotaGainCell(row, sheet, i);
                 row.Set(5, RotaNeedsShort(sheet, r), r.Left.Count > 0 || r.Out > 0 ? TableRow.Red : TableRow.Plain);   // the sentence is in the summary
             }
             RotaYourPeople(sheet, l.Recommended, ref selected);
@@ -275,11 +272,14 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             RotaRung advised = l.Rungs[l.Recommended];
-            long more = advised.Sum.Net - l.Rungs[0].Sum.Net;
-            box.Line(l.Recommended == 0 ? CompanyText.T("reallife_rota_advice_none")
-                : advised.Hires > 0 ? CompanyText.T(RotaHireAdvice(more), "plan", RotaPlanName(sheet, advised), "amount", RotaMoney(System.Math.Abs(more)))
-                : CompanyText.T(RotaBestAdvice(sheet, advised, more), "amount", RotaMoney(System.Math.Abs(more))),
-                l.Recommended == 0 ? CellTone.Plain : CellTone.Green);
+            if (!RotaGapAdvice(box, sheet))
+            {
+                long more = advised.Sum.Net - l.Rungs[0].Sum.Net;
+                box.Line(l.Recommended == 0 ? CompanyText.T("reallife_rota_advice_none")
+                    : advised.Hires > 0 ? CompanyText.T(RotaHireAdvice(more), "plan", RotaPlanName(sheet, advised), "amount", RotaMoney(System.Math.Abs(more)))
+                    : CompanyText.T(RotaBestAdvice(sheet, advised, more), "amount", RotaMoney(System.Math.Abs(more))), l.Recommended == 0 ? CellTone.Plain : CellTone.Green);
+            }
+            RotaPastLine(box, sheet);
             if (RotaLadder.Loses(l))
             {
                 box.Line(CompanyText.T(RotaLadder.LosesKey, "skill", RotaGame.GroupSkill(sheet, l.StopGroup), "amount", RotaMoney(-l.StopGain)));

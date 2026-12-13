@@ -146,7 +146,7 @@ internal static partial class Program
     private static void RotaGuardSources()
     {
         string read = CompanySource("RotaGame.Read.cs"), deep = CompanySource("RotaGame.Deep.cs");
-        string plans = CompanySource("CompanyApp.RotaPlans.cs"), week = CompanySource("CompanyApp.RotaWeek.cs");
+        string plans = CompanySource("CompanyApp.RotaPlus.cs"), week = CompanySource("CompanyApp.RotaWeek.cs");
         Check(read.Contains("shop.GroupGuard[GroupOf[s]] |= GroupKinds[GroupOf[s]] == RotaGroupKind.Support") && read.Contains("sheet.StationSkill[s] == GuardSkill")
               && deep.Contains("private const string GuardSkill = \"ba:skill_securityguard\";"),
             "rota guard: a support station is a guard's where its profession in the business is the security guard's");
