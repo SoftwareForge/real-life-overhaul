@@ -12,6 +12,7 @@ internal static partial class Program
         CallQualityNews();
         CallQualityEarlier();
         CallQualityFacts();
+        CallQualityReminded();
         CallQualityFresh();
         CallQualityHub();
     }
@@ -70,6 +71,28 @@ internal static partial class Program
               && Facts("The Very Long Name of a Flower Shop on the Corner?") == "The Very Long Name of a Flower Shop on the Corner is Michael's own business"
               && Facts("petal and thorn is full", "How's GM Gym? And Threads II?") == "Petal and Thorn is Michael's own business, Priya has no part in it|Threads II is Michael's own business, Priya has no part in it",
             "call quality: a business the call names is told to be the player's alone, whole names only, the newest line first, two at most");
+    }
+
+    // Mom's word about a friend's birthday: the call is about the friend, never about Mom's own day.
+    private static void CallQualityReminded()
+    {
+        const string mom = "reallife_social_text_birthday_mom_2", other = "reallife_social_text_news_1";
+        var ben = new Dictionary<string, string> { { "name", "Ben Shah" } };
+        SocialThreadLine On(int day, string key, Dictionary<string, string> data, bool player = false) => new SocialThreadLine(key, data, day * 1440 + 600, player);
+        string Who(int today, params SocialThreadLine[] thread)
+        {
+            string name = SocialFollowRules.Reminded(thread, today, out int inDays);
+            return name == null ? "none" : TextCallFacts.Birthday(name, "Don't forget that birthday.", "Thank you.", inDays, 60);
+        }
+        Check(Who(9, On(9, mom, ben)) == "Ben Shah's birthday is tomorrow" && Who(10, On(9, mom, ben), On(10, other, null)) == "Ben Shah's birthday is today",
+            "call quality: a call after Mom's reminder tells the friend's birthday, tomorrow the day it came and today the day after");
+        Check(Who(11, On(9, mom, ben)) == "none" && Who(8, On(9, mom, ben)) == "none" && Who(9) == "none" && SocialFollowRules.Reminded(null, 9, out _) == null
+              && Who(9, On(9, other, ben), On(9, mom, ben, true)) == "none" && Who(9, On(9, mom, null)) == "none" && Who(9, On(9, mom, new Dictionary<string, string>())) == "none"
+              && Who(9, On(9, mom, ben), On(9, mom, new Dictionary<string, string> { { "name", "Ana Ruiz" } })) == "Ana Ruiz's birthday is tomorrow",
+            "call quality: an old reminder, another text, the player's own and one without a name tell nobody's, and the newest reminder counts");
+        Check(ModSource(@"Social\SocialFollowCatalogue.cs").Contains("S(SocialFollowRules.ReminderId, ") && SocialFollowCatalogue.Of(mom)?.Id == SocialFollowRules.ReminderId
+              && ModSource(@"Wiring\Wiring.TextsCallContext.cs").Contains("friend != null ? TextCallFacts.Birthday(friend, asked, said, inDays, "),
+            "call quality: the reminder's subject is the one the call's facts look for");
     }
 
     private static void CallQualityFresh()

@@ -112,7 +112,7 @@ namespace RealLifeOverhaul
             S("cancel", "calling off a plan", Rearrange, SocialText + "cancel", SocialText + "cancel_rain");
             S("stoodup", "being stood up", Sorry, SocialText + "stoodup");
             S("thanks", "your time together", Topic(SocialCatalogue.TopicMemory), SocialText + "thanks");
-            S("birthday_reminder", "a friend's birthday", Topic(SocialCatalogue.TopicBirthday), SocialText + "birthday_mom");
+            S(SocialFollowRules.ReminderId, "a friend's birthday", Topic(SocialCatalogue.TopicBirthday), SocialText + "birthday_mom");
             S("birthday_missed", "their birthday", Sorry, SocialText + "birthday_missed");
             S("rich_kind", "your business", Topic(SocialCatalogue.TopicRich), SocialText + "rich_kind");
             S("rich_sour", "your business", Topic(SocialCatalogue.TopicRich), SocialText + "rich_sour");

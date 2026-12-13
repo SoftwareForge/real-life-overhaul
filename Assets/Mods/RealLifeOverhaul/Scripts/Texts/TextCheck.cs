@@ -341,9 +341,10 @@ namespace RealLifeOverhaul.Texts
                    && BirthdayWish.IsMatch(words);
         }
 
-        // Every run of digits, with the commas and points inside it, appears on the card.
+        // Every run of digits, with the commas and points inside it, appears on the card; a numbered street needs not.
         private static bool NumbersOnCard(string words, string card)
         {
+            words = NoStreets(words);
             int i = 0;
             while (i < words.Length)
             {

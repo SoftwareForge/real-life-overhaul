@@ -53,11 +53,12 @@ namespace RealLifeOverhaul.Texts
     /// The one queue every request goes through: the most urgent that can still make its deadline first, one past hope
     /// missed at once, within a budget a minute of which a share is kept for the lines the player waits for face to face.
     /// Thread-safe: the game's thread adds, the worker takes. Game-free.
-    /// COST: a pass over at most <see cref="Most"/> requests a call.
+    /// COST: a pass over at most <see cref="Most"/> requests a call (<see cref="ServiceMost"/> at Your own AI).
     /// </summary>
     public sealed class TextQueue
     {
         public const int Most = 48;                     // requests waiting at once
+        public const int ServiceMost = 160;             // ...at Your own AI: a new day's posts (60 and more) are all asked at midnight, and it writes two a second
         public const int PerMinute = 12;                // requests started a minute at most: about a fifth of what two threads write
         public const int BackgroundPerMinute = 6;       // ...of which the background's
         public const int PerMinuteMost = 240;           // ...at most on the fastest machine (TextBudget.Scaled): four a second
@@ -68,13 +69,20 @@ namespace RealLifeOverhaul.Texts
         public const double ExpectedMost = 60.0;        // seconds: a speed test's figure past this failed, and the guess stays
 
         private readonly object _lock = new object();
-        private readonly List<TextJob> _waiting = new List<TextJob>(Most);
+        private readonly int _most;
+        private readonly List<TextJob> _waiting;
         private readonly Queue<double> _started = new Queue<double>(PerMinuteMost + 1);
         private readonly Queue<double> _startedBack = new Queue<double>(PerMinuteMost + 1);
         private readonly List<TextJob> _missed = new List<TextJob>(8);
         private int _nextId = 1;
         private double _expect = StartGuess;
         private int _perMinute = PerMinute, _backPerMinute = BackgroundPerMinute;
+
+        public TextQueue(int most = Most)
+        {
+            _most = Math.Max(1, most);
+            _waiting = new List<TextJob>(_most);
+        }
 
         /// <summary>Seconds a reply is expected to take now: a running mean of the measured ones.</summary>
         public double Expect
@@ -152,7 +160,7 @@ namespace RealLifeOverhaul.Texts
                         _waiting.RemoveAt(i);
                     }
                 }
-                if (_waiting.Count >= Most)
+                if (_waiting.Count >= _most)
                 {
                     int worst = Worst();
                     if (Before(job, _waiting[worst]))

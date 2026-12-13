@@ -918,6 +918,7 @@ internal static partial class Program
             TextsCallCardChecks();   // (the call cards and their prompt: TextsCallCardChecks.cs)
             TextCallCardChecks();   // (a call's card filled from the whole call and earlier ones: TextCallCardChecks.cs)
             TextCallQualityChecks();   // (what made a call's answers read wrong: TextCallQualityChecks.cs)
+            TextsSlipsChecks();   // (streets, a new day's posts, the examples: TextsSlipsChecks.cs)
             ContactsTalk();
             ComposerChecks();
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
@@ -2512,6 +2513,7 @@ internal static partial class Program
         TextsCallCardChecks(); // a friend, the partner and Mom on a call: cards only Your own AI is asked, the rule of who is who, the examples (TextsCallCardChecks.cs)
         TextCallCardChecks(); // a call's card filled: the whole call and the earlier ones for Your own AI within the budget, Mom typed with it alone (TextCallCardChecks.cs)
         TextCallQualityChecks(); // what made a call's answers read wrong: the question a short answer is to, old calls taken as now, repeats (TextCallQualityChecks.cs)
+        TextsSlipsChecks(); // what an evening's log showed: numbered streets refused, a new day's posts past the queue's end, an example taken for the player's own (TextsSlipsChecks.cs)
         LedgerFixes();  // the City Ledger: a kiosk copy never charged when the page cannot open, the subscription's lines (LedgerFixChecks.cs)
         FamilyWealth(); // the partner takes the player's money by how they lean (FamilyWealthChecks.cs)
         FamilyWish();   // the partner stops working or retrains once the player is rich (FamilyWishChecks.cs)

@@ -16,10 +16,11 @@ namespace RealLifeOverhaul
         internal static class TextsCallContext
         {
             private static readonly List<BuildingRegistration> Owned = new List<BuildingRegistration>(16);
+            private static readonly List<SocialThreadLine> Thread = new List<SocialThreadLine>(Contact.MaxMessages);
 
             /// <summary>
-            /// Adds what is true of what the talk is about (TextCallFacts): the speaker's birthday and the player's businesses the last lines name. A fault
-            /// here leaves the card without them.
+            /// Adds what is true of what the talk is about (TextCallFacts): the birthday spoken of (the friend's they just reminded the player of, else the
+            /// speaker's) and the player's businesses the last lines name. A fault here leaves the card without them.
             /// </summary>
             internal static void Facts(TextRequest r, SocialPerson person, IReadOnlyList<SocialCallLine> lines, string asked, string said, string player, string speaker)
             {
@@ -29,7 +30,10 @@ namespace RealLifeOverhaul
                     {
                         return;
                     }
-                    string birthday = TextCallFacts.Birthday(speaker, asked, said, SocialTalk.BirthdayIn(person), SocialPlaces.DaysPerYear);
+                    SocialPhone.Thread(person, Thread);
+                    string friend = SocialFollowRules.Reminded(Thread, SocialLife.Day, out int inDays);
+                    string birthday = friend != null ? TextCallFacts.Birthday(friend, asked, said, inDays, SocialPlaces.DaysPerYear)
+                        : TextCallFacts.Birthday(speaker, asked, said, SocialTalk.BirthdayIn(person), SocialPlaces.DaysPerYear);
                     if (birthday != null)
                     {
                         r.AddServiceFact(birthday);
@@ -60,6 +64,7 @@ namespace RealLifeOverhaul
                 finally
                 {
                     Owned.Clear();
+                    Thread.Clear();
                 }
             }
 

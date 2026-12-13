@@ -101,15 +101,15 @@ namespace RealLifeOverhaul.Texts
             "Tried to call you, no worries if you are swamped. Ring me back when the shop lets you breathe."
         };
 
-        // Mom's first: a small model takes words from the last one, and a cold is the more out of place in anybody else's call.
+        // Mom's first: a small model takes words from the last one. Nothing in her call is a state of the player's: a cold here was the player's in real ones.
         private static readonly string[] Calls =
         {
             "who: Mom, 63, retired\nrole: your mother\nmood: in a good mood\nstyle: fussy\nplayer: Noor\nwhen: Sunday 11:20\n"
             + "news: your child Noor is on the phone with you; "
-            + "you said \"There you are, I was just thinking of you.\" and they answered \"I have a cold and my head is like a balloon.\"; answer that\n"
+            + "you said \"There you are, I was just thinking of you.\" and they answered \"The shelf is finally up, it only wobbles a little.\"; answer that\n"
             + "history:\n  Mom: There you are, I was just thinking of you.\n"
-            + "  Noor: I have a cold and my head is like a balloon.\nwrite: phone call reply\nlang: en",
-            "Poor thing, stay under a blanket today and let the work wait.",
+            + "  Noor: The shelf is finally up, it only wobbles a little.\nwrite: phone call reply\nlang: en",
+            "A little wobble never hurt a shelf, just keep the good plates off it.",
             "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: dry\nplayer: Noor\n"
             + "when: Friday 16:05\nnews: Noor is on the phone with you; "
             + "you said \"How are things at Petal Lane?\" and they answered \"Not bad\"; answer that\nfacts: Petal Lane is Noor's own business, Rosa has no part in it\n"

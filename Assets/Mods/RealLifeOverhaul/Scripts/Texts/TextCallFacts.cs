@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace RealLifeOverhaul.Texts
 {
     /// <summary>
-    /// What is true on a call, for Your own AI's card (TextRequest.ServiceFacts): when the speaker's birthday is, once the talk is of one (the model
-    /// took the day from an old call), and whose business a name is (it took a shop's name for a person's). Only what the talk is about, so nothing is
+    /// What is true on a call, for Your own AI's card (TextRequest.ServiceFacts): when the birthday spoken of is, the speaker's or a friend's (the
+    /// model took the day from an old call), and whose business a name is (it took a shop's name for a person's). Only what the talk is about, so nothing is
     /// brought up by the card itself; in words, as the facts carry no figure. Game-free. COST: a search of the last lines a typed message.
     /// </summary>
     public static class TextCallFacts
@@ -26,17 +26,17 @@ namespace RealLifeOverhaul.Texts
         };
 
         /// <summary>
-        /// The speaker's birthday as a fact, by their name ("you" is the player in some lines of the card), or null when neither line speaks of one.
+        /// A birthday as a fact, by the name of whose it is ("you" is the player in some lines of the card), or null when neither line speaks of one.
         /// <paramref name="inDays"/>: days until the next, 0 today.
         /// </summary>
-        public static string Birthday(string speaker, string asked, string said, int inDays, int yearDays)
+        public static string Birthday(string whose, string asked, string said, int inDays, int yearDays)
         {
             if (!Speaks(asked) && !Speaks(said))
             {
                 return null;
             }
             int ago = yearDays - inDays;
-            return speaker + "'s birthday " + (inDays == 0 ? "is today"
+            return whose + "'s birthday " + (inDays == 0 ? "is today"
                 : inDays == 1 ? "is tomorrow"
                 : ago == 1 ? "was yesterday"
                 : inDays <= NearDays && inDays <= ago ? "is in " + Days[inDays]

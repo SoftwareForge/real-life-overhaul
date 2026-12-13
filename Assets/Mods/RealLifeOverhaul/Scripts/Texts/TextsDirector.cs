@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Texts
 
         // Kept across saves and scenes: one model loaded once a session.
         private static readonly TextQueue Queue = new TextQueue();
-        private static readonly TextQueue ServiceQueue = new TextQueue();   // Your own AI's
+        private static readonly TextQueue ServiceQueue = new TextQueue(TextQueue.ServiceMost);   // Your own AI's
         private static readonly TextsHub Hub = new TextsHub(Queue, ServiceQueue);
         private static TextServer _server;
         private static TextPack _pack;
