@@ -297,6 +297,15 @@ internal static partial class Program
         }
         Check(guide && langs[0]["reallife_guide_social"].Contains("Type a reply") && langs[0]["reallife_guide_social"].Contains(langs[0]["reallife_social_composer"]),
             "composer: the Guide's Social page says how typing on a call works and that it needs an RLO Texts pack, in every language");
+        Dictionary<string, string> en = langs[0];
+        string ai = en["reallife_guide_textsai"], sent = ai.Substring(ai.IndexOf("# What is sent", StringComparison.Ordinal));
+        sent = sent.Substring(0, sent.IndexOf("\n# ", StringComparison.Ordinal));
+        Check(sent.Contains("a friend, your partner or Mom") && sent.Contains("that call so far and your latest earlier calls") && sent.Contains("Ollama gets only the last lines of a call")
+              && en["reallife_opt_tip_texts_service"].Contains("your earlier calls") && en["reallife_textsai_note_sending"].Contains("your earlier calls"),
+            "composer: the Guide, the option's tip and the notice say that a call's card takes earlier calls to the service, and that Ollama's does not");
+        Check(en["reallife_opt_tip_social_composer"].Contains("With Your own AI or an RLO Texts pack") && en["reallife_social_test_composer_nopack"].Contains("needs Your own AI or an RLO Texts pack")
+              && !en["reallife_social_test_composer_nopack"].Contains("in English"),
+            "composer: the tip and the test's refusal say that Your own AI does as well as a pack, in the game's language");
         bool line = false;
         foreach (KeyValuePair<string, string> row in langs[0])
         {
