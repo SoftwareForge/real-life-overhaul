@@ -124,6 +124,7 @@ namespace RealLifeOverhaul
             if (menu.contactsApp != null)
             {
                 Watch(WageShownWatch.On(menu.contactsApp, WageLabel.ContactCard));
+                TalkThreadWatch.On(menu.contactsApp);   // (the past calls in the app's thread: once per city, as the label)
             }
             HrManagerPlanUI plan = menu.bizMan != null && menu.bizMan.business != null ? menu.bizMan.business.hrHrManagerPlanUI : null;
             if (plan != null)

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Dialogs;
 using Entities;
 using RealLifeOverhaul.Ui;
 
@@ -26,6 +27,9 @@ namespace RealLifeOverhaul
         private static TalkLog _log = new TalkLog();
         private static GameInstance _save;      // the save the log was read for
         private static Action _onSave;          // made once: the save hook keeps its reference
+        private static Dialog _call;           // the call whose pages were seen last (null while its first page is made), with whom, and since when
+        private static Contact _with;
+        private static int _since;
 
         /// <summary>The log's changes, 0 outside a city: the Contacts screen looks again when this moves.</summary>
         public static int Changes => Ready() ? _log.Changes : 0;
@@ -36,6 +40,7 @@ namespace RealLifeOverhaul
         /// </summary>
         public static void Page(DialogEntry page)
         {
+            Began();
             if (page == null || page.Template != DialogEntry.TemplateType.Text || string.IsNullOrEmpty(page.messageData.Key) || Fault.Off)
             {
                 return;
@@ -65,6 +70,7 @@ namespace RealLifeOverhaul
             }
             try
             {
+                Began();
                 DialogController dialog = DialogController.current;
                 Keep(dialog != null ? dialog.contact : null, true, words);
             }
@@ -100,6 +106,46 @@ namespace RealLifeOverhaul
             if (contact != null && Ready() && _log.Clear(contact.id))
             {
                 Guard.Logger?.Info("Contacts: the talk history of " + contact.id + " was cleared with its chat.");
+            }
+        }
+
+        /// <summary>The game's minute the call that runs with this contact began; <c>int.MaxValue</c> when none of the mod's calls runs with them.</summary>
+        public static int RunningSince(Contact contact)
+        {
+            DialogController dialog = DialogController.current;
+            bool runs = contact != null && dialog != null && ReferenceEquals(dialog.contact, contact) && ReferenceEquals(_with, contact)
+                        && (_call == null || ReferenceEquals(dialog.dialog, _call));
+            return runs ? _since : int.MaxValue;
+        }
+
+        // Notes the minute a contact's call began, at its first page, before a line of it is kept. A dialog shows its first page while
+        // it is made, when the game has not set it as the controller's yet: no dialog there is a new call, the next one seen is its own.
+        private static void Began()
+        {
+            if (Fault.Off)
+            {
+                return;
+            }
+            try
+            {
+                DialogController dialog = DialogController.current;
+                Contact contact = dialog != null ? dialog.contact : null;
+                if (contact == null || SaveGameManager.Current == null)
+                {
+                    return;
+                }
+                Dialog now = dialog.dialog;
+                bool same = now != null && ReferenceEquals(_with, contact) && (_call == null || ReferenceEquals(_call, now));
+                _call = now;
+                if (!same)
+                {
+                    _with = contact;
+                    _since = (int)TimeHelper.NowInMinutes();
+                }
+            }
+            catch (Exception e)
+            {
+                Guard.Fail(Fault, e);
             }
         }
 

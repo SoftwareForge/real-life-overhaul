@@ -912,6 +912,7 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--call-log")
         {
             TalkCallsChecks();   // (the call log alone, while working on it: TalkCallsChecks.cs)
+            TalkThreadChecks();   // (past calls in the game's Contacts thread: TalkThreadChecks.cs)
             TextServiceContextChecks();   // (LM Studio's loaded context length: TextServiceContextChecks.cs)
             TextsServiceIntentChecks();   // (a request's service intent and the call budget: TextsServiceIntentChecks.cs)
             TextsCallCardChecks();   // (the call cards and their prompt: TextsCallCardChecks.cs)
@@ -2502,6 +2503,7 @@ internal static partial class Program
         FrameFixes();   // the first car's and the street chess stutters: What's new in all eleven languages (FrameFixChecks.cs)
         ContactsTalk();   // the Contacts thread keeps a call's conversation: the history's order, caps, save, the places that keep and read it, What's new in all eleven languages (ContactsTalkChecks.cs)
         TalkCallsChecks(); // a contact's lines split into calls and the earlier calls that fit a budget (TalkCallsChecks.cs)
+        TalkThreadChecks(); // past calls as blocks among the texts of the game's Contacts thread, and what keeps that thread the game's (TalkThreadChecks.cs)
         TextServiceContextChecks(); // LM Studio's loaded context length is read for the model in use, 0 when unknown (TextServiceContextChecks.cs)
         TextsServiceIntentChecks(); // a request asks Your own AI with its own card, the pack keeps Intent; the call budget by service (TextsServiceIntentChecks.cs)
         TextsCallCardChecks(); // a friend, the partner and Mom on a call: cards only Your own AI is asked, the rule of who is who, the examples (TextsCallCardChecks.cs)
