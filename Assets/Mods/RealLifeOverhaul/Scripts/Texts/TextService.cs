@@ -53,7 +53,8 @@ namespace RealLifeOverhaul.Texts
         private volatile TextServerState _state = TextServerState.Off;
         private volatile bool _stop, _quiet = true, _noReasoning, _noTemperature, _modelRefused;
         private string _model;
-        private volatile int _context;   // written by the first worker, read by the hub's thread
+        private volatile int _context;   // written by the workers, read by the hub's thread
+        private int _contextTry, _answered;   // _contextTry: 0 not yet, 1 one more read allowed, 2 spent; _answered: 1 once a request was answered
         private double _restUntil;
         private TextFault _lastFault;
         private int _inRow, _written, _missed;
@@ -151,6 +152,9 @@ namespace RealLifeOverhaul.Texts
                 return;
             }
             _stop = false;
+            _context = 0;   // before any worker runs: a restart keeps no length of the last run
+            _contextTry = 0;
+            _answered = 0;
             _state = _model == null ? TextServerState.Loading : TextServerState.Ready;
             for (int i = 0; i < Math.Max(1, _start.Workers); i++)
             {
@@ -306,7 +310,31 @@ namespace RealLifeOverhaul.Texts
                 return;
             }
             int context = TextServiceContext.Read(_web, _start.Base, _model);
-            if (!_stop)
+            if (_stop)
+            {
+                return;
+            }
+            _context = context;
+            Log(TextServiceContext.Said(_start.Provider.Name, _model, context));
+            if (context == 0)
+            {
+                Interlocked.Exchange(ref _contextTry, 1);   // LM Studio may load the model on its first request: one more read after an answer
+                if (Interlocked.CompareExchange(ref _answered, 0, 0) == 1)
+                {
+                    ReadContextAgain();   // the first answer came while this read was on its way
+                }
+            }
+        }
+
+        // The one more read of a connect, by whichever worker gets there first; it logs only when it finds a context.
+        private void ReadContextAgain()
+        {
+            if (Interlocked.CompareExchange(ref _contextTry, 2, 1) != 1 || _stop)
+            {
+                return;
+            }
+            int context = TextServiceContext.Read(_web, _start.Base, _model);
+            if (context > 0 && !_stop)
             {
                 _context = context;
                 Log(TextServiceContext.Said(_start.Provider.Name, _model, context));
@@ -383,6 +411,8 @@ namespace RealLifeOverhaul.Texts
                 }
                 job.Cut = result.Cut;   // cut back to a whole sentence, or refused, before it is shown
                 _queue.Done(job, result.Words, took, null);
+                Interlocked.Exchange(ref _answered, 1);
+                ReadContextAgain();   // after the answer is handed over; a no-op unless this connect found no context
                 Beat(secret);
                 return;
             }

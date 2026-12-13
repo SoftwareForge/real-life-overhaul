@@ -16,6 +16,7 @@ internal static partial class Program
     {
         ContextRules();
         ContextRunner();
+        ContextAgain();
         ContextHub();
     }
 
@@ -196,6 +197,108 @@ internal static partial class Program
         Thread.Sleep(100);
         Check(run.Context == 0 && asked == 0, "lm studio's context: a service on the web never asks for it");
         run.Dispose();
+    }
+
+    // The context asked once more after the first answered request when the connect found none: LM Studio loads a model on its first request.
+    private sealed class ContextWeb : ITextWeb
+    {
+        public Func<int, TextWebAnswer> Context;   // the answer of the nth context GET (1-based)
+        public int Gets, Others;
+
+        public TextWebAnswer Send(TextWebRequest r, int timeoutMs)
+        {
+            if (r.Url.EndsWith("/api/v0/models", StringComparison.Ordinal))
+            {
+                return Context(Interlocked.Increment(ref Gets));
+            }
+            Interlocked.Increment(ref Others);
+            return r.Method == "GET" ? Ans(200, "{\"data\":[{\"id\":\"" + ContextModel + "\"}]}") : Ans(200, "{\"choices\":[{\"message\":{\"content\":\"On my way.\"}}]}");
+        }
+    }
+
+    private static TextServiceStart ContextStart(TextProvider id, string model, int workers)
+    {
+        TextServiceStart s = ContextStart(id, model);
+        s.Workers = workers;
+        return s;
+    }
+
+    // Starts the service, waits for the connect's read, answers three requests one by one, stops it and tells the GETs asked in all.
+    private static int ContextGets(ContextWeb web, TextProvider id, Action<TextService> between, out TextService run, List<string> logs)
+    {
+        Action<string> log = s => { lock (logs) { logs.Add(s); } };
+        var q = new TextQueue();
+        TextService svc = new TextService(q, ContextStart(id, null), web, log);
+        run = svc;
+        svc.Start();
+        Until(() => svc.State == TextServerState.Ready && (id != TextProvider.LmStudio || logs.Exists(s => s.Contains("context"))), 3000);
+        between?.Invoke(svc);
+        for (int i = 0; i < 3; i++)
+        {
+            TextJob job = ServiceJob(q, "c" + i, 20);
+            svc.Nudge();
+            Until(() => job.State == TextJobState.Written, 3000);
+        }
+        if (id == TextProvider.LmStudio)
+        {
+            Until(() => web.Gets >= 2 || svc.Context != 0, 300);   // the extra read has no sign to wait on when it finds nothing: given a moment
+        }
+        svc.Dispose();
+        return web.Gets;
+    }
+
+    private static void ContextAgain()
+    {
+        const string loadedLater = "{\"data\":[{\"id\":\"" + ContextModel + "\",\"state\":\"loaded\",\"loaded_context_length\":22528}]}";
+        const string notLoaded = "{\"data\":[{\"id\":\"" + ContextModel + "\",\"state\":\"not-loaded\"}]}";
+        var logs = new List<string>();
+        var web = new ContextWeb { Context = n => Ans(200, n == 1 ? notLoaded : loadedLater) };
+        int gets = ContextGets(web, TextProvider.LmStudio, r => Check(r.Context == 0, "lm studio's context again: none at connect (not loaded yet)"), out TextService run, logs);
+        Check(gets == 2 && run.Context == 22528 && logs.FindAll(s => s.Contains("22528 tokens")).Count == 1 && logs.FindAll(s => s.Contains("unknown")).Count == 1,
+            "lm studio's context again: not loaded at connect, loaded after the first answer: 22528, exactly 2 GETs over three answers, the unknown line then the found one (" + gets + " GETs)");
+
+        logs = new List<string>();
+        web = new ContextWeb { Context = n => Ans(404, "<html>404</html>") };
+        gets = ContextGets(web, TextProvider.LmStudio, null, out run, logs);
+        Check(gets == 2 && run.Context == 0 && web.Others >= 3 && logs.FindAll(s => s.Contains("context")).Count == 1,
+            "lm studio's context again: a 404 both times leaves 0 with exactly 2 GETs over three answers, one log line (" + gets + " GETs)");
+
+        logs = new List<string>();
+        web = new ContextWeb { Context = n => Ans(200, loadedLater) };
+        gets = ContextGets(web, TextProvider.LmStudio, null, out run, logs);
+        Check(gets == 1 && run.Context == 22528, "lm studio's context again: a context found at connect is asked once, never again (" + gets + " GETs)");
+
+        logs = new List<string>();
+        web = new ContextWeb { Context = n => Ans(200, loadedLater) };
+        gets = ContextGets(web, TextProvider.Ollama, null, out run, logs);
+        Check(gets == 0 && run.Context == 0 && web.Others >= 3, "lm studio's context again: Ollama never asks (" + gets + " GETs)");
+
+        // A restart of the same service: the old length is gone as soon as it starts, and the new read finds none.
+        var gate = new ManualResetEventSlim(false);
+        var restart = new ContextWeb
+        {
+            Context = n =>
+            {
+                if (n == 1)
+                {
+                    return Ans(200, loadedLater);
+                }
+                gate.Wait(3000);
+                return Ans(404, "<html>404</html>");
+            }
+        };
+        run = new TextService(new TextQueue(), ContextStart(TextProvider.LmStudio), restart, s => { });
+        run.Start();
+        Until(() => run.Context == 22528, 2000);
+        bool had = run.Context == 22528;
+        run.Dispose();
+        run.Start();
+        bool goneAtStart = run.Context == 0;
+        Until(() => restart.Gets == 2, 2000);
+        bool goneWhileAsking = run.Context == 0;
+        gate.Set();
+        run.Dispose();
+        Check(had && goneAtStart && goneWhileAsking && run.Context == 0, "lm studio's context again: a restart of the same service forgets the old length at once, and a failed read leaves none");
     }
 
     private static void ContextHub()
