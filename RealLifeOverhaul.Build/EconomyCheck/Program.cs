@@ -914,6 +914,7 @@ internal static partial class Program
             TalkCallsChecks();   // (the call log alone, while working on it: TalkCallsChecks.cs)
             TextServiceContextChecks();   // (LM Studio's loaded context length: TextServiceContextChecks.cs)
             TextsServiceIntentChecks();   // (a request's service intent and the call budget: TextsServiceIntentChecks.cs)
+            TextsCallCardChecks();   // (the call cards and their prompt: TextsCallCardChecks.cs)
             ContactsTalk();
             ComposerChecks();
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
@@ -926,6 +927,7 @@ internal static partial class Program
             TextsOwnAi();     // (and on this PC: the switch, the mending, the prompt, the hour's line: TextsOwnAiChecks.cs)
             TextServiceContextChecks();   // (and LM Studio's loaded context length: TextServiceContextChecks.cs)
             TextsServiceIntentChecks();   // (and a request's own card for the service: TextsServiceIntentChecks.cs)
+            TextsCallCardChecks();   // (and the call cards and their prompt: TextsCallCardChecks.cs)
             TextsSpoken();    // (and a spoken line's wait for it: TextsSpokenChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
@@ -2501,6 +2503,7 @@ internal static partial class Program
         TalkCallsChecks(); // a contact's lines split into calls and the earlier calls that fit a budget (TalkCallsChecks.cs)
         TextServiceContextChecks(); // LM Studio's loaded context length is read for the model in use, 0 when unknown (TextServiceContextChecks.cs)
         TextsServiceIntentChecks(); // a request asks Your own AI with its own card, the pack keeps Intent; the call budget by service (TextsServiceIntentChecks.cs)
+        TextsCallCardChecks(); // a friend, the partner and Mom on a call: cards only Your own AI is asked, the rule of who is who, the examples (TextsCallCardChecks.cs)
         LedgerFixes();  // the City Ledger: a kiosk copy never charged when the page cannot open, the subscription's lines (LedgerFixChecks.cs)
         FamilyWealth(); // the partner takes the player's money by how they lean (FamilyWealthChecks.cs)
         FamilyWish();   // the partner stops working or retrains once the player is rich (FamilyWishChecks.cs)

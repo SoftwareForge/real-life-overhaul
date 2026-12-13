@@ -3,13 +3,13 @@ using System.Collections.Generic;
 namespace RealLifeOverhaul.Texts
 {
     /// <summary>
-    /// The intents only Your own AI is asked: the city's posts about an accident, the market, a policy, a fire and a visit. The pack has
-    /// no card for them, so they are kept apart from <see cref="All"/>: the pack's Find, the spec writer, the fixtures and the contract
-    /// never see them. Game-free. COST: a pass over the cards (a few hundred key compares) a request.
+    /// The intents only Your own AI is asked: the city's posts about an accident, the market, a policy, a fire and a visit, and the
+    /// phone calls (TextIntents.Calls.cs). The pack has no card for them, so they are kept apart from <see cref="All"/>: the pack's
+    /// Find, the spec writer, the fixtures and the contract never see them. Game-free. COST: a pass over the cards (a few hundred key compares) a request.
     /// </summary>
     public static partial class TextIntents
     {
-        private static readonly List<TextIntent> ServiceCards = new List<TextIntent>(5);
+        private static readonly List<TextIntent> ServiceCards = new List<TextIntent>(8);
 
         private static void ServiceOnlyCards()
         {
@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Texts
             ServiceCard("policy", "people in {district} are talking about a new rule from the city council", L("topic: a new council policy", "district: {district}"));
             ServiceCard("fire", "people in {district} are talking about a fire", L("topic: a fire", "district: {district}"));
             ServiceCard("visit", "{first} is posting about a visit to a business in {district}", L("topic: a visit to a business", "district: {district}"));
+            ServiceCallCards();
         }
 
         private static void ServiceCard(string kind, string news, string[] facts)

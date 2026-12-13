@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using RealLifeOverhaul.Street;
+using RealLifeOverhaul.Texts;
+
+// The call cards only Your own AI is asked (TextIntents.Calls.cs) and their prompt (TextServicePrompt.CallRule, the call examples):
+// a friend, the partner and Mom on the phone, each knowing who is who. The hub fakes are those of TextsServiceChecks.cs.
+internal static partial class Program
+{
+    private static readonly string[] CallKeys = { "friend.call.answer", "partner.call.answer", "mom.call.answer" };
+
+    private static void TextsCallCardChecks()
+    {
+        CallCardTable();
+        CallCardValues();
+        CallCardPrompt();
+        CallCardExamples();
+        CallCardLanguage();
+        CallCardMom();
+        CallCardHistory();
+        CallCardStyle();
+        CallCardSize();
+    }
+
+    private static TextIntent CallCard(string key) => TextIntents.FindService(key, null, TextsHub.Newest);
+
+    private static TextsHub CallHub(TextQueue packQ, TextQueue serviceQ, string lang)
+    {
+        return new TextsHub(packQ, serviceQ)
+        {
+            Runner = new PretendRunner(), Service = new PretendService(), Data = TextIntents.DataV6, Languages = TextLanguages.All, Language = lang, English = lang == TextLanguages.English
+        };
+    }
+
+    // Mom's speaker as TextsPhone.MomWho fills it: no name, no first name, no job.
+    private static void CallMom(TextWho who)
+    {
+        who.Clear();
+        who.Age = 63;
+        who.Mood = TextWords.Mood(1);
+        who.Style = "fussy, signs off Love, Mom";
+        who.Player = "Noor";
+        who.When = "Sunday 11:20";
+    }
+
+    private static void CallCardTable()
+    {
+        bool only = true, never = true, found = true, listed = false;
+        foreach (string key in CallKeys)
+        {
+            only &= TextIntents.IsServiceOnly(key);
+            never &= TextIntents.Find(key) == null;
+            for (int d = TextIntents.DataV2; d <= TextsHub.Newest; d++)
+            {
+                never &= TextIntents.Find(key, null, d) == null;
+            }
+            found &= CallCard(key) != null && CallCard(key).Key == key && TextIntents.FindService(key, null, TextIntents.DataV5) == null;
+            foreach (TextIntent t in TextIntents.All)
+            {
+                listed |= t.Key == key || t.Shape == "call" || t.Channel == "phone";
+            }
+        }
+        Check(only && never && !listed,
+            "call cards: the three are service-only: the pack's Find never returns one in any data version, and the table the spec and the fixtures are written from lists no call");
+        Check(found, "call cards: Your own AI's Find has each of the three, none of an older data version");
+    }
+
+    private static void CallCardValues()
+    {
+        const string news = "{player} is on the phone with you; answer what they just said";
+        string[] voices = { "friend", "partner", "mom" };
+        bool ok = true;
+        for (int i = 0; i < CallKeys.Length; i++)
+        {
+            TextIntent t = CallCard(CallKeys[i]);
+            bool mom = i == 2;
+            ok &= t != null && t.Voice == voices[i] && t.Channel == "phone" && t.Shape == "call" && t.Write == "phone call reply" && t.MaxLen == 200 && t.Use == TextUse.People
+                  && t.Data == TextIntents.DataV6 && t.Face == (mom ? TextFace.Mom : TextFace.Friend) && t.News == (mom ? "your child " + news : news)
+                  && t.Facts.Length == 0 && t.Optional.Length == 0 && t.Must.Length == 0 && !t.UntoldName && !t.Exclaims;
+        }
+        Check(ok, "call cards: voice, face, the phone channel, the shape \"call\", the news that the player is on the phone, at most 200 characters, a message between people");
+        bool memory = true;
+        for (int i = 0; i < CallKeys.Length; i++)
+        {
+            TextIntent t = CallCard(CallKeys[i]);
+            memory &= t != null && t.MemoryMost == TextMemoryRules.CardMost && t.MemoryKinds == TextIntents.MemoryOf(t) && t.MemoryKinds != TextMemoryKinds.None;
+        }
+        Check(memory && CallCard(CallKeys[0]).MemoryKinds == TextMemoryKinds.All, "call cards: they carry what the speaker remembers of the player, as a text's card does");
+    }
+
+    private static void CallCardPrompt()
+    {
+        TextIntent call = CallCard(CallKeys[0]), mom = CallCard(CallKeys[2]), dm = TextIntents.Find("friend.dm.answer", null, TextIntents.DataV6);
+        TextIntent greet = TextIntents.Find("friend.greet", "on", TextIntents.DataV6);
+        string rule = TextServicePrompt.CallRule;
+        Check(TextServicePrompt.For(call, "en").Contains(rule) && TextServicePrompt.For(mom, "en").Contains(rule) && !TextServicePrompt.For(dm, "en").Contains(rule)
+              && !TextServicePrompt.For(greet, "en").Contains(rule) && TextServicePrompt.For(dm, "en") == TextServicePrompt.Of("en"),
+            "call prompt: a call's system turn has the call rule, a direct message's and a spoken greeting's stay as they were");
+        Check(rule.Contains("who line") && rule.Contains("player line") && rule.Contains("role and memory") && rule.Contains("an earlier call")
+              && rule.Contains("which comes last") && rule.Contains("last line")
+              && rule.Contains("by your own name") && rule.Contains("texting or chat") && rule.Split(". ").Length <= 6 && rule.Length <= 620,
+            "call prompt: the rule says who the speaker is, whose lines are whose, what an earlier call is, to answer the last line and never to use"
+            + " one's own name for the player; six short sentences at most");
+        var odd = new List<string>();
+        foreach (string lang in TextLanguages.All)
+        {
+            string turn = TextServicePrompt.For(call, lang);
+            bool clean = turn.IndexOf('!') < 0 && turn.IndexOf('！') < 0 && turn.IndexOf('—') < 0 && turn.IndexOf('–') < 0 && !turn.Contains(" - ") && !turn.Contains("--");
+            bool same = ReferenceEquals(turn, TextServicePrompt.For(call, lang)) && ReferenceEquals(turn, TextServicePrompt.For(mom, lang))
+                        && ReferenceEquals(turn, TextServicePrompt.For(CallCard(CallKeys[1]), lang));
+            if (!clean || !same || turn != TextServicePrompt.Of(lang) + "\n\n" + rule)
+            {
+                odd.Add(lang);
+            }
+        }
+        Check(odd.Count == 0 && TextServicePrompt.For(call, "nl") == TextServicePrompt.For(call, "en") && TextServicePrompt.For(call, "de") != TextServicePrompt.For(call, "en"),
+            "call prompt: one turn a language for all three cards, made once, the other cards' turn first and the call rule after it, free of \"!\" and dashes (" + string.Join(", ", odd) + ")");
+        Check(TextServicePrompt.KindOf("call") == TextServicePrompt.Kind.Call && TextServicePrompt.KindOf("spoken") == TextServicePrompt.Kind.Message
+              && ReferenceEquals(TextServicePrompt.ExamplesFor(call), TextServicePrompt.Examples(TextServicePrompt.Kind.Call))
+              && ReferenceEquals(TextServicePrompt.ExamplesFor(mom), TextServicePrompt.Examples(TextServicePrompt.Kind.Call))
+              && ReferenceEquals(TextServicePrompt.ExamplesFor(dm), TextServicePrompt.Examples(TextServicePrompt.Kind.Message)),
+            "call prompt: a call gets the call examples, a direct message the message examples as before");
+    }
+
+    // The examples are the very cards the mod builds for their values, and their answers pass the checks a real answer does.
+    private static void CallCardExamples()
+    {
+        string[] examples = TextServicePrompt.Examples(TextServicePrompt.Kind.Call);
+        var firsts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (TextServicePrompt.Kind kind in new[] { TextServicePrompt.Kind.Post, TextServicePrompt.Kind.Reply, TextServicePrompt.Kind.Message })
+        {
+            string[] others = TextServicePrompt.Examples(kind);
+            firsts.Add(CallFirst(others[1]));
+            firsts.Add(CallFirst(others[3]));
+        }
+        bool form = examples.Length == 4, marked = false, answers = true;
+        for (int i = 0; form && i < 4; i += 2)
+        {
+            string card = examples[i], said = examples[i + 1];
+            int at = card.IndexOf("\nhistory:\n", StringComparison.Ordinal), end = card.IndexOf("\nwrite: phone call reply\nlang: en", StringComparison.Ordinal);
+            string name = card.Substring(5, card.IndexOfAny(new[] { ' ', ',' }, 5) - 5);   // the speaker's first name on the who line
+            string[] lines = at > 0 && end > at ? card.Substring(at + 10, end - at - 10).Split('\n') : new string[0];
+            bool own = false, player = false, stray = false;
+            foreach (string line in lines)
+            {
+                own |= line.StartsWith("  " + name + ": ", StringComparison.Ordinal);
+                player |= line.StartsWith("  Noor: ", StringComparison.Ordinal);
+                marked |= line == "  note: an earlier call, 2 days ago";
+                stray |= !line.StartsWith("  " + name + ": ", StringComparison.Ordinal) && !line.StartsWith("  Noor: ", StringComparison.Ordinal)
+                    && !line.StartsWith("  note: ", StringComparison.Ordinal);
+            }
+            form &= own && player && !stray && card.Contains("\nplayer: Noor\n") && lines[lines.Length - 1].StartsWith("  Noor: ", StringComparison.Ordinal);
+            answers &= !TextServiceExtras.HasDigit(said) && ReferenceEquals(Mended(said), said) && said.Length <= 140 && firsts.Add(CallFirst(said)) && !TextCheck.Names(said, name)
+                       && !StreetCards.Chatty(said) && TextCheck.JudgeSix(said, CallCard(CallKeys[i]), new TextSheet(), card, null, "en", false, null, false) == TextVerdict.Ok;
+        }
+        Check(form && marked, "call examples: two cards, each with a history of two named speakers ending in the player's line, one with the note of an earlier call as the card writes it");
+        Check(answers, "call examples: each answer passes the checks of a real one, has no figure and no word of chat, begins with a word of its own and never calls the player by the speaker's name");
+
+        var r = new TextRequest();
+        r.Who.Name = "Rosa Quinn";
+        r.Who.First = "Rosa";
+        r.Who.Age = 47;
+        r.Who.Job = "bartender";
+        r.Who.District = "Lower Manhattan";
+        r.Who.Role = "a close friend";
+        r.Who.Mood = "fine";
+        r.Who.Style = "dry, lowercase, uses emoji";
+        r.Who.Player = "Noor";
+        r.Who.When = "Friday 16:05";
+        Check(CallRebuilt(CallKeys[0], r.Who, examples[0]), "call examples: the friend's is the card the mod builds for a friend's call, to the letter");
+        CallMom(r.Who);
+        Check(CallRebuilt(CallKeys[2], r.Who, examples[2]), "call examples: Mom's is the card the mod builds for Mom's call, to the letter, her written sign-off left out");
+    }
+
+    private static string CallFirst(string said) => said.Split(' ')[0].TrimEnd(',', '.');
+
+    private static bool CallRebuilt(string key, TextWho who, string example)
+    {
+        var history = new List<TextSaid>();
+        int at = example.IndexOf("\nhistory:\n", StringComparison.Ordinal) + 10;
+        foreach (string line in example.Substring(at, example.IndexOf("\nwrite: ", StringComparison.Ordinal) - at).Split('\n'))
+        {
+            int colon = line.IndexOf(": ", StringComparison.Ordinal);
+            history.Add(new TextSaid(line.Substring(2, colon - 2), line.Substring(colon + 2)));
+        }
+        var sheet = new TextSheet();
+        return TextIntents.Build(CallCard(key), who, new TextSlots(), history, sheet) && TextCard.Card(sheet) == example;
+    }
+
+    private static void CallCardLanguage()
+    {
+        var packQ = new TextQueue();
+        var serviceQ = new TextQueue();
+        TextsHub hub = CallHub(packQ, serviceQ, "de");
+        string got = "(none)";
+        TextRequest r = TextsAskOf("call:1", "friend.dm.answer", null, w => got = w);
+        r.ServiceIntent = CallKeys[0];
+        r.History.Add(new TextSaid("Alex", "Ich habe den ganzen Tag den Laden geputzt."));
+        string why = hub.ServiceWhy(TextUse.People, false, CallKeys[0], null);
+        bool asked = hub.Ask(r, 0);
+        TextJob job = serviceQ.Take(0.1, true);
+        Check(why == null && asked && job != null && packQ.Count == 0 && job.Card.EndsWith("\nwrite: phone call reply\nlang: de", StringComparison.Ordinal)
+              && job.Card.Contains("news: Alex is on the phone with you; answer what they just said\n") && !job.Card.Contains("Flare")
+              && job.System == TextServicePrompt.For(CallCard(CallKeys[0]), "de")
+              && !job.System.Contains("Alex") && !job.System.Contains("Dana") && ReferenceEquals(job.Examples, TextServicePrompt.Examples(TextServicePrompt.Kind.Call)),
+            "call card, the language: in German the card asks for German and is not refused as English only; the system turn holds nothing of the request, so a local server keeps it (" + why + ")");
+        if (job != null)
+        {
+            serviceQ.Done(job, "Den ganzen Tag, Alex? Dann leg jetzt endlich die Füße hoch.", 0.8, null);
+        }
+        hub.Look(1.0);
+        Check(got == "Den ganzen Tag, Alex? Dann leg jetzt endlich die Füße hoch." && r.ByService, "call card, the language: a German answer that names the player is shown (" + got + ")");
+    }
+
+    private static void CallCardMom()
+    {
+        var packQ = new TextQueue();
+        var serviceQ = new TextQueue();
+        TextsHub hub = CallHub(packQ, serviceQ, "en");
+        TextRequest r = TextsAskOf("call:mom", CallKeys[2], null, w => { });
+        r.Slots.Clear();
+        CallMom(r.Who);
+        r.History.Add(new TextSaid("Noor", "I have a cold."));
+        bool asked = hub.Ask(r, 0);
+        TextJob job = serviceQ.Take(0.1, true);
+        Check(asked && r.Why == null && r.ServiceOnly && packQ.Count == 0 && job != null && job.Card == "who: Mom, 63, retired\nrole: your mother\nmood: in a good mood\nstyle: fussy\nplayer: Noor\n"
+              + "when: Sunday 11:20\nnews: your child Noor is on the phone with you; answer what they just said\nhistory:\n  Noor: I have a cold.\nwrite: phone call reply\nlang: en",
+            "call card, Mom: what the phone knows of her is all her card needs, and only Your own AI is asked (" + r.Why + ")");
+        r.Who.Player = null;
+        Check(!TextIntents.Build(CallCard(CallKeys[2]), r.Who, r.Slots, r.History, new TextSheet()), "call card, Mom: without the player's name there is no card, as nobody is on the phone then");
+    }
+
+    // The earlier calls as the call's card carries them (TextRequest.ServiceHistory), and the memory lines.
+    private static void CallCardHistory()
+    {
+        var serviceQ = new TextQueue();
+        TextsHub hub = CallHub(new TextQueue(), serviceQ, "en");
+        TextRequest r = TextsAskOf("call:2", "partner.dm.answer", null, w => { });
+        r.ServiceIntent = CallKeys[1];
+        r.AddServiceLine("note", "an earlier call, 2 days ago");
+        r.AddServiceLine("Alex", "I burnt the rice.");
+        r.AddServiceLine("note", "an earlier call today");
+        r.AddServiceLine("Dana", "Buy bread, please.");
+        r.History.Add(new TextSaid("Alex", "The bread is sold out."));
+        r.Memory.Add(new TextFact(TextMemoryKinds.Talked, "call", 3));
+        hub.Ask(r, 0);
+        TextJob job = serviceQ.Take(0.1, true);
+        Check(job != null && job.Card.Contains("\nmemory: talked to you on the phone, ") && job.Card.Contains("\nhistory:\n  note: an earlier call, 2 days ago\n  Alex: I burnt the rice.\n"
+                  + "  note: an earlier call today\n  Dana: Buy bread, please.\n  Alex: The bread is sold out.\nwrite: phone call reply\n"),
+            "call card, the history: the notes of earlier calls and the named lines stand on the card in the form the rule and the example name, the memory before them");
+    }
+
+    private static void CallCardStyle()
+    {
+        bool spoken = true, kept = true;
+        for (int seed = 0; seed < 400; seed++)
+        {
+            foreach (string written in new[] { TextWords.FriendStyle(seed, 0, false), TextWords.FriendStyle(seed, 0, true), TextWords.MomStyle(seed) })
+            {
+                string said = TextIntents.SpokenStyle(written);
+                spoken &= said.Length > 0 && !said.Contains("lowercase") && !said.Contains("emoji") && !said.Contains("signs off") && !said.Contains("Love")
+                    && !said.EndsWith(",", StringComparison.Ordinal);
+                kept &= written.StartsWith(said.Split(',')[0], StringComparison.Ordinal) && written.Contains("brief") == said.Contains("brief");
+            }
+        }
+        Check(spoken && kept && TextIntents.SpokenStyle(null) == null && TextIntents.SpokenStyle("dry, lowercase, uses emoji, signs off with x") == "dry",
+            "call card, the style: how somebody writes (lowercase, emoji, a sign-off) is left off a spoken card, how they are (dry, brief) stays");
+        TextRequest r = TextsAskOf("call:3", "friend.dm.answer", null, w => { });
+        r.Who.Style = "dry, lowercase, uses emoji";
+        var call = new TextSheet();
+        var dm = new TextSheet();
+        var greet = new TextSheet();
+        TextIntents.Build(CallCard(CallKeys[0]), r.Who, r.Slots, r.History, call);
+        TextIntents.Build(TextIntents.Find("friend.dm.answer", null, TextIntents.DataV6), r.Who, r.Slots, r.History, dm);
+        r.Slots.Set("what", "coffee").Set("place", "the park");
+        TextIntents.Build(TextIntents.Find("friend.greet", "on", TextIntents.DataV6), r.Who, r.Slots, r.History, greet);
+        Check(call.Style == "dry" && dm.Style == r.Who.Style && greet.Style == r.Who.Style && r.Who.Style == "dry, lowercase, uses emoji",
+            "call card, the style: only a call's card leaves it off; the pack's cards and the speaker keep it");
+    }
+
+    // What a call's request takes before any history: the rules, the rule of a call and the examples.
+    private static void CallCardSize()
+    {
+        string[] examples = TextServicePrompt.Examples(TextServicePrompt.Kind.Call);
+        int most = 0;
+        foreach (string lang in TextLanguages.All)
+        {
+            int bytes = Encoding.UTF8.GetByteCount(TextServicePrompt.For(CallCard(CallKeys[0]), lang));
+            for (int i = 0; i < examples.Length; i++)
+            {
+                bytes += Encoding.UTF8.GetByteCount(examples[i]);
+            }
+            most = Math.Max(most, bytes / PromptBytesAToken);
+        }
+        Console.WriteLine("    call cards: the system turn and the examples are about " + most + " tokens at most");
+        Check(most <= 1300, "call prompt: the system turn and the examples stay under 1300 tokens in every language, which leaves room in a context of 4096 (" + most + ")");
+    }
+}

@@ -746,6 +746,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextShown.Hour.cs" Link="Mod\TextShown.Hour.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextIntents.Six.cs" Link="Mod\TextIntents.Six.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextIntents.Service.cs" Link="Mod\TextIntents.Service.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextIntents.Calls.cs" Link="Mod\TextIntents.Calls.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextCheck.Six.cs" Link="Mod\TextCheck.Six.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextCityViews.cs" Link="Mod\TextCityViews.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Texts\TextsCityRules.cs" Link="Mod\TextsCityRules.cs" />

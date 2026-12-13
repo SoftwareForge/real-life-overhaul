@@ -16,7 +16,8 @@ namespace RealLifeOverhaul.Texts
         {
             Post,      // a post, a review, the paper
             Reply,     // a comment or a reply under a post
-            Message    // a text, a direct message, a spoken line
+            Message,   // a text, a direct message, a spoken line
+            Call       // an answer on the phone
         }
 
         /// <summary>The card's lines explained and the rules; the language follows.</summary>
@@ -45,6 +46,18 @@ namespace RealLifeOverhaul.Texts
         /// <summary>The rule against the examples' wording: a small model copied the opening of one into nearly every reply.</summary>
         public const string CopyRule =
             "The cards and messages before the last card are only examples of the form: never reuse their phrases, and never start with the same word as any of them.";
+
+        /// <summary>
+        /// The rule of a phone call's cards, after the rules of every card: who is who on the card's lines, as TextCard writes them (a small
+        /// model called the player by its own name), and where an earlier call stands in the history.
+        /// </summary>
+        public const string CallRule =
+            "These cards are phone calls, and you are the character on the who line. "
+            + "In role and memory the word you means the player. "
+            + "History lines that start with your first name were said by you, and lines that start with the name on the player line were said by the player. "
+            + "Lines under a note about an earlier call were said before this call, which comes last. "
+            + "Answer only the last line, as people speak on the phone, and never mention texting or chat. "
+            + "Never call the player by your own name: use the name on the player line or no name.";
 
         // The examples of each kind, a card and its message in turn: sent as user and assistant turns. Their first words differ
         // from each other and are plain, since a model tends to begin as they do.
@@ -83,10 +96,24 @@ namespace RealLifeOverhaul.Texts
             "Tried to call you, no worries if you are swamped. Ring me back when the shop lets you breathe."
         };
 
+        private static readonly string[] Calls =
+        {
+            "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: dry\nplayer: Noor\n"
+            + "when: Friday 16:05\nnews: Noor is on the phone with you; answer what they just said\nhistory:\n  note: an earlier call, 2 days ago\n"
+            + "  Noor: The new oven came and nobody knows how to switch it on.\n  Rosa: Try the big button first.\n"
+            + "  Rosa: Hello, how is it going?\n  Noor: Still no luck with that oven, so we are living on cold sandwiches.\nwrite: phone call reply\nlang: en",
+            "Cold sandwiches it is, Noor, just act as if that was always the plan.",
+            "who: Mom, 63, retired\nrole: your mother\nmood: in a good mood\nstyle: fussy\nplayer: Noor\nwhen: Sunday 11:20\n"
+            + "news: your child Noor is on the phone with you; answer what they just said\nhistory:\n  Mom: There you are, I was just thinking of you.\n"
+            + "  Noor: I have a cold and my soup tastes of nothing.\nwrite: phone call reply\nlang: en",
+            "Poor thing, put some ginger in that soup and stay under a blanket today."
+        };
+
         private const string EnglishExamples = "\n\nThe examples are in English only to show the form: write yours in the language of the lang line.";
 
         // Made the first time each is asked: a language in TextLanguages.All's order (English for any other code).
         private static readonly string[] Made = new string[TextLanguages.All.Length];
+        private static readonly string[] MadeCall = new string[TextLanguages.All.Length];   // ...with the call rule after it
 
         /// <summary>The kind of example a card's shape asks for (TextIntents.ShapeOf).</summary>
         public static Kind KindOf(string shape)
@@ -99,13 +126,15 @@ namespace RealLifeOverhaul.Texts
                     return Kind.Post;
                 case "comment":
                     return Kind.Reply;
+                case "call":
+                    return Kind.Call;
                 default:
                     return Kind.Message;
             }
         }
 
         /// <summary>A kind's examples, a card and its message in turn. Never written to.</summary>
-        public static string[] Examples(Kind kind) => kind == Kind.Post ? Posts : kind == Kind.Reply ? Replies : Messages;
+        public static string[] Examples(Kind kind) => kind == Kind.Post ? Posts : kind == Kind.Reply ? Replies : kind == Kind.Call ? Calls : Messages;
 
         /// <summary>The example turns sent before an intent's card; null before data v6, whose service keeps the pack's turn alone.</summary>
         public static string[] ExamplesFor(TextIntent intent)
@@ -144,7 +173,7 @@ namespace RealLifeOverhaul.Texts
             return n;
         }
 
-        /// <summary>The system turn for an intent in a language; before data v6 the pack's own (TextCard.ServiceSystem).</summary>
+        /// <summary>The system turn for an intent in a language, a call's with the call rule at the end; before data v6 the pack's own (TextCard.ServiceSystem).</summary>
         public static string For(TextIntent intent, string lang)
         {
             if (intent == null || intent.Data < TextIntents.DataV6)
@@ -152,7 +181,12 @@ namespace RealLifeOverhaul.Texts
                 return TextCard.ServiceSystem(intent != null ? intent.Data : TextIntents.DataV6, lang);
             }
             int at = Math.Max(0, Array.IndexOf(TextLanguages.All, lang));
-            return Made[at] ?? (Made[at] = Of(at > 0 ? lang : TextLanguages.English));
+            string code = at > 0 ? lang : TextLanguages.English;
+            if (KindOf(intent.Shape) == Kind.Call)
+            {
+                return MadeCall[at] ?? (MadeCall[at] = Of(code) + "\n\n" + CallRule);   // nothing of the request in it: a local server keeps the prefix
+            }
+            return Made[at] ?? (Made[at] = Of(code));
         }
 
         /// <summary>The whole system turn in a language: the rules, and in another language the sentence that names it.</summary>
