@@ -100,6 +100,7 @@ namespace RealLifeOverhaul.Economy
         public bool ForClean;           // a hire advised for the cleaning the dirt needs though it adds less than a rung must
         public int CleanShort;          // cleaning hours a week the dirt needs that the rung leaves undone, in its own hours (RotaLadder.CleanShortOf)
         public int CleanNeed;           // cleaning hours a week the dirt of its own hours needs; 0: none (no cleaning station, a service cleans)
+        public int CleanLow = -1;       // the lowest cleanliness of its open hours where the floor is known (RotaDirt): CleanShort is then its open hours under RotaDirt.Least; -1: not known
 
         /// <summary>True if everybody the plan gives hours works inside the range they ask for.</summary>
         public bool Usable => Out == 0;
@@ -217,8 +218,14 @@ namespace RealLifeOverhaul.Economy
             {
                 return 1000;
             }
+            return FactorAt(shop, CleanOf(dirt));
+        }
+
+        /// <summary>The same at a cleanliness in thousandths of a point.</summary>
+        public static int FactorAt(RotaShop shop, int clean)
+        {
             // Cleanliness is a quarter of the satisfaction, and what customers buy goes with (satisfaction + 50) / 100.
-            int factor = 1000 + (CleanOf(dirt) - shop.CleanNow * 1000) / (4 * (50 + Math.Max(0, shop.Content)));
+            int factor = 1000 + (clean - shop.CleanNow * 1000) / (4 * (50 + Math.Max(0, shop.Content)));
             return factor < 0 ? 0 : factor;
         }
 
@@ -282,7 +289,8 @@ namespace RealLifeOverhaul.Economy
                     _dayOpen[d] |= open[d * Hours + h];
                 }
             }
-            bool model = shop.HasCustomers && shop.DirtPerCustomer > 0 && !shop.Cleaned;
+            bool model = shop.HasCustomers && shop.DirtPerCustomer > 0 && !shop.Cleaned, known = model && shop.Dirt.Known;
+            shop.Dirt.Spotless();
             RotaStock stock = shop.Stock;
             bool goods = shop.HasCustomers && stock.Any;
             into.Stock.Clear(goods ? stock.Products : 0);
@@ -297,7 +305,7 @@ namespace RealLifeOverhaul.Economy
                 for (int cell = 0; cell < Cells; cell++)
                 {
                     bool isOpen = open[cell];
-                    int cleaners = 0, crew = 0;
+                    int cleaners = 0, crew = 0, power = 0;
                     long wage = 0;
                     for (int s = 0; s < stations; s++)
                     {
@@ -308,6 +316,7 @@ namespace RealLifeOverhaul.Economy
                         }
                         bool cleans = shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning;
                         cleaners += cleans ? 1 : 0;
+                        power += !cleans || !known ? 0 : w >= 0 && w < workers ? shop.Dirt.Power(problem.Can[w * stations + s], problem.Worker[w].Mood) : shop.CleanPerHour;
                         crew += !cleans && w >= 0 && w < workers ? 1 : 0;
                         wage += w >= 0 && w < workers ? problem.Worker[w].Wage : shop.StationWage[s];
                     }
@@ -318,8 +327,13 @@ namespace RealLifeOverhaul.Economy
                     int come = isOpen ? Math.Max(shop.Customers[cell], shop.Wanting[cell]) : 0;
                     // Only customers who find the smallest crew buy (RetailBusinessSimulator.ProcessCustomer), up to what the stations manned serve.
                     int served = isOpen ? advisor.Served(shop, cell, at, null, false) : 0;
-                    int factor = model ? Factor(shop, dirt) : 1000;
+                    int factor = known ? FactorAt(shop, shop.Dirt.Cleanliness()) : model ? Factor(shop, dirt) : 1000;
                     dirt = (int)Math.Min(100000L, dirt + (long)served * shop.DirtPerCustomer);
+                    if (known)
+                    {
+                        shop.Dirt.Serve(served);
+                        shop.Dirt.Clean(_dayOpen[cell / Hours] ? power : 0);   // the game cleans after the hour's customers
+                    }
                     long sales;
                     bool shortHour = false;
                     if (goods)
@@ -527,6 +541,7 @@ namespace RealLifeOverhaul.Economy
             to.ForClean = from.ForClean;
             to.CleanShort = from.CleanShort;
             to.CleanNeed = from.CleanNeed;
+            to.CleanLow = from.CleanLow;
             to.Uncovered = RotaProblem.Room(to.Uncovered, from.Uncovered.Length);
             Array.Copy(from.Uncovered, to.Uncovered, from.Uncovered.Length);
         }

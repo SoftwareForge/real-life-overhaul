@@ -45,7 +45,8 @@ namespace RealLifeOverhaul.Economy
                    + " of " + s.Come + " customers served (" + s.LostUnmanned + " found nobody, " + s.LostFull + " over what the stations serve), sales "
                    + s.Sales / 100 + " (dirt takes " + s.Clean / 100 + "), wages " + s.Wages / 100 + ", fees " + s.Fees / 100 + ", theft " + s.Theft / 100
                    + ", night risk " + s.Night / 100 + ", demands " + s.Demands / 100 + ", net " + s.Net / 100
-                   + (r.Kind != RotaRungKind.AsItIs ? ", gain " + r.Gain / 100 : string.Empty) + ", " + r.Plan.UnmetCount + " demand(s) unmet";
+                   + (r.Kind != RotaRungKind.AsItIs ? ", gain " + r.Gain / 100 : string.Empty) + ", " + r.Plan.UnmetCount + " demand(s) unmet"
+                   + (r.CleanLow >= 0 ? ", the floor at " + r.CleanLow + " at its dirtiest and under " + RotaDirt.Least + " in " + r.CleanShort + " open h" : string.Empty);
         }
 
         // A business's ladder in the log: the self-check line of each working out (verbose), and every rung for the test.
@@ -95,7 +96,8 @@ namespace RealLifeOverhaul.Economy
                           + "; everybody in every plan inside the hours a week they ask for or without hours (" + left + " left without, over the plans and the fill)"
                           + "; customers a week by the hour of the day (the game's calculator): " + hours + "; a customer " + shop.Margin
                           + " hundredths, satisfaction " + shop.Content + ", cleanliness " + shop.CleanNow + ", dirt a customer " + shop.DirtPerCustomer
-                          + " and a cleaner's hour " + shop.CleanPerHour + " (thousandths of a point), theft a customer " + shop.TheftRate
+                          + " and a cleaner's hour " + shop.CleanPerHour + " (thousandths of a point, " + (shop.Dirt.Known ? "its floor known spot by spot" : "by its mean dirt")
+                           + "), theft a customer " + shop.TheftRate
                           + " hundredths up to " + shop.TheftLimit + " an hour, a night shut " + shop.NightRisk + " hundredths; " + l.Steps + " step(s): "
                           + (pass ? "PASS" : "FAIL");
             if (always)

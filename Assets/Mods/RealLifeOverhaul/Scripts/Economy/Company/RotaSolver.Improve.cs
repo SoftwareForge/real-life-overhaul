@@ -169,7 +169,7 @@ namespace RealLifeOverhaul.Economy
                     Move(d, s, x, y, w);
                     int unmet = Unmet(holder) + Unmet(w) - before;
                     Move(d, s, x, y, holder);
-                    int wage = (_p.Worker[w].Wage - _p.Worker[holder].Wage) * (y - x);
+                    int wage = (Price(w, s) - Price(holder, s)) * (y - x);
                     bool better = unmet < 0 || (unmet == 0 && (wage < 0 || (wage == 0 && _p.Can[w * _s + s] > _p.Can[holder * _s + s])));
                     if (better && (best < 0 || unmet < bestUnmet
                         || (unmet == bestUnmet && (wage < bestWage || (wage == bestWage && _p.Can[w * _s + s] > _p.Can[best * _s + s])))))

@@ -78,8 +78,16 @@ namespace RealLifeOverhaul.Economy
 
         private bool Cheaper(int w, int than, int s)
         {
-            int a = _p.Worker[w].Wage, b = _p.Worker[than].Wage;
+            int a = Price(w, s), b = Price(than, s);
             return a < b || (a == b && _p.Can[w * _s + s] > _p.Can[than * _s + s]);
+        }
+
+        // What an hour of somebody at a station is weighed as: their wage; at a cleaning station first how well they clean, in steps
+        // of five, as the game cleans by skill and satisfaction and a poor cleaner's hour leaves the floor dirty at any wage.
+        private int Price(int w, int s)
+        {
+            int wage = _p.Worker[w].Wage;
+            return _p.Kind[s] != RotaKind.Cleaning ? wage : Math.Min(999999, wage) + (20 - Math.Min(100, (int)_p.Can[w * _s + s]) * Math.Min(100, _p.Worker[w].Mood) / 500) * 1000000;
         }
 
         internal static int Bits(uint mask)
@@ -201,7 +209,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         continue;
                     }
-                    int value = _pre[y] - _pre[x], rare = _rare[y] - _rare[x], cost = _p.Worker[w].Wage * (y - x);
+                    int value = _pre[y] - _pre[x], rare = _rare[y] - _rare[x], cost = Price(w, s) * (y - x);
                     int gain = relaxed ? -Broken(w, d, s, x, y) : Gain(w, d, s, y - x);
                     if (relaxed)
                     {

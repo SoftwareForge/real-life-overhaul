@@ -29,7 +29,7 @@ namespace RealLifeOverhaul.Economy
         private readonly int[] _hired = new int[HiresMost], _tryGroups = new int[GroupsTried];
         private int _hires, _tryCount, _tryAt, _hireGroup;
         private bool _hireAny;
-        private int _runExtra;
+        private int _runExtra, _runCut;
         private bool _runStrict;
         private RotaDemand[][] _strict = new RotaDemand[0][];
         private static readonly RotaDemand[] HireDemands = { new RotaDemand { Kind = RotaDemandKind.Hours, Priority = RotaCatalogue.PriorityHigh, A = 0, B = RotaCatalogue.FullWeek } };
@@ -135,6 +135,10 @@ namespace RealLifeOverhaul.Economy
                     _cand.Hires = 0;
                     Leftover(_cand, _open, _runOpen);
                     CleanGaps(_cand, _plan.At);
+                    if (Again())
+                    {
+                        break;
+                    }
                     _phase = PhaseIdle;
                     Arrived();
                     break;
@@ -171,6 +175,14 @@ namespace RealLifeOverhaul.Economy
             Array.Copy(shop.Open, first.Open, Cells);
             CopyPlan(_now, first.Plan);
             DirtNeed(_outlook.Best, _needBest);
+            for (int cell = 0; cell < Cells; cell++)
+            {
+                _servedBest[cell] = 0;
+                if (_outlook.Best[cell])
+                {
+                    _advisor.Crew(shop, shop.Customers[cell], _need, out _servedBest[cell], out _, out _);
+                }
+            }
             Short(first);
             r.Count = 1;
             r.Recommended = 0;
@@ -198,6 +210,9 @@ namespace RealLifeOverhaul.Economy
             Array.Clear(_benched, 0, _benched.Length);
             _benchRounds = 0;
             _rescued = _rescuing = false;
+            _powerRound = _laidAgain = 0;
+            _helping = _helpers = _byMean = false;
+            _runCut = cut;
             _runExtra = extra;
             _runStrict = mode == RotaMode.StaffFirst;
             Build(_hires, extra, _runStrict);

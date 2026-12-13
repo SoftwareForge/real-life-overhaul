@@ -182,6 +182,11 @@ namespace RealLifeOverhaul.Economy
         // advised for it alone says so. Nothing where the business needs no cleaning of its own.
         private static void RotaCleanRow(InfoBox box, RotaRung r)
         {
+            if (r.CleanLow >= 0)
+            {
+                RotaFloorRow(box, r);
+                return;
+            }
             if (r.CleanNeed <= 0)
             {
                 return;
@@ -194,6 +199,26 @@ namespace RealLifeOverhaul.Economy
             else
             {
                 box.Row("reallife_rota_brief_clean", CompanyText.T("reallife_rota_brief_clean_ok", "need", need), CellTone.Green);
+            }
+            if (r.ForClean)
+            {
+                box.Note(CompanyText.T("reallife_rota_brief_clean_hire"));
+            }
+        }
+
+        // The same where the floor is known spot by spot: how clean the plan keeps it in its open hours, red where a fire inspection
+        // would fail too.
+        private static void RotaFloorRow(InfoBox box, RotaRung r)
+        {
+            string low = r.CleanLow.ToString();
+            if (r.CleanShort > 0)
+            {
+                box.Row("reallife_rota_brief_clean", CompanyText.T("reallife_rota_brief_floor_short", "hours", r.CleanShort.ToString(), "low", low, "least", RotaDirt.Least.ToString()),
+                    r.CleanLow < BusinessCatalogue.FirePass ? CellTone.Red : CellTone.Yellow);
+            }
+            else
+            {
+                box.Row("reallife_rota_brief_clean", CompanyText.T("reallife_rota_brief_floor_ok", "low", low), CellTone.Green);
             }
             if (r.ForClean)
             {

@@ -30,7 +30,8 @@ namespace RealLifeOverhaul.Economy
         public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role (ShortOf)
         public string[] Surplus = NoNames;                      // names of those the best week gives no hours (Not needed, No hours)
         public string[] Idle = NoNames;                         // names of those with no hours in the rota as it is whom the best week gives hours (a new hire)
-        public int CleanShort;          // cleaning hours a week the dirt needs that the rota as it is leaves undone (RotaRung.CleanShort)
+        public int CleanShort;          // cleaning hours a week the dirt needs that the rota as it is leaves undone (RotaRung.CleanShort)...
+        public bool FloorKnown;         // ...or, where the floor is known (RotaRung.CleanLow), its open hours a week too dirty for an inspection
 
         /// <summary>Sort key of the hire column: "4+" above 4.</summary>
         public int HireSort => HireCount * 2 + (HireMore ? 1 : 0);
@@ -174,6 +175,7 @@ namespace RealLifeOverhaul.Economy
             s.BestGain = now != null && best != null ? best.Sum.Net - now.Sum.Net : 0;
             s.Idle = IdleOf(now, best, workers, fixedOf);
             s.CleanShort = now != null ? now.CleanShort : 0;
+            s.FloorKnown = now != null && now.CleanLow >= 0;
             return s;
         }
 

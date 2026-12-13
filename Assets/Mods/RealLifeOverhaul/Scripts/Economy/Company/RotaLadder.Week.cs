@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Economy
             _cleanOn = shop.HasCustomers && !shop.Cleaned && cleaning >= 0 && shop.DirtPerCustomer > 0 && shop.CleanPerHour > 0;
             _cleanCount = _cleanTarget = _moveAt = 0;
             _cleanPays = true;
+            _known = false;
             Array.Clear(_clean, 0, Cells);
             Array.Clear(_dayClean, 0, Days);
             Array.Clear(_dayPaid, 0, Days);
@@ -48,6 +49,11 @@ namespace RealLifeOverhaul.Economy
                 _servedEst[cell] = served;
             }
             CleanRoom();
+            _known = KnowsDirt(shop) && !_byMean;
+            if (_known)
+            {
+                DirtBegin();
+            }
             for (int w = 0; w < _base.Workers; w++)
             {
                 int home = Home(_base, w);
