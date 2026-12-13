@@ -244,6 +244,8 @@ internal static partial class Program
     {
         public TextServerState State { get; set; } = TextServerState.Ready;
         public bool Resting { get; set; }
+        public int Context { get; set; }
+        public TextProviderInfo Provider { get; set; }
         public bool Quiet { set { } }
         public int Nudged;
         public void Nudge() => Nudged++;

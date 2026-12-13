@@ -92,6 +92,12 @@ namespace RealLifeOverhaul.Texts
         /// <summary>True while the AI service takes requests: ready, and not resting after a fault.</summary>
         public bool ServiceUp => Service != null && _serviceQueue != null && Service.State == TextServerState.Ready && !Service.Resting;
 
+        /// <summary>The loaded context length of the service's model in tokens; 0 when there is no service or it is not known.</summary>
+        public int ServiceContext => Service != null ? Service.Context : 0;
+
+        /// <summary>The kind of the service in use; Off while there is none.</summary>
+        public TextProvider ServiceProvider => Service?.Provider != null ? Service.Provider.Id : TextProvider.Off;
+
         private bool PackUp => Runner != null && Runner.State != TextServerState.Failed && Runner.State != TextServerState.Off;
 
         /// <summary>Which uses may ask now, by the options and Going Public's rule; set by the director.</summary>
