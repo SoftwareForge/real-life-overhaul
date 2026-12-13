@@ -266,7 +266,7 @@ internal static partial class Program
             ("Heard about 5th Ave. " + new string('a', 200), text, TextVerdict.Long, "longer than the intent's most"),
             ("Heard you crashed. You alright?", text, TextVerdict.Must, "the must fact (the street) missing"),
             ("Heard you crashed on 5th Ave and it cost $400.", text, TextVerdict.Number, "money that is not on the card"),
-            ("Heard about 5th Ave at 11 last night.", text, TextVerdict.Number, "a figure that is not on the card"),
+            ("Heard about 5th Ave at 11 last night.", text, TextVerdict.Number, "a figure that is not on the card, beside a street's"),
             ("Heard about 5th Ave \u2014 you alright?", text, TextVerdict.Dash, "an em dash"),
             ("Heard about 5th Ave - you alright?", text, TextVerdict.Dash, "a hyphen used as a dash"),
             ("Heard about 5th Ave! You alright?", text, TextVerdict.Exclaim, "an exclamation mark from a friend"),

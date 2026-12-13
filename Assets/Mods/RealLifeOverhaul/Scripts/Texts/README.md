@@ -6,7 +6,7 @@ RLO Texts: optional packs that word the city's messages on the player's own PC, 
 
 - `TextsDirector.cs`: keeps it going, and the reasons for how it runs.
 - `TextIntents.cs`: the cards built from the game's state.
-- `TextCheck.cs`: every word checked before it is shown.
+- `TextCheck.cs`, `TextCheck.Streets.cs`: every word checked before it is shown; a figure must be on the card, but a numbered street ("on 5th and 42nd") need not.
 - `TextPacks.cs`: where a pack is found.
 - `TextsDirector.Service.cs` and `TextService.cs`: Your own AI, the same cards sent to an AI service the player chooses (off unless chosen), with the pack and the written lines behind it.
 - `TextProviders.cs`, `TextServiceRules.cs`: the services, each request and answer, the faults and rests.

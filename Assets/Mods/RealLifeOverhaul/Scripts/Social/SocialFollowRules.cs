@@ -60,6 +60,7 @@ namespace RealLifeOverhaul
         public const int WindowDays = 1;          // a text is taken up on a call the day it came and the next game day
         public const string KeyField = "t_key";   // the values of RLO Texts' words keep the written line's key they stand for under this
         public const string WordsKey = "reallife_texts_line";   // RLO Texts' line for a model's words, "{text}" (SocialLinks.WordsKey is this)
+        public const string ReminderId = "birthday_reminder";   // the subject of Mom's word about a friend's birthday the next day
         public const int NextDayFrom = 9;         // game hour from which a text about yesterday's outing may come
         // Each feature's keys begin so (written in parts: the catalogue's check reads whole keys only).
         private const string SocialStem = "reallife" + "_social_", TextsStem = "reallife" + "_texts_", FamilyStem = "reallife" + "_family_",
@@ -141,6 +142,27 @@ namespace RealLifeOverhaul
             }
             why = newest == null ? "no text of theirs in their messages" : "none of their texts has a subject (the newest: " + newest + ")";
             return false;
+        }
+
+        /// <summary>
+        /// Whose birthday their newest reminder of one is about, and the days until it (1 the day it came, 0 the next); null without a reminder from
+        /// today or yesterday. A reminder comes the day before the birthday (SocialDirector.Contact).
+        /// </summary>
+        public static string Reminded(IReadOnlyList<SocialThreadLine> thread, int today, out int inDays)
+        {
+            inDays = 0;
+            for (int i = (thread?.Count ?? 0) - 1; i >= 0; i--)
+            {
+                SocialThreadLine line = thread[i];
+                if (line.Player || line.Key == null || SocialFollowCatalogue.Of(line.Key)?.Id != ReminderId)
+                {
+                    continue;
+                }
+                inDays = DayOf(line.Minute) + 1 - today;
+                bool soon = inDays == 0 || inDays == 1;
+                return soon && line.Data != null && line.Data.TryGetValue("name", out string name) && !string.IsNullOrEmpty(name) ? name : null;
+            }
+            return null;
         }
 
         /// <summary>The game day of a game minute, as the game's Timestamp reads it.</summary>
