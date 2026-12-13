@@ -1,7 +1,7 @@
 # Call log in the game's Contacts app, and calls with more context for Your own AI (design)
 
 ## Why
-Owner (2026-12-13): calls rarely make sense, and once a call ends it is gone from view. The owner plays with the game's own screens (RLO interface off). Two causes were found:
+Owner (2026-12-13): calls rarely make sense; LM Studio will run with a 32k context, so cards may carry much more, and once a call ends it is gone from view. The owner plays with the game's own screens (RLO interface off). Two causes were found:
 - **Kept, not shown:** the mod already saves every call's lines for every contact (`Phone/Contacts/TalkLog`, save key `reallife:contactstalk`, 30 lines a contact, 40 contacts). Only the RLO interface's Contacts thread shows them (`Ui/Contacts/ContactsScreen.Read.cs`), so with the game's screens nothing of a past call can be read.
 - **Too little context, the wrong card:** typed words on a call (`PersonDialog.Composer` → `Wiring.TextsCalls`) are answered from the Flare DM card `friend.dm.answer` / `partner.dm.answer` ("{first} answers your message on Flare") with only the last 3 lines (`SocialComposerRules.HistoryMost`). Earlier calls are unknown to the model. In the log, Victor Brennan answered the player with "Thanks for checking in on me, **Vic**": the model confused who is who. Mom cannot be typed to at all ("no pack has a card that answers what is said to Mom").
 
@@ -9,10 +9,10 @@ Success: in the game's Contacts app a contact's past calls stand in their thread
 
 ## Goals
 1. **Calls in the game's Contacts thread** (owner: way 2, layout a): when a contact's conversation is shown in the game's Contacts app, the contact's `TalkLog` lines are put into the thread in time order between the game's texts, grouped into calls. Each call is a block: a header line ("Call · day 203, 18:40", the game's timestamp look) and then the lines as the game's own bubbles (the contact's look for theirs, `playerMessageTemplate` for the player's). **Every contact** is shown (owner), as the log already holds every contact.
-2. **A longer log:** `TalkLog.LinesKept` 30 → 60 (my call: about five to six calls of a friend; the worst case 40 × 60 × 200 characters stays under half a megabyte in the save, typical saves far less). Format and save key unchanged, so old saves load as they are.
+2. **A longer log:** `TalkLog.LinesKept` 30 → 100 (owner: more lines, LM Studio runs with a 32k context; about ten calls of a friend; the worst case 40 × 100 × 200 characters stays under a megabyte in the save, typical saves far less). Format and save key unchanged, so old saves load as they are.
 3. **More context for Your own AI on a call** (friends, partner, Mom), on the service's card only:
-   - the **whole current call** (up to its kept lines, `SocialComposerRules.LinesKept`, raised from 8 to 12), not only the last 3;
-   - the **last one or two earlier calls** with this contact, from `TalkLog`, marked as earlier ("an earlier call, N days ago"), capped;
+   - the **whole current call** (up to its kept lines, `SocialComposerRules.LinesKept`, raised from 8 to 20), not only the last 3;
+   - **earlier calls** with this contact, from `TalkLog`, newest first as far as the size budget allows, each marked as earlier ("an earlier call, N days ago");
    - **clear roles:** a card for a call, not a Flare message, that says who the speaker is and who the caller (the player) is, so the model never addresses the player by the speaker's name.
 4. **Mom answers typed words** with Your own AI: a card only the service knows. Without Your own AI up, Mom's call stays as today (her two answers).
 
@@ -49,10 +49,10 @@ Storing: the existing `TalkLog` (found during design), no new store. Context: th
 - The game's Contacts app, calls as blocks in the thread; all contacts shown.
 
 ## My calls (owner may correct)
-- `TalkLog.LinesKept` 60; `SocialComposerRules.LinesKept` 12.
-- Earlier calls on the card: at most 2, at most 10 lines together, newest last; the current call after them.
+- `TalkLog.LinesKept` 100; `SocialComposerRules.LinesKept` 20.
+- Earlier calls on the card: whole calls only, added newest first until the budget is used, at most 80 lines together; shown oldest first, the current call after them.
 - A call block starts where the gap to the previous line of the same contact is over 30 game minutes, or where a game text stands between (game-free rule, tested).
-- Size budget: for LM Studio and the cloud services the call card may hold about 2000 tokens in all (characters/4 as the estimate); for Ollama only today's 3 lines and no earlier calls.
+- Size budget (owner: LM Studio will run with 32k context, so send more): the context is not assumed but read. For LM Studio, its own model list reports the loaded model's context length (read once when the service comes up and again when the model changes; the builder verifies the endpoint and field, e.g. LM Studio's REST `/api/v0/models` `loaded_context_length`). The call card may then take half of that context minus the reply's tokens, at most 12000 tokens (characters/4 as the estimate). Unknown or unreadable: 4096 assumed, so a card of about 1500 tokens. Cloud services: a fixed 4000-token card. Ollama: only today's 3 lines and no earlier calls.
 - Mom's composer is offered only while Your own AI is up and writes the game's language; if the answer misses the hold, her written neutral reaction is shown (as for friends).
 - Ollama also gets the new call cards with clear roles (friends, partner, Mom), only trimmed: the last 3 lines of the call and no earlier calls.
 - The current call's boundary is hard, not guessed: `PersonDialog` keeps the game minute its call started. The card's current call is the composer's own lines; the earlier calls are the contact's `TalkLog` lines before that minute. The 30-minute rule only splits the thread's blocks, and two calls within 30 minutes may show as one block (accepted).
