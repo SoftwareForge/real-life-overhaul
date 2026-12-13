@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Texts
     public static class TextCallCard
     {
         private const int CharsAToken = 4;     // as TalkCalls.Tokens counts
+        public const int EarlierCalls = 3;     // earlier calls on the card at most: a small model took up older ones as if they were now
         private const int LineExtra = 5;       // what the card writes around a line: the break, two spaces, and ": " after the name
 
         /// <summary>
@@ -40,39 +41,67 @@ namespace RealLifeOverhaul.Texts
             }
         }
 
-        // The newest earlier calls that fit the characters left with their notes and names, and the note that this call begins.
+        // The newest earlier calls the player spoke on that fit the characters left with their notes and names, and the note that this call begins.
         private static void Earlier(TextRequest r, IReadOnlyList<TalkLine> log, int callStart, int today, string player, string speaker, int left)
         {
             List<TalkCall> calls = TalkCalls.Earlier(log, callStart, left / CharsAToken);   // by their words alone: the notes and names are taken off below
-            int first = calls.Count;
+            int first = calls.Count, kept = 0;
             left -= Cost(TextCallNotes.Speaker, TextCallNotes.ThisCall);
-            for (int k = calls.Count - 1; k >= 0; k--)
+            for (int k = calls.Count - 1; k >= 0 && kept < EarlierCalls; k--)
             {
+                if (!Spoken(log, calls[k]))
+                {
+                    continue;
+                }
                 left -= Cost(TextCallNotes.Speaker, Note(calls[k], today));
                 for (int i = calls[k].From; i < calls[k].From + calls[k].Count; i++)
                 {
-                    left -= Cost(log[i].Mine ? player : speaker, log[i].Text);
+                    left -= Talk(log[i]) ? Cost(log[i].Mine ? player : speaker, log[i].Text) : 0;
                 }
                 if (left < 0)
                 {
                     break;
                 }
                 first = k;
+                kept++;
             }
-            if (first == calls.Count)
+            if (kept == 0)
             {
                 return;
             }
             for (int k = first; k < calls.Count; k++)
             {
+                if (!Spoken(log, calls[k]))
+                {
+                    continue;
+                }
                 r.AddServiceLine(TextCallNotes.Speaker, Note(calls[k], today));
                 for (int i = calls[k].From; i < calls[k].From + calls[k].Count; i++)
                 {
-                    r.AddServiceLine(log[i].Mine ? player : speaker, log[i].Text);
+                    if (Talk(log[i]))
+                    {
+                        r.AddServiceLine(log[i].Mine ? player : speaker, log[i].Text);
+                    }
                 }
             }
             r.AddServiceLine(TextCallNotes.Speaker, TextCallNotes.ThisCall);
         }
+
+        // The player said something on the call: one that rang out, the answering machine's or a plan made by buttons alone tells the model nothing.
+        private static bool Spoken(IReadOnlyList<TalkLine> log, TalkCall call)
+        {
+            for (int i = call.From; i < call.From + call.Count; i++)
+            {
+                if (log[i].Mine)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>A line somebody said: the game's menu ("Sure. What is it?") and the answering machine are written in quotes, what is said is not.</summary>
+        public static bool Talk(TalkLine line) => line.Mine || string.IsNullOrEmpty(line.Text) || "\"\u201C\u201E\u00AB\u300C".IndexOf(line.Text[0]) < 0;
 
         private static string Note(TalkCall call, int today) => TextCallNotes.Earlier(today - TalkLogRules.DayOf(call.Minute));
 

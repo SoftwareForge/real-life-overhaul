@@ -8,14 +8,24 @@ namespace RealLifeOverhaul.Texts
     /// </summary>
     public static partial class TextIntents
     {
-        /// <summary>The slot of what the player just said, which a call's news quotes: filled with <see cref="SaidOnCall"/>. No card of the pack's has it.</summary>
+        /// <summary>The slot of what was just said, which a call's news quotes: filled with <see cref="SaidOnCall"/>. No card of the pack's has it.</summary>
         public const string CallSaid = "said";
 
         // The last line said again in the news: on a long history a small model answered older lines otherwise (measured on llama-3.1-8b).
-        private const string CallNews = "{player} is on the phone with you; they just said \"{" + CallSaid + "}\"; answer that";
+        private const string CallNews = "{player} is on the phone with you; {" + CallSaid + "}; answer that";
 
-        /// <summary>What the player said as the news quotes it: one line, its double quotes single so the news' own close it; null for nothing, and then there is no card.</summary>
-        public static string SaidOnCall(string words)
+        /// <summary>
+        /// What was just said as the news tells it: the line of theirs the player answered, when there is one, and the player's words. Without the line a
+        /// short answer ("Kind of") was taken as one to an older question. Null when the player said nothing, and then there is no card.
+        /// </summary>
+        public static string SaidOnCall(string words, string asked = null)
+        {
+            string said = Quoted(words), before = Quoted(asked);
+            return said == null ? null : before == null ? "they just said \"" + said + "\"" : "you said \"" + before + "\" and they answered \"" + said + "\"";
+        }
+
+        // Words as the news quotes them: one line, double quotes single so the news' own close it; null for none.
+        private static string Quoted(string words)
         {
             if (string.IsNullOrWhiteSpace(words))
             {

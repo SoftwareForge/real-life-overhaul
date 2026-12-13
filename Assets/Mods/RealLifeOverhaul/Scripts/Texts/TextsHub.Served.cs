@@ -18,8 +18,11 @@ namespace RealLifeOverhaul.Texts
         {
             int most = w.Lang != null ? TextLanguages.MostUnits(w.Intent.MaxLen, w.Lang) : w.Intent.MaxLen;
             bool wasCut = cut;
-            string own = w.Intent.Shape == "call" ? TextCallAnswer.Own(words, TextCallAnswer.LabelOf(w.Intent.Face, w.Request.Who), w.Request.Who.Name) : words;
+            bool call = w.Intent.Shape == "call";
+            string label = call ? TextCallAnswer.LabelOf(w.Intent.Face, w.Request.Who) : null;
+            string own = call ? TextCallAnswer.Own(words, label, w.Request.Who.Name) : words;
             string mended = TextServiceNormal.Normal(own, most, w.Lang, ref cut, !w.Lowercase);
+            mended = call ? TextCallFresh.Of(mended, w.Sheet.History, label) : mended;
             w.Mended = !string.Equals(mended, words, StringComparison.Ordinal) || wasCut != cut;
             return mended;
         }

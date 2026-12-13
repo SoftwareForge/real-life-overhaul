@@ -58,9 +58,11 @@ namespace RealLifeOverhaul.Texts
             + "History lines that start with your first name were said by you, and lines that start with the name on the player line were said by the player. "
             + "Lines under \"" + TextCallNotes.Speaker + ": " + TextCallNotes.EarlierCall + "\" are from before, "
             + "lines under \"" + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall + "\" are from this call. "
-            + "Answer only the last line, as people speak on the phone, and never mention texting or chat. "
-            + "Never call the player by your own name: use the name on the player line or no name. "
-            + "What the player tells about their life, work and shop is theirs, never yours.";
+            + "Answer only the last line, as on the phone, and never mention texting or chat. "
+            + "Never call the player by your own name: use the name on the player line, or better no name. "
+            + "What the player tells about their life, work and shop is theirs, never yours. "
+            + "Earlier calls are over: never repeat their lines or take their days for today's. "
+            + "End with a statement, not a question.";
 
         // The examples of each kind, a card and its message in turn: sent as user and assistant turns. Their first words differ
         // from each other and are plain, since a model tends to begin as they do.
@@ -99,20 +101,23 @@ namespace RealLifeOverhaul.Texts
             "Tried to call you, no worries if you are swamped. Ring me back when the shop lets you breathe."
         };
 
+        // Mom's first: a small model takes words from the last one, and a cold is the more out of place in anybody else's call.
         private static readonly string[] Calls =
         {
-            "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: dry\nplayer: Noor\n"
-            + "when: Friday 16:05\nnews: Noor is on the phone with you; they just said \"Still no luck with that oven, so we are living on cold sandwiches.\"; answer that\n"
-            + "history:\n  " + TextCallNotes.Speaker + ": " + TextCallNotes.Earlier(2) + "\n"
-            + "  Noor: The new oven came and nobody knows how to switch it on.\n  Rosa: Try the big button first.\n"
-            + "  " + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall + "\n  Rosa: Hello, how is it going?\n"
-            + "  Noor: Still no luck with that oven, so we are living on cold sandwiches.\nwrite: phone call reply\nlang: en",
-            "Cold sandwiches it is, Noor, just act as if that was always the plan.",
             "who: Mom, 63, retired\nrole: your mother\nmood: in a good mood\nstyle: fussy\nplayer: Noor\nwhen: Sunday 11:20\n"
-            + "news: your child Noor is on the phone with you; they just said \"I have a cold and my soup tastes of nothing.\"; answer that\n"
+            + "news: your child Noor is on the phone with you; "
+            + "you said \"There you are, I was just thinking of you.\" and they answered \"I have a cold and my head is like a balloon.\"; answer that\n"
             + "history:\n  Mom: There you are, I was just thinking of you.\n"
-            + "  Noor: I have a cold and my soup tastes of nothing.\nwrite: phone call reply\nlang: en",
-            "Poor thing, put some ginger in that soup and stay under a blanket today."
+            + "  Noor: I have a cold and my head is like a balloon.\nwrite: phone call reply\nlang: en",
+            "Poor thing, stay under a blanket today and let the work wait.",
+            "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: dry\nplayer: Noor\n"
+            + "when: Friday 16:05\nnews: Noor is on the phone with you; "
+            + "you said \"How are things at Petal Lane?\" and they answered \"Not bad\"; answer that\nfacts: Petal Lane is Noor's own business, Rosa has no part in it\n"
+            + "history:\n  " + TextCallNotes.Speaker + ": " + TextCallNotes.Earlier(2) + "\n"
+            + "  Noor: The new heater came and nobody knows how to switch it on.\n  Rosa: Try the big button first.\n"
+            + "  " + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall + "\n  Rosa: How are things at Petal Lane?\n"
+            + "  Noor: Not bad\nwrite: phone call reply\nlang: en",
+            "Not bad is better than most, and your flowers have earned it."
         };
 
         private const string EnglishExamples = "\n\nThe examples are in English only to show the form: write yours in the language of the lang line.";

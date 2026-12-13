@@ -97,7 +97,7 @@ internal static partial class Program
 
     private static void CallCardValues()
     {
-        const string news = "{player} is on the phone with you; they just said \"{said}\"; answer that";
+        const string news = "{player} is on the phone with you; {said}; answer that";
         string[] voices = { "friend", "partner", "mom" };
         bool ok = true;
         for (int i = 0; i < CallKeys.Length; i++)
@@ -128,9 +128,10 @@ internal static partial class Program
             "call prompt: a call's system turn has the call rule, a direct message's and a spoken greeting's stay as they were");
         Check(rule.Contains("who line") && rule.Contains("player line") && rule.Contains("In role and memory the word you means the player; in news it means") && rule.Contains("last line")
               && rule.Contains("by your own name") && rule.Contains("texting or chat")
-              && rule.EndsWith(" What the player tells about their life, work and shop is theirs, never yours.", StringComparison.Ordinal) && rule.Split(". ").Length <= 7 && rule.Length <= 660,
+              && rule.Contains(" What the player tells about their life, work and shop is theirs, never yours. ") && rule.Contains("Earlier calls are over: never repeat their lines")
+              && rule.EndsWith(" End with a statement, not a question.", StringComparison.Ordinal) && rule.Split(". ").Length <= 9 && rule.Length <= 800,
             "call prompt: the rule says who the speaker is, whose lines are whose, what an earlier call is, to answer the last line, never to use"
-            + " one's own name for the player and that the player's life is theirs; seven short sentences at most");
+            + " one's own name for the player and that the player's life is theirs; that an earlier call is over and that an answer ends with no question; nine short sentences at most");
         var odd = new List<string>();
         foreach (string lang in TextLanguages.All)
         {
@@ -184,7 +185,7 @@ internal static partial class Program
             unmarked |= earlier < 0 && now < 0;
             form &= own && player && !stray && card.Contains("\nplayer: Noor\n") && lines[lines.Length - 1].StartsWith("  Noor: ", StringComparison.Ordinal);
             answers &= !TextServiceExtras.HasDigit(said) && ReferenceEquals(Mended(said), said) && said.Length <= 140 && firsts.Add(CallFirst(said)) && !TextCheck.Names(said, name)
-                       && !StreetCards.Chatty(said) && TextCheck.JudgeSix(said, CallCard(CallKeys[i]), new TextSheet(), card, null, "en", false, null, false) == TextVerdict.Ok;
+                       && !StreetCards.Chatty(said) && TextCheck.JudgeSix(said, CallCard(CallKeys[2 - i]), new TextSheet(), card, null, "en", false, null, false) == TextVerdict.Ok;
         }
         Check(form && marked && unmarked,
             "call examples: two cards, each with a history of two named speakers ending in the player's line; one with an earlier call under its note and this call under its own, one with neither");
@@ -201,14 +202,16 @@ internal static partial class Program
         r.Who.Style = "dry, lowercase, uses emoji";
         r.Who.Player = "Noor";
         r.Who.When = "Friday 16:05";
-        Check(CallRebuilt(CallKeys[0], r.Who, examples[0]), "call examples: the friend's is the card the mod builds for a friend's call, to the letter");
+        var owned = new List<string>();
+        TextCallFacts.Owned(new[] { "Petal Lane" }, "Noor", "Rosa", new[] { "Not bad", "How are things at Petal Lane?" }, owned);
+        Check(CallRebuilt(CallKeys[0], r.Who, examples[2], owned), "call examples: the friend's is the card the mod builds for a friend's call, with the fact of whose business it is, to the letter");
         CallMom(r.Who);
-        Check(CallRebuilt(CallKeys[2], r.Who, examples[2]), "call examples: Mom's is the card the mod builds for Mom's call, to the letter, her written sign-off left out");
+        Check(CallRebuilt(CallKeys[2], r.Who, examples[0]), "call examples: Mom's is the card the mod builds for Mom's call, to the letter, her written sign-off left out");
     }
 
     private static string CallFirst(string said) => said.Split(' ')[0].TrimEnd(',', '.');
 
-    private static bool CallRebuilt(string key, TextWho who, string example)
+    private static bool CallRebuilt(string key, TextWho who, string example, List<string> facts = null)
     {
         var history = new List<TextSaid>();
         int at = example.IndexOf("\nhistory:\n", StringComparison.Ordinal) + 10;
@@ -218,8 +221,10 @@ internal static partial class Program
             history.Add(new TextSaid(line.Substring(2, colon - 2), line.Substring(colon + 2)));
         }
         var sheet = new TextSheet();
-        TextSlots said = new TextSlots().Set(TextIntents.CallSaid, TextIntents.SaidOnCall(history[history.Count - 1].Said));
-        return TextIntents.Build(CallCard(key), who, said, history, sheet) && TextCard.Card(sheet) == example;
+        TextSlots said = new TextSlots().Set(TextIntents.CallSaid, TextIntents.SaidOnCall(history[history.Count - 1].Said, history[history.Count - 2].Said));
+        bool built = TextIntents.Build(CallCard(key), who, said, history, sheet);
+        TextServiceExtras.Add(new TextRequest { ServiceFacts = facts }, sheet);
+        return built && TextCard.Card(sheet) == example;
     }
 
     private static void CallCardLanguage()

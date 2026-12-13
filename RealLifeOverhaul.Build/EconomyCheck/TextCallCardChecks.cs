@@ -78,13 +78,13 @@ internal static partial class Program
         var log = new List<TalkLine>
         {
             FillLine(7, 600, false, "How is the shop?"), FillLine(7, 601, true, "Busy."), FillLine(10, 540, false, "Me again."),
-            FillLine(10, 600, false, "Now then."), FillLine(10, 601, true, "Hi now.")
+            FillLine(10, 541, true, "And again."), FillLine(10, 600, false, "Now then."), FillLine(10, 601, true, "Hi now.")
         };
         string both = FillRows(Filled(FillCall(4), 1, log, 1000));
-        Check(both == "note: an earlier call, 3 days ago|Dana: How is the shop?|Alex: Busy.|note: an earlier call today|Dana: Me again.|note: this call, now|Dana: line 0",
+        Check(both == "note: an earlier call, 3 days ago|Dana: How is the shop?|Alex: Busy.|note: an earlier call today|Dana: Me again.|Alex: And again.|note: this call, now|Dana: line 0",
             "call filled: earlier calls oldest first, each under its note, then this call's under its own; a line at or after the call's start is never an earlier one (" + both + ")");
         string whole = FillRows(Filled(FillCall(2), 0, log, 1000));
-        Check(whole.EndsWith("|Dana: Me again.|note: this call, now", StringComparison.Ordinal),
+        Check(whole.EndsWith("|Dana: Me again.|Alex: And again.|note: this call, now", StringComparison.Ordinal),
             "call filled: with the whole call among the last lines its note still comes, as the last line ahead of them (" + whole + ")");
         string mom = FillRows(Filled(FillCall(4, "Mom"), 1, log, 1000, "Mom"));
         Check(mom == both.Replace("Dana:", "Mom:"), "call filled: Mom's lines are named Mom, in this call and the earlier ones (" + mom + ")");
@@ -92,9 +92,9 @@ internal static partial class Program
 
     private static void CallFillBudget()
     {
-        var log = new List<TalkLine> { FillLine(5, 600, false, "The older one."), FillLine(9, 600, false, "The newer one."), FillLine(9, 601, true, "Yes.") };
+        var log = new List<TalkLine> { FillLine(5, 600, false, "The older one."), FillLine(5, 601, true, "Ah."), FillLine(9, 600, false, "The newer one."), FillLine(9, 601, true, "Yes.") };
         string[] newer = { "note: an earlier call, 1 day ago", "Dana: The newer one.", "Alex: Yes.", "note: this call, now", "Dana: line 0" };
-        string[] older = { "note: an earlier call, 5 days ago", "Dana: The older one." };
+        string[] older = { "note: an earlier call, 5 days ago", "Dana: The older one.", "Alex: Ah." };
         int one = FillTokens(newer);
         var all = new List<string>(older);
         all.AddRange(newer);
@@ -255,12 +255,14 @@ internal static partial class Program
         string add = MemberText(context, "internal static void Add(");
         int history = answer.IndexOf("r.History.Add(", StringComparison.Ordinal);
         int filled = answer.IndexOf("TextsCallContext.Add(r, lines, callStart, player, speaker);", StringComparison.Ordinal);
+        int facts = answer.IndexOf("TextsCallContext.Facts(r, person, lines, asked, said, player, speaker);", StringComparison.Ordinal);
         int ask = answer.IndexOf("TextsDirector.Words.Ask(", StringComparison.Ordinal);
-        Check(history >= 0 && filled > history && ask > filled && answer.Contains("TextCallAnswer.LabelOf(") && answer.Contains("TextsPhone.MomWho(person, r.Who)")
+        Check(history >= 0 && filled > history && facts > filled && ask > facts && answer.Contains("TextCallAnswer.LabelOf(") && answer.Contains("TextsPhone.MomWho(person, r.Who)")
               && answer.Contains("SocialComposerRules.CardFrom(lines.Count)"),
             "call filled, the wiring: the pack's last lines first, then the service's context, then the request is asked; the names are the labels the answer is checked by");
-        Check(answer.Contains("r.Slots.Set(TextIntents.CallSaid, TextIntents.SaidOnCall(said));") && answer.Contains("said = lines[i].Player ? lines[i].Words : said;"),
-            "call filled, the wiring: the player's last line is what the card says was just said");
+        Check(answer.Contains("r.Slots.Set(TextIntents.CallSaid, TextIntents.SaidOnCall(said, asked));") && answer.Contains("said = lines[i].Player ? lines[i].Words : said;")
+              && answer.Contains("asked = lines[i].Player ? asked : lines[i].Words;"),
+            "call filled, the wiring: the player's last line, and theirs it answers, are what the card says was just said");
         Check(came.Contains("+ Card(r) +") && calls.Contains("Card(TextRequest r) => r.Source == TextSource.Service ? TextsHub.ServiceCardOf(r) : r.Intent;"),
             "call filled, the log: the card named is the one that worded it");
         int up = add.IndexOf("if (!hub.ServiceUp)", StringComparison.Ordinal), budget = add.IndexOf("TextCallBudget.Tokens(hub.ServiceProvider, hub.ServiceContext)", StringComparison.Ordinal);
