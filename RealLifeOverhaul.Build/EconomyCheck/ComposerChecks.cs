@@ -18,6 +18,7 @@ internal static partial class Program
         ComposerWorth();
         ComposerWordsChangeNothing();
         ComposerTypedWords();
+        ComposerSlip();
         ComposerTexts();
     }
 
@@ -235,6 +236,31 @@ internal static partial class Program
               && !typed.Contains("Mine(text)") && MemberText(composer, "private DialogEntry Type(").Contains("SocialComposerRules.TypedMost")
               && calls.Contains("TextCheck.Typed(text, SocialComposerRules.TypedMost)"),
             "composer: what was typed is cleaned by TextCheck within its length before it is shown or put on the card, and the game's box takes no more");
+    }
+
+    // Something they let slip after a topic's opening is said on the page, so it is in the call's line too.
+    private static void ComposerSlip()
+    {
+        const string open = "The shop is quiet.", shown = "The shop is quiet. By the way, I love jazz.";
+        var lines = new List<SocialCallLine>();
+        SocialComposerRules.Reword(lines, shown);
+        bool none = lines.Count == 0;
+        SocialComposerRules.Keep(lines, true, "Hi.");
+        SocialComposerRules.Keep(lines, false, open);
+        SocialComposerRules.Reword(lines, shown);
+        Check(none && lines.Count == 2 && lines[0].Player && lines[0].Words == "Hi." && !lines[1].Player && lines[1].Words == shown,
+            "composer, a hint: their last line becomes the words shown, the hint with them, and no line is added (" + lines[lines.Count - 1].Words + ")");
+        SocialComposerRules.Reword(lines, null);
+        SocialComposerRules.Keep(lines, true, "Me too.");
+        SocialComposerRules.Reword(lines, "Something else.");
+        Check(lines.Count == 3 && lines[1].Words == shown && lines[2].Player && lines[2].Words == "Me too.",
+            "composer, a hint: no words change nothing, and a line of the player's is never theirs");
+
+        string chat = MemberText(ModSource(@"Social\PersonDialog.cs"), "private DialogEntry Chat()"), weave = MemberText(ModSource(@"Social\SocialHintGame.cs"), "public static void Weave(");
+        int line = chat.IndexOf("Line(open, data)", StringComparison.Ordinal), hint = chat.IndexOf("SocialHintGame.Weave(", StringComparison.Ordinal);
+        int kept = chat.IndexOf("SocialComposerRules.Reword(_lines, _p.LastSaid);", StringComparison.Ordinal), typed = chat.IndexOf("if (Composing(", StringComparison.Ordinal);
+        Check(line >= 0 && hint > line && kept > hint && typed > kept && weave.Contains("person.LastSaid = text.Replace("),
+            "composer, a hint: a call's page with a hint woven in is the call's line before the player answers it");
     }
 
     // Its texts in every language, the Guide's line, and What's new.

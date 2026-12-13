@@ -159,6 +159,7 @@ namespace RealLifeOverhaul
             string open = SocialLines.Pick(topic.Open);
             DialogEntry entry = Line(open, data);
             SocialHintGame.Weave(entry, _p, open, data, HintWhere.Call);   // now and then they let something about themselves slip
+            SocialComposerRules.Reword(_lines, _p.LastSaid);   // (...and the call's line has it too, as the page shows it)
             if (Composing(topic, data, entry))
             {
                 return entry;   // (the player's own words answer it: PersonDialog.Composer)

@@ -72,6 +72,16 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>The last line as the page shows it now, when it is theirs: something was said after it was kept (a hint they let slip).</summary>
+        public static void Reword(List<SocialCallLine> lines, string words)
+        {
+            int last = lines != null ? lines.Count - 1 : -1;
+            if (last >= 0 && !lines[last].Player && !string.IsNullOrEmpty(words))
+            {
+                lines[last] = new SocialCallLine(false, words);
+            }
+        }
+
         /// <summary>The first of the call's lines on the card: the last <see cref="HistoryMost"/>, the typed words among them last.</summary>
         public static int CardFrom(int count) => Math.Max(0, count - HistoryMost);
 
