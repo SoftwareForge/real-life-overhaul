@@ -306,6 +306,9 @@ internal static partial class Program
         Check(en["reallife_opt_tip_social_composer"].Contains("With Your own AI or an RLO Texts pack") && en["reallife_social_test_composer_nopack"].Contains("needs Your own AI or an RLO Texts pack")
               && !en["reallife_social_test_composer_nopack"].Contains("in English"),
             "composer: the tip and the test's refusal say that Your own AI does as well as a pack, in the game's language");
+        Check(en["reallife_guide_social"].Contains("Mom's calls take typed words only with Your own AI") && !en["reallife_guide_social"].Contains("Without either, for Mom,")
+              && !ai.Contains("the same card the newest pack is given"),
+            "composer: the Guide says that Mom can be typed to with Your own AI, and no longer that its card is the pack's");
         bool line = false;
         foreach (KeyValuePair<string, string> row in langs[0])
         {
