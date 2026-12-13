@@ -132,6 +132,7 @@ internal static partial class Program
             {
                 r.History.Add(call[i]);
             }
+            r.Slots.Set(TextIntents.CallSaid, TextIntents.SaidOnCall(call[call.Count - 1].Said));
             TextCallCard.Fill(r, call, from, new List<TalkLine> { FillLine(9, 600, true, "I sold the van.") }, FillStart, 10, "Alex", "Dana", 4000);
             return r;
         }
@@ -218,7 +219,7 @@ internal static partial class Program
             TextRequest r = TextsAskOf("call:0", card, null, w => got = w, TextPriority.Now, hold);
             r.Spoken = true;
             CallMom(r.Who);
-            r.History.Add(new TextSaid("Noor", "I am tired."));
+            CallSay(r, "I am tired.");
             bool asked = hub.Ask(r, 0);
             TextJob job = serviceQ.Take(0.1, true);
             if (raw != null)
@@ -251,6 +252,8 @@ internal static partial class Program
         Check(history >= 0 && filled > history && ask > filled && answer.Contains("TextCallAnswer.LabelOf(") && answer.Contains("TextsPhone.MomWho(person, r.Who)")
               && answer.Contains("SocialComposerRules.CardFrom(lines.Count)"),
             "call filled, the wiring: the pack's last lines first, then the service's context, then the request is asked; the names are the labels the answer is checked by");
+        Check(answer.Contains("r.Slots.Set(TextIntents.CallSaid, TextIntents.SaidOnCall(said));") && answer.Contains("said = lines[i].Player ? lines[i].Words : said;"),
+            "call filled, the wiring: the player's last line is what the card says was just said");
         Check(came.Contains("+ Card(r) +") && calls.Contains("Card(TextRequest r) => r.Source == TextSource.Service ? TextsHub.ServiceCardOf(r) : r.Intent;"),
             "call filled, the log: the card named is the one that worded it");
         int up = add.IndexOf("if (!hub.ServiceUp)", StringComparison.Ordinal), budget = add.IndexOf("TextCallBudget.Tokens(hub.ServiceProvider, hub.ServiceContext)", StringComparison.Ordinal);

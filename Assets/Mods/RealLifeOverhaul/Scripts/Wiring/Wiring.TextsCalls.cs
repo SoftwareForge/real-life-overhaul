@@ -104,11 +104,13 @@ namespace RealLifeOverhaul
                     {
                         TextsPhone.FriendWho(person, r.Who, person.Together, false);
                     }
-                    string player = r.Who.Player, speaker = TextCallAnswer.LabelOf(person.IsFamily ? TextFace.Mom : TextFace.Friend, r.Who);
+                    string player = r.Who.Player, speaker = TextCallAnswer.LabelOf(person.IsFamily ? TextFace.Mom : TextFace.Friend, r.Who), said = null;
                     for (int i = SocialComposerRules.CardFrom(lines.Count); i < lines.Count; i++)
                     {
                         r.History.Add(new TextSaid(lines[i].Player ? player : speaker, lines[i].Words));
+                        said = lines[i].Player ? lines[i].Words : said;
                     }
+                    r.Slots.Set(TextIntents.CallSaid, TextIntents.SaidOnCall(said));   // (quoted in the news of the service's card; no card of the pack's has it)
                     TextsCallContext.Add(r, lines, callStart, player, speaker);   // (the service's card only)
                     r.Done = words => Came(r, words, done);
                     TextsMemory.Fill(r, person);

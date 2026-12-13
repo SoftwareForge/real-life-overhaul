@@ -8,7 +8,28 @@ namespace RealLifeOverhaul.Texts
     /// </summary>
     public static partial class TextIntents
     {
-        private const string CallNews = "{player} is on the phone with you; answer what they just said";
+        /// <summary>The slot of what the player just said, which a call's news quotes: filled with <see cref="SaidOnCall"/>. No card of the pack's has it.</summary>
+        public const string CallSaid = "said";
+
+        // The last line said again in the news: on a long history a small model answered older lines otherwise (measured on llama-3.1-8b).
+        private const string CallNews = "{player} is on the phone with you; they just said \"{" + CallSaid + "}\"; answer that";
+
+        /// <summary>What the player said as the news quotes it: one line, its double quotes single so the news' own close it; null for nothing, and then there is no card.</summary>
+        public static string SaidOnCall(string words)
+        {
+            if (string.IsNullOrWhiteSpace(words))
+            {
+                return null;
+            }
+            string said = Plain(words).Trim();
+            for (int i = 0; i < DoubleQuotes.Length; i++)
+            {
+                said = said.Replace(DoubleQuotes[i], '\'');
+            }
+            return said;
+        }
+
+        private const string DoubleQuotes = "\"\u201C\u201D\u201E\u201F\uFF02";   // straight, the curly ones, the low one and the full-width one
 
         private static void ServiceCallCards()
         {

@@ -49,7 +49,8 @@ namespace RealLifeOverhaul.Texts
 
         /// <summary>
         /// The rule of a phone call's cards, after the rules of every card: who is who on the card's lines, as TextCard writes them (a small
-        /// model called the player by its own name), and which history lines are an earlier call's (TextCallNotes).
+        /// model called the player by its own name), which history lines are an earlier call's (TextCallNotes), and whose life is told of (it took
+        /// the player's shop for its own).
         /// </summary>
         public const string CallRule =
             "These cards are phone calls, and you are the character on the who line. "
@@ -58,7 +59,8 @@ namespace RealLifeOverhaul.Texts
             + "Lines under \"" + TextCallNotes.Speaker + ": " + TextCallNotes.EarlierCall + "\" are from before, "
             + "lines under \"" + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall + "\" are from this call. "
             + "Answer only the last line, as people speak on the phone, and never mention texting or chat. "
-            + "Never call the player by your own name: use the name on the player line or no name.";
+            + "Never call the player by your own name: use the name on the player line or no name. "
+            + "What the player tells about their life, work and shop is theirs, never yours.";
 
         // The examples of each kind, a card and its message in turn: sent as user and assistant turns. Their first words differ
         // from each other and are plain, since a model tends to begin as they do.
@@ -100,13 +102,15 @@ namespace RealLifeOverhaul.Texts
         private static readonly string[] Calls =
         {
             "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: dry\nplayer: Noor\n"
-            + "when: Friday 16:05\nnews: Noor is on the phone with you; answer what they just said\nhistory:\n  " + TextCallNotes.Speaker + ": " + TextCallNotes.Earlier(2) + "\n"
+            + "when: Friday 16:05\nnews: Noor is on the phone with you; they just said \"Still no luck with that oven, so we are living on cold sandwiches.\"; answer that\n"
+            + "history:\n  " + TextCallNotes.Speaker + ": " + TextCallNotes.Earlier(2) + "\n"
             + "  Noor: The new oven came and nobody knows how to switch it on.\n  Rosa: Try the big button first.\n"
             + "  " + TextCallNotes.Speaker + ": " + TextCallNotes.ThisCall + "\n  Rosa: Hello, how is it going?\n"
             + "  Noor: Still no luck with that oven, so we are living on cold sandwiches.\nwrite: phone call reply\nlang: en",
             "Cold sandwiches it is, Noor, just act as if that was always the plan.",
             "who: Mom, 63, retired\nrole: your mother\nmood: in a good mood\nstyle: fussy\nplayer: Noor\nwhen: Sunday 11:20\n"
-            + "news: your child Noor is on the phone with you; answer what they just said\nhistory:\n  Mom: There you are, I was just thinking of you.\n"
+            + "news: your child Noor is on the phone with you; they just said \"I have a cold and my soup tastes of nothing.\"; answer that\n"
+            + "history:\n  Mom: There you are, I was just thinking of you.\n"
             + "  Noor: I have a cold and my soup tastes of nothing.\nwrite: phone call reply\nlang: en",
             "Poor thing, put some ginger in that soup and stay under a blanket today."
         };

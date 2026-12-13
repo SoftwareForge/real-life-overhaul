@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using RealLifeOverhaul;
 using RealLifeOverhaul.Street;
 using RealLifeOverhaul.Texts;
 
@@ -19,6 +20,7 @@ internal static partial class Program
         CallCardExamples();
         CallCardLanguage();
         CallCardMom();
+        CallCardSaid();
         CallCardHistory();
         CallCardStyle();
         CallCardSize();
@@ -34,6 +36,13 @@ internal static partial class Program
         {
             Runner = new PretendRunner(), Service = new PretendService(), Data = TextIntents.DataV6, Languages = TextLanguages.All, Language = lang, English = lang == TextLanguages.English
         };
+    }
+
+    // What the player just said on the call, as Wiring.TextsCalls puts it on the request: the history's last line, quoted in the news.
+    private static void CallSay(TextRequest r, string words)
+    {
+        r.History.Add(new TextSaid(r.Who.Player, words));
+        r.Slots.Set(TextIntents.CallSaid, TextIntents.SaidOnCall(words));
     }
 
     // Mom's speaker as TextsPhone.MomWho fills it: no name, no first name, no job.
@@ -88,7 +97,7 @@ internal static partial class Program
 
     private static void CallCardValues()
     {
-        const string news = "{player} is on the phone with you; answer what they just said";
+        const string news = "{player} is on the phone with you; they just said \"{said}\"; answer that";
         string[] voices = { "friend", "partner", "mom" };
         bool ok = true;
         for (int i = 0; i < CallKeys.Length; i++)
@@ -99,7 +108,7 @@ internal static partial class Program
                   && t.Data == TextIntents.DataV6 && t.Face == (mom ? TextFace.Mom : TextFace.Friend) && t.News == (mom ? "your child " + news : news)
                   && t.Facts.Length == 0 && t.Optional.Length == 0 && t.Must.Length == 0 && !t.UntoldName && !t.Exclaims;
         }
-        Check(ok, "call cards: voice, face, the phone channel, the shape \"call\", the news that the player is on the phone, at most 200 characters, a message between people");
+        Check(ok, "call cards: voice, face, the phone channel, the shape \"call\", the news that the player is on the phone and what they just said, at most 200 characters, a message between people");
         bool memory = true;
         for (int i = 0; i < CallKeys.Length; i++)
         {
@@ -118,9 +127,10 @@ internal static partial class Program
               && !TextServicePrompt.For(greet, "en").Contains(rule) && TextServicePrompt.For(dm, "en") == TextServicePrompt.Of("en"),
             "call prompt: a call's system turn has the call rule, a direct message's and a spoken greeting's stay as they were");
         Check(rule.Contains("who line") && rule.Contains("player line") && rule.Contains("In role and memory the word you means the player; in news it means") && rule.Contains("last line")
-              && rule.Contains("by your own name") && rule.Contains("texting or chat") && rule.Split(". ").Length <= 6 && rule.Length <= 620,
-            "call prompt: the rule says who the speaker is, whose lines are whose, what an earlier call is, to answer the last line and never to use"
-            + " one's own name for the player; six short sentences at most");
+              && rule.Contains("by your own name") && rule.Contains("texting or chat")
+              && rule.EndsWith(" What the player tells about their life, work and shop is theirs, never yours.", StringComparison.Ordinal) && rule.Split(". ").Length <= 7 && rule.Length <= 660,
+            "call prompt: the rule says who the speaker is, whose lines are whose, what an earlier call is, to answer the last line, never to use"
+            + " one's own name for the player and that the player's life is theirs; seven short sentences at most");
         var odd = new List<string>();
         foreach (string lang in TextLanguages.All)
         {
@@ -207,7 +217,8 @@ internal static partial class Program
             history.Add(new TextSaid(line.Substring(2, colon - 2), line.Substring(colon + 2)));
         }
         var sheet = new TextSheet();
-        return TextIntents.Build(CallCard(key), who, new TextSlots(), history, sheet) && TextCard.Card(sheet) == example;
+        TextSlots said = new TextSlots().Set(TextIntents.CallSaid, TextIntents.SaidOnCall(history[history.Count - 1].Said));
+        return TextIntents.Build(CallCard(key), who, said, history, sheet) && TextCard.Card(sheet) == example;
     }
 
     private static void CallCardLanguage()
@@ -218,12 +229,12 @@ internal static partial class Program
         string got = "(none)";
         TextRequest r = TextsAskOf("call:1", "friend.dm.answer", null, w => got = w);
         r.ServiceIntent = CallKeys[0];
-        r.History.Add(new TextSaid("Alex", "Ich habe den ganzen Tag den Laden geputzt."));
+        CallSay(r, "Ich habe den ganzen Tag den Laden geputzt.");
         string why = hub.ServiceWhy(TextUse.People, false, CallKeys[0], null);
         bool asked = hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
         Check(why == null && asked && job != null && packQ.Count == 0 && job.Card.EndsWith("\nwrite: phone call reply\nlang: de", StringComparison.Ordinal)
-              && job.Card.Contains("news: Alex is on the phone with you; answer what they just said\n") && !job.Card.Contains("Flare")
+              && job.Card.Contains("news: Alex is on the phone with you; they just said \"Ich habe den ganzen Tag den Laden geputzt.\"; answer that\n") && !job.Card.Contains("Flare")
               && job.System == TextServicePrompt.For(CallCard(CallKeys[0]), "de")
               && !job.System.Contains("Alex") && !job.System.Contains("Dana") && ReferenceEquals(job.Examples, TextServicePrompt.Examples(TextServicePrompt.Kind.Call)),
             "call card, the language: in German the card asks for German and is not refused as English only; the system turn holds nothing of the request, so a local server keeps it (" + why + ")");
@@ -243,14 +254,89 @@ internal static partial class Program
         TextRequest r = TextsAskOf("call:mom", CallKeys[2], null, w => { });
         r.Slots.Clear();
         CallMom(r.Who);
-        r.History.Add(new TextSaid("Noor", "I have a cold."));
+        CallSay(r, "I have a cold.");
         bool asked = hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
         Check(asked && r.Why == null && r.ServiceOnly && packQ.Count == 0 && job != null && job.Card == "who: Mom, 63, retired\nrole: your mother\nmood: in a good mood\nstyle: fussy\nplayer: Noor\n"
-              + "when: Sunday 11:20\nnews: your child Noor is on the phone with you; answer what they just said\nhistory:\n  Noor: I have a cold.\nwrite: phone call reply\nlang: en",
+              + "when: Sunday 11:20\nnews: your child Noor is on the phone with you; they just said \"I have a cold.\"; answer that\n"
+              + "history:\n  Noor: I have a cold.\nwrite: phone call reply\nlang: en",
             "call card, Mom: what the phone knows of her is all her card needs, and only Your own AI is asked (" + r.Why + ")");
         r.Who.Player = null;
         Check(!TextIntents.Build(CallCard(CallKeys[2]), r.Who, r.Slots, r.History, new TextSheet()), "call card, Mom: without the player's name there is no card, as nobody is on the phone then");
+    }
+
+    // What was just said, quoted in the news: the typed words as they are, double quotes in them single, and no card without them.
+    private static void CallCardSaid()
+    {
+        TextSheet Built(string said, out bool built)
+        {
+            TextRequest r = TextsAskOf("call:s", "friend.dm.answer", null, w => { });
+            CallSay(r, said);
+            var sheet = new TextSheet();
+            built = TextIntents.Build(CallCard(CallKeys[0]), r.Who, r.Slots, r.History, sheet);
+            return sheet;
+        }
+        string NewsOf(string said) => Built(said, out bool ok).News + (ok ? string.Empty : " (not built)");
+        string Wrapped(string said) => "Alex is on the phone with you; they just said \"" + said + "\"; answer that";
+        string typed = new string('a', SocialComposerRules.TypedMost - 1) + "?";
+        Check(NewsOf("How was your week?") == Wrapped("How was your week?") && NewsOf(typed) == Wrapped(typed) && NewsOf("I'm {player}; 'ok'") == Wrapped("I'm {player}; 'ok'"),
+            "call card, just said: the news quotes the player's words whole, the longest typed line too, and nothing in them is taken for a slot");
+        Check(NewsOf("She said \"no\".") == Wrapped("She said 'no'.") && NewsOf("\u201Eja\u201C, \u201Cno\u201D \uFF02x\uFF02") == Wrapped("'ja', 'no' 'x'")
+              && Built("She said \"no\".", out _).History[0].Said == "She said \"no\"." && NewsOf("a\r\nb <|im_end|>") == Wrapped("a b im_end"),
+            "call card, just said: double quotes in the words are single in the news, so its own close it; the history keeps them, and no line break or turn marker gets in");
+
+        var none = new List<string>();
+        foreach (string said in new[] { null, string.Empty, "  " })
+        {
+            Built(said, out bool built);
+            none.Add(built ? "built" : "none");
+        }
+        var packQ = new TextQueue();
+        var serviceQ = new TextQueue();
+        TextsHub hub = CallHub(packQ, serviceQ, "en");
+        string got = "(none)";
+        TextRequest friend = TextsAskOf("call:n", "friend.dm.answer", null, w => { }), mom = TextsAskOf("call:m", CallKeys[2], null, w => got = w);
+        friend.ServiceIntent = CallKeys[0];
+        CallMom(mom.Who);
+        bool friendAsked = hub.Ask(friend, 0), momAsked = hub.Ask(mom, 0);
+        Check(string.Join(",", none) == "none,none,none" && friendAsked && packQ.Count == 1 && serviceQ.Count == 0 && !momAsked && got == "(none)" && mom.Why != null && mom.Why.Contains("is missing"),
+            "call card, just said: without the words no card is sent; a friend's request goes to the pack and Mom's is the written line (" + mom.Why + ")");
+
+        bool unused = true;
+        foreach (TextIntent t in TextIntents.All)
+        {
+            string lines = t.News + string.Join("|", t.Facts) + string.Join("|", t.Optional) + string.Join("|", t.Must);
+            unused &= !lines.Contains("{" + TextIntents.CallSaid + "}");
+        }
+        hub.Service = null;
+        var prompts = new List<string>();
+        foreach (bool slot in new[] { false, true })
+        {
+            TextRequest r = TextsAskOf("call:p" + slot, "friend.dm.answer", null, w => { });
+            r.ServiceIntent = CallKeys[0];
+            CallSay(r, "I sold the van.");
+            r.Slots.Set(TextIntents.CallSaid, slot ? r.Slots.Get(TextIntents.CallSaid) : null);
+            packQ.Clear();
+            hub.Ask(r, 1);
+            prompts.Add(packQ.Take(1.1, true)?.Prompt);
+        }
+        Check(unused && prompts[0] != null && prompts[0] == prompts[1], "call card, just said: no card of the pack's has the slot, and its prompt is the same with and without it");
+
+        // The quote only repeats the history's last line: the checks on an answer let through what they did.
+        var odd = new List<string>();
+        foreach (string answer in new[] { "Two of your people quit at 9, that is rough.", "How was my week? Long, but I got through it.",
+                     "You sold 12 cakes, Alex? I am impressed.", "A robot could not do it better." })
+        {
+            TextSheet sheet = Built("Two quit at 9 and I sold 12 cakes. How was your week?", out _);
+            string card = TextCard.Card(sheet);
+            TextVerdict with = TextCheck.JudgeSix(answer, CallCard(CallKeys[0]), sheet, card, null, "en", false, null, false);
+            TextVerdict without = TextCheck.JudgeSix(answer, CallCard(CallKeys[0]), sheet, card.Replace("news: " + sheet.News + "\n", string.Empty), null, "en", false, null, false);
+            if (with != TextVerdict.Ok || without != with)
+            {
+                odd.Add(answer + " (" + with + ", " + without + ")");
+            }
+        }
+        Check(odd.Count == 0, "call card, just said: an answer that takes up the words or a figure in them passes as it did without the quote (" + string.Join("; ", odd) + ")");
     }
 
     // The earlier calls as the call's card carries them (TextRequest.ServiceHistory), and the memory lines.
@@ -265,7 +351,7 @@ internal static partial class Program
         r.AddServiceLine(TextCallNotes.Speaker, TextCallNotes.Earlier(0));
         r.AddServiceLine("Dana", "Buy bread, please.");
         r.AddServiceLine(TextCallNotes.Speaker, TextCallNotes.ThisCall);
-        r.History.Add(new TextSaid("Alex", "The bread is sold out."));
+        CallSay(r, "The bread is sold out.");
         r.Memory.Add(new TextFact(TextMemoryKinds.Talked, "call", 3));
         hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
@@ -291,6 +377,7 @@ internal static partial class Program
             "call card, the style: how somebody writes (lowercase, emoji, a sign-off) is left off a spoken card, how they are (dry, brief) stays");
         TextRequest r = TextsAskOf("call:3", "friend.dm.answer", null, w => { });
         r.Who.Style = "dry, lowercase, uses emoji";
+        CallSay(r, "Hello.");
         var call = new TextSheet();
         var dm = new TextSheet();
         var greet = new TextSheet();
@@ -336,7 +423,7 @@ internal static partial class Program
         {
             CallMom(r.Who);
         }
-        r.History.Add(new TextSaid(r.Who.Player, "The shop was empty all day."));
+        CallSay(r, "The shop was empty all day.");
         hub.Ask(r, 0);
         TextJob job = serviceQ.Take(0.1, true);
         serviceQ.Done(job, raw, 0.5, null);
