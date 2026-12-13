@@ -19873,7 +19873,7 @@
   "reallife_textsai_provider_9": "OpenCode Zen (API key)",
   "reallife_textsai_provider_10": "Ollama (on this PC)",
   "reallife_textsai_provider_11": "LM Studio (on this PC)",
-  "reallife_opt_tip_texts_service": "Off unless you choose one. Each message's card, with what you typed and, on a call, earlier calls, then goes to that service over the internet. Your key stays on this PC.",
+  "reallife_opt_tip_texts_service": "Off unless you choose one. Each message's card, with what you typed and, on a call, your earlier calls, goes to that service over the internet. Your key stays on this PC.",
   "reallife_textsai_key": "API key",
   "reallife_textsai_chatgpt": "Continue with ChatGPT",
   "reallife_textsai_model": "Model",
