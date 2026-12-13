@@ -112,6 +112,7 @@ namespace RealLifeOverhaul
         // Once per city: the game's tables of employees and the labels that name one wage. A screen the game lacks is left out.
         private void Find(FullMenu menu)
         {
+            TalkThreadWatch.On(menu.contactsApp);   // the past calls in the Contacts thread, once per city too: first, so no fault of the wages leaves them out
             _tables.Clear();
             _watches.Clear();
             MyEmployees employees = menu.myEmployees;
@@ -124,7 +125,6 @@ namespace RealLifeOverhaul
             if (menu.contactsApp != null)
             {
                 Watch(WageShownWatch.On(menu.contactsApp, WageLabel.ContactCard));
-                TalkThreadWatch.On(menu.contactsApp);   // (the past calls in the app's thread: once per city, as the label)
             }
             HrManagerPlanUI plan = menu.bizMan != null && menu.bizMan.business != null ? menu.bizMan.business.hrHrManagerPlanUI : null;
             if (plan != null)

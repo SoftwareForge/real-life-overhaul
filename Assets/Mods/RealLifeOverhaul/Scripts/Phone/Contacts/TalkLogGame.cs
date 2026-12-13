@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Dialogs;
 using Entities;
 using RealLifeOverhaul.Ui;
 
@@ -27,9 +26,7 @@ namespace RealLifeOverhaul
         private static TalkLog _log = new TalkLog();
         private static GameInstance _save;      // the save the log was read for
         private static Action _onSave;          // made once: the save hook keeps its reference
-        private static Dialog _call;           // the call whose pages were seen last (null while its first page is made), with whom, and since when
-        private static Contact _with;
-        private static int _since;
+        private static readonly TalkRunning Running = new TalkRunning();
 
         /// <summary>The log's changes, 0 outside a city: the Contacts screen looks again when this moves.</summary>
         public static int Changes => Ready() ? _log.Changes : 0;
@@ -113,13 +110,10 @@ namespace RealLifeOverhaul
         public static int RunningSince(Contact contact)
         {
             DialogController dialog = DialogController.current;
-            bool runs = contact != null && dialog != null && ReferenceEquals(dialog.contact, contact) && ReferenceEquals(_with, contact)
-                        && (_call == null || ReferenceEquals(dialog.dialog, _call));
-            return runs ? _since : int.MaxValue;
+            return dialog != null ? Running.Since(dialog.dialog, dialog.contact, contact) : int.MaxValue;
         }
 
-        // Notes the minute a contact's call began, at its first page, before a line of it is kept. A dialog shows its first page while
-        // it is made, when the game has not set it as the controller's yet: no dialog there is a new call, the next one seen is its own.
+        // Notes the minute a contact's call began, at its first page, before a line of it is kept.
         private static void Began()
         {
             if (Fault.Off)
@@ -130,17 +124,9 @@ namespace RealLifeOverhaul
             {
                 DialogController dialog = DialogController.current;
                 Contact contact = dialog != null ? dialog.contact : null;
-                if (contact == null || SaveGameManager.Current == null)
+                if (contact != null && SaveGameManager.Current != null)
                 {
-                    return;
-                }
-                Dialog now = dialog.dialog;
-                bool same = now != null && ReferenceEquals(_with, contact) && (_call == null || ReferenceEquals(_call, now));
-                _call = now;
-                if (!same)
-                {
-                    _with = contact;
-                    _since = (int)TimeHelper.NowInMinutes();
+                    Running.Page(dialog.dialog, contact, (int)TimeHelper.NowInMinutes());
                 }
             }
             catch (Exception e)

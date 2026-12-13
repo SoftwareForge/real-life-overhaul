@@ -44,45 +44,49 @@ namespace RealLifeOverhaul
         private Contact _clearing;   // whose Clear chat was pressed: the game asks first
         private bool _scroll;        // to the thread's end once more, when the new bubbles have their final height
 
-        /// <summary>Puts the watch on the game's Contacts app; without the game's pieces the thread stays as the game has it.</summary>
+        /// <summary>Puts the watch on the game's Contacts app; without the game's pieces the thread stays as the game has it. Never throws.</summary>
         internal static void On(ContactsApp app)
+        {
+            try
+            {
+                Put(app);   // a method of its own: a type of the game's it names and the game lacks is caught here too
+            }
+            catch (Exception e)
+            {
+                Guard.Fail(FrameGuard, e);
+                SwitchOff();
+            }
+        }
+
+        private static void Put(ContactsApp app)
         {
             if (app == null || FrameGuard.Off || GameContract.ContactsThread.Off || app.GetComponent<TalkThreadWatch>() != null)
             {
                 return;
             }
-            try
+            var theirs = GameContract.ThreadTheirs.Field.GetValue(app) as CanvasGroup;
+            var mine = GameContract.ThreadMine.Field.GetValue(app) as CanvasGroup;
+            var time = GameContract.ThreadTime.Field.GetValue(app) as Transform;
+            var panel = GameContract.ThreadPanel.Field.GetValue(app) as GameObject;
+            var stamps = GameContract.ThreadStamps.Field.GetValue(app) as Dictionary<TextMessage, Transform>;
+            var clear = GameContract.KitClearChat.Field?.GetValue(app) as Button;   // without it a cleared chat's calls would come back
+            Transform thread = theirs != null ? theirs.transform.parent : null;
+            if (thread == null || mine == null || time == null || panel == null || stamps == null || clear == null || mine.transform.parent != thread || time.parent != thread)
             {
-                var theirs = GameContract.ThreadTheirs.Field.GetValue(app) as CanvasGroup;
-                var mine = GameContract.ThreadMine.Field.GetValue(app) as CanvasGroup;
-                var time = GameContract.ThreadTime.Field.GetValue(app) as Transform;
-                var panel = GameContract.ThreadPanel.Field.GetValue(app) as GameObject;
-                var stamps = GameContract.ThreadStamps.Field.GetValue(app) as Dictionary<TextMessage, Transform>;
-                Transform thread = theirs != null ? theirs.transform.parent : null;
-                if (thread == null || mine == null || time == null || panel == null || stamps == null || mine.transform.parent != thread || time.parent != thread)
-                {
-                    Guard.Logger?.Info("Contacts: the game's thread is not built as expected, so it shows no past calls.");
-                    return;
-                }
-                TalkThreadWatch watch = app.gameObject.AddComponent<TalkThreadWatch>();
-                watch._app = app;
-                watch._panel = panel;
-                watch._theirs = theirs.transform;
-                watch._mine = mine.transform;
-                watch._time = time;
-                watch._thread = thread;
-                watch._stamps = stamps;
-                watch._built = app.selectedContact;   // a thread open already may hold a call's live lines: left alone until it is built again
-                watch._clear = GameContract.KitClearChat.Field?.GetValue(app) as Button;
-                if (watch._clear != null)
-                {
-                    watch._clear.onClick.AddListener(Guard.Listener(watch.ClearPressed));
-                }
+                Guard.Logger?.Info("Contacts: the game's thread is not built as expected, so it shows no past calls.");
+                return;
             }
-            catch (Exception e)
-            {
-                Guard.Fail(FrameGuard, e);
-            }
+            TalkThreadWatch watch = app.gameObject.AddComponent<TalkThreadWatch>();
+            watch._app = app;
+            watch._panel = panel;
+            watch._theirs = theirs.transform;
+            watch._mine = mine.transform;
+            watch._time = time;
+            watch._thread = thread;
+            watch._stamps = stamps;
+            watch._built = app.selectedContact;   // a thread open already may hold a call's live lines: left alone until it is built again
+            watch._clear = clear;
+            clear.onClick.AddListener(Guard.Listener(watch.ClearPressed));
         }
 
         private void Update()
@@ -90,7 +94,7 @@ namespace RealLifeOverhaul
             using var hotSpot = HotSpots.Time(HotUpdate);
             if (FrameGuard.Off)
             {
-                enabled = false;
+                StandDown();
                 return;
             }
             try
@@ -99,11 +103,31 @@ namespace RealLifeOverhaul
             }
             catch (Exception e)
             {
-                Guard.Fail(FrameGuard, e, this);
-                FrameGuard.SwitchOff();   // at the first fault: the game's thread without the calls is better than a broken one
-                enabled = false;
+                Guard.Fail(FrameGuard, e);
+                SwitchOff();
+                StandDown();
+            }
+        }
+
+        // Off at the first fault: the game's thread without the calls is better than a broken one.
+        private static void SwitchOff()
+        {
+            FrameGuard.SwitchOff();
+            Guard.Logger?.Warn("Contacts: past calls are off in the game's thread until the game is restarted.");
+        }
+
+        // Switched off, here or with the phone's feature: the thread as the game has it. Never throws.
+        private void StandDown()
+        {
+            try
+            {
                 Remove();
             }
+            catch (Exception e)
+            {
+                Guard.Fail(FrameGuard, e);
+            }
+            enabled = false;
         }
 
         private void OnUpdate()

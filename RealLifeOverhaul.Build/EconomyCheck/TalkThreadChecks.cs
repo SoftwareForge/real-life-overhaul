@@ -61,7 +61,35 @@ internal static partial class Program
             count += b.Count;
         }
         Check(order && count == TalkLog.LinesKept, "talk thread: every line of a full history is in one block, once, in order (" + count + ")");
+        TalkRunningChecks();
         TalkThreadSources();
+    }
+
+    // Since when a call runs: the same call or a new one, from what each page is shown with (Phone/Contacts/TalkRunning).
+    private static void TalkRunningChecks()
+    {
+        const int none = int.MaxValue;
+        object mom = "mom", alex = "alex", first = new object(), second = new object();
+        var call = new TalkRunning();
+        Check(call.Since(null, null, mom) == none && call.Since(first, mom, mom) == none, "talk running: no call seen yet, none runs");
+        call.Page(null, mom, 600);
+        Check(call.Since(null, mom, mom) == 600, "talk running: the first page is shown while its dialog is made, and the call runs since then");
+        call.Page(first, mom, 604);
+        Check(call.Since(first, mom, mom) == 600, "talk running: the second page is the same call, still since its first");
+        call.Page(first, mom, 650);
+        Check(call.Since(first, mom, mom) == 600, "talk running: a page fifty minutes on is the same call");
+        Check(call.Since(first, mom, alex) == none && call.Since(first, mom, null) == none && call.Since(null, null, mom) == none && call.Since(second, alex, mom) == none,
+            "talk running: a minute only for the contact on the line, none once the call is over");
+        Check(call.Since(second, mom, mom) == none, "talk running: a call of the game's own with the same contact shows no page of the mod's and has no minute");
+        call.Page(null, mom, 660);
+        call.Page(second, mom, 661);
+        Check(call.Since(second, mom, mom) == 660, "talk running: a redial of the same contact is a new call");
+        call.Page(null, alex, 700);
+        Check(call.Since(null, alex, alex) == 700 && call.Since(null, alex, mom) == none, "talk running: another contact is a new call, the one before has none");
+        call.Page(first, mom, 710);
+        Check(call.Since(first, mom, mom) == 710, "talk running: a call whose first page came after its dialog was made runs since that page");
+        call.Page(second, mom, 720);
+        Check(call.Since(second, mom, mom) == 720, "talk running: another dialog with the same contact is a new call");
     }
 
     private static void TalkThreadSources()
@@ -82,17 +110,29 @@ internal static partial class Program
         Check(line.Contains("SetValue(line.Text, true)") && line.Contains("richText = false") && line.Contains("parseCtrlCharacters = false") && line.Contains("Destroy(")
               && line.Contains("interactable = false"),
             "talk thread, the watch: a line's words are plain (no tags, no keys, no placeholders) and nothing on the copy can be pressed");
-        Check(frame.Contains("Guard.Fail(FrameGuard, e, this)") && frame.Contains("FrameGuard.SwitchOff()") && frame.Contains("Remove()") && watch.Contains("GameContract.ContactsThread.Off"),
-            "talk thread, the watch: any fault takes the copies out and stops it, and without the game's pieces it is never put on");
+        string down = MemberText(watch, "private void StandDown("), fault = MemberText(watch, "private static void SwitchOff("), on = MemberText(watch, "internal static void On(");
+        string put = MemberText(watch, "private static void Put(");
+        Check(down.IndexOf("Remove();", StringComparison.Ordinal) >= 0 && down.IndexOf("Remove();", StringComparison.Ordinal) < down.IndexOf("enabled = false;", StringComparison.Ordinal)
+              && down.Contains("catch (Exception") && frame.Split("StandDown();").Length == 3 && !frame.Contains("enabled = false"),
+            "talk thread, the watch: switched off from outside or by a fault, it takes the copies out before it stops, and nothing is thrown from there");
+        Check(frame.Contains("Guard.Fail(FrameGuard, e);") && frame.Contains(" SwitchOff();") && on.Contains("Guard.Fail(FrameGuard, e);") && on.Contains(" SwitchOff();")
+              && fault.Contains("FrameGuard.SwitchOff();") && fault.Contains("until the game is restarted"),
+            "talk thread, the watch: the first fault stops it for the session and says so in the log");
+        Check(on.IndexOf("try", StringComparison.Ordinal) >= 0 && on.IndexOf("try", StringComparison.Ordinal) < on.IndexOf("Put(app);", StringComparison.Ordinal)
+              && put.Contains("GameContract.ContactsThread.Off") && put.Contains("clear == null ||"),
+            "talk thread, the watch: without one of the game's pieces, the clear button among them, it is never put on, and putting it on never throws");
         Check(!Regex.IsMatch(watch, "GetField\\(|GetMethod\\(|BindingFlags|\"_?(textTemplate|playerMessageTemplate|timestampTemplate|timeStampsByMessage|conversationPanel|clearChatButton)\"")
               && contract.Contains("ContractBook.Part(\"contacts_thread\", \"phone\",") && contract.Contains("\"playerMessageTemplate\"") && contract.Contains("\"timestampTemplate\"")
               && contract.Contains("\"_timeStampsByMessage\"") && contract.Contains("\"textTemplate\"") && contract.Contains("\"conversationPanel\""),
             "talk thread, the watch: the game's members come from the game contract alone");
-        Check(shown.Contains("TalkThreadWatch.On(menu.contactsApp);"), "talk thread: the watch is put on the game's Contacts app once per city");
+        Check(Regex.IsMatch(MemberText(shown, "private void Find("), @"^private void Find\(FullMenu menu\)\s*\{\s*TalkThreadWatch\.On\(menu\.contactsApp\);"),
+            "talk thread: the watch is put on the game's Contacts app once per city, before anything of the wages can fail");
         string page = MemberText(log, "public static void Page("), said = MemberText(log, "public static void Said(");
         Check(page.IndexOf("Began(", StringComparison.Ordinal) >= 0 && page.IndexOf("Began(", StringComparison.Ordinal) < page.IndexOf("DialogEntry.TemplateType.Text", StringComparison.Ordinal)
               && said.IndexOf("Began(", StringComparison.Ordinal) >= 0 && said.IndexOf("Began(", StringComparison.Ordinal) < said.IndexOf("Keep(", StringComparison.Ordinal),
             "talk thread: the minute a call began is noted at its first page of any kind, before a line of it is kept");
+        Check(log.Contains("Running.Page(dialog.dialog, contact, (int)TimeHelper.NowInMinutes());") && log.Contains("Running.Since(dialog.dialog, dialog.contact, contact)"),
+            "talk thread: the game's dialog and contact are what the running call is told by");
         Check(LocaleText("en", "reallife_contacts_call_head") == "Call, {when}" && LocaleText("pt", "reallife_contacts_call_head") == "Chamada, {when}"
               && LocaleText("zh-cn", "reallife_contacts_call_head") == "通话，{when}",
             "talk thread: the block's header in English, Portuguese and Chinese");
