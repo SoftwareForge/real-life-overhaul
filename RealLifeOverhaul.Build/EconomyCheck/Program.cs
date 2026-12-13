@@ -915,6 +915,7 @@ internal static partial class Program
             TextServiceContextChecks();   // (LM Studio's loaded context length: TextServiceContextChecks.cs)
             TextsServiceIntentChecks();   // (a request's service intent and the call budget: TextsServiceIntentChecks.cs)
             TextsCallCardChecks();   // (the call cards and their prompt: TextsCallCardChecks.cs)
+            TextCallCardChecks();   // (a call's card filled from the whole call and earlier ones: TextCallCardChecks.cs)
             ContactsTalk();
             ComposerChecks();
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
@@ -2504,6 +2505,7 @@ internal static partial class Program
         TextServiceContextChecks(); // LM Studio's loaded context length is read for the model in use, 0 when unknown (TextServiceContextChecks.cs)
         TextsServiceIntentChecks(); // a request asks Your own AI with its own card, the pack keeps Intent; the call budget by service (TextsServiceIntentChecks.cs)
         TextsCallCardChecks(); // a friend, the partner and Mom on a call: cards only Your own AI is asked, the rule of who is who, the examples (TextsCallCardChecks.cs)
+        TextCallCardChecks(); // a call's card filled: the whole call and the earlier ones for Your own AI within the budget, Mom typed with it alone (TextCallCardChecks.cs)
         LedgerFixes();  // the City Ledger: a kiosk copy never charged when the page cannot open, the subscription's lines (LedgerFixChecks.cs)
         FamilyWealth(); // the partner takes the player's money by how they lean (FamilyWealthChecks.cs)
         FamilyWish();   // the partner stops working or retrains once the player is rich (FamilyWishChecks.cs)

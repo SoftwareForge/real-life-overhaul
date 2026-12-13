@@ -123,10 +123,12 @@ namespace RealLifeOverhaul
     }
 
     /// <summary>
-    /// Asks RLO Texts for a person's answer to the call's last lines, the player's typed words last. True: <paramref name="done"/>
-    /// comes once, later, on the game's thread, with the words (or null) and how they came (or why not); false: not asked, and why.
+    /// Asks RLO Texts for a person's answer to the call's last lines, the player's typed words last;
+    /// <paramref name="callStart"/> is the game's minute the call began, so what was said before it is an earlier call. True:
+    /// <paramref name="done"/> comes once, later, on the game's thread, with the words (or null) and how they came (or why not);
+    /// false: not asked, and why.
     /// </summary>
-    public delegate bool SocialAnswerAsk(SocialPerson person, IReadOnlyList<SocialCallLine> lines, Func<bool> wanted, Action<string, string> done, out string why);
+    public delegate bool SocialAnswerAsk(SocialPerson person, IReadOnlyList<SocialCallLine> lines, int callStart, Func<bool> wanted, Action<string, string> done, out string why);
 
     /// <summary>What happens between the player and a person, with its effects in the game. The phone, scenes and director go through here.</summary>
     public static class SocialLife

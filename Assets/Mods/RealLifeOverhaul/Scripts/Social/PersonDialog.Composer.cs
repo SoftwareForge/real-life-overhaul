@@ -17,10 +17,11 @@ namespace RealLifeOverhaul
     /// clear, a bare yes or no as the topic's question takes it), and that picks their written answer: the topic's own line
     /// for good news or for bad, a neutral line for anything not clear (SocialComposerRules.Reaction). The model's words
     /// take its place when they come within the hold, pass the checks and do not read the other way (Against); otherwise,
-    /// or when they do not come, the written answer shows; a call that ends meanwhile lets them go. Mom, a game without a
-    /// pack, a pack of an older data version, the option off, the model loading or slow: the two answers, exactly as without
-    /// the composer. Plans, favours, gifts, asking out and the rest of "Something else" stay buttons. With Developer
-    /// diagnostics on, one "Social check (composer)" line for each topic and each typed message.
+    /// or when they do not come, the written answer shows; a call that ends meanwhile lets them go. Mom is answered for by Your
+    /// own AI alone. A game with neither it nor a pack, a pack of an older data version, the option off, the model loading or
+    /// slow: the two answers, exactly as without the composer. Plans, favours, gifts, asking out and the rest of "Something
+    /// else" stay buttons. With Developer diagnostics on, one "Social check (composer)" line for each topic and each typed
+    /// message.
     /// COST: nothing per frame; on a click a few short strings and one reading of the words, and one request of RLO Texts
     /// a typed message, whose answer is read once when it comes.
     /// </summary>
@@ -29,6 +30,7 @@ namespace RealLifeOverhaul
         private const string Signed = "+0.0;-0.0;0.0";   // a change in points as the check line writes it
 
         private readonly List<SocialCallLine> _lines = new List<SocialCallLine>(SocialComposerRules.LinesKept + 1);
+        private readonly int _callStart;                  // the game's minute the call began, before its first page: the contact's lines from before are earlier calls
         private SocialTopic _typing;                      // the topic the text box is open for; null once the call has moved on
         private Dictionary<string, string> _typingData;
         private bool _waiting;                            // typed words were sent, and their answer is awaited
@@ -128,7 +130,7 @@ namespace RealLifeOverhaul
             string why = "RLO Texts is not running";
             _waiting = true;
             _onAnswer = _onAnswer ?? Guard.Wrap<string, string>(AnswerCame);
-            if (SocialLinks.AnswerTyped != null && SocialLinks.AnswerTyped(_p, _lines, _wanted ?? (_wanted = Wanted), _onAnswer, out why))
+            if (SocialLinks.AnswerTyped != null && SocialLinks.AnswerTyped(_p, _lines, _callStart, _wanted ?? (_wanted = Wanted), _onAnswer, out why))
             {
                 return;   // (shown when the words come or the hold is over: AnswerCame)
             }

@@ -9,10 +9,11 @@ namespace RealLifeOverhaul
     public static partial class Wiring
     {
         /// <summary>
-        /// RLO Texts answering what the player types on a call (PersonDialog.Composer): a friend or the partner in their
-        /// own voice, from data v3's answer card with the call's last lines. A pack without the card, and Mom, keep the
-        /// call's two answers; words that speak of chat (the card is a Flare message's) are not shown. Shown once on this
-        /// machine; nothing kept or shared. Nothing per frame: a request per typed message.
+        /// RLO Texts answering what the player types on a call (PersonDialog.Composer), in the person's own voice. Your own AI
+        /// has a call's card with the whole call and earlier ones (TextsCallContext), and alone answers for Mom; the pack
+        /// answers for a friend or the partner, from data v3's answer card with the call's last lines. Without either the call
+        /// keeps its two answers; words that speak of chat (the pack's card is a Flare message's) are not shown. Shown once on
+        /// this machine; nothing kept or shared. Nothing per frame: a request per typed message.
         /// </summary>
         public static class TextsCalls
         {
@@ -52,12 +53,8 @@ namespace RealLifeOverhaul
             {
                 try
                 {
-                    string intent = Intent(person);
-                    if (intent == null)
-                    {
-                        return "no pack has a card that answers what is said to " + (person != null && person.IsFamily ? "Mom" : "them");
-                    }
-                    return TextsDirector.Words.WhyNot(TextUse.People, false, intent, null, TextPriority.Now, false, SocialComposerRules.HoldSeconds);
+                    string intent = Intent(person, out string service);
+                    return intent == null ? "nobody the player has met" : TextCallCard.WhyNot(TextsDirector.Words, intent, service, SocialComposerRules.HoldSeconds);
                 }
                 catch (Exception e)
                 {
@@ -66,23 +63,28 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static string Intent(SocialPerson person)
+            // The card that answers them: the pack's, with Your own AI's own in service; Mom's is Your own AI's alone, service null.
+            private static string Intent(SocialPerson person, out string service)
             {
+                service = null;
                 if (person == null || !person.Met)
                 {
                     return null;
                 }
-                return TextsMapRules.Answering(person.IsFamily ? TextsMapRules.From.Mom : person.Together ? TextsMapRules.From.Partner : TextsMapRules.From.Friend);
+                TextsMapRules.From from = person.IsFamily ? TextsMapRules.From.Mom : person.Together ? TextsMapRules.From.Partner : TextsMapRules.From.Friend;
+                string pack = TextsMapRules.Answering(from), call = TextsMapRules.Calling(from);
+                service = pack != null ? call : null;
+                return pack ?? call;
             }
 
             private static string Clean(string text) => TextCheck.Typed(text, SocialComposerRules.TypedMost);
 
-            private static bool Answer(SocialPerson person, IReadOnlyList<SocialCallLine> lines, Func<bool> wanted, Action<string, string> done, out string why)
+            private static bool Answer(SocialPerson person, IReadOnlyList<SocialCallLine> lines, int callStart, Func<bool> wanted, Action<string, string> done, out string why)
             {
                 why = null;
                 try
                 {
-                    string intent = Intent(person);
+                    string intent = Intent(person, out string service);
                     if (intent == null || lines == null || lines.Count == 0 || done == null)
                     {
                         why = "not asked: no card answers them, or nothing was said";
@@ -90,16 +92,24 @@ namespace RealLifeOverhaul
                     }
                     var r = new TextRequest
                     {
-                        Use = TextUse.People, Intent = intent, Key = "call:" + person.Index, Speaker = "s:" + person.Index, Priority = TextPriority.Now,
+                        Use = TextUse.People, Intent = intent, ServiceIntent = service, Key = "call:" + person.Index, Speaker = "s:" + person.Index, Priority = TextPriority.Now,
                         Seconds = SocialComposerRules.HoldSeconds, Day = TextsGame.Day, Wanted = wanted,
                         Spoken = true   // the player waits on the call: with their AI service late, the end of the hold is the pack's
                     };
-                    TextsPhone.FriendWho(person, r.Who, person.Together, false);
-                    string player = r.Who.Player, first = r.Who.First;
+                    if (person.IsFamily)
+                    {
+                        TextsPhone.MomWho(person, r.Who);
+                    }
+                    else
+                    {
+                        TextsPhone.FriendWho(person, r.Who, person.Together, false);
+                    }
+                    string player = r.Who.Player, speaker = TextCallAnswer.LabelOf(person.IsFamily ? TextFace.Mom : TextFace.Friend, r.Who);
                     for (int i = SocialComposerRules.CardFrom(lines.Count); i < lines.Count; i++)
                     {
-                        r.History.Add(new TextSaid(lines[i].Player ? player : first, lines[i].Words));
+                        r.History.Add(new TextSaid(lines[i].Player ? player : speaker, lines[i].Words));
                     }
+                    TextsCallContext.Add(r, lines, callStart, player, speaker);   // (the service's card only)
                     r.Done = words => Came(r, words, done);
                     TextsMemory.Fill(r, person);
                     TextsMemory.Spoke(r, "call");
@@ -118,6 +128,9 @@ namespace RealLifeOverhaul
                 }
             }
 
+            // The card that worded it, for the log: Your own AI's own, else the pack's.
+            private static string Card(TextRequest r) => r.Source == TextSource.Service ? TextsHub.ServiceCardOf(r) : r.Intent;
+
             // The words back, or why none, with whose they are (the AI service's or the pack's).
             private static void Came(TextRequest r, string words, Action<string, string> done)
             {
@@ -126,7 +139,7 @@ namespace RealLifeOverhaul
                     done(null, TextsDirector.Words.From(r.Source) + ": the words speak of chat: \"" + words + "\"");
                     return;
                 }
-                done(words, words != null ? TextsDirector.Words.From(r.Source) + ", " + r.Intent + ", " + r.Took.ToString("0.00", Inv) + " s"
+                done(words, words != null ? TextsDirector.Words.From(r.Source) + ", " + Card(r) + ", " + r.Took.ToString("0.00", Inv) + " s"
                                             + (r.ServiceMiss != null ? "; your own AI's words were not used: " + r.ServiceMiss : string.Empty)
                     : r.Why ?? "no words came");
             }

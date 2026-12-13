@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Texts
                 case TextProvider.Ollama:
                     return 0;
                 case TextProvider.LmStudio:
-                    return Math.Min(Most, (loadedContext > 0 ? loadedContext : Unknown) / 2) - Overhead;
+                    return Math.Max(0, Math.Min(Most, (loadedContext > 0 ? loadedContext : Unknown) / 2) - Overhead);
                 default:
                     return Cloud;
             }

@@ -34,7 +34,7 @@ namespace RealLifeOverhaul
         public const bool TypedWarm = true;      // a typed answer is worth the topic's first answer, the warm one, whatever it says
         public const int TypedMost = 160;        // characters the player may type on a call: as long as the answer may be
         public const int HistoryMost = 3;        // lines of the call on the card, oldest first, the typed words last (the cards were trained so)
-        public const int LinesKept = 8;          // lines of the call remembered for it
+        public const int LinesKept = 20;         // lines of the call remembered: Your own AI's card has them all (TextCallCard), the pack's the last HistoryMost
         public const double HoldSeconds = 6.0;   // real seconds typed words wait for their answer before the written one is shown
 
         /// <summary>

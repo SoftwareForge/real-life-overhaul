@@ -6,8 +6,9 @@ using RealLifeOverhaul.Texts;
 // A call's composer (Social/PersonDialog.Composer, SocialComposerRules, Wiring/TextsCalls): with an RLO Texts pack that can
 // answer, a topic a friend raises on a call is answered by the player's typed words, which are worth the warm answer, and
 // they answer in the model's words. Checked: the two answers stay without a pack, with the option off, while the model is
-// not ready, for a pack of an older data version and for Mom; typed words are worth the warm answer and no more, with the
-// same limits a day; nothing a rule decides reads the model's words; typed words are one clean line within their length.
+// not ready, for a pack of an older data version and for Mom without Your own AI (TextCallCardChecks.cs); typed words are
+// worth the warm answer and no more, with the same limits a day; nothing a rule decides reads the model's words; typed
+// words are one clean line within their length.
 // What the typed words say, and the written answer that picks, is TypedReadingChecks.cs.
 internal static partial class Program
 {
@@ -66,7 +67,7 @@ internal static partial class Program
 
         Check(TextsMapRules.Answering(TextsMapRules.From.Friend) == friend && TextsMapRules.Answering(TextsMapRules.From.Partner) == partner
               && TextsMapRules.Answering(TextsMapRules.From.Mom) == null && TextsMapRules.Answering(TextsMapRules.From.Boss) == null,
-            "composer: a friend's call is answered by friend.dm.answer, the partner's by partner.dm.answer, and Mom's by none yet (her calls keep their two answers)");
+            "composer: a friend's call is answered by friend.dm.answer, the partner's by partner.dm.answer, and Mom's by no card of the pack's (Your own AI alone answers her)");
         TextIntent f = TextIntents.Find(TextsMapRules.Answering(TextsMapRules.From.Friend) ?? "?"), p = TextIntents.Find(TextsMapRules.Answering(TextsMapRules.From.Partner) ?? "?");
         Check(f != null && p != null && f.Data == TextIntents.DataV3 && p.Data == TextIntents.DataV3 && f.Use == TextUse.People && p.Use == TextUse.People
               && f.MaxLen >= SocialComposerRules.TypedMost - 40,

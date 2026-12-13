@@ -44,6 +44,7 @@ namespace RealLifeOverhaul
         public PersonDialog(int index)
         {
             using var age = TalkAgeGame.Making(this);   // the first page is headed with their age too
+            _callStart = (int)TimeHelper.NowInMinutes();
             _testTopic = TestTopicFor == index ? TestTopic : -1;
             TestTopic = TestTopicFor = -1;
             _p = SocialState.Get(index);
