@@ -36,12 +36,13 @@ internal static partial class Program
             "contacts talk: a line is one plain line of at most " + TalkLog.LineMost + " characters, with nothing the save splits on");
 
         var long30 = new TalkLog();
-        for (int i = 0; i < 45; i++)
+        int over = TalkLog.LinesKept + 15;
+        for (int i = 0; i < over; i++)
         {
             long30.Add("tow", 100 + i, i % 2 == 0, "line " + i);
         }
         List<TalkLine> tow = long30.Of("tow");
-        Check(tow.Count == TalkLog.LinesKept && tow[0].Text == "line 15" && tow[tow.Count - 1].Text == "line 44" && long30.Full("tow") && !long30.Full("mom"),
+        Check(tow.Count == TalkLog.LinesKept && tow[0].Text == "line 15" && tow[tow.Count - 1].Text == "line " + (over - 1) && long30.Full("tow") && !long30.Full("mom"),
             "contacts talk: a contact keeps its newest " + TalkLog.LinesKept + " lines, the oldest go first");
 
         var many = new TalkLog();

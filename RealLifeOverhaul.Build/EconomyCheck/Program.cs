@@ -909,6 +909,14 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--call-log")
+        {
+            TalkCallsChecks();   // (the call log alone, while working on it: TalkCallsChecks.cs)
+            ContactsTalk();
+            ComposerChecks();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--own-ai")
         {
             TextsService();   // (Your own AI's checks alone, while working on them: TextsServiceChecks.cs)
@@ -2486,6 +2494,7 @@ internal static partial class Program
         ChessFixes();   // street chess: the whole setup clear of crossings in both placement paths (ChessFixChecks.cs)
         FrameFixes();   // the first car's and the street chess stutters: What's new in all eleven languages (FrameFixChecks.cs)
         ContactsTalk();   // the Contacts thread keeps a call's conversation: the history's order, caps, save, the places that keep and read it, What's new in all eleven languages (ContactsTalkChecks.cs)
+        TalkCallsChecks(); // a contact's lines split into calls and the earlier calls that fit a budget (TalkCallsChecks.cs)
         LedgerFixes();  // the City Ledger: a kiosk copy never charged when the page cannot open, the subscription's lines (LedgerFixChecks.cs)
         FamilyWealth(); // the partner takes the player's money by how they lean (FamilyWealthChecks.cs)
         FamilyWish();   // the partner stops working or retrains once the player is rich (FamilyWishChecks.cs)
