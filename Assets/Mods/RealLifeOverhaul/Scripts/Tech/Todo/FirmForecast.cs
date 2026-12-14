@@ -29,6 +29,7 @@ namespace RealLifeOverhaul.Tech
         public int Id;
         public int Next, Launch;               // the day of its next feature, and the first it can be launched (today if it can already); -1 as a contract's, or on sale
         public int PerDay;                     // points a working day it gets in the next two weeks
+        public bool Finished;                  // nothing is left to build: a game on sale or fully built, or a product at its feature limit
     }
 
     /// <summary>How many more people every project needs to be in time: 0 none, 21 "20 or more".</summary>
@@ -162,7 +163,7 @@ namespace RealLifeOverhaul.Tech
                 var ahead = new ProductAhead[_products.Count];
                 for (int i = 0; i < ahead.Length; i++)
                 {
-                    ahead[i] = new ProductAhead { Id = _products[i].Id, Next = -1, Launch = FirmsRules.CanLaunch(_products[i]) ? _ask.Day : -1 };
+                    ahead[i] = new ProductAhead { Id = _products[i].Id, Next = -1, Launch = FirmsRules.CanLaunch(_products[i]) ? _ask.Day : -1, Finished = Finished(_products[i]) };
                 }
                 int working = 0;
                 bool more = true;
@@ -285,6 +286,10 @@ namespace RealLifeOverhaul.Tech
                 }
                 return days > 1 ? (int)(((long)left + days - 1) / days) : left;
             }
+
+            // The limit Products() builds to: the sector's, or the firms' own 24 features.
+            private bool Finished(Product p) => p.K == ProductKind.Game ? p.Stage != 0 || FirmsRules.GameReady(p)
+                : p.Features >= (_ask.Sector && SectorRules.MarketOf(p) >= 0 ? SectorCatalogue.FeaturesMost : FirmsCatalogue.FeaturesMost);
 
             private static int Average(int points, int days) => days > 0 ? (points + days / 2) / days : 0;
 

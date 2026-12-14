@@ -17,6 +17,7 @@ internal static partial class Program
         TodoShortRoleFits();
         TodoShortHarm();
         TodoShortNobody();
+        TodoShortForecastsIt();
         TodoShortWithoutSector();
     }
 
@@ -32,10 +33,10 @@ internal static partial class Program
         return f;
     }
 
-    private static List<RoleShort> TodoShortRun(SectorPlace s, Forecast f, HiringFile h = null, ManagerPost post = null, bool there = true, int day = 210)
+    private static List<RoleShort> TodoShortRun(SectorPlace s, Forecast f, HiringFile h = null, ManagerPost post = null, bool there = true, int day = 210, bool sector = true)
     {
         var into = new List<RoleShort>();
-        TechShort.Of(s, f, h ?? new HiringFile(), post, there, day, into);
+        TechShort.Of(s, sector, f, h ?? new HiringFile(), post, there, day, into);
         return into;
     }
 
@@ -310,39 +311,86 @@ internal static partial class Program
             && !TodoShortOf(gaps, ShortRole.Sellers).Harm, "todo short harm: too little support makes customers leave faster, the other roles are lacking but not harmful by the rules");
     }
 
-    // Builders have no need of their own; nobody at all building a product is the one shortage.
+    // Builders have no need of their own; only when no product still being built gets any points (the owner's own hours count) is one builder missing.
     private static void TodoShortNobody()
     {
         var s = TodoShortFirm(FirmKind.Software, new SectorTeam { People = 2, Sellers = 1, Support = 1 });
         Forecast f = TodoShortForecast();
         f.Products.Add(new ProductAhead { Id = 31, Next = -1, Launch = -1 });
         RoleShort r = TodoShortOf(TodoShortRun(s, f), ShortRole.Builders);
-        Check(r != null && r.Count == 1 && r.Product == 31 && r.Contract == 0 && !r.Harm, "todo short nobody: a product that nobody builds lacks one builder, named by the product");
+        Check(r != null && r.Count == 1 && r.Product == 31 && r.Contract == 0 && !r.Harm, "todo short nobody: a product that gets no points and has no builders lacks one, named by the product");
         s.Team.Ml = 1;
         Check(TodoShortOf(TodoShortRun(s, f), ShortRole.Builders) == null, "todo short nobody: an ML person builds");
         s.Team.Ml = 0;
+        f.Products[0] = new ProductAhead { Id = 31, Next = 220, Launch = -1, PerDay = 6 };
+        Check(TodoShortOf(TodoShortRun(s, f), ShortRole.Builders) == null, "todo short nobody: with no builders but points for a product (the owner builds) none is missing");
+        f.Products.Add(new ProductAhead { Id = 32, Next = -1, Launch = -1 });
+        Check(TodoShortOf(TodoShortRun(s, f), ShortRole.Builders) == null, "todo short nobody: one product with points is enough");
+        f.Products[0] = new ProductAhead { Id = 31, Next = -1, Launch = -1, Finished = true };
+        RoleShort other = TodoShortOf(TodoShortRun(s, f), ShortRole.Builders);
+        Check(other != null && other.Product == 32, "todo short nobody: a product with nothing left to build is passed over for one that is not");
+        f.Products.RemoveAt(1);
+        Check(TodoShortOf(TodoShortRun(s, f), ShortRole.Builders) == null, "todo short nobody: nothing left to build needs no builder");
+        f.Products[0] = new ProductAhead { Id = 31, Next = -1, Launch = -1 };
         f.Known = false;
-        Check(TodoShortOf(TodoShortRun(s, f), ShortRole.Builders) != null, "todo short nobody: that is no forecast, so it is said before the week is known");
+        Check(TodoShortOf(TodoShortRun(s, f), ShortRole.Builders) == null, "todo short nobody: before the usual week is known the points are not known either, so nothing is said");
+        f.Known = true;
         var h = new HiringFile();
         h.Ads.Add(TodoShortJob(1, TalentCatalogue.SoftwareEngineer));
         h.Applicants.Add(TodoShortApplicant(1, 1, ApplyStage.Accepted, 215));
         Check(TodoShortOf(TodoShortRun(s, f, h), ShortRole.Builders) == null, "todo short nobody: with a builder accepted somebody builds soon");
         f.Short.Builders = 2;
         f.Short.Because = 9;
-        f.Known = true;
         RoleShort both = TodoShortOf(TodoShortRun(s, f), ShortRole.Builders);
         Check(both.Count == 2 && both.Product == 31 && both.Contract == 9, "todo short nobody: with the forecast short as well it is the forecast's number, named by both");
     }
 
-    // The sector off: only the two roles the forecast knows are said, as it has no firm's own facts.
+    // The forecast's own words for it: an owner who builds alone gives the product points, a firm with nobody gives none, and what has nothing left to build says so.
+    private static void TodoShortForecastsIt()
+    {
+        Func<int, ProductKind, int, bool, ForecastAsk> make = (own, kind, features, sector) =>
+        {
+            ForecastAsk a = TodoAsk(TodoFirm(own, 0, 0, 0, 0, own), 212, 0, 0);
+            a.Sector = sector;
+            a.Firms.Products.Add(TodoProduct(5, kind, 100, features, 0));
+            return a;
+        };
+        var s = TodoShortFirm(FirmKind.Software, new SectorTeam { People = 1, Sellers = 1, Support = 1 });
+        Forecast alone = FirmForecast.Run(make(8, ProductKind.Saas, 3, false));
+        Check(alone.Products[0].PerDay > 0 && !alone.Products[0].Finished && TodoShortOf(TodoShortRun(s, alone), ShortRole.Builders) == null,
+            "todo short forecasts it: the owner's own hours give a product points, so no builder is missing");
+        Forecast nobody = FirmForecast.Run(make(0, ProductKind.Saas, 3, false));
+        RoleShort missing = TodoShortOf(TodoShortRun(s, nobody), ShortRole.Builders);
+        Check(nobody.Products[0].PerDay == 0 && missing != null && missing.Product == 5, "todo short forecasts it: with nobody's points the product is the one shortage");
+        Forecast full = FirmForecast.Run(make(0, ProductKind.Saas, FirmsCatalogue.FeaturesMost, false));
+        Check(full.Products[0].Finished && TodoShortOf(TodoShortRun(s, full), ShortRole.Builders) == null, "todo short forecasts it: a product at its limit of features has nothing left to build");
+        Forecast sector = FirmForecast.Run(make(0, ProductKind.Saas, FirmsCatalogue.FeaturesMost, true));
+        Check(!sector.Products[0].Finished, "todo short forecasts it: under the sector there is no limit of 24 features, a product always has a next one");
+        ForecastAsk game = make(0, ProductKind.Game, 0, false);
+        game.Firms.Products[0].Stage = 1;
+        Forecast sold = FirmForecast.Run(game);
+        ForecastAsk building = make(0, ProductKind.Game, 0, false);
+        Check(sold.Products[0].Finished && !FirmForecast.Run(building).Products[0].Finished && TodoShortOf(TodoShortRun(s, sold), ShortRole.Builders) == null,
+            "todo short forecasts it: a game on sale has nothing left to build, one in the making has");
+    }
+
+    // The sector off: builders, designers and support only, from the facts the caller fills; no firm, nothing.
     private static void TodoShortWithoutSector()
     {
+        var s = TodoShortFirm(FirmKind.Software, new SectorTeam { People = 9, Builders = 5, Support = 1 });
+        s.Customers = 2000;
+        s.SupportNeeded = 3;
+        Forecast f = TodoShortForecast(2, 9, 1, 8);
+        List<RoleShort> off = TodoShortRun(s, f, sector: false);
+        Check(off.Count == 3 && off[0].Role == ShortRole.Builders && off[1].Role == ShortRole.Designers && off[2].Role == ShortRole.Support && off[2].Count == 2
+            && off[0].Place == "todo" && off[0].Firm == "Todo Ltd",
+            "todo short without sector: builders, designers and support are said, the other four roles are left out (" + off.Count + ")");
+        List<RoleShort> on = TodoShortRun(s, f, sector: true);
+        Check(on.Count == 7 && on[2].Role == ShortRole.Support, "todo short without sector: with the sector on all seven show, the first three the same");
         var into = new List<RoleShort>();
-        TechShort.Of(null, TodoShortForecast(2, 9, 1, 8), null, null, false, 210, into);
-        Check(into.Count == 2 && into[0].Role == ShortRole.Builders && into[0].Count == 2 && into[1].Role == ShortRole.Designers && into[1].Count == 1 && into[0].Place.Length == 0,
-            "todo short without sector: only the forecast's builders and designers are known, with no firm or place");
-        into.Clear();
-        TechShort.Of(null, null, null, null, false, 210, into);
-        Check(into.Count == 0, "todo short without sector: with no forecast nothing is said");
+        TechShort.Of(null, true, f, null, null, false, 210, into);
+        TechShort.Of(null, false, f, null, null, false, 210, into);
+        TechShort.Of(s, false, null, null, null, false, 210, into);
+        Check(into.Count == 0, "todo short without sector: with no firm or no forecast nothing is said, and nothing fails");
     }
 }

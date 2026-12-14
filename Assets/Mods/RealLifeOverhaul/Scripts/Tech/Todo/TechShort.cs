@@ -48,42 +48,65 @@ namespace RealLifeOverhaul.Tech
     public static class TechShort
     {
         /// <summary>
-        /// Adds a firm's missing roles to <paramref name="into"/> (it is not cleared): builders and designers, then support, reliability, security, testers and sellers.
-        /// Without the sector (<paramref name="s"/> null) only the forecast's two roles are known, and no place to match ads to.
+        /// Adds a firm's missing roles to <paramref name="into"/> (it is not cleared): builders and designers, then support, and with the sector's rules on
+        /// (<paramref name="sector"/>) reliability, security, testers and sellers. Reads of the firm: Place, Name, Kind, Team, Customers and SupportNeeded (the four
+        /// others also by Team); nothing else, so the caller may fill just those when the sector is off. With no firm (<paramref name="s"/> null) nothing is added.
         /// </summary>
-        public static void Of(SectorPlace s, Forecast f, HiringFile hiring, ManagerPost post, bool managerThere, int day, List<RoleShort> into)
+        public static void Of(SectorPlace s, bool sector, Forecast f, HiringFile hiring, ManagerPost post, bool managerThere, int day, List<RoleShort> into)
         {
-            if (f == null)
+            if (s == null || f == null)
             {
                 return;
             }
-            string place = s != null ? s.Place : string.Empty, firm = s != null ? s.Name : string.Empty;
             int builders = f.Known ? f.Short.Builders : 0, designers = f.Known ? f.Short.Designers : 0, product = 0;
             int because = f.Known ? f.Short.Because : 0, becauseDesign = f.Known ? f.Short.BecauseDesign : 0;
-            // a product has no need of builders, so nobody at all building it is the only shortage there
-            if (s != null && f.Products.Count > 0 && s.Team.Builders + s.Team.Ml == 0)
+            int nobody = f.Known && s.Team.Builders + s.Team.Ml == 0 ? Unbuilt(f) : 0;
+            if (nobody != 0)
             {
                 builders = Math.Max(builders, 1);
-                product = f.Products[0].Id;
+                product = nobody;
             }
-            Put(into, new RoleShort { Role = ShortRole.Builders, Place = place, Firm = firm, Contract = because, Product = product, Harm = because != 0 && f.Of(because).Late },
+            Put(into, new RoleShort { Role = ShortRole.Builders, Place = s.Place, Firm = s.Name, Contract = because, Product = product, Harm = because != 0 && f.Of(because).Late },
                 builders, hiring, post, managerThere, day);
-            Put(into, new RoleShort { Role = ShortRole.Designers, Place = place, Firm = firm, Contract = becauseDesign, Harm = becauseDesign != 0 && f.Of(becauseDesign).Late },
+            Put(into, new RoleShort { Role = ShortRole.Designers, Place = s.Place, Firm = s.Name, Contract = becauseDesign, Harm = becauseDesign != 0 && f.Of(becauseDesign).Late },
                 designers, hiring, post, managerThere, day);
-            if (s != null)
-            {
-                Gaps(s, place, firm, hiring, post, managerThere, day, into);
-            }
+            Gaps(s, sector, hiring, post, managerThere, day, into);
         }
 
-        // The tests of SectorViews.Gap, each on its own so that every gap shows, not only the first.
-        private static void Gaps(SectorPlace s, string place, string firm, HiringFile hiring, ManagerPost post, bool there, int day, List<RoleShort> into)
+        // A product has no need of builders, so none is invented: only when no product that is still being built gets any points (the owner's own hours count) is one
+        // missing. The id of the first such product, 0 when there is none, or when every product has nothing left to build.
+        private static int Unbuilt(Forecast f)
         {
+            int first = 0;
+            for (int i = 0; i < f.Products.Count; i++)
+            {
+                ProductAhead p = f.Products[i];
+                if (p.Finished)
+                {
+                    continue;
+                }
+                if (p.PerDay > 0)
+                {
+                    return 0;
+                }
+                first = first == 0 ? p.Id : first;
+            }
+            return first;
+        }
+
+        // Support, and with the sector the tests of SectorViews.Gap, each on its own so that every gap shows, not only the first.
+        private static void Gaps(SectorPlace s, bool sector, HiringFile hiring, ManagerPost post, bool there, int day, List<RoleShort> into)
+        {
+            string place = s.Place, firm = s.Name;
             SectorTeam t = s.Team;
             int kind = SectorRules.Clamp(s.Kind, 0, (int)FirmKind.Count - 1);
             if (s.SupportNeeded > t.Support && s.Customers > 0)
             {
                 Put(into, new RoleShort { Role = ShortRole.Support, Place = place, Firm = firm, Harm = true }, (int)TeamNeedRules.Support(s.SupportNeeded, t.Support).More, hiring, post, there, day);
+            }
+            if (!sector)
+            {
+                return;
             }
             if ((kind == (int)FirmKind.Software || kind == (int)FirmKind.AiLab) && s.Customers > 0 && t.Reliability == 0)
             {
