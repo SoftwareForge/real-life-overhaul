@@ -487,7 +487,7 @@ namespace RealLifeOverhaul.Tech
             c.Acc.Step = StartupMoney.StepAsked;
             c.Acc.AskDay = day;
             TellTech(NotificationType.Warning, "reallife_vc_note_ask",
-                Data("firm", firm.File.Name, "vc", LeadName(c), "days", MoneyCatalogue.QuestionDays.ToString()), TabFunding, TechApp.CapRow + c.Place);
+                Data("firm", firm.File.Name, "vc", LeadName(c), "days", MoneyCatalogue.QuestionDays.ToString()), TabFunding, TechApp.CapRow + c.Place, TodoKind.BoardQuestion);
             ChangedTech();
         }
 
@@ -497,7 +497,8 @@ namespace RealLifeOverhaul.Tech
             c.Acc.StepDay = day;
             c.Acc.Stonewalled |= stonewalled;
             TellTech(NotificationType.Error, "reallife_vc_note_demand",
-                Data("firm", firm.File.Name, "vc", LeadName(c), "amount", TechText.Cents(Level(Found(c))), "days", MoneyCatalogue.DemandDays.ToString()), TabFunding, TechApp.CapRow + c.Place);
+                Data("firm", firm.File.Name, "vc", LeadName(c), "amount", TechText.Cents(Level(Found(c))), "days", MoneyCatalogue.DemandDays.ToString()),
+                TabFunding, TechApp.CapRow + c.Place, TodoKind.RepayDemand);
             ChangedTech();
         }
 

@@ -336,7 +336,7 @@ namespace RealLifeOverhaul.Tech
                 if (!was)
                 {
                     TellTech(NotificationType.Warning, "reallife_endscale_note_owed", Data("what", TechText.T("reallife_endscale_what_infra"), "owed", TechText.Cents(_infra.Owed)),
-                        TabInfra, null);
+                        TabInfra, null, TodoKind.CostsUnpaid);
                 }
             }
             Array.Clear(_due, 0, _due.Length);

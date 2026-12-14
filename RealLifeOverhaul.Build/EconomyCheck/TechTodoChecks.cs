@@ -26,6 +26,7 @@ internal static partial class Program
         TodoMeetingRows();   // TechTodoMeetingChecks.cs
         TodoMoreRows();   // TechTodoMoreChecks.cs, and with it TechTodoSeekerChecks.cs, TechTodoMoneyChecks.cs, TechTodoInfraChecks.cs
         TodoTab();   // TechTodoTabChecks.cs
+        TodoNotices();   // TechTodoNoticeChecks.cs
         TodoWorkTexts();   // TechTodoTextChecks.cs, after the others: it reads the words they came across
     }
 

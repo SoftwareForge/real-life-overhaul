@@ -15,14 +15,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            try
-            {
-                return TodoActs(p);
-            }
-            finally
-            {
-                _todoOld = true;   // some acts change what only the game knows (a rota, a plan), which no counter tells
-            }
+            _todoOld = true;   // some acts change what only the game knows (a rota, a plan), which no counter tells; before the act, so what it writes again is built once
+            return TodoActs(p);
         }
 
         private bool TodoActs(TodoPress p)
@@ -90,10 +84,10 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // What the desk's own panel says and opens when no manager is at work to take a session.
+        // What the desk's own panel says and opens when no manager is at work to take a session. Refused for anything else, nothing is said: the list shows how it stands.
         private static bool NobodyToHand(FirmPlace firm)
         {
-            if (firm != null)
+            if (firm != null && !SessionBridges.ManagerAt(firm.File.Place, out _, out _))
             {
                 Notifications.Show(NotificationType.Warning, "reallife_session_note_no_manager", Data("business", firm.File.Name), 10f);
                 SessionBridges.OpenManagersNow();

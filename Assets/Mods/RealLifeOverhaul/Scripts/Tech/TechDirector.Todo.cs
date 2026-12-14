@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Tech
         private TodoWorld _todoWorld;                   // what _todo was built from: a firm's forecast and missing roles are read from it
         private GameInstance _todoOf;                   // the save, the day, the hour and the revision it was built at
         private int _todoRevision = -1, _todoDay = -1, _todoHour = -1;
+        private int _todoParts = -1, _badgeParts = -1;  // the parts that ran (TodoParts) for the list, and for the number on the phone
         private bool _todoOld = true, _badgeWaits;      // a press or the app's opening asks for a new one; the phone's number waits for one
         private RolesApp _todoSeats;                    // reads who has a desk and a shift where Open Roles is not installed
         private readonly HashSet<string> _todoFaults = new HashSet<string>();   // the parts whose fault is in the log already
@@ -62,7 +63,14 @@ namespace RealLifeOverhaul.Tech
         // Any change of the firms, the people or the hiring moves Revision (ChangedTech); the hour covers what is due at the desks, which tells nobody.
         private bool TodoFresh()
         {
-            return _todo != null && !_todoOld && Save != null && ReferenceEquals(_todoOf, Save) && _todoRevision == Revision && _todoDay == Save.Day && _todoHour == Save.Hour;
+            return _todo != null && !_todoOld && Save != null && ReferenceEquals(_todoOf, Save) && _todoRevision == Revision && _todoDay == Save.Day && _todoHour == Save.Hour
+                   && _todoParts == TodoParts();
+        }
+
+        // The options the list is read by, a bit each: switching one on or off tells nobody.
+        private int TodoParts()
+        {
+            return (_sectorOn ? 1 : 0) | (_studioOn ? 2 : 0) | (_ventureOn ? 4 : 0) | (_hiringOn ? 8 : 0) | (ManagersOn ? 16 : 0) | (TechBridges.DesksNow() ? 32 : 0);
         }
 
         private void BuildTodo()
@@ -85,6 +93,7 @@ namespace RealLifeOverhaul.Tech
             _todoRevision = Revision;
             _todoDay = Save.Day;
             _todoHour = Save.Hour;
+            _todoParts = TodoParts();
             _todoOld = false;
             if (Verbose)
             {
@@ -113,11 +122,23 @@ namespace RealLifeOverhaul.Tech
             _todoSeats = null;
             _todoOld = true;
             _badgeWaits = false;
+            _badgeParts = -1;
+        }
+
+        /// <summary>The app was closed: what still waits is on the phone again a second later. The RLO interface keeps its own number as it was.</summary>
+        internal void TechClosed()
+        {
+            _badgeWaits = !TechKit;
         }
 
         // Once a second: the number on the phone after a change, so a day's work or a row of changes counts once, when it is done.
         private void KeepTodoBadge()
         {
+            if (_badgeParts != TodoParts())
+            {
+                _badgeParts = TodoParts();
+                TechBadge();
+            }
             if (!_badgeWaits)
             {
                 return;
@@ -137,10 +158,10 @@ namespace RealLifeOverhaul.Tech
             OpenTech(TabTodo, task);
         }
 
-        // A notice's press: the task about what it tells of, where there is one, else the page it has always opened.
-        private void OpenTold(int tab, string pick)
+        // A notice's press: the task it is about (TodoRules.Told), where there is one, else the page it has always opened.
+        private void OpenTold(int tab, string pick, TodoKind? about)
         {
-            TechTask task = TechKit ? null : Todo().At(tab, pick);
+            TechTask task = TechKit ? null : TodoRules.Told(Todo(), tab, pick, about);
             if (task != null)
             {
                 OpenTodo(task.Id);

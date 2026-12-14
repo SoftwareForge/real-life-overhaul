@@ -130,10 +130,13 @@ namespace RealLifeOverhaul.Tech
             TechBadge();
         }
 
-        /// <summary>A notification of the game's that opens the Tech app on a tab with a row picked.</summary>
-        internal void TellTech(NotificationType type, string key, Dictionary<string, string> data, int tab, string pick)
+        /// <summary>
+        /// A notification of the game's that opens the Tech app on a tab with a row picked, or on the to do list's task about it. Where the pick names only a firm, or nothing,
+        /// that takes the kind of task the notice announces (<paramref name="about"/>); without it the notice is plain news and opens the page.
+        /// </summary>
+        internal void TellTech(NotificationType type, string key, Dictionary<string, string> data, int tab, string pick, TodoKind? about = null)
         {
-            Notifications.Show(type, key, data, 10f, null, Guard.Wrap(() => OpenTold(tab, pick)), true, false);
+            Notifications.Show(type, key, data, 10f, null, Guard.Wrap(() => OpenTold(tab, pick, about)), true, false);
         }
 
         /// <summary>

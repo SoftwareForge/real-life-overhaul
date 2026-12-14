@@ -191,7 +191,7 @@ namespace RealLifeOverhaul.Tech
             c.RaiseUntil = Save.Day + VentureCatalogue.RaiseDays;
             c.Meetings = 0;
             c.Sheets.Clear();
-            TellTech(NotificationType.Info, "reallife_vc_note_raise_started", Data("firm", firm.File.Name, "day", c.RaiseUntil.ToString()), TabFunding, TechApp.CapRow + place);
+            TellTech(NotificationType.Info, "reallife_vc_note_raise_started", Data("firm", firm.File.Name, "day", c.RaiseUntil.ToString()), TabFunding, TechApp.CapRow + place, TodoKind.RoundOpen);
             ChangedTech();
             return true;
         }
@@ -244,7 +244,7 @@ namespace RealLifeOverhaul.Tech
             t.T = TermsFor(c, firm, vc, Save.Day);
             c.Sheets.Add(t);
             TellTech(NotificationType.Success, "reallife_vc_note_sheet", Data("vc", VentureCatalogue.Firms[vc].Name, "amount", TechText.Cents(Level(t.Amount)), "pre", TechText.Cents(Level(t.Pre))),
-                TabFunding, TechApp.CapRow + place);
+                TabFunding, TechApp.CapRow + place, TodoKind.TermSheet);
             return TechText.Fill("reallife_vc_meet_sheet", "firm", VentureCatalogue.Firms[vc].Name, "amount", TechText.Cents(Level(t.Amount)), "pre", TechText.Cents(Level(t.Pre)),
                 "share", TechText.Mille(t.EquityMille), "day", t.Lapse.ToString());
         }

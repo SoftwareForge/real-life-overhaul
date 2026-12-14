@@ -71,7 +71,7 @@ namespace RealLifeOverhaul.Tech
                     if ((y.Served & (1 << n)) != 0)
                     {
                         TellTech(NotificationType.Info, "reallife_rival_note_bake", Data("customer", b.Customer, "niche", TechText.T(NicheCatalogue.NameKey(n)), "firm", y.Name,
-                            "value", TechText.Cents(Level(b.Value)), "day", b.Closes.ToString(CultureInfo.InvariantCulture)), TabFunding, TechApp.CapRow + y.Place);
+                            "value", TechText.Cents(Level(b.Value)), "day", b.Closes.ToString(CultureInfo.InvariantCulture)), TabFunding, TechApp.CapRow + y.Place, TodoKind.BakeOff);
                     }
                 }
             }

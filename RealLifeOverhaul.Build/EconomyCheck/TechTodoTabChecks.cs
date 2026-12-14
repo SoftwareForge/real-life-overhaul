@@ -195,7 +195,7 @@ internal static partial class Program
             Check(act.Contains(method), "todo press: goes through today's " + method);
         }
         string whole = MethodText(code, "internal bool DoTodo(TodoPress p)");
-        Check(InOrder(whole, "return TodoActs(p);", "finally", "_todoOld = true;"), "todo press: whatever was pressed, the list is built again");
+        Check(InOrder(whole, "_todoOld = true;", "return TodoActs(p);"), "todo press: whatever was pressed, the list is built again");
     }
 
     private static void TodoTabOpening()
@@ -207,8 +207,8 @@ internal static partial class Program
             "todo opening: with nothing asked for, the to do list with nothing picked");
         string open = MethodText(firms, "public void OpenTech(int tab, string pick)");
         Check(open.Contains("TechLive.Want(todo ? TabFirms : tab, todo ? null : pick);") && open.Contains("bool todo = tab == TabTodo;"), "todo opening: the RLO interface is never asked for a tab it lacks");
-        string told = MethodText(list, "private void OpenTold(int tab, string pick)");
-        Check(firms.Contains("Guard.Wrap(() => OpenTold(tab, pick))") && InOrder(told, "TechKit", "Todo().At(tab, pick)", "OpenTodo(", "OpenTech(tab, pick)"),
+        string told = MethodText(list, "private void OpenTold(int tab, string pick, TodoKind? about)");
+        Check(firms.Contains("Guard.Wrap(() => OpenTold(tab, pick, about))") && InOrder(told, "TechKit", "Todo()", "OpenTodo(", "OpenTech(tab, pick)"),
             "todo opening: a notice opens its task where there is one, else the page it opened before");
         Check(ModSource(@"Wiring\Wiring.SessionLinks.cs").Contains("TechDirector.Instance?.OpenTodo();"), "todo opening: the meetings' reminder opens the list");
         string taken = MethodText(list, "private static void TechWanted(string want)");

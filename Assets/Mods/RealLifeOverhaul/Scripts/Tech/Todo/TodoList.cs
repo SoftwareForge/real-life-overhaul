@@ -165,13 +165,13 @@ namespace RealLifeOverhaul.Tech
             return null;
         }
 
-        /// <summary>The first row in order whose page is that tab and pick, or null.</summary>
-        public TechTask At(int tab, string pick)
+        /// <summary>The first row in order whose page is that tab and pick, or null; with <paramref name="kind"/> only a row of that kind.</summary>
+        public TechTask At(int tab, string pick, TodoKind? kind = null)
         {
             for (int i = 0; i < Tasks.Count; i++)
             {
                 TechTask t = Tasks[i];
-                if (t.Tab != tab)
+                if (t.Tab != tab || kind.HasValue && t.Kind != kind.Value)
                 {
                     continue;
                 }

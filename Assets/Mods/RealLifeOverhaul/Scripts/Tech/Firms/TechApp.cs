@@ -97,6 +97,7 @@ namespace RealLifeOverhaul.Tech
         public void Closed()
         {
             _ready = false;
+            _director.TechClosed();
         }
 
         public void Changed()

@@ -170,7 +170,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     _agreeTold = told;
                     TellTech(NotificationType.Warning, "reallife_exit_note_agreed_blocked", Data("firm", firm.File.Name, "buyer", e.Agreed.Name, "why", TechText.T(why)),
-                        TabFunding, ExitRow + e.Place);
+                        TabFunding, ExitRow + e.Place, TodoKind.SaleNotDone);
                 }
                 return false;
             }

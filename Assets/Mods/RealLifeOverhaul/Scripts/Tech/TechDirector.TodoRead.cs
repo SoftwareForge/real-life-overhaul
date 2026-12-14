@@ -4,8 +4,9 @@ using RealLifeOverhaul.Sessions;
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>
-    /// The save read for one build of the to do list: every field of TodoWorld and TodoPlace from the reader the rest of the app uses for it. Nothing is changed here; a part that
-    /// fails is left as TodoWorld starts it and named in the log once, a firm that fails is left out.
+    /// The save read for one build of the to do list: every field of TodoWorld and TodoPlace from the reader the rest of the app uses for it. No rule runs here, but what the
+    /// readers keep is brought up to date as opening the app does: the crews, the data centres as they stand (ReadInfra), the managers' names. A part that fails is left as TodoWorld
+    /// starts it and named in the log once, a firm that fails is left out.
     /// </summary>
     public sealed partial class TechDirector
     {
@@ -24,7 +25,7 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < _firms.Count; i++)
             {
                 FirmPlace firm = _firms[i];
-                TodoPart("a firm", () => w.Places.Add(TodoPlaceOf(firm)));
+                TodoPart("the firm " + firm.File.Name + " (" + firm.File.Place + ")", () => w.Places.Add(TodoPlaceOf(firm)));
             }
             TodoPart("desks and shifts", () => ReadTodoSeats(w));
             TechBridges.SessionsWaitingNow(w.Sessions);
@@ -88,6 +89,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // The firms are read again as a save loads and after a move, their people's work not before the next morning: without it a firm would look as if nobody worked there.
+        // Crews() writes FirmPlace.Crew from the people's files and yesterday's hours: the state that opening the app makes (TechOpened), never saved.
         private void KeepCrews()
         {
             for (int i = 0; i < _firms.Count; i++)

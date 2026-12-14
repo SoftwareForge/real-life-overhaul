@@ -23,6 +23,31 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The stable id of a task: the kind's name, the place and what it is about (none for a kind that is one row a place).</summary>
         public static string Id(TodoKind kind, string place, string subject = null) => kind.ToString() + "|" + place + "|" + subject;
 
+        /// <summary>
+        /// The task a notice is about, or null when it is news of something else. A pick that names the thing itself (a contract, a product, a startup, a data centre) is enough.
+        /// One that names only the firm, or nothing, stands for whatever there is to do there, so the notice must say which kind of task it announces
+        /// (<paramref name="about"/>); with no pick at all that is the first of the kind, on whatever page it stands.
+        /// </summary>
+        public static TechTask Told(TodoList list, int tab, string pick, TodoKind? about)
+        {
+            if (!string.IsNullOrEmpty(pick))
+            {
+                return about.HasValue || !FirmOnly(pick) ? list.At(tab, pick, about) : null;
+            }
+            for (int i = 0; about.HasValue && i < list.Tasks.Count; i++)
+            {
+                if (list.Tasks[i].Kind == about.Value)
+                {
+                    return list.Tasks[i];
+                }
+            }
+            return null;
+        }
+
+        private static bool FirmOnly(string pick) => Begins(pick, FirmPick) || Begins(pick, CapPick) || Begins(pick, ExitPick) || Begins(pick, NewProductPick);
+
+        private static bool Begins(string pick, string kind) => pick.StartsWith(kind, StringComparison.Ordinal);
+
         /// <summary>The key of the text a group of this kind says: its count and firm are the pairs.</summary>
         public static string ManyKey(TodoKind kind) => P + kind.ToString().ToLowerInvariant() + "_many";
 
