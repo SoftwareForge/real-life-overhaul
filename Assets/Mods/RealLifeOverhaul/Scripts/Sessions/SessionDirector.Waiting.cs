@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BigAmbitions.Items;
 using Entities;
 using RealLifeOverhaul.Tech;
+using UI.Load;
 using UI.Notification;
 
 namespace RealLifeOverhaul.Sessions
@@ -14,15 +15,17 @@ namespace RealLifeOverhaul.Sessions
     /// </summary>
     public sealed partial class SessionDirector
     {
-        private const ItemType DeskComputer = ItemType.Computer | ItemType.EmployeeWorkstation;
-
         // lists of their own: a page may ask while the hour's turn is on its way through its own
         private readonly List<SessionFirm> _waitFirms = new List<SessionFirm>(8), _waitPool = new List<SessionFirm>(8);
         private readonly List<SessionDef> _waitKinds = new List<SessionDef>(8);
         private readonly HashSet<string> _waitRota = new HashSet<string>(StringComparer.Ordinal);
+        private readonly List<SessionSeat> _waitSeats = new List<SessionSeat>(64);
+        private readonly HashSet<string> _waitFaults = new HashSet<string>(StringComparer.Ordinal);   // kinds whose own judgement failed, logged once
+        private readonly HashSet<string> _farChecked = new HashSet<string>(StringComparer.Ordinal);   // places whose two counts were compared in the log
 
-        // The records read are the running save's, and may be written.
-        private bool Ready => On && _file != null && Save != null && ReferenceEquals(Save, _save) && ModState.Loaded && !Meta.SaveTools.Dormant;
+        // The records read are the running save's, and may be written: what the timer asks before an hour's turn (Slow).
+        private bool Ready => On && _file != null && Save != null && ReferenceEquals(Save, _save) && !LoadScene.isLoading && !GameManager.isCitySceneBeingUnloaded
+                              && !Meta.SaveTools.Dormant && ModState.Loaded;
 
         /// <summary>Every session due and not blocked at any firm of the player's, the ones a manager there will hold among them; false, and none, while sessions are off.</summary>
         public bool Waiting(List<SessionWait> into)
@@ -37,7 +40,8 @@ namespace RealLifeOverhaul.Sessions
             for (int f = 0; f < _waitFirms.Count; f++)
             {
                 SessionFirm firm = _waitFirms[f];
-                int desks = -1, free = 0;   // counted once a firm, and only where something waits
+                int desks = 0, free = 0;
+                bool counted = false;   // once a firm, and only where something waits
                 SessionRegistry.For(firm.Type, _waitKinds);
                 for (int k = 0; k < _waitKinds.Count; k++)
                 {
@@ -54,11 +58,16 @@ namespace RealLifeOverhaul.Sessions
                         continue;
                     }
                     bool there = SessionBridges.ManagerAt(firm.Place, out string manager, out _);
-                    if (desks < 0)
+                    if (!counted)
                     {
+                        counted = true;
                         DesksAt(firm, out desks, out free);
                     }
-                    into.Add(SessionWaitRules.Row(def, ask, SessionText.T(def.TitleKey), rec, there ? manager : null, desks, free));
+                    into.Add(SessionWaitRules.Row(def, ask, SessionText.T(def.TitleKey), rec, there ? manager : null, desks, free, out Exception fault));
+                    if (fault != null && _waitFaults.Add(def.Id))
+                    {
+                        Logger?.Error(fault);
+                    }
                 }
             }
             return true;
@@ -96,18 +105,23 @@ namespace RealLifeOverhaul.Sessions
             return true;
         }
 
-        // The office's computer workstations with their chairs, and those nobody is rostered at. Where the player stands, the desk watch's own count; anywhere
-        // else the furniture is not in the world, so it is counted from what the save keeps of the office, the chair by the game's own test as the rota does.
+        // The office's computer workstations and those nobody is rostered at: the desk watch's own count where the player stands, the save's anywhere else.
         private void DesksAt(SessionFirm firm, out int desks, out int free)
         {
-            desks = free = 0;
             if (_deskAt == firm.Place)
             {
                 desks = _desks;
                 free = _free;
                 return;
             }
-            BuildingRegistration reg = TalentGame.Find(firm.Place);
+            FarDesks(firm.Place, out desks, out free);
+        }
+
+        // An office's desks from what the save keeps of it, as its furniture is in the world only while the player is inside; unknown if it cannot be read.
+        private void FarDesks(string place, out int desks, out int free)
+        {
+            desks = free = SessionWaitRules.Unknown;
+            BuildingRegistration reg = TalentGame.Find(place);
             if (reg == null || reg.itemInstances == null)
             {
                 return;
@@ -125,15 +139,38 @@ namespace RealLifeOverhaul.Sessions
                     }
                 }
             }
+            _waitSeats.Clear();
             foreach (ItemInstance item in reg.itemInstances.Values)
             {
                 Item data = item != null ? item.ItemCached : null;
-                if (data == null || !data.assignable || (data.type & DeskComputer) != DeskComputer || ItemHelper.HasAnyMissingRequirements(item))
+                if (data != null)
                 {
-                    continue;
+                    _waitSeats.Add(new SessionSeat
+                    {
+                        Assignable = data.assignable, Computer = (data.type & ItemType.Computer) != 0, Workstation = (data.type & ItemType.EmployeeWorkstation) != 0,
+                        Rostered = _waitRota.Contains(item.id)
+                    });
                 }
-                desks++;
-                free += _waitRota.Contains(item.id) ? 0 : 1;
+            }
+            SessionWaitRules.Desks(_waitSeats, out desks, out free);
+        }
+
+        // With diagnostics on, once a place and game session: the far count beside the one the desk watch has just made in the office the player stands in.
+        private void FarCheck()
+        {
+            if (!Verbose || !_farChecked.Add(_here.Place))
+            {
+                return;
+            }
+            try
+            {
+                FarDesks(_here.Place, out int desks, out int free);
+                Logger?.Info("Sessions check (far desks): " + _here.Name + ": " + desks + " desk(s) and " + free + " free from the save, " + _desks + " and " + _free
+                             + " in the office (a desk without its chair counts only from the save): " + (desks == _desks && free == _free ? "PASS" : "DIFFERS"));
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);   // a check only: the sessions run on
             }
         }
     }

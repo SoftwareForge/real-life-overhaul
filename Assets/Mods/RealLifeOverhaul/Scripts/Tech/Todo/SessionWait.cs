@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.Tech
         public int Minutes;                    // with the sound choices
         public bool Delegable, Delegated;      // a manager can take it; it is handed to the manager there
         public string Manager;                 // who is at work there and can take it, or takes it when Delegated; null with nobody, or for a kind no manager takes
-        public int DesksMissing;               // computer workstations the office is short of
+        public int DesksMissing;               // computer workstations the office is certain to be short of; 0 as well when it could not be counted
         public bool OwnDeskMissing;            // desks enough, but somebody is on the rota at every one
     }
 }
