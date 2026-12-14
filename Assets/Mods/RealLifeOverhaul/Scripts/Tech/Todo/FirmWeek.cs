@@ -20,14 +20,15 @@ namespace RealLifeOverhaul.Tech
     {
         public readonly WeekDay[] Days = new WeekDay[7];   // index = ((day % 7) + 7) % 7; day 1 is a Monday, 6 and 0 the weekend
 
-        /// <summary>Any day seen yet.</summary>
+        /// <summary>A Monday to Friday seen, or any day that brought something: an idle weekend alone (a save loaded on a Saturday) tells nothing of the week.</summary>
         public bool Known
         {
             get
             {
                 for (int i = 0; i < Days.Length; i++)
                 {
-                    if (Days[i].Seen)
+                    WeekDay d = Days[i];
+                    if (d.Seen && (Working(i) || d.Engineering + d.Design + d.Web + d.Testing > 0))
                     {
                         return true;
                     }
@@ -36,9 +37,9 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        private static int Index(int day) => ((day % 7) + 7) % 7;
+        public static int Index(int day) => ((day % 7) + 7) % 7;
 
-        private static bool Working(int index) => index >= 1 && index <= 5;
+        public static bool Working(int index) => index >= 1 && index <= 5;
 
         /// <summary>Keeps what the crew did on a worked day, with the builders and designers the firm had.</summary>
         public void Saw(int workedDay, in Crew c, int builders, int designers)
@@ -111,7 +112,10 @@ namespace RealLifeOverhaul.Tech
 
         private static int Scale(long points, int now, int then) => (int)Math.Min(int.MaxValue, points * now / then);
 
-        /// <summary>The week as text for the firm's record: the seven days from Sunday by ':', each as "seen,engineering,design,web,testing,builders,designers"; empty when none was seen.</summary>
+        /// <summary>
+        /// The week as text for the firm's record: the seven days from Sunday by ':', each as "seen,engineering,design,web,testing,builders,designers";
+        /// empty while the week is not known.
+        /// </summary>
         public string Write()
         {
             if (!Known)
