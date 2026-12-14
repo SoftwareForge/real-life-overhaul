@@ -41513,5 +41513,14 @@
   "reallife_rota_brief_let_notes": "没有这些人，企业的营业时间和清洁度都不会变差。每个数字都以排在上面的人已离开为前提。规划器绝不会自行解雇任何人。",
   "reallife_rota_brief_let_person": "没有此人且无人顶替时，这一周可多赚约 {amount}",
   "reallife_rota_brief_let_person_after": "{names} 离开后，再没有此人，这一周可多赚约 {amount}",
-  "reallife_rota_st_fill": "填补空缺：每周 {amount}"
+  "reallife_rota_st_fill": "填补空缺：每周 {amount}",
+  "reallife_todo_when_late": "逾期{days}天",
+  "reallife_todo_when_late_one": "逾期1天",
+  "reallife_todo_when_today": "今天",
+  "reallife_todo_when_tomorrow": "明天",
+  "reallife_todo_when_in": "{days}天后",
+  "reallife_todo_when_ongoing": "持续中",
+  "reallife_todo_when_free": "随时",
+  "reallife_todo_open": "打开",
+  "reallife_todo_applicants": "查看应聘者"
 }

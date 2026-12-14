@@ -41513,5 +41513,14 @@
   "reallife_rota_brief_let_notes": "A empresa ficaria aberta pelo mesmo tempo e igualmente limpa sem essas pessoas. Cada valor supõe que as de cima já saíram. O planejador nunca dispensa ninguém por conta própria.",
   "reallife_rota_brief_let_person": "A semana rende cerca de {amount} a mais sem essa pessoa e com ninguém no lugar",
   "reallife_rota_brief_let_person_after": "Depois da saída de {names}, a semana rende cerca de {amount} a mais também sem essa pessoa",
-  "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana"
+  "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana",
+  "reallife_todo_when_late": "{days} dias de atraso",
+  "reallife_todo_when_late_one": "1 dia de atraso",
+  "reallife_todo_when_today": "Hoje",
+  "reallife_todo_when_tomorrow": "Amanhã",
+  "reallife_todo_when_in": "Em {days} dias",
+  "reallife_todo_when_ongoing": "Em andamento",
+  "reallife_todo_when_free": "Quando quiser",
+  "reallife_todo_open": "Abrir",
+  "reallife_todo_applicants": "Ver os candidatos"
 }

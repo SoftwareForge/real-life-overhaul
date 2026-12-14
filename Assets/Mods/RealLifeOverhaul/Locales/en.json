@@ -41513,5 +41513,14 @@
   "reallife_rota_brief_let_notes": "The business would stay open as long and as clean without them. Each figure counts on those above having left. The planner never lets anybody go itself.",
   "reallife_rota_brief_let_person": "The week comes to about {amount} more without them and with nobody in their place",
   "reallife_rota_brief_let_person_after": "Once {names} has left, the week comes to about {amount} more without them too",
-  "reallife_rota_st_fill": "Fill gaps: {amount} a week"
+  "reallife_rota_st_fill": "Fill gaps: {amount} a week",
+  "reallife_todo_when_late": "{days} days late",
+  "reallife_todo_when_late_one": "1 day late",
+  "reallife_todo_when_today": "Today",
+  "reallife_todo_when_tomorrow": "Tomorrow",
+  "reallife_todo_when_in": "In {days} days",
+  "reallife_todo_when_ongoing": "Ongoing",
+  "reallife_todo_when_free": "When you like",
+  "reallife_todo_open": "Open",
+  "reallife_todo_applicants": "See the applicants"
 }
