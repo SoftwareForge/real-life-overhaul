@@ -1,0 +1,128 @@
+using System;
+using RealLifeOverhaul.Tech;
+
+// The to do list of the Tech app, its first piece: what a firm's usual week brings (Tech/Todo/FirmWeek), kept by weekday and saved
+// with the firm. Run alone with --tech-todo.
+internal static partial class Program
+{
+    private static void TechTodo()
+    {
+        TodoWeekKeeps();
+        TodoWeekNobodyThen();
+        TodoWeekSaved();
+        TodoWeekOldSave();
+        TodoWeekHook();
+    }
+
+    // Day 1 is a Monday: 2 a Tuesday, 3 a Wednesday, 6 a Saturday, 0 and 7 a Sunday.
+    private static void TodoWeekKeeps()
+    {
+        var w = new FirmWeek();
+        Check(!w.Known && w.On(2, 3, 0, 0, 0).Engineering == 0, "todo week: a firm that has seen no day knows nothing and brings nothing");
+        w.Saw(2, new Crew { Engineering = 90, Design = 40, Web = 10, Testing = 12 }, 3, 2);
+        Check(w.Known && w.Days[2].Seen && w.Days[2].Engineering == 90 && w.Days[2].Builders == 3 && w.Days[2].Designers == 2, "todo week: a seen Tuesday is kept with its people");
+        Crew same = w.On(9, 3, 2, 0, 0);
+        Check(same.Engineering == 90 && same.Design == 40 && same.Web == 10 && same.Testing == 12, "todo week: a later Tuesday with the same people brings the same");
+        Crew more = w.On(16, 4, 2, 0, 0);
+        Check(more.Engineering == 120 && more.Design == 40, "todo week: one more builder makes the engineering 90 x 4 / 3, the design unchanged");
+        Crew hired = w.On(9, 3, 2, 3, 2);
+        Check(hired.Engineering == 180 && hired.Design == 80 && hired.Web == 20 && hired.Testing == 12, "todo week: people still to start count like those there, testing as seen");
+        Crew fewer = w.On(9, 1, 1, 0, 0);
+        Check(fewer.Engineering == 30 && fewer.Design == 20, "todo week: fewer people bring less");
+        Crew wed = w.On(3, 3, 2, 0, 0);
+        Check(wed.Engineering == 90 && wed.Design == 40 && wed.Web == 10 && wed.Testing == 12, "todo week: an unseen Wednesday brings what the one seen day brought");
+        Check(w.On(6, 3, 2, 0, 0).Engineering == 0 && w.On(7, 3, 2, 0, 0).Design == 0 && w.On(0, 3, 2, 0, 0).Testing == 0, "todo week: an unseen weekend day brings nothing");
+        Check(w.On(-5, 3, 2, 0, 0).Engineering == 90 && w.On(-5, 3, 2, 0, 0).Design == 40, "todo week: a day before the first reads as its weekday (-5 is a Wednesday)");
+        w.Saw(4, new Crew { Engineering = 20 }, 1, 2);
+        Check(w.On(5, 3, 2, 0, 0).Engineering == 75 && w.On(3, 3, 2, 0, 0).Engineering == 75 && w.On(3, 6, 2, 0, 0).Engineering == 150, "todo week: an unseen day brings the average of the seen days, each scaled to the people now");
+        w.Saw(5, default(Crew), 3, 2);
+        Check(w.On(1, 3, 2, 0, 0).Engineering == 75, "todo week: a seen day that brought nothing is left out of the average");
+        w.Saw(9, new Crew { Engineering = 66 }, 3, 2);
+        Check(w.Days[2].Engineering == 66 && w.On(16, 3, 2, 0, 0).Engineering == 66, "todo week: the last such day wins");
+        var weekend = new FirmWeek();
+        weekend.Saw(6, new Crew { Engineering = 16 }, 2, 0);
+        Check(weekend.On(13, 2, 0, 0, 0).Engineering == 16 && weekend.On(7, 2, 0, 0, 0).Engineering == 0 && weekend.On(1, 2, 0, 0, 0).Engineering == 16, "todo week: a worked Saturday returns on Saturdays, a Sunday stays empty");
+    }
+
+    private static void TodoWeekNobodyThen()
+    {
+        var w = new FirmWeek();
+        w.Saw(1, new Crew(), 0, 0);
+        Check(w.On(8, 1, 0, 0, 0).Engineering == (int)TeamNeedRules.DefaultPoints, "todo week: with nobody then and one builder now, a Monday brings the default points");
+        Check(w.On(8, 2, 0, 0, 0).Engineering == 2 * (int)TeamNeedRules.DefaultPoints && w.On(8, 0, 0, 1, 0).Engineering == (int)TeamNeedRules.DefaultPoints,
+            "todo week: the default points are each person's, and a person still to start counts");
+        Check(w.On(8, 0, 1, 0, 0).Design == (int)TeamNeedRules.DefaultPoints && w.On(8, 0, 1, 0, 0).Engineering == 0, "todo week: a designer is counted for the design points");
+        Check(w.On(8, 0, 0, 0, 0).Engineering == 0 && w.On(8, 0, 0, 0, 0).Design == 0, "todo week: with nobody then and nobody now, nothing");
+        var sunday = new FirmWeek();
+        sunday.Saw(0, new Crew(), 0, 0);
+        Check(sunday.On(7, 1, 1, 0, 0).Engineering == 0 && sunday.On(7, 1, 1, 0, 0).Design == 0, "todo week: with nobody then, a Sunday brings nothing");
+        var sat = new FirmWeek();
+        sat.Saw(6, new Crew(), 0, 0);
+        Check(sat.On(13, 2, 2, 0, 0).Engineering == 0, "todo week: nor does a Saturday");
+        var big = new FirmWeek();
+        big.Saw(3, new Crew { Engineering = int.MaxValue }, 1, 1);
+        Check(big.On(3, 1000, 1, 0, 0).Engineering > 0, "todo week: a large figure does not overflow into a negative one");
+    }
+
+    private static void TodoWeekSaved()
+    {
+        var f = new FirmsFile { Seed = 5, FirstDay = 1, LastDay = 20 };
+        var m = new Firm { Place = "Dock%20St~4", Kind = (int)FirmKind.Software, Founded = 3 };
+        m.Week.Saw(2, new Crew { Engineering = 90, Design = 40, Web = 10, Testing = 12 }, 3, 2);
+        m.Week.Saw(6, new Crew { Engineering = 16 }, 2, 0);
+        m.Week.Saw(0, default(Crew), 0, 0);
+        f.Firms.Add(m);
+        f.Firms.Add(new Firm { Place = "Mill Rd~9", Kind = (int)FirmKind.Software });
+        string text = FirmsStore.Write(f);
+        FirmsFile back = FirmsStore.Read(text, out _);
+        Firm b = back.Firms.Count == 2 ? back.Firms[0] : null;
+        bool same = b != null && b.Week.Known;
+        for (int i = 0; same && i < 7; i++)
+        {
+            WeekDay x = m.Week.Days[i], y = b.Week.Days[i];
+            same = x.Seen == y.Seen && x.Engineering == y.Engineering && x.Design == y.Design && x.Web == y.Web && x.Testing == y.Testing && x.Builders == y.Builders && x.Designers == y.Designers;
+        }
+        Check(same && b.Place == m.Place && b.Founded == 3, "todo week saved: every weekday comes back with the firm, seen or not");
+        Check(back.Firms[1].Week.Known == false && back.Firms[1].Place == "Mill Rd~9", "todo week saved: the next firm's record is not shifted and its week is empty");
+        string line = m.Week.Write();
+        Check(line.IndexOf('|') < 0 && line.IndexOf(';') < 0 && line.IndexOf('~') < 0 && line.IndexOf('\n') < 0, "todo week saved: the text holds none of the record's separators");
+        Check(new FirmWeek().Write().Length == 0 && FirmsStore.Write(back) == text, "todo week saved: a firm with none writes no text, and a second round trip is the same line");
+        var hostile = new FirmWeek();
+        FirmWeek.Read("1,5,x,-4,9,9,9,9:garbage::1,2|3;4~5:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1", hostile);
+        Check(hostile.Days[0].Seen && hostile.Days[0].Design == 0 && hostile.Days[0].Web == 0 && hostile.Days[0].Engineering == 5 && !hostile.Days[1].Seen, "todo week saved: a damaged text reads what it can and never fails");
+        FirmWeek.Read(null, hostile);
+        FirmWeek.Read("", hostile);
+        Check(!hostile.Known, "todo week saved: reading no text clears the week");
+    }
+
+    private static void TodoWeekOldSave()
+    {
+        var w = new TechWriter(FirmsStore.Version);
+        w.Part('h').Record().Add(5).Add(1).Add(20).Add(1).Add(0);
+        w.Part('f');
+        w.Record().Place("Dock%20St~4").Add(0).Add(3).Add(0).Add(0).Add(500).Add(0).Add(0).Add(0).Add(0).Add(0).Add(0).Add("1,2,3");
+        FirmsFile old = FirmsStore.Read(w.ToString(), out _);
+        Firm o = old.Firms.Count == 1 ? old.Firms[0] : null;
+        Check(o != null && !o.Week.Known && o.Days[2] == 3 && o.Founded == 3 && o.Reputation == 500 && o.OwnDay == -1 && !o.Assign && o.Prev60Days == 0, "todo week old save: a record without the week loads, its week unknown, the rest as before");
+        // a record written up to the third month, the last field before the week
+        var f = new FirmsFile { Seed = 5, FirstDay = 1, LastDay = 20 };
+        f.Firms.Add(new Firm { Place = "Dock%20St~4", Founded = 3, Assign = true, Prev60 = 77 });
+        string text = FirmsStore.Write(f);
+        string cut = text.EndsWith("|", StringComparison.Ordinal) ? text.Substring(0, text.Length - 1) : text;
+        FirmsFile older = FirmsStore.Read(cut, out _);
+        Firm p = older.Firms.Count == 1 ? older.Firms[0] : null;
+        Check(p != null && !p.Week.Known && p.Assign && p.Prev60 == 77 && p.Founded == 3, "todo week old save: a record cut just before the week reads every field before it");
+    }
+
+    private static void TodoWeekHook()
+    {
+        string day = ModSource(@"Tech\TechDirector.Firms.cs");
+        int crews = day.IndexOf("Crews();", day.IndexOf("private void FirmsDay(int day)", StringComparison.Ordinal), StringComparison.Ordinal);
+        int keep = day.IndexOf("KeepWeeks(day - 1);", StringComparison.Ordinal);
+        Check(crews > 0 && keep > crews && keep < day.IndexOf("OwnShareChecked(day);", crews, StringComparison.Ordinal), "todo week hook: the day's crews are kept for the day before, right after they are counted");
+        int body = day.IndexOf("private void KeepWeeks(int workedDay)", StringComparison.Ordinal);
+        string method = body < 0 ? string.Empty : day.Substring(body, Math.Min(700, day.Length - body));
+        Check(method.Contains("TeamAt(") && method.Contains("Week.Saw(workedDay") && method.Contains("catch"), "todo week hook: it counts builders and designers as the team lines do, and a fault in it is caught");
+        Check(ModSource(@"Tech\Firms\FirmsStore.cs").Contains("FirmWeek.Read(x.Text(), m.Week)") && ModSource(@"Tech\Firms\FirmsStore.cs").Contains(".Add(m.Week.Write())"), "todo week hook: the store writes and reads the week");
+    }
+}

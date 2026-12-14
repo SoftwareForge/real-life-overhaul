@@ -386,6 +386,23 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        // Crews() counted the hours of the day before: each firm's usual week keeps them, with the builders and designers as the team lines count them.
+        private void KeepWeeks(int workedDay)
+        {
+            try
+            {
+                for (int i = 0; i < _firms.Count; i++)
+                {
+                    SectorTeam team = TeamAt(_firms[i].File.Place);
+                    _firms[i].File.Week.Saw(workedDay, _firms[i].Crew, team.Builders, team.Designers);
+                }
+            }
+            catch (Exception e)
+            {
+                Logger?.Info("Tech: the usual week could not be kept (" + e.Message + ").");
+            }
+        }
+
         private void FirmsDay(int day)
         {
             if (_firmsFile.LastDay >= day)
@@ -396,6 +413,7 @@ namespace RealLifeOverhaul.Tech
             ReadFirms(day);
             AssignDay(day);
             Crews();
+            KeepWeeks(day - 1);
             OwnShareChecked(day);
             _taken.Clear();
             _behind.Clear();

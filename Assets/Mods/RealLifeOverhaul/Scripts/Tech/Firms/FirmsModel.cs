@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Tech
         // the owner's own minutes at a desk here (OwnDeskRules.Credit): the day being counted and the one before, as a professional's hours are kept
         public int OwnDay = -1, OwnMinutes;
         public int OwnPrevDay = -1, OwnPrevMinutes;
+        public readonly FirmWeek Week = new FirmWeek();   // what each weekday last brought (FirmWeek): the usual week the forecast walks
         // read from the game each day, never saved
         public string Name = string.Empty;
         public bool Seen;
