@@ -42,16 +42,16 @@ namespace RealLifeOverhaul.Tech
         public const int Waiting = 0, UnderWay = 1, Finished = 2;
         private static readonly string[] WorkKinds = { "reallife_tech_kind_waiting", "reallife_tech_kind_under_way", "reallife_tech_kind_finished" };
 
-        /// <summary>Contracts: 0 client, 1 work, 2 firm, 3 value, 4 progress, 5 due, 6 satisfaction, 7 stage.</summary>
+        /// <summary>Contracts: 0 client, 1 work, 2 firm, 3 progress or stage, 4 due or the last day to answer, 5 expected, 6 needs, 7 value (WorkPage.Cells, but the value).</summary>
         public static readonly TableSpec Contracts = new TableSpec("Tech", "Contracts")
             .Column("reallife_tech_col_client", 330f, TableSort.Text, flexible: true)
-            .Column("reallife_tech_col_work", 300f, TableSort.Text)
-            .Column("reallife_tech_col_firm", 260f, TableSort.Text)
-            .Column("reallife_tech_col_value", 230f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_progress", 180f, TableSort.Number)
+            .Column("reallife_tech_col_work", 280f, TableSort.Text)
+            .Column("reallife_tech_col_firm", 240f, TableSort.Text)
+            .Column("reallife_tech_col_progress", 190f, TableSort.Number)
             .Column("reallife_tech_col_due", 170f, TableSort.Number)
-            .Column("reallife_tech_col_satisfaction", 190f, TableSort.Number)
-            .Column("reallife_tech_col_stage", 230f, TableSort.Text, right: true)
+            .Column("reallife_tech_col_expected", 210f, TableSort.Number)
+            .Column("reallife_tech_col_needs", 260f, TableSort.Text)
+            .Column("reallife_tech_col_value", 210f, TableSort.Money, sums: true, right: true)
             .Filter("reallife_tech_all_contracts", WorkKinds)
             .Empty("reallife_tech_empty_contracts");
 

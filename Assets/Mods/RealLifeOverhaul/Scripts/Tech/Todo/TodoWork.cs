@@ -35,6 +35,18 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// The row of one contract as it would stand by itself, for its own page: also where the list has it in a group, or leaves it to a manager. Null when it needs nothing,
+        /// for a bid and for what has ended. COST: for an offer or a tender a forecast.
+        /// </summary>
+        internal static TechTask Of(TodoWorld w, TodoPlace p, Contract c)
+        {
+            return c.At == WorkStage.Active ? (c.Monthly ? Service(w, p, c) : Project(w, p, c)) : c.At == WorkStage.Offered || c.At == WorkStage.Tender ? Offer(w, p, c, null) : null;
+        }
+
+        /// <summary>Who does this kind of work, in a sentence.</summary>
+        internal static ViewLine Does(WorkKind kind) => TodoLines.Line(kind == WorkKind.Branding ? "does_designers" : kind == WorkKind.Website ? "does_web" : "does_builders");
+
         // ---------------------------------------------------------------- offers and tenders
 
         // A firm's offers in their order, then the tender its pitch answers when it has none. The pitch answers the first (TechDirector.PitchFor), one each time it is held.
@@ -163,16 +175,7 @@ namespace RealLifeOverhaul.Tech
             t.About = o.Monthly ? TodoLines.Line("about_offer_monthly", "client", o.Client, "work", work, "value", value)
                 : TodoLines.Line("about_offer", "client", o.Client, "work", work, "value", value, "points", TodoLines.Number(o.Points));
             t.Leave = TodoLines.Line(tender ? "leave_tender" : "leave_offer", "day", TodoLines.Number(o.End));
-            int lacks = TechClientRules.Short(o, p.Crew);
-            if ((lacks & TechClientRules.ShortSecurity) != 0)
-            {
-                t.WhoLines.Add(TodoLines.Line("needs_security", "need", w.Format.Mille(o.NeedSecurity), "have", w.Format.Mille(p.Crew.Security)));
-            }
-            if ((lacks & TechClientRules.ShortReliability) != 0)
-            {
-                t.WhoLines.Add(TodoLines.Line("needs_reliability", "need", w.Format.Mille(o.NeedReliability), "have", w.Format.Mille(p.Crew.Reliability)));
-            }
-            Verdict(t, w, p, o, tender);
+            int lacks = Could(w, p, o, t.WhoLines);
             t.Main = tender || lacks != 0 ? TodoLines.Open(t, p, tender ? "open_tender" : "open_contract") : TodoLines.Button("take", TodoAct.Take, p, t.Pick);
             t.Refuse = TodoLines.Button("decline", TodoAct.Decline, p, t.Pick);
             if (pitch != null && pitch.Delegated && pitch.Manager == null)
@@ -187,39 +190,59 @@ namespace RealLifeOverhaul.Tech
             return t;
         }
 
+        /// <summary>
+        /// Whether the firm could do an offer, a tender or a bid: what the client asks for and the firm lacks, then how long its people would need at today's pace. Returns what it
+        /// lacks, as TechClientRules.Short. COST: a forecast.
+        /// </summary>
+        internal static int Could(TodoWorld w, TodoPlace p, Contract o, List<ViewLine> into)
+        {
+            int lacks = TechClientRules.Short(o, p.Crew);
+            if ((lacks & TechClientRules.ShortSecurity) != 0)
+            {
+                into.Add(TodoLines.Line("needs_security", ViewTone.Warn, "need", w.Format.Mille(o.NeedSecurity), "have", w.Format.Mille(p.Crew.Security)));
+            }
+            if ((lacks & TechClientRules.ShortReliability) != 0)
+            {
+                into.Add(TodoLines.Line("needs_reliability", ViewTone.Warn, "need", w.Format.Mille(o.NeedReliability), "have", w.Format.Mille(p.Crew.Reliability)));
+            }
+            Verdict(into, w, p, o, o.At != WorkStage.Offered);
+            return lacks;
+        }
+
         // Whether the firm could do it with the people it has, at today's pace.
-        private static void Verdict(TechTask t, TodoWorld w, TodoPlace p, Contract o, bool tender)
+        private static void Verdict(List<ViewLine> into, TodoWorld w, TodoPlace p, Contract o, bool tender)
         {
             if (p.Idle != Idle.None || !p.Forecast.Known)
             {
-                t.WhoLines.Add(p.Idle != Idle.None ? TodoLines.Line("can_idle", "cause", Cause(w, p.Idle)) : TodoLines.Line("can_unknown"));
+                into.Add(p.Idle != Idle.None ? TodoLines.Line("can_idle", ViewTone.Warn, "cause", Cause(w, p.Idle)) : TodoLines.Line("can_unknown"));
                 return;
             }
             Forecast f = FirmForecast.With(p.Ask, o, out int due);
             WorkAhead a = f.Of(o.Id);
             if (o.Monthly)
             {
-                t.WhoLines.Add(TodoLines.Line(a.PerDay >= FirmsCatalogue.ManagedPoints ? "can_serve" : "can_serve_not"));
+                into.Add(a.PerDay >= FirmsCatalogue.ManagedPoints ? TodoLines.Line("can_serve", ViewTone.Good) : TodoLines.Line("can_serve_not", ViewTone.Warn));
                 return;
             }
             if (a.Finish < 0)
             {
-                t.WhoLines.Add(TodoLines.Line("can_never"));
+                into.Add(TodoLines.Line("can_never", ViewTone.Warn));
             }
             else if (tender)
             {
                 // it starts only once the bid has won, so days and not a day
-                t.WhoLines.Add(TodoLines.Line("can_days", "days", TodoLines.Number(a.Finish - w.Day), "given", TodoLines.Number(due - w.Day)));
+                into.Add(TodoLines.Line("can_days", a.Finish <= due ? ViewTone.Good : ViewTone.Warn, "days", TodoLines.Number(a.Finish - w.Day), "given", TodoLines.Number(due - w.Day)));
             }
             else
             {
-                t.WhoLines.Add(TodoLines.Line(a.Finish <= due ? "can_done" : "can_late", "day", TodoLines.Number(a.Finish), "due", TodoLines.Number(due)));
+                bool done = a.Finish <= due;
+                into.Add(TodoLines.Line(done ? "can_done" : "can_late", done ? ViewTone.Good : ViewTone.Warn, "day", TodoLines.Number(a.Finish), "due", TodoLines.Number(due)));
             }
             ShortRole role = RoleOf(o.K);
             int people = role == ShortRole.Designers ? f.Short.Designers : f.Short.Builders;
             if (a.Threatened && people > 0)   // a day or two over the weekend is late with any number of people
             {
-                t.WhoLines.Add(TodoLines.Line("can_short", "who", TodoLines.People(w.Format, role, people)));
+                into.Add(TodoLines.Line("can_short", ViewTone.Warn, "who", TodoLines.People(w.Format, role, people)));
             }
         }
 
@@ -261,7 +284,7 @@ namespace RealLifeOverhaul.Tech
             TechTask t = TodoLines.Row(kind, urgency, p, id, TodoRules.TabContracts, TodoRules.ContractPick + id);
             t.Names.Add(c.Client);
             TodoLines.What(t, what, "client", c.Client);
-            t.WhoLines.Add(TodoLines.Line(c.K == WorkKind.Branding ? "does_designers" : c.K == WorkKind.Website ? "does_web" : "does_builders"));
+            t.WhoLines.Add(Does(c.K));
             return t;
         }
 
@@ -284,9 +307,15 @@ namespace RealLifeOverhaul.Tech
                 : TodoLines.Line(start + "_by", "done", done, "points", points, "due", due, "day", TodoLines.Number(a.Finish));
             string cost = w.Format.Mille(TechClientRules.LatePenaltyOf(c));
             t.Leave = late ? TodoLines.Line("leave_late", "penalty", cost, "day", TodoLines.Number(c.Due + (c.Due - c.Start))) : TodoLines.Line("leave_slip", "penalty", cost);
-            bool catches = p.Forecast.Known && a.Finish >= 0 && a.Finish <= w.Day + FirmForecast.CatchUp;
-            Act(t, w, p, RoleOf(c.K), late && catches && p.Idle == Idle.None ? 0 : 1);
+            Act(t, w, p, RoleOf(c.K), SoonDone(w, p, c) && p.Idle == Idle.None ? 0 : 1);
             return t;
+        }
+
+        /// <summary>A project past its day that is done within the week without more people.</summary>
+        internal static bool SoonDone(TodoWorld w, TodoPlace p, Contract c)
+        {
+            int finish = p.Forecast.Of(c.Id).Finish;
+            return w.Day > c.Due && p.Forecast.Known && finish >= 0 && finish <= w.Day + FirmForecast.CatchUp;
         }
 
         // A managed service under 450: about to fail if it falls under 300 within two weeks at what it gets now, unhappy otherwise.

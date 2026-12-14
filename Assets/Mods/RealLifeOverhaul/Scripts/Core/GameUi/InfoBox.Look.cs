@@ -115,7 +115,9 @@ namespace RealLifeOverhaul.GameUi
             switch (tone)
             {
                 case CellTone.Green: return Color.Lerp(_good, _ink, 0.3f);
-                case CellTone.Yellow: return Color.Lerp(_warn, _ink, 0.25f);
+                case CellTone.Yellow:
+                case CellTone.Orange: return Color.Lerp(_warn, _ink, 0.25f);
+                case CellTone.Grey: return _muted;
                 case CellTone.Red: return _bad;
                 default: return _ink;
             }
@@ -127,7 +129,8 @@ namespace RealLifeOverhaul.GameUi
             switch (tone)
             {
                 case CellTone.Green: return _good;
-                case CellTone.Yellow: return _warn;
+                case CellTone.Yellow:
+                case CellTone.Orange: return _warn;
                 case CellTone.Red: return _bad;
                 default: return _accent;
             }

@@ -60,6 +60,13 @@ namespace RealLifeOverhaul.Tech
             return p != null ? p.Short : (IReadOnlyList<RoleShort>)NoShort;
         }
 
+        /// <summary>What the list was read from, for the pages that show the same things: each firm with its forecast and missing roles. Without one, only the day and the words.</summary>
+        internal TodoWorld TodoSeen()
+        {
+            Todo();
+            return _todoWorld ?? new TodoWorld { Day = Save != null ? Save.Day : 0, Firms = _firmsFile, Format = new TechApp.StudioWords() };
+        }
+
         // Any change of the firms, the people or the hiring moves Revision (ChangedTech); the hour covers what is due at the desks, which tells nobody.
         private bool TodoFresh()
         {
