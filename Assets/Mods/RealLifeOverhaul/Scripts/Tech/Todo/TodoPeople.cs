@@ -118,8 +118,15 @@ namespace RealLifeOverhaul.Tech
             TodoLines.What(t, "what_raise", "name", m.Name, "percent", percent);
             t.About = TodoLines.Line("about_raise", "name", m.Name, "role", Role(w, f.Role), "percent", percent);
             t.Leave = last < 0 ? TodoLines.Line("leave_raise_free") : TodoLines.Line("leave_raise", "day", TodoLines.Number(last));
-            t.Other = t.Main;
-            t.Main = Same("give", TodoAct.GiveRise, p, t.Pick, f.RaiseAsk);
+            if (TalentRules.CanRise(f, w.Day))
+            {
+                t.Other = t.Main;
+                t.Main = Same("give", TodoAct.GiveRise, p, t.Pick, f.RaiseAsk);
+            }
+            else
+            {
+                t.WhoLines.Add(TodoLines.Line("raise_soon", "name", m.Name, "days", TodoLines.Number(WageRules.PeriodDays)));
+            }
             t.Refuse = Same("refuse", TodoAct.RefuseRise, p, t.Pick);
             Manager(w, t, p, his && !there, !his && there && Duty(p, f), f.RaiseAsk, FirmManagerRules.Ceiling(w.AgreeBp));
             into.Tasks.Add(t);
@@ -181,7 +188,6 @@ namespace RealLifeOverhaul.Tech
         private static TechTask Promotion(TodoWorld w, TodoPlace p, TodoPerson m)
         {
             TechTask t = Row(p, m, TodoKind.Promotion, TodoUrgency.Later, "promotion");
-            TodoLines.Part(t);
             t.About = TodoLines.Line("about_promotion", "name", m.Name, "role", Role(w, m.File.Role), "level", w.Format.Text(Talent + "level_" + TalentCatalogue.LevelKeys[m.File.Level + 1]),
                 "percent", w.Format.Mille(TalentCatalogue.PromotePayBp / 10));
             return t;
@@ -190,7 +196,6 @@ namespace RealLifeOverhaul.Tech
         private static TechTask Burnout(TodoWorld w, TodoPlace p, TodoPerson m)
         {
             TechTask t = Row(p, m, TodoKind.Burnout, TodoUrgency.Later, "burnout");
-            TodoLines.Part(t);
             t.About = TodoLines.Line("about_burnout", "name", m.Name, "role", Role(w, m.File.Role), "worn", w.Format.Mille(m.File.Burnout), "hours", TodoLines.Number(TalentCatalogue.BurnoutLong));
             t.Leave = TodoLines.Line("leave_burnout", "quit", w.Format.Mille(TalentCatalogue.BurnoutQuit));
             return t;
@@ -207,6 +212,7 @@ namespace RealLifeOverhaul.Tech
             t.Ongoing = true;
             t.About = TodoLines.Line(m.NoDesk ? "about_nodesk" : "about_noshift", "name", m.Name, "role", Role(w, m.File.Role));
             t.Leave = TodoLines.Line("leave_noseat");
+            t.Who = TodoLines.Line(m.NoDesk ? "who_office" : "who_you");
             t.Other = t.Main;
             t.Main = m.NoDesk ? TodoLines.Press("office", TodoAct.Desk, p) : TodoLines.Button("rota", TodoAct.Rota, p);
             into.Tasks.Add(t);

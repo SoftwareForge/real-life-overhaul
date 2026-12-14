@@ -69,34 +69,36 @@ namespace RealLifeOverhaul.Tech
                 case ApplyStage.Offered:
                     return;   // they answer tomorrow
             }
+            if (HireOffers.Full(w.Hiring, ad))
+            {
+                return;
+            }
+            if (Posted(p, ad) && p.ManagerAway == null)
+            {
+                into.Handled += read.Add(p.Place) ? 1 : 0;   // whom they do not pick is left to lapse, so no last day makes one a task
+                return;
+            }
             if (HireOffers.Competing(a, w.Day))
             {
-                if (!Held(w, p, ad, a.RivalLapse, into))
+                if (w.Day < a.RivalLapse)
                 {
                     into.Tasks.Add(Bid(w, p, a, ad, s));
                 }
                 return;
             }
-            int last = Math.Max(w.Day, Math.Min(a.Day + HiringCatalogue.ApplicantDays, s.Passive ? s.Until - 1 : int.MaxValue));
-            if (read.Contains(p.Place) && Posted(p, ad) && last > w.Day)
-            {
-                return;
-            }
-            if (Held(w, p, ad, last, into))
-            {
-                read.Add(p.Place);
-                return;
-            }
+            // When a seeker stops looking is on no page, so it is not said. A search firm's candidates go back by a rule: so long after they were found.
+            int last = s.Passive ? Math.Max(w.Day, Math.Min(a.Day + HiringCatalogue.ApplicantDays, s.Until - 1)) : -1;
             TechTask t = Row(w, p, a, ad, s, TodoKind.Applicants, TodoUrgency.Later, "applicant", last);
-            TodoLines.Part(t);
-            t.About = TodoLines.Line("about_applicant", "name", s.P.Name, "role", TodoPeople.Role(w, ad.Role), "day", TodoLines.Number(last));
+            string role = TodoPeople.Role(w, ad.Role);
+            t.About = last < 0 ? TodoLines.Line("about_applicant_open", "name", s.P.Name, "role", role)
+                : TodoLines.Line("about_applicant", "name", s.P.Name, "role", role, "day", TodoLines.Number(last));
             t.Main = TodoLines.Press("applicants", TodoAct.Applicants, p, null, 0, TodoRules.TabRoles);
             into.Tasks.Add(t);
         }
 
         private static bool Posted(TodoPlace p, JobAd ad) => p.Post != null && p.Post.Has(FirmManagerCatalogue.DutyHire) && p.Post.Ads.Contains(ad.Id);
 
-        // The manager at work answers those to their own ad, but on the next morning: on the last day that is too late.
+        // The manager at work answers a counter-offer to their own ad, but on the next morning: on the last day that is too late.
         private static bool Held(TodoWorld w, TodoPlace p, JobAd ad, int last, TodoList into)
         {
             if (!Posted(p, ad) || p.ManagerAway != null || last <= w.Day)
@@ -144,7 +146,8 @@ namespace RealLifeOverhaul.Tech
         {
             int last = a.OfferDay + HiringCatalogue.OfferDays;
             bool rival = HireOffers.Competing(a, w.Day) && a.RivalLapse < last;
-            last = rival ? a.RivalLapse : last;
+            last = rival ? a.RivalLapse : last;   // agreeing takes them at once, so the bid's own last day still counts
+            last = s.Passive ? Math.Min(last, s.Until - 1) : last;   // any other may go sooner than their page says: the words say at the latest
             if (last < w.Day || Held(w, p, ad, last, into))
             {
                 return;
@@ -152,23 +155,25 @@ namespace RealLifeOverhaul.Tech
             TechTask t = Row(w, p, a, ad, s, TodoKind.CounterOffer, TodoUrgency.Decide, "counter", last);
             t.About = TodoLines.Line("about_counter", "name", s.P.Name, "role", TodoPeople.Role(w, ad.Role), "percent",
                 w.Format.Mille((int)(Math.Max(0, a.Counter - a.Offer) * 1000L / Math.Max(1, a.Offer))));
-            t.Leave = rival ? ToRival(w, a, s) : TodoLines.Line("leave_counter", "name", s.P.Name, "day", TodoLines.Number(last));
+            t.Leave = rival ? ToRival(w, a, s, last) : TodoLines.Line("leave_counter", "name", s.P.Name, "day", TodoLines.Number(last));
             t.Other = t.Main;
             t.Main = new TodoPress { Key = "reallife" + "_hire_button_take_counter", Act = TodoAct.TakeCounter, Place = p.Place, Pick = t.Pick };
             into.Tasks.Add(t);
         }
 
-        // To beat it a pay has to be chosen, so the button opens their page.
+        // To match it a pay has to be chosen, so the button opens their page. An offer is answered the morning after, and after the bid's last day the rival has them
+        // first (HiringRules.Day comes before Answers): the day before it is the last one that helps.
         private static TechTask Bid(TodoWorld w, TodoPlace p, Applicant a, JobAd ad, Seeker s)
         {
-            TechTask t = Row(w, p, a, ad, s, TodoKind.RivalBid, TodoUrgency.Decide, "rivalbid", a.RivalLapse);
-            t.About = TodoLines.Line("about_rivalbid", "name", s.P.Name, "role", TodoPeople.Role(w, ad.Role), "rival", TodoPeople.Rival(w, a.RivalBy));
-            t.Leave = ToRival(w, a, s);
+            TechTask t = Row(w, p, a, ad, s, TodoKind.RivalBid, TodoUrgency.Decide, "rivalbid", a.RivalLapse - 1);
+            t.About = TodoLines.Line("about_rivalbid", "name", s.P.Name, "role", TodoPeople.Role(w, ad.Role), "rival", TodoPeople.Rival(w, a.RivalBy), "pay",
+                w.Rate(a.RivalBid));
+            t.Leave = ToRival(w, a, s, t.Day);
             return t;
         }
 
-        private static ViewLine ToRival(TodoWorld w, Applicant a, Seeker s) =>
-            TodoLines.Line("leave_rivalbid", "name", s.P.Name, "rival", TodoPeople.Rival(w, a.RivalBy), "day", TodoLines.Number(a.RivalLapse));
+        private static ViewLine ToRival(TodoWorld w, Applicant a, Seeker s, int last) =>
+            TodoLines.Line("leave_rivalbid", "name", s.P.Name, "rival", TodoPeople.Rival(w, a.RivalBy), "day", TodoLines.Number(last));
 
         // ---------------------------------------------------------------- an ad nobody came for
 

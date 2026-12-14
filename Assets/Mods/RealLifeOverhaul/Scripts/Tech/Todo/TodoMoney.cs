@@ -164,7 +164,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- a head to head
 
-        // Decided on the morning it closes. The game's own look of the Tech app has no button for it, so a meeting that waits is the row's first one.
+        // Decided on the morning it closes. The Tech app has no way to enter in the game's own look, so there is a row only while the meeting for it waits, with the
+        // desk as its button. One a manager holds is counted with the meetings.
         private static void Bake(TodoWorld w, TodoPlace p, TodoList into)
         {
             BakeOff b = p.Bake;
@@ -172,18 +173,18 @@ namespace RealLifeOverhaul.Tech
             {
                 return;
             }
-            TechTask t = Row(p, TodoKind.BakeOff, TodoUrgency.Decide, "bake", b.Closes - 1, "enter");
+            SessionWait s = w.Waits(p.Place, BakeDesk);
+            if (s == null || TodoLines.Held(s))
+            {
+                return;
+            }
+            w.Take(s);
+            TechTask t = Row(p, TodoKind.BakeOff, TodoUrgency.Decide, "bake", b.Closes - 1, "open");
             t.Names.Add(b.Customer);
             TodoLines.What(t, "what_bake", "customer", b.Customer);
             t.About = TodoLines.Line("about_bake", "customer", b.Customer, "amount", w.Format.Money(b.Value));
             t.Leave = TodoLines.Line("leave_bake", "day", TodoLines.Number(b.Closes));
-            SessionWait s = w.Waits(p.Place, BakeDesk);
-            if (s != null)
-            {
-                w.Take(s);
-                t.Other = t.Main;
-                TodoLines.Meeting(t, s, p);
-            }
+            TodoLines.Meeting(t, s, p);
             into.Tasks.Add(t);
         }
     }

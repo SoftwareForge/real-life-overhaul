@@ -1,4 +1,5 @@
 using System;
+using RealLifeOverhaul;
 using RealLifeOverhaul.Tech;
 
 // The to do list's rows of the people at the firms (Tech/Todo/TodoPeople): raises, rivals' offers, what the game itself asks in Contacts, promotions, burnout, no
@@ -62,6 +63,13 @@ internal static partial class Program
             && t.Refuse.Pick == "pro:e1" && t.Other.Pick == "pro:e1" && t.Tab == TodoRules.TabRoles && t.Names[0] == "Kim e1" && TodoSays(t, "what_raise", "Kim e1", "5%")
             && TodoSays(t, "leave_raise", (TodoDay + 6).ToString()) && TodoSays(t, "who_you"), "todo raise: given or refused right from the list, to the day before it counts as refused ("
             + TodoTold(t) + ")");
+        p.RecognisedDay = TodoDay - WageRules.PeriodDays + 1;
+        t = TodoFind(TodoBuild(w), TodoKind.Raise, "e1");
+        Check(TodoIs(t, TodoAct.Person, null, TodoAct.RefuseRise) && t.Main.Pick == "pro:e1" && TodoSays(t, "raise_soon", "Kim e1", WageRules.PeriodDays.ToString()),
+            "todo raise: so soon after the last one it is not given from the list, the page opens and the row says why (" + TodoTold(t) + ")");
+        p.RecognisedDay--;
+        t = TodoFind(TodoBuild(w), TodoKind.Raise, "e1");
+        Check(TodoIs(t, TodoAct.GiveRise, TodoAct.Person, TodoAct.RefuseRise) && !TodoSays(t, "raise_soon"), "todo raise: from the day a rise may be given again it is (" + TodoTold(t) + ")");
         p.AskEnd = TodoDay + 1;
         Check(TodoFind(TodoBuild(w), TodoKind.Raise, "e1")?.Day == TodoDay, "todo raise: tomorrow's morning refuses it, so today is the last day");
         p.AskEnd = 0;
@@ -230,6 +238,7 @@ internal static partial class Program
         TechTask g = TodoBuild(w).Tasks.Count == 1 ? TodoBuild(w).Tasks[0] : null;
         Check(g != null && g.Kind == TodoKind.Promotion && g.Group && g.Count == 1 && g.Urgency == TodoUrgency.Later && TodoIs(g, TodoAct.Person) && g.Main.Pick == "pro:e1" && g.Names[0] == "Kim e1",
             "todo promotion: one row a firm even for one, and it opens their page (" + TodoTold(g) + ")");
+        Check(TodoSays(g, "about_promotion", "Kim e1") && g.Parts.Count == 1 && TodoLine(g.Parts[0], "what_promotion", "Kim e1"), "todo promotion: one alone keeps its level and rise to read");
         p.LevelDay++;
         Check(TodoBuild(w).Tasks.Count == 0, "todo promotion: none a day too early at their level");
         p.LevelDay--;
@@ -247,6 +256,8 @@ internal static partial class Program
         Check(g != null && g.Kind == TodoKind.Burnout && g.Group && g.Count == 2 && g.Names.Count == 2 && g.Pick == null && g.Picks.Contains("pro:e2") && TodoIs(g, TodoAct.Person)
             && g.Main.Pick == null,
             "todo burnout: one row for both, which opens the team (" + TodoTold(g) + ")");
+        Check(g != null && g.About == null && g.Parts.Count == 2 && TodoLine(g.Parts[0], "what_burnout", "Kim e1") && TodoLine(g.Parts[1], "what_burnout", "Kim e2"),
+            "todo burnout: of two each has its own line, and the figures of neither stand for both");
         p.Burnout = 499;
         Check(TodoBuild(w).Tasks[0].Count == 1, "todo burnout: not below half");
     }
@@ -257,11 +268,12 @@ internal static partial class Program
         w.People[0].NoDesk = true;
         TechTask t = TodoFind(TodoBuild(w), TodoKind.NoSeat, "desk:e1");
         Check(TodoIs(t, TodoAct.Desk, TodoAct.Person) && t.Main.Pick == null && t.Main.Place == "todo" && t.Other.Pick == "pro:e1" && t.Urgency == TodoUrgency.Now && t.Ongoing && t.Day == -1
-            && TodoSays(t, "what_nodesk", "Kim e1"), "todo no seat: no desk is red and leads to the office (" + TodoTold(t) + ")");
+            && TodoSays(t, "what_nodesk", "Kim e1") && TodoSays(t, "who_office"), "todo no seat: no desk is red and leads to the office (" + TodoTold(t) + ")");
         w.People[0].NoDesk = false;
         w.People[0].NoShift = true;
         t = TodoFind(TodoBuild(w), TodoKind.NoSeat, "shift:e1");
-        Check(TodoIs(t, TodoAct.Rota, TodoAct.Person) && t.Main.Key == "reallife_tech_button_rota" && TodoSays(t, "what_noshift", "Kim e1"), "todo no seat: no shift opens the rota ("
+        Check(TodoIs(t, TodoAct.Rota, TodoAct.Person) && t.Main.Key == "reallife_tech_button_rota" && TodoSays(t, "what_noshift", "Kim e1") && TodoSays(t, "who_you"),
+            "todo no seat: no shift opens the rota ("
             + TodoTold(t) + ")");
         w.Places[0].Firm.Idle = (int)Idle.NoShifts;
         Check(TodoCountOf(TodoBuild(w), TodoKind.NoSeat) == 0, "todo no seat: none where nobody has a shift and the firm's one row says so");

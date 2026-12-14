@@ -50,14 +50,19 @@ namespace RealLifeOverhaul.Tech
             t.Names.Add(a.Name);
             TodoLines.What(t, "what_sale", "buyer", a.Name);
             t.How = TodoLines.Line("how_sale_out");
+            t.Who = TodoLines.Line("who_outside");
             t.About = TodoLines.Line("about_sale", "buyer", a.Name, "amount", w.Format.Money(a.Price));
             t.Leave = TodoLines.Line("leave_sale", "day", TodoLines.Number(a.Lapse));
-            if (p.HandRefusal != null && !p.HandRefusal.EndsWith("_inside", System.StringComparison.Ordinal))
+            if (p.HandRefusal != null && !p.HandRefusal.EndsWith("_inside", System.StringComparison.Ordinal) && !Busy(p))
             {
+                t.Who = TodoLines.Line("who_you");
                 Waits(w, t, p);
             }
             return t;
         }
+
+        // The game is busy for a moment: nothing the player can clear, and it is tried again by itself.
+        private static bool Busy(TodoPlace p) => p.HandRefusal != null && p.HandRefusal.EndsWith("_busy", System.StringComparison.Ordinal);
 
         // What keeps the firm from changing hands, in the words of the contract's own page.
         private static void Waits(TodoWorld w, TechTask t, TodoPlace p)
@@ -103,16 +108,16 @@ namespace RealLifeOverhaul.Tech
                     return;
                 }
                 int last = System.Math.Max(w.Day, d.Review - 1);
-                TechTask t = TodoMoney.Row(p, TodoKind.Strike, TodoUrgency.Now, "strike", last, "open");
+                TechTask t = TodoMoney.Row(p, TodoKind.Strike, TodoUrgency.Now, "strike", last, "open", TodoRules.ExitPick);   // the contract is written there
                 t.About = TodoLines.Line("about_strike", "buyer", d.Buyer, "takings", w.Format.Money(takings), "least", w.Format.Money(d.Mrr0 * SaleTermCatalogue.KeepMille / 1000), "day",
                     TodoLines.Number(last));
                 t.Leave = TodoLines.Line("leave_strike", "buyer", d.Buyer);
                 into.Tasks.Add(t);
                 return;
             }
-            if (!d.Handed && p.HandRefusal != null && !p.HandRefusal.EndsWith("_busy", System.StringComparison.Ordinal))
+            if (!d.Handed && p.HandRefusal != null && !Busy(p))
             {
-                TechTask t = TodoMoney.Row(p, TodoKind.HandOverStuck, TodoUrgency.Now, "handover", -1, "open");
+                TechTask t = TodoMoney.Row(p, TodoKind.HandOverStuck, TodoUrgency.Now, "handover", -1, "open", TodoRules.ExitPick);
                 t.Ongoing = true;
                 t.About = TodoLines.Line("about_handover", "buyer", d.Buyer);
                 Waits(w, t, p);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Tech
@@ -16,7 +17,7 @@ namespace RealLifeOverhaul.Tech
         public string DeskManager;              // who at work there takes desk sessions (SessionBridges.ManagerAt), or null
         public long StudioPoints = -1;          // TechDirector.StudioPointsAt; -1 before the studio's first day since loading (no entry), which is not the same as 0
         public long StudioTickets;              // TechDirector.StudioTicketsAt; 0 without one
-        public BakeOff Bake;                    // TechDirector.BakeFor; null as well where neither desk sessions nor the mod's own interface run: nothing else can enter it
+        public BakeOff Bake;                    // TechDirector.BakeFor; a row only while its meeting waits among Sessions
         public bool VcMeets;                    // an investor would meet the firm now: NextVc(CapOf(place), day) is 0 or more, asked only while it raises money
         public string HandRefusal;              // ExitBridges.WhyNotHand, or SaleTermRules.WhyBoss where HandOverReady says no; asked only while a sale is agreed or a contract has ended
 
@@ -53,6 +54,7 @@ namespace RealLifeOverhaul.Tech
         public readonly Dictionary<string, int> Mbps = new Dictionary<string, int>(4);   // TechBridges.CentreMbps of each data centre, by its place
         public readonly List<SessionWait> Sessions = new List<SessionWait>(16);  // TechBridges.SessionsWaiting, whole: those elsewhere are left out here
         public IStudioFormat Format;
+        public Func<int, string> Rate;          // TechText.Rate: an hourly pay in cents with its cents. Format.Money would put the price level on a second time: the hiring file's pays have it
 
         private readonly HashSet<SessionWait> _taken = new HashSet<SessionWait>();
 

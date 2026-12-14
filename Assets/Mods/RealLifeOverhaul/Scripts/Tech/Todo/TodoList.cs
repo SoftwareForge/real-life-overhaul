@@ -112,7 +112,8 @@ namespace RealLifeOverhaul.Tech
         public bool Group;                      // made by Finish out of several of a kind at one place
         public int Count = 1;
         public readonly List<string> Names = new List<string>(4);   // who or what it is about; of a group the first six
-        public ViewLine What, How, Who, About, Leave;
+        public ViewLine What, How, Who, About, Leave;   // of a group About only when it has a single part
+        public readonly List<ViewLine> Parts = new List<ViewLine>(2);   // of a group the What of its first six parts, in the names' order
         public readonly List<ViewLine> WhoLines = new List<ViewLine>(2);
         public TodoPress Main, Other, Refuse;
         public int Tab;                         // the page that belongs to it, for a notice's click

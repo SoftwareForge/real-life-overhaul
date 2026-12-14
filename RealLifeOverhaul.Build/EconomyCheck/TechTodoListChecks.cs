@@ -187,8 +187,10 @@ internal static partial class Program
         foreach (TodoKind always in new[] { TodoKind.Promotion, TodoKind.Burnout, TodoKind.Applicants })
         {
             TodoList one = TodoListOf(TodoRow(always, TodoUrgency.Later, "a", "p1", -1, null, "Ann"));
+            one.Tasks[0].About = new ViewLine { Key = "about_p1" };
             TodoRules.Finish(one, TodoToday);
             Check(one.Tasks.Count == 1 && one.Tasks[0].Group && one.Tasks[0].Count == 1 && one.Tasks[0].Id == TodoRules.Id(always, "a", "*"), "todo groups: one " + always + " is a group row");
+            Check(one.Tasks[0].About?.Key == "about_p1" && one.Tasks[0].Parts.Count == 1 && one.Tasks[0].Parts[0].Key == "what_p1", "todo groups: a " + always + " alone keeps its own words");
         }
         TodoList twoPlaces = TodoListOf(TodoRow(TodoKind.Promotion, TodoUrgency.Later, "a", "p1"), TodoRow(TodoKind.Promotion, TodoUrgency.Later, "a", "p2"),
             TodoRow(TodoKind.Promotion, TodoUrgency.Later, "b", "p3"));
@@ -252,6 +254,8 @@ internal static partial class Program
         Check(g.Urgency == TodoUrgency.Now && g.Day == 12 && g.Late && g.Count == 10,
             "todo group: the most urgent urgency, the earliest day, late if a part is, the full count (" + g.Urgency + " " + g.Day + " " + g.Count + ")");
         Check(string.Join(",", g.Names) == "Person F,Aaron,Person A,Person B,Person C,Person D", "todo group: the first six names by day then name (" + string.Join(",", g.Names) + ")");
+        Check(string.Join(",", g.Parts.ConvertAll(l => l.Key)) == "what_r5,what_r0,what_r1,what_r2,what_r3,what_r4", "todo group: the short lines of six parts in the order of the names ("
+            + string.Join(",", g.Parts.ConvertAll(l => l.Key)) + ")");
         Check(g.What != null && g.What.Key == "reallife_todo_raise_many" && g.What.Pairs.Length == 4 && g.What.Pairs[0] == "count" && g.What.Pairs[1] == "10" && g.What.Pairs[2] == "firm"
             && g.What.Pairs[3] == "Firm a", "todo group: the words are the kind's own 'many' text with the count and the firm");
         Check(g.Main != null && g.Main.Act == TodoAct.Open && g.Main.Tab == 2 && g.Main.Pick == null && g.Main.Place == "a" && g.Tab == 2 && g.Pick == null

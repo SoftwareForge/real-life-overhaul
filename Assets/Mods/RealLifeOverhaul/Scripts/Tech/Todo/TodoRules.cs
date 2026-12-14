@@ -116,9 +116,10 @@ namespace RealLifeOverhaul.Tech
             Sort(parts, ByUrgentDay);
             TechTask first = parts[0];
             bool under = first.Urgency == TodoUrgency.UnderWay;
-            // How, Who and Leave are the first part's (most urgent, then earliest); a kind that needs its own words sets them after Finish
+            // How, Who and Leave are the first part's (most urgent, then earliest); a kind that needs its own words sets them after Finish. About is one part's figures,
+            // so only a part alone lends it
             var g = new TechTask { Kind = first.Kind, Place = first.Place, Firm = first.Firm, Group = true, Urgency = first.Urgency, Tab = first.Tab, Pick = first.Pick, Count = 0,
-                How = first.How, Who = first.Who, Leave = first.Leave };
+                How = first.How, Who = first.Who, Leave = first.Leave, About = parts.Count == 1 ? first.About : null };
             g.Id = Id(g.Kind, g.Place, under ? "*under" : "*");
             bool ongoing = false, samePick = true;
             var named = new List<KeyValuePair<int, string>>(parts.Count);
@@ -155,6 +156,15 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < named.Count && i < GroupNames; i++)
             {
                 g.Names.Add(named[i].Value);
+            }
+            var lines = new List<TechTask>(parts);
+            Sort(lines, ByPart);
+            for (int i = 0; i < lines.Count && g.Parts.Count < GroupNames; i++)
+            {
+                if (lines[i].What != null)
+                {
+                    g.Parts.Add(lines[i].What);
+                }
             }
             g.Main = new TodoPress
             {
@@ -240,6 +250,23 @@ namespace RealLifeOverhaul.Tech
         {
             int c = Days(a.Key, b.Key);
             return c != 0 ? c : string.CompareOrdinal(a.Value, b.Value);
+        }
+
+        // The parts' lines go as their names do.
+        private static int ByPart(TechTask a, TechTask b)
+        {
+            int c = Days(a, b);
+            return c != 0 ? c : string.CompareOrdinal(FirstName(a), FirstName(b));
+        }
+
+        private static string FirstName(TechTask t)
+        {
+            string first = null;
+            for (int i = 0; i < t.Names.Count; i++)
+            {
+                first = first == null || string.CompareOrdinal(t.Names[i], first) < 0 ? t.Names[i] : first;
+            }
+            return first;
         }
 
         private static int Days(TechTask a, TechTask b) => Days(a.Day, b.Day);

@@ -144,22 +144,26 @@ internal static partial class Program
         TodoWorld w = TodoFunded(out _);
         var b = new BakeOff { Id = 4, Customer = "Dock Foods", Opened = TodoDay - 3, Closes = TodoDay + 1, Value = 3000000 };
         w.Places[0].Bake = b;
-        TechTask t = TodoFind(TodoBuild(w), TodoKind.BakeOff);
-        Check(TodoIs(t, TodoAct.Open) && TodoMoneyPage(t, "cap:todo") && t.Urgency == TodoUrgency.Decide && t.Day == TodoDay
-            && TodoSays(t, "about_bake", "Dock Foods", "$30000"), "todo bake-off: to the day before it is decided (" + TodoTold(t) + ")");
+        Check(TodoBuild(w).Tasks.Count == 0, "todo bake-off: none while no meeting waits, since the game's own look has no other way in");
         SessionWait s = TodoWaits(w, TodoMoney.BakeDesk);
         TodoList list = TodoBuild(w);
-        Check(list.Tasks.Count == 1 && TodoIs(list.Tasks[0], TodoAct.Desk, TodoAct.Open) && list.Tasks[0].Main.Pick == s.Session && TodoSays(list.Tasks[0], "how_session", "25"),
-            "todo bake-off: with its meeting due the desk comes first, as the game's own look has no other way in (" + TodoTold(list.Tasks[0]) + ")");
-        w.Sessions.Clear();
+        TechTask t = TodoFind(list, TodoKind.BakeOff);
+        Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Desk) && t.Main.Pick == s.Session && TodoMoneyPage(t, "cap:todo") && t.Urgency == TodoUrgency.Decide && t.Day == TodoDay
+            && TodoSays(t, "about_bake", "Dock Foods", "$30000") && TodoSays(t, "how_session", "25"),
+            "todo bake-off: to the day before it is decided, at the desk and nowhere else (" + TodoTold(t) + "; " + TodoIds(list) + ")");
+        s.Delegated = true;
+        s.Manager = "Anna Reyes";
+        list = TodoBuild(w);
+        Check(list.Tasks.Count == 0 && list.Handled == 1, "todo bake-off: a manager who holds the meeting enters the firm (" + TodoIds(list) + ", " + list.Handled + ")");
+        s.Delegated = false;
         b.Closes = TodoDay;
-        Check(TodoBuild(w).Tasks.Count == 0, "todo bake-off: none on the day that decided it");
+        Check(TodoCountOf(TodoBuild(w), TodoKind.BakeOff) == 0, "todo bake-off: none on the day that decided it");
         b.Closes = TodoDay + 1;
         b.Entries.Add(new BakeEntry { Place = "todo" });
-        Check(TodoBuild(w).Tasks.Count == 0, "todo bake-off: none once the firm is in");
+        Check(TodoCountOf(TodoBuild(w), TodoKind.BakeOff) == 0, "todo bake-off: none once the firm is in");
         b.Entries[0].Place = "x";
         b.Entries.AddRange(new[] { new BakeEntry { Place = "y" }, new BakeEntry { Place = "z" }, new BakeEntry { Place = "q" } });
-        Check(TodoBuild(w).Tasks.Count == 0, "todo bake-off: none with no place left");
+        Check(TodoCountOf(TodoBuild(w), TodoKind.BakeOff) == 0, "todo bake-off: none with no place left");
     }
 
     private static ExitOffer TodoBid(int id, int lapse, int kind = 0) => new ExitOffer { Id = id, Kind = kind, Name = "Buyer " + id, Price = 100000000, Made = TodoDay - 5, Lapse = lapse };
@@ -174,9 +178,13 @@ internal static partial class Program
         TodoList list = TodoBuild(w);
         TechTask t = TodoFind(list, TodoKind.SaleNotDone);
         Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Open) && TodoMoneyPage(t, "exits:todo") && t.Urgency == TodoUrgency.Now && t.Day == TodoDay && TodoSays(t, "how_sale_out")
+            && TodoSays(t, "who_outside")
             && TodoSays(t, "about_sale", "Buyer 5", "$900000"), "todo sale: agreed and not done, on its last day; the other offers wait (" + TodoTold(t) + "; " + TodoIds(list) + ")");
         w.Places[0].HandRefusal = "reallife_sale_why_inside";
         Check(TodoSays(TodoFind(TodoBuild(w), TodoKind.SaleNotDone), "how_sale_out"), "todo sale: being inside is what stepping out ends");
+        w.Places[0].HandRefusal = "reallife_sale_why_busy";
+        t = TodoFind(TodoBuild(w), TodoKind.SaleNotDone);
+        Check(TodoSays(t, "how_sale_out") && !TodoSays(t, "waits"), "todo sale: the game being busy is nothing the player can clear (" + TodoTold(t) + ")");
         w.Places[0].HandRefusal = "reallife_sale_why_vehicle";
         t = TodoFind(TodoBuild(w), TodoKind.SaleNotDone);
         Check(TodoSays(t, "how_sale_clear") && TodoSays(t, "waits", "reallife_terms_wait_vehicle"), "todo sale: anything else in the way is named (" + TodoTold(t) + ")");
@@ -241,14 +249,16 @@ internal static partial class Program
         d.Strikes = 1;
         w.Places[0].File.Revenue30 = 650000;
         TechTask t = TodoFind(TodoBuild(w), TodoKind.Strike);
-        Check(TodoIs(t, TodoAct.Open) && TodoMoneyPage(t, "cap:todo") && t.Urgency == TodoUrgency.Now && t.Day == TodoDay + 19 && TodoSays(t, "about_strike", "Vector", "$6500", "$7000"),
+        Check(TodoIs(t, TodoAct.Open) && TodoMoneyPage(t, "exits:todo") && t.Main.Pick == "exits:todo" && t.Urgency == TodoUrgency.Now && t.Day == TodoDay + 19
+            && TodoSays(t, "about_strike", "Vector", "$6500", "$7000"),
             "todo contract: one strike, and the takings are still under the least (" + TodoTold(t) + ")");
         w.Places[0].File.Revenue30 = 700000;
         Check(TodoBuild(w).Tasks.Count == 0, "todo contract: none with the takings back at the least");
         d.State = TermState.Dismissed;
         w.Places[0].HandRefusal = "reallife_sale_why_vehicle";
         t = TodoFind(TodoBuild(w), TodoKind.HandOverStuck);
-        Check(TodoIs(t, TodoAct.Open) && t.Urgency == TodoUrgency.Now && t.Ongoing && t.Day == -1 && TodoSays(t, "waits", "reallife_terms_wait_vehicle") && TodoSays(t, "about_handover", "Vector"),
+        Check(TodoIs(t, TodoAct.Open) && TodoMoneyPage(t, "exits:todo") && t.Urgency == TodoUrgency.Now && t.Ongoing && t.Day == -1
+            && TodoSays(t, "waits", "reallife_terms_wait_vehicle") && TodoSays(t, "about_handover", "Vector"),
             "todo contract: over, and something keeps the firm from passing on (" + TodoTold(t) + ")");
         w.Places[0].HandRefusal = "reallife_sale_why_busy";
         Check(TodoBuild(w).Tasks.Count == 0, "todo contract: the game being busy is nothing the player can end");

@@ -27,8 +27,9 @@ internal static partial class Program
         TodoWorld w = TodoSought(TodoApplied(1, ApplyStage.New), TodoApplied(2, ApplyStage.Interviewed, TodoDay - 20));
         TodoList list = TodoBuild(w);
         TechTask g = TodoFind(list, TodoKind.Applicants, "*");
-        Check(list.Tasks.Count == 1 && g != null && g.Count == 2 && g.Urgency == TodoUrgency.Later && g.Day == TodoDay + 1 && TodoIs(g, TodoAct.Applicants) && g.Main.Arg == 0 && g.Main.Pick == null
-            && g.Names[0] == "Sam 2" && g.Picks.Contains("app:1") && g.Tab == TodoRules.TabRoles, "todo applicants: one row a firm, to the day the first of them lapses (" + TodoTold(g) + ")");
+        Check(list.Tasks.Count == 1 && g != null && g.Count == 2 && g.Urgency == TodoUrgency.Later && g.Day == -1 && TodoIs(g, TodoAct.Applicants) && g.Main.Arg == 0 && g.Main.Pick == null
+            && g.Names[0] == "Sam 1" && g.Parts.Count == 2 && TodoLine(g.Parts[1], "what_applicant", "Sam 2") && g.Picks.Contains("app:1") && g.Tab == TodoRules.TabRoles,
+            "todo applicants: one row a firm, with a line for each (" + TodoTold(g) + ")");
         foreach (ApplyStage stage in new[] { ApplyStage.Offered, ApplyStage.Started, ApplyStage.Declined, ApplyStage.Rejected, ApplyStage.Withdrawn, ApplyStage.Lapsed })
         {
             w = TodoSought(TodoApplied(1, stage));
@@ -36,6 +37,13 @@ internal static partial class Program
         }
         w = TodoSought(TodoApplied(1, ApplyStage.Shortlisted));
         Check(TodoBuild(w).Tasks.Count == 1 && TodoBuild(w).Tasks[0].Group, "todo applicants: one row even for one");
+        // when somebody stops looking is on no page, so no row may give it away, not even by falling silent
+        foreach (int until in new[] { 400, TodoDay + 3, TodoDay + 1 })
+        {
+            w.Hiring.Seekers[0].Until = until;
+            g = TodoBuild(w).Tasks[0];
+            Check(g.Day == -1 && TodoSays(g, "about_applicant_open", "Sam 1"), "todo applicants: no day is given for one who looks until " + until + " (" + TodoTold(g) + ")");
+        }
         w.Hiring.Seekers[0].Taken = true;
         Check(TodoBuild(w).Tasks.Count == 0, "todo applicants: none who has been hired elsewhere");
         w = TodoSought(TodoApplied(1, ApplyStage.New));
@@ -45,7 +53,20 @@ internal static partial class Program
         w = TodoSought(TodoApplied(1, ApplyStage.New));
         w.Hiring.Seekers[0].Passive = true;
         w.Hiring.Seekers[0].Until = TodoDay + 4;
-        Check(TodoBuild(w).Tasks[0].Day == TodoDay + 3, "todo applicants: one a search firm found waits to the day before they take other work");
+        g = TodoBuild(w).Tasks[0];
+        Check(g.Day == TodoDay + 3 && TodoSays(g, "about_applicant", "Sam 1", (TodoDay + 3).ToString()),
+            "todo applicants: one a search firm found waits to the day before they go back, the rule's own day ("
+            + TodoTold(g) + ")");
+        // every post of the ad is filled
+        Applicant hired = TodoApplied(2, ApplyStage.Accepted);
+        hired.Start = TodoDay + 5;
+        w = TodoSought(TodoApplied(1, ApplyStage.New), hired);
+        Check(TodoBuild(w).Tasks.Count == 0, "todo applicants: none once the ad has nothing left to fill (" + TodoIds(TodoBuild(w)) + ")");
+        w.Hiring.Applicants[0].RivalBid = 2300;
+        w.Hiring.Applicants[0].RivalLapse = TodoDay + 2;
+        Check(TodoBuild(w).Tasks.Count == 0, "todo applicants: nor one a rival wants then");
+        w.Hiring.Ads[0].Posts = 2;
+        Check(TodoBuild(w).Tasks.Count == 1, "todo applicants: with a post left they are");
     }
 
     private static void TodoCannotStart()
@@ -80,12 +101,20 @@ internal static partial class Program
         a.OfferDay--;
         Check(TodoCountOf(TodoBuild(w), TodoKind.CounterOffer) == 0, "todo counter offer: none the day after");
         a.OfferDay = TodoDay;
+        w.Hiring.Seekers[0].Until = TodoDay + 2;
+        t = TodoFind(TodoBuild(w), TodoKind.CounterOffer, "1");
+        Check(t?.Day == TodoDay + HiringCatalogue.OfferDays, "todo counter offer: the day is the one their page gives; that they may be gone sooner is said of everybody (" + TodoTold(t) + ")");
+        w.Hiring.Seekers[0].Passive = true;
+        t = TodoFind(TodoBuild(w), TodoKind.CounterOffer, "1");
+        Check(t?.Day == TodoDay + 1 && TodoSays(t, "leave_counter", (TodoDay + 1).ToString()), "todo counter offer: one a search firm found goes back on the day the rule says (" + TodoTold(t) + ")");
+        w.Hiring.Seekers[0].Passive = false;
         a.RivalBid = 2300;
         a.RivalBy = "Vector";
         a.RivalLapse = TodoDay + 1;
         TodoList list = TodoBuild(w);
         t = TodoFind(list, TodoKind.CounterOffer, "1");
-        Check(list.Tasks.Count == 1 && t != null && t.Day == TodoDay + 1 && TodoSays(t, "leave_rivalbid", "Vector"), "todo counter offer: a rival's bid that runs out sooner sets the day ("
+        Check(list.Tasks.Count == 1 && t != null && t.Day == TodoDay + 1 && TodoSays(t, "leave_rivalbid", "Vector", (TodoDay + 1).ToString()),
+            "todo counter offer: a rival's bid that runs out sooner sets the day ("
             + TodoTold(t) + ")");
     }
 
@@ -94,14 +123,22 @@ internal static partial class Program
         Applicant a = TodoApplied(1, ApplyStage.Shortlisted);
         a.RivalBid = 2300;
         a.RivalBy = "Vector";
-        a.RivalLapse = TodoDay;
+        a.RivalLapse = TodoDay + 1;
         TodoWorld w = TodoSought(a);
         TodoList list = TodoBuild(w);
         TechTask t = TodoFind(list, TodoKind.RivalBid, "1");
-        Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Person) && t.Main.Pick == "app:1" && t.Urgency == TodoUrgency.Decide && t.Day == TodoDay && TodoSays(t, "about_rivalbid", "Sam 1", "Vector"),
-            "todo rival bid: a row of its own on the last day to beat it; the offer needs a pay, so the page opens (" + TodoTold(t) + ")");
-        a.RivalLapse = TodoDay - 1;
-        Check(TodoCountOf(TodoBuild(w), TodoKind.RivalBid) == 0, "todo rival bid: none once it is too late");
+        Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Person) && t.Main.Pick == "app:1" && t.Urgency == TodoUrgency.Decide && t.Day == TodoDay
+            && TodoSays(t, "about_rivalbid", "Sam 1", "Vector", "$23.00")
+            && TodoSays(t, "leave_rivalbid", "Vector", TodoDay.ToString()),
+            "todo rival bid: a row of its own on the last day to match it; the offer needs a pay, so the page opens (" + TodoTold(t) + ")");
+        a.RivalLapse = TodoDay;
+        Check(TodoBuild(w).Tasks.Count == 0, "todo rival bid: none on the bid's own last day, since an offer is answered the morning after (" + TodoIds(TodoBuild(w)) + ")");
+        a.Stage = (int)ApplyStage.Offered;   // why: the rules themselves take them that morning, whatever the player offered
+        a.Offer = a.RivalBid * 2;
+        a.OfferDay = TodoDay;
+        HiringRules.Day(w.Hiring, TodoDay + 1, 0, false, new string[0], (family, level) => 2000, new string[0], null);
+        HiringRules.Answers(w.Hiring, TodoDay + 1, 1000, null, null);
+        Check(a.At == ApplyStage.Withdrawn, "todo rival bid: an offer made that day is lost (" + a.At + ")");
     }
 
     private static void TodoEmptyAd()
@@ -152,6 +189,17 @@ internal static partial class Program
         Check(list.Tasks.Count == 0 && list.Handled == 2, "todo hiring manager: those to the manager's ad are one thing taken over, the one who asks for more another (" + TodoIds(list) + ", "
             + list.Handled
             + ")");
+        // what the manager leaves after a pick lapses by itself, on whatever day
+        w.Hiring.Applicants[0].Day = TodoDay - HiringCatalogue.ApplicantDays;
+        w.Hiring.Seekers[0].Passive = true;
+        w.Hiring.Seekers[0].Until = TodoDay + 1;
+        w.Hiring.Applicants[1].RivalBid = 2300;
+        w.Hiring.Applicants[1].RivalLapse = TodoDay + 1;
+        list = TodoBuild(w);
+        Check(list.Tasks.Count == 0 && list.Handled == 2, "todo hiring manager: those left over are no row on their last day either (" + TodoIds(list) + ", " + list.Handled + ")");
+        w.Hiring.Applicants[1].RivalBid = 0;
+        w.Hiring.Applicants[0].Day = TodoDay;
+        w.Hiring.Seekers[0].Passive = false;
         w.Places[0].ManagerAway = TodoPeople.AwaySick;
         list = TodoBuild(w);
         Check(list.Handled == 0 && TodoSays(TodoFind(list, TodoKind.CounterOffer, "3"), "away_sick", "Anna Reyes") && TodoSays(TodoFind(list, TodoKind.Applicants, "*"), "away_sick", "Anna Reyes"),

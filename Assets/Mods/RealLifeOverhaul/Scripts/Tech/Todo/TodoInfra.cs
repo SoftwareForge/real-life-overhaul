@@ -63,6 +63,12 @@ namespace RealLifeOverhaul.Tech
                 string what = !d.Power && !d.Net ? "supply" : d.Power ? "net" : "power";
                 TechTask t = Row(p, TodoKind.CentreDown, TodoUrgency.Now, "no" + what, what, pick);
                 t.Ongoing = true;
+                if (!d.Net)
+                {
+                    string mbps = TodoLines.Number(InfraCatalogue.NetNeeded);   // a line that is too slow counts as none
+                    TodoLines.What(t, "what_no" + what, "mbps", mbps);
+                    t.About = TodoLines.Line("about_no" + what, "mbps", mbps);
+                }
                 t.How = TodoLines.Line("how_utilities");
                 t.Leave = TodoLines.Line("leave_down");
                 Utilities(t, p);

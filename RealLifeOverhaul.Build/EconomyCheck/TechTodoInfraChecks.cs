@@ -19,13 +19,15 @@ internal static partial class Program
     {
         TodoWorld w = TodoHalls(out DataCentre d);
         Check(TodoBuild(w).Tasks.Count == 0, "todo centre down: none of a centre in order");
+        string mbps = InfraCatalogue.NetNeeded.ToString();   // a slower line is no better than none
         foreach ((bool power, bool net, string what) in new[] { (false, true, "power"), (true, false, "net"), (false, false, "supply") })
         {
             d.Power = power;
             d.Net = net;
             TechTask t = TodoFind(TodoBuild(w), TodoKind.CentreDown, what, "hall");
             Check(TodoIs(t, TodoAct.Internet, TodoAct.Open) && t.Main.Place == "hall" && t.Firm == "East Hall" && t.Urgency == TodoUrgency.Now && t.Ongoing && t.Tab == TodoRules.TabInfra
-                && t.Pick == "dc:hall" && TodoSays(t, "what_no" + what), "todo centre down: without " + what + " it stands still, and the button opens Utilities (" + TodoTold(t) + ")");
+                && t.Pick == "dc:hall" && TodoSays(t, "what_no" + what) && (net || TodoSays(t, "what_no" + what, mbps) && TodoSays(t, "about_no" + what, mbps)),
+                "todo centre down: without " + what + " it stands still, and the button opens Utilities (" + TodoTold(t) + ")");
         }
         d.Racks = 0;
         Check(TodoCountOf(TodoBuild(w), TodoKind.CentreDown) == 0, "todo centre down: an empty hall has nothing to lose");

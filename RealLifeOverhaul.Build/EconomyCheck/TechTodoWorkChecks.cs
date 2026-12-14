@@ -24,7 +24,8 @@ internal static partial class Program
     // A world of one firm, "todo", with a usual week of so many points from so many people; registered, and with a product on sale if its kind makes any.
     private static TodoWorld TodoWorldOf(FirmKind kind, int engineering, int builders, params Contract[] work)
     {
-        var w = new TodoWorld { Day = TodoDay, Firms = new FirmsFile { Seed = 3 }, Hiring = new HiringFile(), Format = new TodoWords() };
+        var w = new TodoWorld { Day = TodoDay, Firms = new FirmsFile { Seed = 3 },
+            Hiring = new HiringFile(), Format = new TodoWords(), Rate = cents => "$" + cents / 100 + "." + (cents % 100).ToString("00") };
         TodoPlaceIn(w, kind, "todo", engineering, builders);
         w.Firms.Contracts.AddRange(work);
         if (FirmsCatalogue.MakesProducts[(int)kind] != 0)
@@ -74,7 +75,7 @@ internal static partial class Program
         var w = new TodoWorld
         {
             Day = from.Day, Firms = from.Firms, Studio = from.Studio, Sector = from.Sector, Hiring = from.Hiring, Desks = from.Desks, Format = from.Format, Venture = from.Venture, Exits = from.Exits,
-            Terms = from.Terms, Infra = from.Infra, AgreeBp = from.AgreeBp, PayrollFull = from.PayrollFull, LicenceCents = from.LicenceCents, OwedWords = from.OwedWords
+            Terms = from.Terms, Infra = from.Infra, AgreeBp = from.AgreeBp, PayrollFull = from.PayrollFull, LicenceCents = from.LicenceCents, OwedWords = from.OwedWords, Rate = from.Rate
         };
         w.Places.AddRange(from.Places);
         w.People.AddRange(from.People);
@@ -122,13 +123,16 @@ internal static partial class Program
         var lines = new List<ViewLine>(t.WhoLines) { t.What, t.How, t.Who, t.About, t.Leave };
         foreach (ViewLine l in lines)
         {
-            if (l != null && l.Key == "reallife_todo_" + key && Array.TrueForAll(values, v => l.Pairs != null && Array.IndexOf(l.Pairs, v) >= 0))
+            if (TodoLine(l, key, values))
             {
                 return true;
             }
         }
         return false;
     }
+
+    private static bool TodoLine(ViewLine l, string key, params string[] values) =>
+        l != null && l.Key == "reallife_todo_" + key && Array.TrueForAll(values, v => l.Pairs != null && Array.IndexOf(l.Pairs, v) >= 0);
 
     private static string TodoTold(TechTask t)
     {

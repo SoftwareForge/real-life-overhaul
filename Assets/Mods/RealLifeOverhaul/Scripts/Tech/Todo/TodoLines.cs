@@ -25,9 +25,6 @@ namespace RealLifeOverhaul.Tech
         public static void What(TechTask t, string key, params string[] pairs) =>
             t.What = Line(key, t.Urgency == TodoUrgency.Now ? ViewTone.Bad : t.Urgency == TodoUrgency.Decide ? ViewTone.Warn : ViewTone.Plain, pairs);
 
-        /// <summary>The words of one part of a kind that is always grouped (TodoRules.Always): the group's own, so that no text is written that nobody sees.</summary>
-        public static void Part(TechTask t) => t.What = new ViewLine { Key = TodoRules.ManyKey(t.Kind), Pairs = new[] { "count", "1", "firm", t.Firm } };
-
         /// <summary>What is no firm but has rows of its own: a data centre, the cloud, a startup.</summary>
         public static TodoPlace Stand(string place, string name) => new TodoPlace { Firm = new SectorPlace { Place = place, Name = name } };
 
