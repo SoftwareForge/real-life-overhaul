@@ -262,10 +262,10 @@ namespace RealLifeOverhaul.Sessions
             return firm == null ? string.Empty : string.IsNullOrEmpty(firm.Street) ? firm.Name : WorkGame.Address(firm.Street, firm.Number);
         }
 
-        /// <summary>A notice of the game's, in its own words and colours.</summary>
-        public static void Tell(NotificationType type, string key, Dictionary<string, string> data, float seconds = 10f)
+        /// <summary>A notice of the game's, in its own words and colours; <paramref name="click"/>: what a press on it does besides putting it away.</summary>
+        public static void Tell(NotificationType type, string key, Dictionary<string, string> data, float seconds = 10f, Action click = null)
         {
-            Notifications.Show(type, key, data, seconds);
+            Notifications.Show(type, key, data, seconds, null, click);
         }
 
         /// <summary>The pairs of a session's outcome as the game's notice data.</summary>

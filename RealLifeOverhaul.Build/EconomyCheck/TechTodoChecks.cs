@@ -17,6 +17,7 @@ internal static partial class Program
         TodoWeekHook();
         TodoForecast();   // TechTodoForecastChecks.cs
         TodoShort();   // TechTodoShortChecks.cs
+        TodoSessions();   // TechTodoSessionChecks.cs
     }
 
     // Day 1 is a Monday: 2 a Tuesday, 3 a Wednesday, 6 a Saturday, 0 and 7 a Sunday.

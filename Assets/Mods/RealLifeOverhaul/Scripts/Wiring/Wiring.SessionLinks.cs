@@ -23,12 +23,18 @@ namespace RealLifeOverhaul
                 TechBridges.SessionDesk = SessionDesk;
                 SessionBridges.WorkHere = WorkHere;
                 SessionBridges.Work = Work;
+                TechBridges.SessionsWaiting = SessionsWaiting;
+                TechBridges.HandSession = HandSession;
+                SessionBridges.Reminder = Reminder;
                 SessionRegistry.Add(Meeting());
             }
 
             internal static void Disconnect()
             {
                 SessionRegistry.Remove(MeetingRules.Id);
+                SessionBridges.Reminder = null;
+                TechBridges.HandSession = null;
+                TechBridges.SessionsWaiting = null;
                 SessionBridges.Work = null;
                 SessionBridges.WorkHere = null;
                 TechBridges.SessionDesk = null;
@@ -134,6 +140,41 @@ namespace RealLifeOverhaul
                     Fault("SessionLinks.Work", e);
                 }
             }
+
+            // The sessions that wait at every firm, and one handed over without going there: the Tech app's to do list.
+            private static bool SessionsWaiting(List<SessionWait> into)
+            {
+                try
+                {
+                    SessionDirector sessions = SessionDirector.Instance;
+                    return sessions != null && sessions.Waiting(into);
+                }
+                catch (Exception e)
+                {
+                    Fault("SessionLinks.SessionsWaiting", e);
+                    into.Clear();   // no half a list
+                    return false;
+                }
+            }
+
+            private static bool HandSession(string place, string session)
+            {
+                try
+                {
+                    SessionDirector sessions = SessionDirector.Instance;
+                    return sessions != null && sessions.HandOver(place, session);
+                }
+                catch (Exception e)
+                {
+                    Fault("SessionLinks.HandSession", e);
+                    return false;
+                }
+            }
+
+            // The daily reminder's press: the Tech app where the first session waits at a tech firm, nothing for any other business.
+            private static Action Reminder(string type) => FirmsGame.KindOf(type) >= 0 ? Guard.Wrap(OpenWaiting) : null;
+
+            private static void OpenWaiting() => TechDirector.Instance?.OpenTech(TechDirector.TabFirms, null);
 
             // ---------------------------------------------------------------- the weekly team meeting
 

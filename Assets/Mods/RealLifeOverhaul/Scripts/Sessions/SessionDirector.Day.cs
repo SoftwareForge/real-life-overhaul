@@ -75,7 +75,7 @@ namespace RealLifeOverhaul.Sessions
                     new Dictionary<string, string>(4)
                     {
                         { "session", SessionText.T(firstKind.TitleKey) }, { "business", firstFirm.Name }, { "count", SessionText.Whole(waiting) }, { "address", SessionGame.AddressOf(firstFirm) }
-                    }, 10f);
+                    }, 10f, SessionBridges.ReminderAt(firstFirm.Type));
             }
             if (Verbose && (held > 0 || waiting > 0))
             {
