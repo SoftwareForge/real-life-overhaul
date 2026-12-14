@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+
+namespace RealLifeOverhaul.Tech
+{
+    /// <summary>The kinds of role a firm can lack, in the order the lists show them.</summary>
+    public enum ShortRole
+    {
+        Builders = 0, Designers = 1, Support = 2, Reliability = 3, Security = 4, Testers = 5, Sellers = 6
+    }
+
+    /// <summary>One kind of role a firm lacks, why it matters, and what the player (or the firm's manager) is already doing about it.</summary>
+    public sealed class RoleShort
+    {
+        public ShortRole Role;
+        public int Count;                      // people short, with the accepted hires who have not started already taken off; 21 is "20 or more"
+        public string Place = string.Empty, Firm = string.Empty;
+        public int Contract, Product;          // the contract or product it is because of, 0 none
+        public bool Harm;                      // work already late, or customers leaving
+        public int AdUntil, Applicants;        // the player's own open ad or search for it: its last day, and the applicants still to decide on
+        public int Starting, StartDay;         // accepted hires who have not started, and the day the first starts
+        public string LooksName;               // the Tech manager is looking (a hiring duty, at work), or null
+
+        /// <summary>Somebody is looking: the player's open ad or search, or the manager. Hires are not part of it; they are taken off <see cref="Count"/>.</summary>
+        public bool UnderWay => AdUntil > 0 || LooksName != null;
+
+        /// <summary>The TalentCatalogue role a new ad for this starts with, for a firm of a kind.</summary>
+        public int RoleFor(int firmKind)
+        {
+            switch (Role)
+            {
+                case ShortRole.Builders: return TechShort.BuilderRole(firmKind);
+                case ShortRole.Designers: return TalentCatalogue.UxDesigner;
+                case ShortRole.Support: return TalentCatalogue.CustomerSuccess;
+                case ShortRole.Reliability: return TalentCatalogue.Sre;
+                case ShortRole.Security: return TalentCatalogue.SecurityAnalyst;
+                case ShortRole.Testers: return TalentCatalogue.QaTester;
+                default: return TalentCatalogue.SalesExecutive;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Which roles a firm lacks, the one source for the task list, the contract, product and firm pages and Open Roles. Builders and designers come from the forecast,
+    /// support exactly, the other four as the firm's page names them (<see cref="SectorViews.Next"/>). Accepted hires who have not started are taken off; an open ad
+    /// or search for that kind of role at the place, or the manager looking, makes the row under way. Game-free. COST: a pass over the ads and applicants.
+    /// </summary>
+    public static class TechShort
+    {
+        /// <summary>
+        /// Adds a firm's missing roles to <paramref name="into"/> (it is not cleared): builders and designers, then support, reliability, security, testers and sellers.
+        /// Without the sector (<paramref name="s"/> null) only the forecast's two roles are known, and no place to match ads to.
+        /// </summary>
+        public static void Of(SectorPlace s, Forecast f, HiringFile hiring, ManagerPost post, bool managerThere, int day, List<RoleShort> into)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            string place = s != null ? s.Place : string.Empty, firm = s != null ? s.Name : string.Empty;
+            int builders = f.Known ? f.Short.Builders : 0, designers = f.Known ? f.Short.Designers : 0, product = 0;
+            int because = f.Known ? f.Short.Because : 0, becauseDesign = f.Known ? f.Short.BecauseDesign : 0;
+            // a product has no need of builders, so nobody at all building it is the only shortage there
+            if (s != null && f.Products.Count > 0 && s.Team.Builders + s.Team.Ml == 0)
+            {
+                builders = Math.Max(builders, 1);
+                product = f.Products[0].Id;
+            }
+            Put(into, new RoleShort { Role = ShortRole.Builders, Place = place, Firm = firm, Contract = because, Product = product, Harm = because != 0 && f.Of(because).Late },
+                builders, hiring, post, managerThere, day);
+            Put(into, new RoleShort { Role = ShortRole.Designers, Place = place, Firm = firm, Contract = becauseDesign, Harm = becauseDesign != 0 && f.Of(becauseDesign).Late },
+                designers, hiring, post, managerThere, day);
+            if (s != null)
+            {
+                Gaps(s, place, firm, hiring, post, managerThere, day, into);
+            }
+        }
+
+        // The tests of SectorViews.Gap, each on its own so that every gap shows, not only the first.
+        private static void Gaps(SectorPlace s, string place, string firm, HiringFile hiring, ManagerPost post, bool there, int day, List<RoleShort> into)
+        {
+            SectorTeam t = s.Team;
+            int kind = SectorRules.Clamp(s.Kind, 0, (int)FirmKind.Count - 1);
+            if (s.SupportNeeded > t.Support && s.Customers > 0)
+            {
+                Put(into, new RoleShort { Role = ShortRole.Support, Place = place, Firm = firm, Harm = true }, (int)TeamNeedRules.Support(s.SupportNeeded, t.Support).More, hiring, post, there, day);
+            }
+            if ((kind == (int)FirmKind.Software || kind == (int)FirmKind.AiLab) && s.Customers > 0 && t.Reliability == 0)
+            {
+                Put(into, new RoleShort { Role = ShortRole.Reliability, Place = place, Firm = firm }, 1, hiring, post, there, day);
+            }
+            if (s.Customers > 1000 && t.Security == 0)
+            {
+                Put(into, new RoleShort { Role = ShortRole.Security, Place = place, Firm = firm }, 1, hiring, post, there, day);
+            }
+            if (t.Builders >= 4 && t.Testers == 0 && FirmsCatalogue.MakesProducts[kind] != 0)
+            {
+                Put(into, new RoleShort { Role = ShortRole.Testers, Place = place, Firm = firm }, 1, hiring, post, there, day);
+            }
+            if (t.Sellers == 0 && (FirmsCatalogue.TakesWork[kind] != 0 || kind == (int)FirmKind.Software))
+            {
+                Put(into, new RoleShort { Role = ShortRole.Sellers, Place = place, Firm = firm }, 1, hiring, post, there, day);
+            }
+        }
+
+        // Takes the accepted hires off, leaves the row out at none, and says who is looking.
+        private static void Put(List<RoleShort> into, RoleShort r, int count, HiringFile hiring, ManagerPost post, bool there, int day)
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+            r.Starting = Starters(hiring, r.Place, r.Role, day, out r.StartDay);
+            bool most = (r.Role == ShortRole.Builders || r.Role == ShortRole.Designers) && count > FirmForecast.MostPeople;   // "20 or more": not counted down
+            r.Count = most ? count : Math.Max(0, count - r.Starting);
+            if (r.Count == 0)
+            {
+                return;
+            }
+            for (int i = 0; hiring != null && i < hiring.Ads.Count; i++)
+            {
+                JobAd ad = hiring.Ads[i];
+                if (ad.Place != r.Place || !ad.Open(day) || !Fits(r.Role, TalentCatalogue.Role(ad.Role)) || HireOffers.Full(hiring, ad))
+                {
+                    continue;
+                }
+                if (post != null && there && post.Has(FirmManagerCatalogue.DutyHire) && post.Ads.Contains(ad.Id))
+                {
+                    r.LooksName = post.Name;   // the manager's ad is the manager looking, not the player's
+                }
+                else
+                {
+                    r.AdUntil = Math.Max(r.AdUntil, ad.To);
+                    r.Applicants += Deciding(hiring, ad.Id);
+                }
+            }
+            into.Add(r);
+        }
+
+        // Applicants of an ad who have not been taken on or turned away.
+        private static int Deciding(HiringFile hiring, int ad)
+        {
+            int n = 0;
+            for (int i = 0; i < hiring.Applicants.Count; i++)
+            {
+                Applicant a = hiring.Applicants[i];
+                n += a.Ad == ad && a.Live && a.Stage < (int)ApplyStage.Accepted ? 1 : 0;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// How many accepted hires for a kind of role at a place have not started, whichever ad or search brought them, and the day the first starts (today, for one whose
+        /// day has come and who could not start yet; 0 with none). A hire whose ad is gone has been withdrawn and does not count.
+        /// </summary>
+        public static int Starters(HiringFile hiring, string place, ShortRole role, int day, out int startDay)
+        {
+            startDay = 0;
+            int n = 0;
+            for (int i = 0; hiring != null && i < hiring.Applicants.Count; i++)
+            {
+                Applicant a = hiring.Applicants[i];
+                JobAd ad = a.Stage == (int)ApplyStage.Accepted ? hiring.AdOf(a.Ad) : null;
+                if (ad == null || ad.Place != place || !Fits(role, TalentCatalogue.Role(ad.Role)))
+                {
+                    continue;
+                }
+                int starts = Math.Max(a.Start, day);
+                startDay = n++ == 0 ? starts : Math.Min(startDay, starts);
+            }
+            return n;
+        }
+
+        /// <summary>True for a role of the kind: builders are everybody whose points build (the team lines count them so), the rest by family or role.</summary>
+        public static bool Fits(ShortRole kind, RoleDef r)
+        {
+            if (r == null)
+            {
+                return false;
+            }
+            switch (kind)
+            {
+                case ShortRole.Builders: return FirmsRules.Builds(r);
+                case ShortRole.Designers: return r.Family == Family.Design;
+                case ShortRole.Support: return r.Family == Family.Support;
+                case ShortRole.Reliability: return r.Id == TalentCatalogue.Sre || r.Id == TalentCatalogue.DevOps;
+                case ShortRole.Security: return r.Family == Family.Security;
+                case ShortRole.Testers: return r.Id == TalentCatalogue.QaTester;
+                default: return r.Family == Family.Commercial;
+            }
+        }
+
+        /// <summary>The first role a firm of the kind wants that builds, else a software engineer.</summary>
+        internal static int BuilderRole(int firmKind)
+        {
+            var wanted = new int[3];
+            int n = FirmsRules.Wanted(firmKind, wanted);
+            for (int i = 0; i < n; i++)
+            {
+                if (FirmsRules.Builds(TalentCatalogue.Role(wanted[i])))
+                {
+                    return wanted[i];
+                }
+            }
+            return TalentCatalogue.SoftwareEngineer;
+        }
+    }
+}
