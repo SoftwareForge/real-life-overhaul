@@ -63,13 +63,14 @@ internal static partial class Program
         Check(post != null && thread != null && text != null && ReferenceEquals(TextServicePrompt.ExamplesFor(post), TextServicePrompt.Examples(TextServicePrompt.Kind.Post))
               && ReferenceEquals(TextServicePrompt.ExamplesFor(thread), TextServicePrompt.Examples(TextServicePrompt.Kind.Reply))
               && ReferenceEquals(TextServicePrompt.ExamplesFor(text), TextServicePrompt.Examples(TextServicePrompt.Kind.Message)) && TextServicePrompt.ExamplesFor(old) == null
-              && TextServicePrompt.For(post, "en") == TextServicePrompt.Of("en") && TextServicePrompt.For(text, "en") == TextServicePrompt.Of("en")
+              && TextServicePrompt.For(post, "en") == TextServicePrompt.Of("en") + "\n\n" + TextServicePrompt.PostRule && ReferenceEquals(TextServicePrompt.For(post, "de"), TextServicePrompt.For(post, "de"))
+              && TextServicePrompt.For(thread, "en") == TextServicePrompt.Of("en") && TextServicePrompt.For(text, "en") == TextServicePrompt.Of("en")
               && ReferenceEquals(TextServicePrompt.For(text, "de"), TextServicePrompt.For(text, "de")) && TextServicePrompt.For(text, "nl") == TextServicePrompt.Of("en")
               && TextServicePrompt.KindOf("review") == TextServicePrompt.Kind.Post && TextServicePrompt.KindOf("paper") == TextServicePrompt.Kind.Post
               && TextServicePrompt.KindOf("comment") == TextServicePrompt.Kind.Reply && TextServicePrompt.KindOf("dm") == TextServicePrompt.Kind.Message
               && TextServicePrompt.KindOf("spoken") == TextServicePrompt.Kind.Message && TextServicePrompt.KindOf(null) == TextServicePrompt.Kind.Message
               && (old == null || TextServicePrompt.For(old, "de") == TextCard.ServiceSystem(old.Data, "de")),
-            "your own AI, the prompt: a post, a review or the paper get the post examples, a comment or a reply the reply examples, a text, a direct message or a spoken line the message examples; made once; an older card keeps the old turn and no examples");
+            "your own AI, the prompt: a post, a review or the paper get the post examples, a comment or a reply the reply examples, a text, a direct message or a spoken line the message examples; a citizen's post has its own rule after the others; made once; an older card keeps the old turn and no examples");
     }
 
     private static TextsHub OwnAiHub(TextQueue packQ, TextQueue serviceQ, List<string> lines, Func<bool> verbose)

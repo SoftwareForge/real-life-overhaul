@@ -5,6 +5,8 @@ namespace RealLifeOverhaul.Texts
     /// <summary>The hub's request to the AI service: its card, why it cannot go, and the reasons a request is not asked.</summary>
     public sealed partial class TextsHub
     {
+        private int _openings;   // citizens' posts sent to the service: each begins another way (TextOpenings)
+
         // The request to the AI service with the newest card, in the game's language; false, with why, when it cannot go. A
         // spoken line waits for the service, the end of the wait kept for the pack.
         private bool ToService(TextRequest r, double now)
@@ -30,6 +32,10 @@ namespace RealLifeOverhaul.Texts
             if (intent.Data >= TextIntents.DataV6)
             {
                 Six(r, intent, sheet, w, Language);
+            }
+            if (TextOpenings.Has(intent))
+            {
+                TextOpenings.Put(sheet, _openings++);
             }
             job.Card = w.Card = TextCard.Card(sheet);
             job.System = TextServicePrompt.For(intent, Language);   // the service's own turn: the card explained

@@ -64,6 +64,12 @@ namespace RealLifeOverhaul.Texts
             + "Earlier calls are over: never repeat their lines or take their days for today's. "
             + "End with a statement, not a question.";
 
+        /// <summary>The rule of a citizen's post, after the rules of every card: what its opening line means (TextOpenings), and to stay with the topic.</summary>
+        public const string PostRule =
+            "These cards are posts on Flare. The topic in facts is what the whole post is about, from the first sentence to the last. "
+            + "The opening line says what the first sentence is: follow it in your own words, and never begin with Just. "
+            + "Write one or two whole sentences, never a title, and no price, hour or year. Do not tell where you are coming from or got back from.";
+
         // The examples of each kind, a card and its message in turn: sent as user and assistant turns. Their first words differ
         // from each other and are plain, since a model tends to begin as they do.
         private static readonly string[] Posts =
@@ -101,15 +107,15 @@ namespace RealLifeOverhaul.Texts
             "Tried to call you, no worries if you are swamped. Ring me back when the shop lets you breathe."
         };
 
-        // Mom's first: a small model takes words from the last one. Nothing in her call is a state of the player's: a cold here was the player's in real ones.
+        // Mom's first: a small model takes words from the last one. Her call is about her own street: a cold or a shelf of the player's here was the player's in real ones.
         private static readonly string[] Calls =
         {
             "who: Mom, 63, retired\nrole: your mother\nmood: in a good mood\nstyle: fussy\nplayer: Noor\nwhen: Sunday 11:20\n"
             + "news: your child Noor is on the phone with you; "
-            + "you said \"There you are, I was just thinking of you.\" and they answered \"The shelf is finally up, it only wobbles a little.\"; answer that\n"
-            + "history:\n  Mom: There you are, I was just thinking of you.\n"
-            + "  Noor: The shelf is finally up, it only wobbles a little.\nwrite: phone call reply\nlang: en",
-            "A little wobble never hurt a shelf, just keep the good plates off it.",
+            + "you said \"The neighbour's cat sat on my step again.\" and they answered \"Again?\"; answer that\n"
+            + "history:\n  Mom: The neighbour's cat sat on my step again.\n"
+            + "  Noor: Again?\nwrite: phone call reply\nlang: en",
+            "Every morning, and it looks at me as if I were the visitor.",
             "who: Rosa Quinn, 47, bartender, lives in Lower Manhattan\nrole: a close friend\nmood: fine\nstyle: dry\nplayer: Noor\n"
             + "when: Friday 16:05\nnews: Noor is on the phone with you; "
             + "you said \"How are things at Petal Lane?\" and they answered \"Not bad\"; answer that\nfacts: Petal Lane is Noor's own business, Rosa has no part in it\n"
@@ -125,6 +131,7 @@ namespace RealLifeOverhaul.Texts
         // Made the first time each is asked: a language in TextLanguages.All's order (English for any other code).
         private static readonly string[] Made = new string[TextLanguages.All.Length];
         private static readonly string[] MadeCall = new string[TextLanguages.All.Length];   // ...with the call rule after it
+        private static readonly string[] MadePost = new string[TextLanguages.All.Length];   // ...with the post rule after it
 
         /// <summary>The kind of example a card's shape asks for (TextIntents.ShapeOf).</summary>
         public static Kind KindOf(string shape)
@@ -184,7 +191,7 @@ namespace RealLifeOverhaul.Texts
             return n;
         }
 
-        /// <summary>The system turn for an intent in a language, a call's with the call rule at the end; before data v6 the pack's own (TextCard.ServiceSystem).</summary>
+        /// <summary>The system turn for an intent in a language, a call's and a citizen's post's with their rule at the end; before data v6 the pack's own.</summary>
         public static string For(TextIntent intent, string lang)
         {
             if (intent == null || intent.Data < TextIntents.DataV6)
@@ -196,6 +203,10 @@ namespace RealLifeOverhaul.Texts
             if (KindOf(intent.Shape) == Kind.Call)
             {
                 return MadeCall[at] ?? (MadeCall[at] = Of(code) + "\n\n" + CallRule);   // nothing of the request in it: a local server keeps the prefix
+            }
+            if (TextOpenings.Has(intent))
+            {
+                return MadePost[at] ?? (MadePost[at] = Of(code) + "\n\n" + PostRule);
             }
             return Made[at] ?? (Made[at] = Of(code));
         }
