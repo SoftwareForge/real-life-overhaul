@@ -10,6 +10,8 @@ internal static partial class Program
         TodoWeekKeeps();
         TodoWeekKnown();
         TodoWeekNobodyThen();
+        TodoWeekOwner();
+        TodoWeekBuilders();
         TodoWeekSaved();
         TodoWeekOldSave();
         TodoWeekHook();
@@ -83,6 +85,46 @@ internal static partial class Program
         var big = new FirmWeek();
         big.Saw(3, new Crew { Engineering = int.MaxValue }, 1, 1);
         Check(big.On(3, 1000, 1, 0, 0).Engineering > 0, "todo week: a large figure does not overflow into a negative one");
+    }
+
+    // The owner's own hours at a desk are in the crew's points, but the owner is in no count of the people.
+    private static void TodoWeekOwner()
+    {
+        int each = (int)TeamNeedRules.DefaultPoints;
+        var w = new FirmWeek();
+        w.Saw(1, new Crew { Engineering = 7 }, 0, 0);
+        w.Saw(2, new Crew { Design = 6, Web = 5 }, 0, 0);
+        w.Saw(6, new Crew { Engineering = 4, Design = 3, Web = 2 }, 0, 0);
+        Check(w.On(8, 0, 0, 0, 0).Engineering == 7 && w.On(9, 0, 0, 0, 0).Design == 6 && w.On(9, 0, 0, 0, 0).Web == 5, "todo week owner: the points of a day with nobody but the owner come again");
+        Check(w.On(8, 1, 0, 1, 0).Engineering == 7 + 2 * each && w.On(9, 0, 1, 0, 1).Design == 6 + 2 * each && w.On(9, 0, 1, 0, 1).Web == 5,
+            "todo week owner: each person there now or still to start adds the usual points to the owner's");
+        Crew saturday = w.On(13, 2, 2, 1, 1);
+        Check(saturday.Engineering == 4 && saturday.Design == 3 && saturday.Web == 2, "todo week owner: a Saturday the owner worked keeps the owner's points, and others add nothing to it");
+        var big = new FirmWeek();
+        big.Saw(3, new Crew { Engineering = int.MaxValue, Design = int.MaxValue }, 0, 0);
+        Check(big.On(3, 5, 5, 0, 0).Engineering == int.MaxValue && big.On(3, 5, 5, 0, 0).Design == int.MaxValue, "todo week owner: a large figure does not overflow");
+    }
+
+    // The builders kept with a week are those whose points the day puts into engineering, the ML people included (TeamAt counts those apart).
+    private static void TodoWeekBuilders()
+    {
+        bool same = true;
+        for (int i = 0; i < TalentCatalogue.RoleCount; i++)
+        {
+            var c = new Crew();
+            int seniors = 0;
+            long faults = 0;
+            FirmsRules.Join(ref c, TalentCatalogue.Role(i), 8, 8, false, 100, ref seniors, ref faults);
+            same &= c.Engineering > 0 == FirmsRules.Builds(TalentCatalogue.Role(i));
+        }
+        Check(same && FirmsRules.Builds(TalentCatalogue.Role(TalentCatalogue.MlEngineer)) && FirmsRules.Builds(TalentCatalogue.Role(TalentCatalogue.ResearchScientist))
+              && FirmsRules.Builds(TalentCatalogue.Role(TalentCatalogue.DataScientist)),
+            "todo week builders: the roles that build are exactly those whose points are engineering, the ML people among them");
+        string desk = ModSource(@"Tech\TechDirector.SectorDesk.cs");
+        int ml = desk.IndexOf("t.Ml++;", StringComparison.Ordinal), testers = desk.IndexOf("t.Testers++;", StringComparison.Ordinal);
+        int builds = desk.IndexOf("else if (FirmsRules.Builds(r))", StringComparison.Ordinal);
+        Check(ml > 0 && testers > ml && builds > testers && ModSource(@"Tech\TechDirector.Firms.cs").Contains("Week.Saw(workedDay, _firms[i].Crew, team.Builders + team.Ml, team.Designers)"),
+            "todo week builders: the team lines count the ML people apart from the other builders, so the week adds them");
     }
 
     private static void TodoWeekSaved()

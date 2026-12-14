@@ -20,6 +20,7 @@ internal static partial class Program
         TodoHealthyBesideLate();
         TodoNoWeek();
         TodoNobody();
+        TodoOwnerAlone();
         TodoTwenty();
         TodoDesignersApart();
         TodoServiceAhead();
@@ -194,6 +195,31 @@ internal static partial class Program
         // people who are there and brought nothing all week: a newcomer counts by the usual points, not as nothing
         Forecast idle = FirmForecast.Run(TodoAsk(TodoFirm(0, 0, 0, 2, 0), 212, 2, 0, TodoWork(1, WorkKind.Website, 60, 0, 211, 231)));
         Check(idle.Of(1).Finish == -1 && idle.Short.Builders == 1, "todo nobody: a team that brought nothing all week does not make twenty too few (" + idle.Short.Builders + ")");
+    }
+
+    // Nobody employed, the owner at a desk: the owner's points do the work, and people are asked for only where those are too few.
+    private static void TodoOwnerAlone()
+    {
+        Forecast f = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0), 212, 0, 0, TodoWork(1, WorkKind.Website, 60, 0, 211, 231)));
+        Check(f.Of(1).Finish > 212 && f.Of(1).Finish <= 231 && !f.Of(1).Threatened && f.Of(1).PerDay > 0 && f.Short.Builders == 0,
+            "todo owner: an owner working alone finishes in time and nobody is short (" + f.Of(1).Finish + ")");
+        // 80 points in the five working days to day 219: the owner's 8 a day and one more's usual 8 are just enough, a point more is not
+        Forecast one = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0), 212, 0, 0, TodoWork(1, WorkKind.Integration, 80, 0, 190, 210)));
+        Forecast two = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0), 212, 0, 0, TodoWork(1, WorkKind.Integration, 81, 0, 190, 210)));
+        Check(one.Short.Builders == 1 && two.Short.Builders == 2, "todo owner: one more person adds the usual points to the owner's (" + one.Short.Builders + ", " + two.Short.Builders + ")");
+        // only Saturdays worked: they come again each week
+        var firm = new Firm { Place = "todo" };
+        for (int d = 1; d <= 5; d++)
+        {
+            firm.Week.Saw(d, default(Crew), 0, 0);
+        }
+        firm.Week.Saw(6, new Crew { Engineering = 10 }, 0, 0);
+        Forecast saturdays = FirmForecast.Run(TodoAsk(firm, 212, 0, 0, TodoWork(1, WorkKind.Integration, 20, 0, 190, 210)));
+        Check(saturdays.Of(1).Finish == 224, "todo owner: 20 points at 10 each Saturday are done after the second, on Sunday 224 (" + saturdays.Of(1).Finish + ")");
+        var loaded = new Firm { Place = "todo" };
+        loaded.Week.Saw(6, new Crew { Engineering = 10 }, 0, 0);
+        Forecast early = FirmForecast.Run(TodoAsk(loaded, 217, 0, 0, TodoWork(1, WorkKind.Integration, 85, 0, 190, 216)));
+        Check(early.Known && early.Short.Builders == 1, "todo owner: with only a worked Saturday seen, one more person still adds the usual points (" + early.Short.Builders + ")");
     }
 
     private static void TodoTwenty()

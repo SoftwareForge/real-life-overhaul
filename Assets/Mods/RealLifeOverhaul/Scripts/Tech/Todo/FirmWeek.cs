@@ -85,7 +85,8 @@ namespace RealLifeOverhaul.Tech
             return n == 0 ? default(Crew) : new Crew { Engineering = (int)(engineering / n), Design = (int)(design / n), Web = (int)(web / n), Testing = (int)(testing / n) };
         }
 
-        // A seen day's points by the people now over those then; with nobody then, a working weekday brings the default points of each person now.
+        // A seen day's points by the people now over those then. With nobody then, its points are the owner's own hours: they stay, and a working weekday adds the
+        // default points of each person now.
         private Crew Of(int index, int builders, int designers)
         {
             WeekDay d = Days[index];
@@ -94,21 +95,24 @@ namespace RealLifeOverhaul.Tech
             {
                 c.Engineering = Scale(d.Engineering, builders, d.Builders);
             }
-            else if (Working(index))
+            else
             {
-                c.Engineering = Scale(TeamNeedRules.DefaultPoints, builders, 1);
+                c.Engineering = Joined(d.Engineering, Working(index) ? builders : 0);
             }
             if (d.Designers > 0)
             {
                 c.Design = Scale(d.Design, designers, d.Designers);
                 c.Web = Scale(d.Web, designers, d.Designers);
             }
-            else if (Working(index))
+            else
             {
-                c.Design = Scale(TeamNeedRules.DefaultPoints, designers, 1);
+                c.Design = Joined(d.Design, Working(index) ? designers : 0);
+                c.Web = d.Web;
             }
             return c;
         }
+
+        private static int Joined(long own, int people) => (int)Math.Min(int.MaxValue, own + TeamNeedRules.DefaultPoints * people);
 
         private static int Scale(long points, int now, int then) => (int)Math.Min(int.MaxValue, points * now / then);
 

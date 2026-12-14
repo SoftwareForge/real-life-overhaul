@@ -386,7 +386,8 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // Crews() counted the hours of the day before: each firm's usual week keeps them, with the builders and designers as the team lines count them.
+        // Crews() counted the hours of the day before: each firm's usual week keeps them, with the builders and designers as the team lines count them
+        // (the ML people stand apart there, but their points are engineering: FirmsRules.Join).
         private void KeepWeeks(int workedDay)
         {
             try
@@ -394,7 +395,7 @@ namespace RealLifeOverhaul.Tech
                 for (int i = 0; i < _firms.Count; i++)
                 {
                     SectorTeam team = TeamAt(_firms[i].File.Place);
-                    _firms[i].File.Week.Saw(workedDay, _firms[i].Crew, team.Builders, team.Designers);
+                    _firms[i].File.Week.Saw(workedDay, _firms[i].Crew, team.Builders + team.Ml, team.Designers);
                 }
             }
             catch (Exception e)

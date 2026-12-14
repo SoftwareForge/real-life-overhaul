@@ -9,7 +9,8 @@ namespace RealLifeOverhaul.Tech
         public Firm File;
         public FirmsFile Firms;
         public Crew Crew;                      // only what the usual week does not hold is read: product people, seniors and faults
-        public int Day, Builders, Designers;   // Day: the last day worked through, so the forecast starts with the next
+        public int Day;                        // the last day worked through, so the forecast starts with the next
+        public int Builders, Designers;        // counted as TechDirector.KeepWeeks does for the usual week: SectorTeam.Builders + Ml, and Designers; never the owner
         public bool Sector;                    // the sector's rules run (its product boost and feature limit)
     }
 
@@ -113,9 +114,9 @@ namespace RealLifeOverhaul.Tech
                 _newBuilders = _newDesigners = true;
                 for (int i = 0; i < _week.Length; i++)
                 {
-                    Crew more = ask.File.Week.On(i, ask.Builders, ask.Designers, 1, 1);
-                    _newBuilders &= more.Engineering <= 0;
-                    _newDesigners &= more.Design <= 0;
+                    Crew now = ask.File.Week.On(i, ask.Builders, ask.Designers, 0, 0), more = ask.File.Week.On(i, ask.Builders, ask.Designers, 1, 1);
+                    _newBuilders &= more.Engineering <= now.Engineering;
+                    _newDesigners &= more.Design <= now.Design;
                 }
                 Start(1, 1);
                 for (int i = 0; i < _week.Length; i++)
