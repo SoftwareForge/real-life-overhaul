@@ -958,6 +958,12 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoLines.cs" Link="Mod\Todo\TodoLines.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoWork.cs" Link="Mod\Todo\TodoWork.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoProducts.cs" Link="Mod\Todo\TodoProducts.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoPeople.cs" Link="Mod\Todo\TodoPeople.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoHiring.cs" Link="Mod\Todo\TodoHiring.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoMoney.cs" Link="Mod\Todo\TodoMoney.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoExits.cs" Link="Mod\Todo\TodoExits.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoStartups.cs" Link="Mod\Todo\TodoStartups.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoInfra.cs" Link="Mod\Todo\TodoInfra.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TodoMeetings.cs" Link="Mod\Todo\TodoMeetings.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Studio\StudioPace.cs" Link="Mod\StudioPace.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Firms\TechPathViews.cs" Link="Mod\TechPathViews.cs" />

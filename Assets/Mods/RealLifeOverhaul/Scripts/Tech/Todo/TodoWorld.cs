@@ -12,10 +12,13 @@ namespace RealLifeOverhaul.Tech
         public readonly List<RoleShort> Short = new List<RoleShort>(8);   // TechShort.Of for the firm
         public ManagerPost Post;                // the manager named in Tech, or null
         public string ManagerName;              // ...their name
-        public string ManagerAway;              // ...the key of why they do not act now (sick, on notice, not at work), null when they do
+        public string ManagerAway;              // ...why they do not act now: TodoPeople.AwaySick, AwayNotice or AwayGone (anything else that keeps them from it); null when they do
         public string DeskManager;              // who at work there takes desk sessions (SessionBridges.ManagerAt), or null
         public long StudioPoints = -1;          // TechDirector.StudioPointsAt; -1 before the studio's first day since loading (no entry), which is not the same as 0
         public long StudioTickets;              // TechDirector.StudioTicketsAt; 0 without one
+        public BakeOff Bake;                    // TechDirector.BakeFor; null as well where neither desk sessions nor the mod's own interface run: nothing else can enter it
+        public bool VcMeets;                    // an investor would meet the firm now: NextVc(CapOf(place), day) is 0 or more, asked only while it raises money
+        public string HandRefusal;              // ExitBridges.WhyNotHand, or SaleTermRules.WhyBoss where HandOverReady says no; asked only while a sale is agreed or a contract has ended
 
         public string Place => Firm.Place;
         public string Name => Firm.Name;
@@ -35,8 +38,19 @@ namespace RealLifeOverhaul.Tech
         public StudioFile Studio;               // null while the studio's rules do not run
         public SectorFile Sector;               // null while the sector's rules do not run
         public HiringFile Hiring;               // null without Open Roles
+        public VentureFile Venture;             // TechDirector.Ventures; null while startups are off
+        public ExitFile Exits;                  // TechDirector.Exits; null while startups are off
+        public TermFile Terms;                  // TechDirector.Terms; null without them
+        public InfraFile Infra;                 // the data centres and the cloud as read today (Name, Power, Net, Technicians); null without them
         public bool Desks = true;               // desk sessions run (TechBridges.DesksNow)
+        public int Year = 365;                  // GameCalendar.DaysPerYear
+        public int AgreeBp;                     // the player's own limit for agreeing a raise: RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, CompanyCatalogue.AgreeUpToMost) * 100
+        public bool PayrollFull;                // TalentFile.PayrollCount() has reached TalentStore.PayrollMost
+        public long LicenceCents;               // a year of the cloud's licence, cents at the start's prices: InfraRules.Licence(BuyScale)
+        public string OwedWords;                // TechText.Cents(InfraFile.Owed): it is kept at the prices of its day, unlike every other sum here
         public readonly List<TodoPlace> Places = new List<TodoPlace>(8);         // every tech firm of the player's, in the Firms tab's order
+        public readonly List<TodoPerson> People = new List<TodoPerson>(64);      // TechDirector.People, whole: those elsewhere are left out here
+        public readonly Dictionary<string, int> Mbps = new Dictionary<string, int>(4);   // TechBridges.CentreMbps of each data centre, by its place
         public readonly List<SessionWait> Sessions = new List<SessionWait>(16);  // TechBridges.SessionsWaiting, whole: those elsewhere are left out here
         public IStudioFormat Format;
 

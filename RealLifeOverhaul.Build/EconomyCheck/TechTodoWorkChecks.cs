@@ -71,12 +71,24 @@ internal static partial class Program
     // The list as the director builds it. A world is of one build, so its meetings are handed on to a new one.
     private static TodoList TodoBuild(TodoWorld from)
     {
-        var w = new TodoWorld { Day = from.Day, Firms = from.Firms, Studio = from.Studio, Sector = from.Sector, Hiring = from.Hiring, Desks = from.Desks, Format = from.Format };
+        var w = new TodoWorld
+        {
+            Day = from.Day, Firms = from.Firms, Studio = from.Studio, Sector = from.Sector, Hiring = from.Hiring, Desks = from.Desks, Format = from.Format, Venture = from.Venture, Exits = from.Exits,
+            Terms = from.Terms, Infra = from.Infra, AgreeBp = from.AgreeBp, PayrollFull = from.PayrollFull, LicenceCents = from.LicenceCents, OwedWords = from.OwedWords
+        };
         w.Places.AddRange(from.Places);
+        w.People.AddRange(from.People);
+        foreach (KeyValuePair<string, int> m in from.Mbps)
+        {
+            w.Mbps[m.Key] = m.Value;
+        }
         w.Sessions.AddRange(from.Sessions);
         TodoRead(w);
         var list = new TodoList();
         RealLifeOverhaul.Tech.TodoWork.Add(w, list);   // the checks have a TodoWork of their own
+        TodoPeople.Add(w, list);
+        TodoMoney.Add(w, list);
+        TodoInfra.Add(w, list);
         TodoMeetings.Add(w, list);
         foreach (TechTask t in list.Tasks)
         {

@@ -369,7 +369,7 @@ internal static partial class Program
         Check(links.Contains("StockBridges.Move = Move;") && ModSource(@"Tech\Venture\StockBridges.cs").Contains("Move = null;"), "tech36 sources: the market's bridge for a move is connected and cleared with the others");
         Check(!moves.Contains("Update()") && !MemberText(ModSource(@"Tech\TechDirector.ExitStock.cs"), "private bool StockFollowMoves(string place)").Contains("Update"), "tech36 sources: nothing runs each frame");
         string manager = ModSource(@"Tech\TechDirector.Manager.cs");
-        Check(manager.Contains("FirmManagerRules.Match(p.PoachBp, offerCeiling)") && manager.Contains("ManagerLeft(Profile p, LeaveKind why, int day)") && ModSource(@"Tech\TechDirector.People.cs").Contains("ManagerLeft(p, (LeaveKind)p.Leaving, day);"),
+        Check(manager.Contains("FirmManagerRules.Matches(post, true, p, ") && manager.Contains("ManagerLeft(Profile p, LeaveKind why, int day)") && ModSource(@"Tech\TechDirector.People.cs").Contains("ManagerLeft(p, (LeaveKind)p.Leaving, day);"),
             "tech36 sources: the manager matches a rival's offer by its own ceiling, and hears of those who leave through the game's own resignations too");
         string old = ModSource(@"Tech\People\RolesApp.Moves.cs"), kit = ModSource(@"Ui\Work\RolesLive.Moves.cs");
         Check(old.Contains("ManagerLeftLine(post)") && kit.Contains("ManagerLeftLine(post)") && old.Contains("reallife_tech_mgr_gripe_names") && kit.Contains("reallife_tech_mgr_gripe_names")

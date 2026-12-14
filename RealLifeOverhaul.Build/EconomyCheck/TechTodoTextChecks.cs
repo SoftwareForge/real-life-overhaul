@@ -120,9 +120,13 @@ internal static partial class Program
             TodoKind.Offer, TodoKind.Tender, TodoKind.NobodyCanWork, TodoKind.ContractLate, TodoKind.ContractFailing, TodoKind.ContractUnhappy, TodoKind.ContractSlipping, TodoKind.SupportShort,
             TodoKind.NobodyBuilds, TodoKind.TicketsUnanswered, TodoKind.Milestone, TodoKind.HitBonus, TodoKind.ReadyToLaunch, TodoKind.NoProduct, TodoKind.ConceptWaits, TodoKind.Playtest,
             TodoKind.Register, TodoKind.RoleLacking, TodoKind.SessionOutage, TodoKind.SessionIncident, TodoKind.SessionSpike, TodoKind.SessionScope, TodoKind.SessionRevision, TodoKind.SessionDue,
-            TodoKind.SessionFounding, TodoKind.SessionNoDesks
+            TodoKind.SessionFounding, TodoKind.SessionNoDesks, TodoKind.NoSeat, TodoKind.Leaving, TodoKind.RivalOffer, TodoKind.GameOffer, TodoKind.Raise, TodoKind.GameComplaint, TodoKind.Promotion,
+            TodoKind.Burnout, TodoKind.HireCannotStart, TodoKind.CounterOffer, TodoKind.RivalBid, TodoKind.Applicants, TodoKind.AdEndedEmpty, TodoKind.RepayDemand, TodoKind.TargetMissed,
+            TodoKind.SaleNotDone, TodoKind.ListingBlocked, TodoKind.Strike, TodoKind.HandOverStuck, TodoKind.TermSheet, TodoKind.RoundOpen, TodoKind.BoardQuestion, TodoKind.DirectorLoan,
+            TodoKind.OfferToBuy, TodoKind.BakeOff, TodoKind.Roadshow, TodoKind.FoundersAsk, TodoKind.FollowOn, TodoKind.CentreDown, TodoKind.CostsUnpaid, TodoKind.LicenceEnded, TodoKind.LicenceEnds,
+            TodoKind.TooFewTechnicians, TodoKind.ReviewDue, TodoKind.GrowthBlocked
         };
-        Check(TodoKindsSeen.SetEquals(collected), "todo texts: the checks before came across every kind of these areas (" + TodoKindsSeen.Count + " of " + collected.Length + ")");
+        Check(TodoKindsSeen.SetEquals(collected), "todo texts: the checks before came across every kind (" + TodoKindsSeen.Count + " of " + collected.Length + ")");
         Dictionary<string, string>[] words = LanguageWords(out string[] codes);
         if (!LanguagesRead("todo texts", words, codes))
         {

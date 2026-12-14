@@ -81,11 +81,14 @@ namespace RealLifeOverhaul.Tech
     }
 
     /// <summary>
-    /// A button of a task: its text, what it does and where. Place is always the firm. What the acts read besides:
-    /// Open: Tab (a Tech tab, never TabRoles) and Pick. Person: Pick, the person's id in Open Roles; null is its Team tab.
+    /// A button of a task: its text, what it does and where. Place is always the firm, or the data centre. What the acts read besides:
+    /// Open: Tab (a Tech tab, never TabRoles) and Pick. Person: Pick, "pro:" and a person's id or "app:id" in Open Roles; null is its Team tab.
     /// NewAd: Arg, the TalentCatalogue role the ad starts with. Applicants: Arg 0 the applicants, 1 the ads (TodoLines.AdsOnly).
+    /// With a Pick ("app:id") Applicants is that applicant's page. GiveRise (Arg the basis points), RefuseRise, MatchRival, LetGo: Pick "pro:" and the person's id.
+    /// TakeCounter: Pick "app:id". BriefCrew: Place is the data centre. Licence: nothing.
     /// Take, Decline: Pick "work:id". Launch: Pick "prod:id". Bonus: Pick "prod:id", Arg the step of StudioCatalogue.BonusPool, 0 for no bonus.
-    /// Desk: Pick, the meeting's id. HandSession: Pick, the meeting's id, handed to the manager at work there. Register, Internet, Rota, Schedule: the place alone.
+    /// Desk: Pick, the meeting's id; null only marks the way to the office. HandSession: Pick, the meeting's id, handed to the manager at work there.
+    /// Register, Internet, Rota, Schedule: the place alone.
     /// </summary>
     public sealed class TodoPress
     {

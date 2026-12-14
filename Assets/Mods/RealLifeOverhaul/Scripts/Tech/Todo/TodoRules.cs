@@ -15,6 +15,8 @@ namespace RealLifeOverhaul.Tech
 
         // What a Pick of those tabs begins with, as TechApp writes it; the place or id follows.
         public const string FirmPick = "firm:", ProductPick = "prod:", ContractPick = "work:", NewProductPick = "newprod:";
+        public const string CapPick = "cap:", ExitPick = "exits:", StartupPick = "start:", CentrePick = "dc:", CloudPick = "cloud";
+        public const string PersonPick = "pro:", ApplicantPick = "app:";   // of Open Roles, as RolesApp writes them
 
         private const string Mod = "reallife", P = Mod + "_todo_";   // the keys' start, written so the source holds no key prefix as a literal
 

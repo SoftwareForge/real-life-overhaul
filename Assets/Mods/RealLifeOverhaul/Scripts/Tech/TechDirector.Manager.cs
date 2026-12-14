@@ -260,12 +260,12 @@ namespace RealLifeOverhaul.Tech
         private bool ManagerHandles(Profile p)
         {
             ManagerPost post = ManagerOf(p.Place);
-            if (post == null || !post.Has(FirmManagerCatalogue.DutyRaises) || post.Id == p.Id || ManagerNameAt(p.Place) == null)
+            if (post == null || Save == null)
             {
                 return false;
             }
             int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost) * 100;
-            return p.RaiseAsk > 0 && p.RaiseAsk <= FirmManagerRules.Ceiling(limit) && Save != null && TalentRules.CanRise(p, Save.Day);
+            return FirmManagerRules.Agrees(post, ManagerNameAt(p.Place) != null, p, limit, Save.Day);
         }
 
         // Somebody left the firm: the week's report counts them under why (a rival's offer, burning out, or the game's own complaint resigning them), and the manager with the hiring duty means to
@@ -377,7 +377,7 @@ namespace RealLifeOverhaul.Tech
         private void ManagerRaises(ManagerPost post, Person boss, int skill, int day)
         {
             int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost) * 100;
-            int ceiling = FirmManagerRules.Ceiling(limit), offerCeiling = FirmManagerRules.OfferCeiling(limit);
+            int ceiling = FirmManagerRules.Ceiling(limit);
             for (int i = 0; i < _people.Count; i++)
             {
                 Person person = _people[i];
@@ -388,7 +388,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 // An offer first and not "else" of a request: somebody who had asked for a raise this review and had an offer at the same time was passed over for it, and was lost
                 // when its three days ran out. A matched offer settles the request too.
-                if (TalentRules.OfferOpen(p, day) && FirmManagerRules.Match(p.PoachBp, offerCeiling) && !(person.Game != null && TalentRules.GivesWay(p, TalentGame.GameOffer(person.Game))))
+                if (TalentRules.OfferOpen(p, day) && FirmManagerRules.Matches(post, true, p, person.Game != null && TalentGame.GameOffer(person.Game), limit, day))
                 {
                     Raise(person, p.PoachBp, day);
                     TalentRules.Answer(p, true, day, Year);
