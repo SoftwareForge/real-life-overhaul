@@ -42,7 +42,8 @@ internal static partial class Program
             TodoList list = TodoBuild(w);
             TechTask t = TodoFind(list, kind, session);
             Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Desk) && t.Urgency == urgency && t.Main.Place == "todo" && t.Main.Pick == session && t.Tab == TodoRules.TabFirms && t.Pick == "firm:todo"
-                && TodoSays(t, "what_session", "Title of " + session) && TodoSays(t, "how_session", "25") && TodoSays(t, "who_desk"), "todo meeting: " + session + " is " + kind + ", " + urgency + " (" + TodoTold(t) + ")");
+                && TodoSays(t, "what_session", "Title of " + session) && TodoSays(t, "how_session", "25") && TodoSays(t, "who_desk"),
+                "todo meeting: " + session + " is " + kind + ", " + urgency + " (" + TodoTold(t) + ")");
         }
         TodoWorld elsewhere = TodoSectorWorld(FirmKind.Software);
         TodoWaits(elsewhere, "firm_sprint", false, null, "a shop");
@@ -69,7 +70,8 @@ internal static partial class Program
         TodoWorld w = TodoSectorWorld(FirmKind.Software);
         SessionWait s = TodoWaits(w, "firm_sprint", false, "Anna Reyes");
         TechTask t = TodoBuild(w).Tasks[0];
-        Check(TodoIs(t, TodoAct.Desk, TodoAct.HandSession) && t.Other.Pick == "firm_sprint" && t.Other.Place == "todo" && Array.IndexOf(t.Other.Pairs, "Anna Reyes") > 0 && TodoSays(t, "who_either", "Anna Reyes")
+        Check(TodoIs(t, TodoAct.Desk, TodoAct.HandSession) && t.Other.Pick == "firm_sprint" && t.Other.Place == "todo" && Array.IndexOf(t.Other.Pairs, "Anna Reyes") > 0
+            && TodoSays(t, "who_either", "Anna Reyes")
             && TodoSays(t, "hand_note", "Anna Reyes"), "todo meeting: can be handed to the manager at work, and the row says what that means (" + TodoTold(t) + ")");
         s.Delegated = true;
         TodoList list = TodoBuild(w);
@@ -96,10 +98,18 @@ internal static partial class Program
         s.DesksMissing = 1;
         t = TodoBuild(w).Tasks[0];
         Check(TodoSays(t, "what_nodesks_one") && TodoSays(t, "about_nodesks_one"), "todo desks missing: one workstation in the singular (" + TodoTold(t) + ")");
+        s.Manager = null;
+        t = TodoBuild(w).Tasks[0];
+        Check(TodoSays(t, "who_office") && !TodoSays(t, "who_desk"), "todo desks missing: without a manager it is the player's, at the office (" + TodoTold(t) + ")");
+        s.Delegated = true;
+        Check(TodoSays(TodoBuild(w).Tasks[0], "who_away"), "todo desks missing: handed over and nobody at work is said all the same");
+        s.Delegated = false;
+        s.Manager = "Anna Reyes";
         s.DesksMissing = 0;
         s.OwnDeskMissing = true;
         t = TodoFind(TodoBuild(w), TodoKind.SessionNoDesks, "firm_sprint");
-        Check(TodoIs(t, TodoAct.Rota, TodoAct.HandSession) && TodoSays(t, "what_owndesk") && TodoSays(t, "about_owndesk"), "todo desks missing: no free desk for the player is the rota's (" + TodoTold(t) + ")");
+        Check(TodoIs(t, TodoAct.Rota, TodoAct.HandSession) && TodoSays(t, "what_owndesk") && TodoSays(t, "about_owndesk"),
+            "todo desks missing: no free desk for the player is the rota's (" + TodoTold(t) + ")");
         w.Sessions.Clear();
         w.Sector.SpikeUntil = TodoDay + 5;
         s = TodoWaits(w, "firm_power");
@@ -154,7 +164,8 @@ internal static partial class Program
         w.Places[0].Firm.Team.Testers = 1;
         TodoList list = TodoBuild(w);
         TechTask t = TodoFind(list, TodoKind.RoleLacking, "Reliability");
-        Check(list.Tasks.Count == 3 && TodoIs(t, TodoAct.NewAd) && t.Urgency == TodoUrgency.Later && t.Main.Arg == TalentCatalogue.Sre && t.Tab == TodoRules.TabRoles && t.Count == 1 && t.Names.Count == 1
+        Check(list.Tasks.Count == 3 && TodoIs(t, TodoAct.NewAd) && t.Urgency == TodoUrgency.Later && t.Main.Arg == TalentCatalogue.Sre && t.Tab == TodoRules.TabRoles && t.Count == 1
+            && t.Names.Count == 1
             && TodoSays(t, "what_short", "reallife_todo_role_reliability_one"), "todo roles: each a row with the ad for it (" + TodoTold(t) + ")");
         Check(TodoFind(list, TodoKind.RoleLacking, "Security") != null && TodoFind(list, TodoKind.RoleLacking, "Sellers") != null, "todo roles: the others too (" + TodoIds(list) + ")");
         w.Places[0].Firm.Team.Testers = 0;
@@ -166,7 +177,8 @@ internal static partial class Program
         w = TodoWorldOf(FirmKind.Design, 16, 2, slips);
         w.Places[0].Firm.Team.Sellers = 1;
         t = TodoFind(TodoBuild(w), TodoKind.RoleLacking, "Designers");
-        Check(TodoIs(t, TodoAct.NewAd) && t.Count == 1 && w.Places[0].Short[0].Count > 1 && TodoSays(t, "what_short", "reallife_todo_role_designers_many") && TodoSays(t, "about_short_contract", "Client 7"),
+        Check(TodoIs(t, TodoAct.NewAd) && t.Count == 1 && w.Places[0].Short[0].Count > 1 && TodoSays(t, "what_short", "reallife_todo_role_designers_many")
+            && TodoSays(t, "about_short_contract", "Client 7"),
             "todo roles: designers for the contract that will be late (" + TodoTold(t) + ")");
         slips.Points = 60000;
         slips.Due = 600;

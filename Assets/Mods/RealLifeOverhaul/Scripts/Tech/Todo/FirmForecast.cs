@@ -45,6 +45,7 @@ namespace RealLifeOverhaul.Tech
     public sealed class Forecast
     {
         public bool Known;                     // the firm's usual week is known; if not, nothing is called threatened or short
+        public bool Brings;                    // some day of that week brings points with the people there now, the owner's own hours included
         public readonly List<WorkAhead> Work = new List<WorkAhead>(8);
         public readonly List<ProductAhead> Products = new List<ProductAhead>(4);
         public Shortage Short;
@@ -153,6 +154,10 @@ namespace RealLifeOverhaul.Tech
                 var f = new Forecast { Known = _ask.File.Week.Known };
                 Targets();
                 Start(0, 0);
+                for (int i = 0; i < _week.Length; i++)
+                {
+                    f.Brings |= _week[i].Engineering + _week[i].Design + _week[i].Web + _week[i].Testing > 0;
+                }
                 Expected(f);
                 if (f.Known)
                 {

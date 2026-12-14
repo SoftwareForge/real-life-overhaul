@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Tech
 {
@@ -65,8 +64,9 @@ namespace RealLifeOverhaul.Tech
                 }
                 TechTask t = Row(TodoKind.ReadyToLaunch, TodoUrgency.Later, p, m.Id, m.Name, "what_ready");
                 t.How = TodoLines.Line("how_ready");
-                t.About = TodoLines.Line("about_ready", "product", m.Name);
-                t.Leave = TodoLines.Line("leave_ready");
+                bool early = m.Live;   // of what can be launched only a game in early access sells already
+                t.About = TodoLines.Line(early ? "about_ready_early" : "about_ready", "product", m.Name);
+                t.Leave = early ? TodoLines.Line("leave_ready_early", "share", w.Format.Mille(StudioCatalogue.EarlyPrice)) : TodoLines.Line("leave_ready");
                 t.Main = TodoLines.Button("launch", TodoAct.Launch, p, t.Pick);
                 t.Other = TodoLines.Holds(desk) ? TodoLines.Desk(desk, p, "launch_desk") : TodoLines.Open(t, p, "open_product");
                 into.Tasks.Add(t);
@@ -263,10 +263,10 @@ namespace RealLifeOverhaul.Tech
             t.How = TodoLines.Line("how_people");
             t.About = TodoLines.Line("about_nobodybuilds", "product", name);
             t.Leave = TodoLines.Line("leave_nobodybuilds");
-            RoleShort r = TodoLines.ShortOf(p, ShortRole.Builders);
+            RoleShort r = TodoLines.Wanted(w, p, ShortRole.Builders, 1);
             if (!TodoLines.UnderWay(t, w, p, ShortRole.Builders, r))
             {
-                t.Main = TodoLines.Find(w.Format, p, ShortRole.Builders, r != null ? r.Count : 1);
+                t.Main = TodoLines.Find(w.Format, p, ShortRole.Builders, r.Count);   // no entry means hires to come, which is under way
             }
             if (t.Main.Act != TodoAct.Open)
             {
@@ -309,21 +309,12 @@ namespace RealLifeOverhaul.Tech
             t.About = TodoLines.Line("about_tickets", "tickets", w.Format.Whole(p.StudioTickets), "answers", w.Format.Whole(answers));
             t.Leave = TodoLines.Line("leave_tickets");
             int more = Math.Max(1, StudioRules.SupportFor(p.StudioTickets) - support);
-            RoleShort r = SupportShort(w, p, support, more);
+            RoleShort r = TechShort.For(p.Place, p.Name, ShortRole.Support, more, w.Hiring, p.Post, p.ManagerAway == null, w.Day);   // the studio's own count, not the products'
             if (!TodoLines.UnderWay(t, w, p, ShortRole.Support, r))
             {
-                t.Main = TodoLines.Find(w.Format, p, ShortRole.Support, r != null ? r.Count : more);
+                t.Main = TodoLines.Find(w.Format, p, ShortRole.Support, r.Count);
             }
             into.Tasks.Add(t);
-        }
-
-        // The studio's own count of support people, with the same test of ads, hires and the manager as every other role. Null when all of them are hired.
-        private static RoleShort SupportShort(TodoWorld w, TodoPlace p, int have, int more)
-        {
-            var s = new SectorPlace { Place = p.Place, Name = p.Name, Kind = p.Firm.Kind, Customers = 1, SupportNeeded = have + more, Team = new SectorTeam { Support = have } };
-            var found = new List<RoleShort>(1);
-            TechShort.Of(s, false, new Forecast(), w.Hiring, p.Post, p.ManagerAway == null, w.Day, found);
-            return found.Count > 0 ? found[0] : null;
         }
     }
 }

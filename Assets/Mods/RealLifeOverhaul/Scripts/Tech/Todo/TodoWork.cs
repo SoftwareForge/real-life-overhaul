@@ -20,8 +20,8 @@ namespace RealLifeOverhaul.Tech
             {
                 TodoPlace p = w.Places[i];
                 Offers(w, p, answered, into);
-                int first = Contracts(w, p, into);
-                NobodyCanWork(w, p, first, into);
+                int first = Contracts(w, p, into, out Contract which);
+                NobodyCanWork(w, p, first, which, into);
                 TodoProducts.Add(w, p, into);
             }
             for (int i = 0; i < w.Firms.Contracts.Count; i++)
@@ -228,10 +228,11 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The people a contract asks for: branding designers, everything else the builders (web designers help with a website).</summary>
         private static ShortRole RoleOf(WorkKind kind) => kind == WorkKind.Branding ? ShortRole.Designers : ShortRole.Builders;
 
-        // The rows of the firm's contracts. Returns the first day one of them is due or lost, -1 with none.
-        private static int Contracts(TodoWorld w, TodoPlace p, TodoList into)
+        // The rows of the firm's contracts. Returns the first day one of them is due, or a service's last before it is lost, and which one; -1 with none.
+        private static int Contracts(TodoWorld w, TodoPlace p, TodoList into, out Contract which)
         {
             int first = -1;
+            which = null;
             for (int i = 0; i < w.Firms.Contracts.Count; i++)
             {
                 Contract c = w.Firms.Contracts[i];
@@ -241,7 +242,11 @@ namespace RealLifeOverhaul.Tech
                 }
                 TechTask t = c.Monthly ? Service(w, p, c) : Project(w, p, c);
                 int day = t != null ? t.Day : c.Monthly ? -1 : c.Due;
-                first = day >= 0 && (first < 0 || day < first) ? day : first;
+                if (day >= 0 && (first < 0 || day < first))
+                {
+                    first = day;
+                    which = c;
+                }
                 if (t != null)
                 {
                     into.Tasks.Add(t);
@@ -298,13 +303,52 @@ namespace RealLifeOverhaul.Tech
             t.Day = failing ? Math.Max(w.Day, fail - 1) : -1;
             t.Ongoing = !failing;
             string now = w.Format.Mille(c.Satisfaction), need = TodoLines.Number(FirmsCatalogue.ManagedPoints), least = w.Format.Mille(Lost);
-            bool gets = p.Idle == Idle.None && (!p.Forecast.Known || a.PerDay >= FirmsCatalogue.ManagedPoints);
+            bool gets = p.Idle == Idle.None && (!p.Forecast.Known || Gets(p, a, w.Day));
+            bool weekend = gets && p.Forecast.Known && LosesWeekends(p, c);
             t.About = p.Idle != Idle.None ? TodoLines.Line("unhappy_cause", "now", now, "cause", Cause(w, p.Idle))
                 : !p.Forecast.Known ? TodoLines.Line("unhappy_unknown", "now", now, "need", need)
-                : gets ? TodoLines.Line("unhappy_gets", "now", now) : TodoLines.Line("unhappy_short", "now", now, "points", TodoLines.Number(a.PerDay), "need", need);
+                : gets ? TodoLines.Line(weekend ? "unhappy_weekend" : "unhappy_gets", "now", now) : TodoLines.Line("unhappy_short", "now", now, "points", TodoLines.Number(a.PerDay), "need", need);
             t.Leave = failing ? TodoLines.Line("leave_failing", "day", TodoLines.Number(fail), "least", least) : TodoLines.Line("leave_unhappy", "least", least);
             Act(t, w, p, ShortRole.Builders, gets ? -1 : 1);
+            if (weekend)
+            {
+                t.How = TodoLines.Line("how_weekend");
+                t.Other = t.Main;
+                t.Main = TodoLines.Button("rota", TodoAct.Rota, p);
+            }
             return t;
+        }
+
+        // Whether the service gets its work on a working day. One lost before anybody works again has no such day in the forecast, so the usual week says it.
+        private static bool Gets(TodoPlace p, WorkAhead a, int today)
+        {
+            int best = 0;
+            for (int d = today; d < today + 7; d++)
+            {
+                int brings = p.File.Week.On(FirmWeek.Index(d), p.Ask.Builders, p.Ask.Designers, 0, 0).Engineering;
+                if (brings > 0 && (a.Fail < 0 || d < a.Fail))
+                {
+                    return a.PerDay >= FirmsCatalogue.ManagedPoints;
+                }
+                best = Math.Max(best, brings);
+            }
+            return best >= FirmsCatalogue.ManagedPoints;
+        }
+
+        // A service that gets its work whenever somebody is there and still ends each week lower, because a day of the weekend brings nothing: by the rules' own week.
+        private static bool LosesWeekends(TodoPlace p, Contract c)
+        {
+            const int middle = 500;   // far from either end, so that nothing is cut off
+            var copy = new Contract { Kind = c.Kind, Satisfaction = middle, Stage = c.Stage, End = int.MaxValue };
+            var firm = new Firm { Kind = p.File.Kind };
+            bool free = false;
+            for (int d = 0; d < 7; d++)
+            {
+                bool works = p.File.Week.On(d, p.Ask.Builders, p.Ask.Designers, 0, 0).Engineering >= FirmsCatalogue.ManagedPoints;
+                free |= !works && !FirmWeek.Working(d);
+                FirmsRules.Work(copy, firm, works ? FirmsCatalogue.ManagedPoints : 0, d, null);
+            }
+            return free && copy.Satisfaction < middle;
         }
 
         // The day a service that gets nothing at all is lost, by the rules' own day.
@@ -328,7 +372,6 @@ namespace RealLifeOverhaul.Tech
         private static void Act(TechTask t, TodoWorld w, TodoPlace p, ShortRole role, int least)
         {
             TodoPress open = TodoLines.Open(t, p, "open_contract");
-            RoleShort r = TodoLines.ShortOf(p, role);
             t.How = TodoLines.Line("how_contract");
             t.Main = open;
             if (p.Idle > Idle.NoWorkers)
@@ -338,15 +381,18 @@ namespace RealLifeOverhaul.Tech
                 t.Other = open;
                 return;
             }
+            // of a late project the forecast says whether people help; a service that lacks work, and a firm without anybody, want them in any case
+            bool wanted = least > 0 && (p.Idle != Idle.None || t.Kind == TodoKind.ContractFailing || t.Kind == TodoKind.ContractUnhappy);
+            RoleShort r = wanted ? TodoLines.Wanted(w, p, role, least) : TodoLines.ShortOf(p, role);
             if (least >= 0 && TodoLines.UnderWay(t, w, p, role, r))
             {
                 t.Other = t.Main.Act == TodoAct.Applicants ? open : null;
                 return;
             }
-            if (least > 0 && (r != null || t.Kind == TodoKind.ContractFailing || t.Kind == TodoKind.ContractUnhappy || p.Idle != Idle.None))
+            if (least > 0 && r != null)
             {
                 t.How = TodoLines.Line("how_people");
-                t.Main = TodoLines.Find(w.Format, p, role, Math.Max(least, r != null ? r.Count : 0));
+                t.Main = TodoLines.Find(w.Format, p, role, r.Count);
                 t.Other = open;
             }
         }
@@ -364,8 +410,7 @@ namespace RealLifeOverhaul.Tech
             {
                 case Idle.NoStaff:
                 case Idle.NoWorkers:
-                    ShortRole role = p.File.K == FirmKind.Design ? ShortRole.Designers : ShortRole.Builders;
-                    return TodoLines.Find(w.Format, p, role, people);
+                    return TodoLines.Find(w.Format, p, TechShort.FirstRole(p.File.Kind), people);
                 case Idle.NetNone:
                 case Idle.NetInstalling:
                 case Idle.NetOutage:
@@ -379,7 +424,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // One row for the cause, where somebody or something waits for it: people who cannot work, contracts or products.
-        private static void NobodyCanWork(TodoWorld w, TodoPlace p, int first, TodoList into)
+        private static void NobodyCanWork(TodoWorld w, TodoPlace p, int first, Contract which, TodoList into)
         {
             if (p.Idle == Idle.None || !Matters(w, p))
             {
@@ -391,9 +436,11 @@ namespace RealLifeOverhaul.Tech
             TodoLines.What(t, "what_idle");
             t.How = TodoLines.Line("how_" + Word(p.Idle));
             t.About = TodoLines.Line("about_idle", "why", p.IdleWords);
-            t.Leave = first >= 0 ? TodoLines.Line("leave_idle_day", "day", TodoLines.Number(first)) : TodoLines.Line("leave_idle");
-            ShortRole role = p.File.K == FirmKind.Design ? ShortRole.Designers : ShortRole.Builders;
-            RoleShort r = TodoLines.ShortOf(p, role);
+            t.Leave = first < 0 ? TodoLines.Line("leave_idle")
+                : which.Monthly ? TodoLines.Line("leave_idle_service", "client", which.Client, "day", TodoLines.Number(first + 1))   // the day after the last one to act
+                : TodoLines.Line(first < w.Day ? "leave_idle_late" : "leave_idle_day", "day", TodoLines.Number(first));
+            ShortRole role = TechShort.FirstRole(p.File.Kind);
+            RoleShort r = p.Idle <= Idle.NoWorkers ? TodoLines.Wanted(w, p, role, 1) : null;
             if (p.Idle > Idle.NoWorkers || !TodoLines.UnderWay(t, w, p, role, r))
             {
                 t.Main = Fix(w, p, r != null ? r.Count : 1);
@@ -403,7 +450,7 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>True when the firm's one row says it lacks these people, so no row of the role is needed beside it.</summary>
         internal static bool Covers(TodoWorld w, TodoPlace p, ShortRole role) => (p.Idle == Idle.NoStaff || p.Idle == Idle.NoWorkers) && Matters(w, p)
-            && role == (p.File.K == FirmKind.Design ? ShortRole.Designers : ShortRole.Builders);
+            && role == TechShort.FirstRole(p.File.Kind);
 
         private static bool Matters(TodoWorld w, TodoPlace p)
         {

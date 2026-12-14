@@ -97,6 +97,13 @@ namespace RealLifeOverhaul.Tech
             return null;
         }
 
+        /// <summary>
+        /// The firm's entry for a role, or one for so many people wanted where the forecast has none: a firm without a usual week, a managed service.
+        /// So every row that asks for people sees the ad that runs. Null when the hires who have still to start cover them all.
+        /// </summary>
+        public static RoleShort Wanted(TodoWorld w, TodoPlace p, ShortRole role, int count) =>
+            ShortOf(p, role) ?? TechShort.For(p.Place, p.Name, role, count, w.Hiring, p.Post, p.ManagerAway == null, w.Day);
+
         /// <summary>Whether a manager at work there holds the meeting by itself.</summary>
         public static bool Held(SessionWait s) => s != null && s.Delegated && s.Manager != null;
 
@@ -117,7 +124,8 @@ namespace RealLifeOverhaul.Tech
         public static void Meeting(TechTask t, SessionWait s, TodoPlace p)
         {
             bool hand = s.Delegable && !s.Delegated && s.Manager != null;
-            t.Who = s.Delegated && s.Manager == null ? Line("who_away") : hand ? Line("who_either", "manager", s.Manager) : Line("who_desk");
+            t.Who = s.Delegated && s.Manager == null ? Line("who_away") : hand ? Line("who_either", "manager", s.Manager)
+                : Line(s.DesksMissing > 0 ? "who_office" : "who_desk");
             t.How = Holds(s) ? Line("how_session", "minutes", Number(s.Minutes)) : s.DesksMissing > 0 ? Line("how_desks") : Line("how_owndesk");
             t.Main = Desk(s, p);
             if (hand)

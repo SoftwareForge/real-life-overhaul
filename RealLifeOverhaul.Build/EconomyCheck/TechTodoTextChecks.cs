@@ -142,13 +142,15 @@ internal static partial class Program
                 {
                     continue;
                 }
-                Check(string.Join(",", TodoNamesIn(text)) == string.Join(",", k.Value), "todo texts: " + k.Key + " in " + codes[l] + " uses exactly the names it is given, " + string.Join(", ", k.Value) + " (" + text + ")");
+                Check(string.Join(",", TodoNamesIn(text)) == string.Join(",", k.Value),
+                    "todo texts: " + k.Key + " in " + codes[l] + " uses exactly the names it is given, " + string.Join(", ", k.Value) + " (" + text + ")");
                 if (!k.Key.StartsWith("reallife_todo_", StringComparison.Ordinal))
                 {
                     continue;
                 }
                 string bare = System.Text.RegularExpressions.Regex.Replace(text, @"\{\w+\}", "00");
-                Check(text.IndexOf('–') < 0 && text.IndexOf('—') < 0 && bare.Length <= (TodoLongKeys.Contains(k.Key) ? 190 : 32), "todo texts: " + k.Key + " in " + codes[l] + " is short (" + text + ")");
+                Check(text.IndexOf('\u2013') < 0 && text.IndexOf('\u2014') < 0 && bare.Length <= (TodoLongKeys.Contains(k.Key) ? 190 : 32),
+                    "todo texts: " + k.Key + " in " + codes[l] + " is short (" + text + ")");
                 bool same = codes[l] == "pt" && k.Key.StartsWith("reallife_todo_role_designers_", StringComparison.Ordinal);   // a designer is called so in Portuguese too
                 Check(l == 0 || same || text != words[0][k.Key], "todo texts: " + k.Key + " in " + codes[l] + " is no English copy (" + text + ")");
             }
@@ -156,7 +158,8 @@ internal static partial class Program
         // no text of these pieces that no row uses; those of the list's own rules are TodoWhenTexts'
         foreach (string key in words[0].Keys)
         {
-            if (key.StartsWith("reallife_todo_", StringComparison.Ordinal) && !key.StartsWith("reallife_todo_when_", StringComparison.Ordinal) && key != "reallife_todo_open" && key != "reallife_todo_applicants")
+            if (key.StartsWith("reallife_todo_", StringComparison.Ordinal) && !key.StartsWith("reallife_todo_when_", StringComparison.Ordinal) && key != "reallife_todo_open"
+                && key != "reallife_todo_applicants")
             {
                 Check(keys.ContainsKey(key), "todo texts: " + key + " is used by a row");
             }

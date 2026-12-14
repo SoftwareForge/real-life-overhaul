@@ -26,7 +26,9 @@ internal static partial class Program
         TodoList list = TodoBuild(w);
         TechTask cause = TodoFind(list, TodoKind.NobodyCanWork), late = TodoFind(list, TodoKind.ContractLate, "7");
         Check(TodoCountOf(list, TodoKind.NobodyCanWork) == 1 && cause.Urgency == TodoUrgency.Now && cause.Day == 210 && cause.Late && TodoIs(cause, TodoAct.Internet)
-            && TodoSays(cause, "about_idle", "Closed: no internet plan.") && list.Tasks[0] == cause, "todo one cause: one row for the firm, above its contracts, with the button for the cause (" + TodoTold(cause) + ")");
+            && TodoSays(cause, "about_idle", "Closed: no internet plan.") && list.Tasks[0] == cause,
+            "todo one cause: one row for the firm, above its contracts, with the button for the cause (" + TodoTold(cause) + ")");
+        Check(TodoSays(cause, "leave_idle_late", "210"), "todo one cause: a day that has gone is told as gone (" + TodoTold(cause) + ")");
         Check(TodoIs(late, TodoAct.Internet, TodoAct.Open) && TodoSays(late, "late_cause", "reallife_todo_cause_netnone"), "todo one cause: the late contract names it (" + TodoTold(late) + ")");
         Check(TodoSays(TodoFind(list, TodoKind.ContractSlipping, "8"), "slip_cause", "reallife_todo_cause_netnone"), "todo one cause: and so does the one that will be late");
         foreach (Idle idle in new[] { Idle.NoStaff, Idle.NoWorkers, Idle.NetNone, Idle.NetInstalling, Idle.NetOutage, Idle.NoPower, Idle.Shut, Idle.NoHours, Idle.NoStations, Idle.NoShifts })
@@ -39,7 +41,13 @@ internal static partial class Program
         w.Firms.Contracts.RemoveAt(0);
         w.Places[0].Firm.Idle = (int)Idle.NetNone;
         cause = TodoFind(TodoBuild(w), TodoKind.NobodyCanWork);
-        Check(cause.Day == 220 && !cause.Late, "todo one cause: with nothing late yet its day is the first due day (" + TodoTold(cause) + ")");
+        Check(cause.Day == 220 && !cause.Late && TodoSays(cause, "leave_idle_day", "220"), "todo one cause: with nothing late yet its day is the first due day (" + TodoTold(cause) + ")");
+        w.Firms.Contracts[0].Due = TodoDay;
+        Check(TodoSays(TodoFind(TodoBuild(w), TodoKind.NobodyCanWork), "leave_idle_day", TodoDay.ToString()), "todo one cause: today has not gone yet");
+        w.Firms.Contracts[0] = TodoService(449);
+        cause = TodoFind(TodoBuild(w), TodoKind.NobodyCanWork);
+        Check(cause.Day == TodoDay + 3 && TodoSays(cause, "leave_idle_service", "Client 8", (TodoDay + 4).ToString()),
+            "todo one cause: a service is not due, its client leaves, and on which day (" + TodoTold(cause) + ")");
     }
 
     private static void TodoOneCauseOnly()
@@ -58,7 +66,7 @@ internal static partial class Program
         w = TodoWorldOf(FirmKind.Consultancy, 0, 0);
         w.Firms.Products.Clear();
         w.Places[0].Firm.Idle = (int)Idle.NoStaff;
-        Check(TodoBuild(w).Tasks.Count == 0, "todo one cause: an empty office without work is nobody's task");
+        Check(TodoFind(TodoBuild(w), TodoKind.NobodyCanWork) == null, "todo one cause: an empty office without work has only its first hire to make");
         w.Places[0].Firm.Team.People = 2;
         w.Places[0].Firm.Idle = (int)Idle.Shut;
         TechTask shut = TodoFind(TodoBuild(w), TodoKind.NobodyCanWork);
@@ -69,16 +77,20 @@ internal static partial class Program
     {
         TodoWorld w = TodoWorldOf(FirmKind.Consultancy, 9, 1, TodoWork(7, WorkKind.Website, 240, 149, 190, 210));
         TodoList list = TodoBuild(w);
-        Check(TodoFind(list, TodoKind.RoleLacking, "Builders") != null && list.Badge == 1, "todo under way: a late contract and the missing engineers; only the late one counts (" + TodoIds(list) + ", " + list.Badge + ")");
+        Check(TodoFind(list, TodoKind.RoleLacking, "Builders") != null && list.Badge == 1,
+            "todo under way: a late contract and the missing engineers; only the late one counts (" + TodoIds(list) + ", " + list.Badge + ")");
         w.Hiring.Ads.Add(TodoShortJob(1, TalentCatalogue.SoftwareEngineer, 205, 219));
         list = TodoBuild(w);
         TechTask role = TodoFind(list, TodoKind.RoleLacking, "Builders"), late = TodoFind(list, TodoKind.ContractLate, "7");
-        Check(role.Urgency == TodoUrgency.UnderWay && late.Urgency == TodoUrgency.UnderWay && list.Badge == 0, "todo under way: with an open ad both are under way and out of the badge (" + TodoTold(role) + ")");
-        Check(TodoSays(role, "under_ad", "219") && TodoIs(role, TodoAct.Applicants) && role.Main.Arg == 1 && role.Main.Tab == TodoRules.TabRoles && TodoSays(late, "under_ad") && TodoIs(late, TodoAct.Applicants, TodoAct.Open),
+        Check(role.Urgency == TodoUrgency.UnderWay && late.Urgency == TodoUrgency.UnderWay && list.Badge == 0,
+            "todo under way: with an open ad both are under way and out of the badge (" + TodoTold(role) + ")");
+        Check(TodoSays(role, "under_ad", "219") && TodoIs(role, TodoAct.Applicants) && role.Main.Arg == 1 && role.Main.Tab == TodoRules.TabRoles && TodoSays(late, "under_ad")
+            && TodoIs(late, TodoAct.Applicants, TodoAct.Open),
             "todo under way: the ad's last day, and the button to it (" + TodoTold(late) + ")");
         w.Hiring.Applicants.Add(TodoShortApplicant(1, 1, ApplyStage.New));
         role = TodoFind(TodoBuild(w), TodoKind.RoleLacking, "Builders");
-        Check(TodoSays(role, "under_ad_one", "219") && TodoIs(role, TodoAct.Applicants) && role.Main.Arg == 0, "todo under way: one applicant, and the button goes to the applicants (" + TodoTold(role) + ")");
+        Check(TodoSays(role, "under_ad_one", "219") && TodoIs(role, TodoAct.Applicants) && role.Main.Arg == 0,
+            "todo under way: one applicant, and the button goes to the applicants (" + TodoTold(role) + ")");
         w.Hiring.Applicants.Add(TodoShortApplicant(2, 1, ApplyStage.New));
         Check(TodoSays(TodoFind(TodoBuild(w), TodoKind.RoleLacking, "Builders"), "under_ad_many", "219", "2"), "todo under way: two applicants");
         w.Day = 218;
@@ -86,7 +98,8 @@ internal static partial class Program
         Check(late.Urgency == TodoUrgency.UnderWay, "todo under way: still on the day before the ad ends (" + TodoTold(late) + ")");
         w.Day = 219;
         list = TodoBuild(w);
-        Check(TodoFind(list, TodoKind.ContractLate, "7").Urgency == TodoUrgency.Now && TodoFind(list, TodoKind.RoleLacking, "Builders").Urgency == TodoUrgency.Later, "todo under way: back as before when the ad has ended");
+        Check(TodoFind(list, TodoKind.ContractLate, "7").Urgency == TodoUrgency.Now && TodoFind(list, TodoKind.RoleLacking, "Builders").Urgency == TodoUrgency.Later,
+            "todo under way: back as before when the ad has ended");
     }
 
     private static void TodoUnderWayHired()
@@ -136,7 +149,8 @@ internal static partial class Program
             && with.Short.Builders == real.Short.Builders, "todo forecast with: the same days as once it is taken (" + with.Of(3).Finish + ", " + real.Of(3).Finish + ")");
         Check(real.Of(3).Fail == -1 && real.Of(99).Fail == -1, "todo forecast with: no day the client gives up where it is finished");
         Contract hopeless = TodoWork(5, WorkKind.Website, 4000, 0, 200, 210);
-        Check(FirmForecast.Run(TodoAsk(TodoFirm(9, 0, 0, 1, 0), TodoDay, 1, 0, hopeless)).Of(5).Fail == 221, "todo forecast with: a project nobody can finish is given up after as many days late as it was given");
+        Check(FirmForecast.Run(TodoAsk(TodoFirm(9, 0, 0, 1, 0), TodoDay, 1, 0, hopeless)).Of(5).Fail == 221,
+            "todo forecast with: a project nobody can finish is given up after as many days late as it was given");
     }
 
     // Parts whose page is in Open Roles: the group's button goes to its Team tab, not to the Tech tab of the same number.
@@ -215,9 +229,11 @@ internal static partial class Program
         string app = ModSource(@"Tech\Firms\TechApp.cs");
         bool Holds(string source, string name, int value) => System.Text.RegularExpressions.Regex.IsMatch(source, @"\b" + name + " = " + value + "[,;]");
         Check(Holds(firms, "TabFirms", TodoRules.TabFirms) && Holds(firms, "TabProducts", TodoRules.TabProducts) && Holds(firms, "TabContracts", TodoRules.TabContracts)
-            && Holds(venture, "TabStartups", TodoRules.TabStartups) && Holds(venture, "TabFunding", TodoRules.TabFunding) && Holds(infra, "TabInfra", TodoRules.TabInfra), "todo tabs: the numbers are those of the Tech app");
+            && Holds(venture, "TabStartups", TodoRules.TabStartups) && Holds(venture, "TabFunding", TodoRules.TabFunding) && Holds(infra, "TabInfra", TodoRules.TabInfra),
+            "todo tabs: the numbers are those of the Tech app");
         bool Begins(string name, string pick) => app.Contains(name + " = \"" + pick + "\"", StringComparison.Ordinal);
-        Check(Begins("FirmRow", TodoRules.FirmPick) && Begins("ProductRow", TodoRules.ProductPick) && Begins("ContractRow", TodoRules.ContractPick) && Begins("NewProductRow", TodoRules.NewProductPick),
+        Check(Begins("FirmRow", TodoRules.FirmPick) && Begins("ProductRow", TodoRules.ProductPick) && Begins("ContractRow", TodoRules.ContractPick)
+            && Begins("NewProductRow", TodoRules.NewProductPick),
             "todo tabs: a pick begins as the app's rows do");
         Check(TodoRules.TabRoles < 0, "todo tabs: Open Roles is no Tech tab");
     }

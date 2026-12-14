@@ -41523,7 +41523,7 @@
   "reallife_todo_when_free": "Quando quiser",
   "reallife_todo_open": "Abrir",
   "reallife_todo_applicants": "Ver os candidatos",
-  "reallife_todo_who_you": "Você",
+  "reallife_todo_who_you": "Você, aqui",
   "reallife_todo_who_name": "Por {name}",
   "reallife_todo_who_desk": "Você, na mesa",
   "reallife_todo_who_either": "Você ou {manager}",
@@ -41725,5 +41725,14 @@
   "reallife_todo_sessionrevision_many": "{count} reuniões de revisão, {firm}",
   "reallife_todo_sessiondue_many": "{count} reuniões em {firm}",
   "reallife_todo_sessionfounding_many": "{count} passos iniciais em {firm}",
-  "reallife_todo_sessionnodesks_many": "{count} reuniões sem mesas, {firm}"
+  "reallife_todo_sessionnodesks_many": "{count} reuniões sem mesas, {firm}",
+  "reallife_todo_who_office": "Você, no escritório",
+  "reallife_todo_how_weekend": "Planejar turnos no fim de semana",
+  "reallife_todo_unhappy_weekend": "A satisfação é {now}. Ela perde mais nos dias sem ninguém do que ganha nos outros. Alguém precisa trabalhar também no fim de semana.",
+  "reallife_todo_about_ready_early": "{product} está à venda em acesso antecipado, e a versão completa está pronta.",
+  "reallife_todo_leave_ready_early": "Até o lançamento completo, continua à venda por {share} do preço, sem análises.",
+  "reallife_todo_leave_idle_late": "Todo o trabalho fica parado até isso ser resolvido. Um contrato já venceu no dia {day}.",
+  "reallife_todo_leave_idle_service": "Todo o trabalho fica parado até isso ser resolvido. {client} sai por volta do dia {day}.",
+  "reallife_todo_about_firsthire": "{firm} ainda não tem ninguém. Comece com {who}.",
+  "reallife_todo_leave_firsthire": "Até alguém trabalhar lá, nada é feito e nada é ganho."
 }

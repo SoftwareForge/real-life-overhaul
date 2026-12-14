@@ -50,7 +50,8 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// Adds a firm's missing roles to <paramref name="into"/> (it is not cleared): builders and designers, then support, and with the sector's rules on
         /// (<paramref name="sector"/>) reliability, security, testers and sellers. Reads of the firm: Place, Name, Kind, Team, Customers and SupportNeeded (the four
-        /// others also by Team); nothing else, so the caller may fill just those when the sector is off. With no firm (<paramref name="s"/> null) nothing is added.
+        /// others also by Team), and Crew; nothing else, so the caller may fill just those when the sector is off. With no firm (<paramref name="s"/> null) nothing is added.
+        /// A firm nobody works at, the owner neither, lacks its first person, known week or not, and no seller beside.
         /// </summary>
         public static void Of(SectorPlace s, bool sector, Forecast f, HiringFile hiring, ManagerPost post, bool managerThere, int day, List<RoleShort> into)
         {
@@ -66,11 +67,40 @@ namespace RealLifeOverhaul.Tech
                 builders = Math.Max(builders, 1);
                 product = nobody;
             }
+            bool empty = s.Team.People == 0 && !f.Brings && !Worked(s.Crew);
+            if (empty && builders == 0 && designers == 0 && (CompetitorRules.Makes(s.Kind) != 0 || CompetitorRules.Takes(s.Kind) != 0))
+            {
+                bool design = FirstRole(s.Kind) == ShortRole.Designers;
+                builders = design ? 0 : 1;
+                designers = design ? 1 : 0;
+            }
             Put(into, new RoleShort { Role = ShortRole.Builders, Place = s.Place, Firm = s.Name, Contract = because, Product = product, Harm = because != 0 && f.Of(because).Late },
                 builders, hiring, post, managerThere, day);
             Put(into, new RoleShort { Role = ShortRole.Designers, Place = s.Place, Firm = s.Name, Contract = becauseDesign, Harm = becauseDesign != 0 && f.Of(becauseDesign).Late },
                 designers, hiring, post, managerThere, day);
-            Gaps(s, sector, hiring, post, managerThere, day, into);
+            Gaps(s, sector, !empty, hiring, post, managerThere, day, into);
+        }
+
+        // Somebody was at work on the last day, if only the owner.
+        private static bool Worked(in Crew c) => c.Engineering + c.Design + c.Web + c.Testing + c.Product + c.Selling + c.Support > 0;
+
+        /// <summary>Who a firm of the kind starts with: the first role it wants, or the people its work asks for where no wish is written down.</summary>
+        public static ShortRole FirstRole(int firmKind)
+        {
+            var wanted = new int[3];
+            return FirmsRules.Wanted(firmKind, wanted) > 0 ? (Fits(ShortRole.Designers, TalentCatalogue.Role(wanted[0])) ? ShortRole.Designers : ShortRole.Builders)
+                : CompetitorRules.Takes(firmKind) == 1 << (int)WorkKind.Branding ? ShortRole.Designers : ShortRole.Builders;
+        }
+
+        /// <summary>
+        /// So many people of a role wanted for a reason the forecast does not speak of, with the same test of hires, ads and the manager as every other entry.
+        /// Null when the hires who have still to start cover them all.
+        /// </summary>
+        public static RoleShort For(string place, string firm, ShortRole role, int count, HiringFile hiring, ManagerPost post, bool managerThere, int day)
+        {
+            var found = new List<RoleShort>(1);
+            Put(found, new RoleShort { Role = role, Place = place, Firm = firm }, count, hiring, post, managerThere, day);
+            return found.Count > 0 ? found[0] : null;
         }
 
         // A product has no need of builders, so none is invented: only when no product that is still being built gets any points (the owner's own hours count) is one
@@ -95,7 +125,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // Support, and with the sector the tests of SectorViews.Gap, each on its own so that every gap shows, not only the first.
-        private static void Gaps(SectorPlace s, bool sector, HiringFile hiring, ManagerPost post, bool there, int day, List<RoleShort> into)
+        private static void Gaps(SectorPlace s, bool sector, bool sellers, HiringFile hiring, ManagerPost post, bool there, int day, List<RoleShort> into)
         {
             string place = s.Place, firm = s.Name;
             SectorTeam t = s.Team;
@@ -120,7 +150,7 @@ namespace RealLifeOverhaul.Tech
             {
                 Put(into, new RoleShort { Role = ShortRole.Testers, Place = place, Firm = firm }, 1, hiring, post, there, day);
             }
-            if (t.Sellers == 0 && (FirmsCatalogue.TakesWork[kind] != 0 || kind == (int)FirmKind.Software))
+            if (sellers && t.Sellers == 0 && (FirmsCatalogue.TakesWork[kind] != 0 || kind == (int)FirmKind.Software))
             {
                 Put(into, new RoleShort { Role = ShortRole.Sellers, Place = place, Firm = firm }, 1, hiring, post, there, day);
             }

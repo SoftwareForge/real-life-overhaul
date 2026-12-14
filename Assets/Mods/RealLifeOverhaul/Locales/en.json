@@ -41523,7 +41523,7 @@
   "reallife_todo_when_free": "When you like",
   "reallife_todo_open": "Open",
   "reallife_todo_applicants": "See the applicants",
-  "reallife_todo_who_you": "You",
+  "reallife_todo_who_you": "You, here",
   "reallife_todo_who_name": "{name}",
   "reallife_todo_who_desk": "You, at the desk",
   "reallife_todo_who_either": "You or {manager}",
@@ -41725,5 +41725,14 @@
   "reallife_todo_sessionrevision_many": "{count} revision meetings, {firm}",
   "reallife_todo_sessiondue_many": "{count} meetings due at {firm}",
   "reallife_todo_sessionfounding_many": "{count} founding steps at {firm}",
-  "reallife_todo_sessionnodesks_many": "{count} meetings lack desks, {firm}"
+  "reallife_todo_sessionnodesks_many": "{count} meetings lack desks, {firm}",
+  "reallife_todo_who_office": "You, at the office",
+  "reallife_todo_how_weekend": "Plan weekend shifts",
+  "reallife_todo_unhappy_weekend": "Satisfaction is {now}. It loses more on days nobody works than the others win back. Somebody must work at the weekend too.",
+  "reallife_todo_about_ready_early": "{product} is on sale in early access, and its full version is ready.",
+  "reallife_todo_leave_ready_early": "Until the full release it keeps selling at {share} of its price, without reviews.",
+  "reallife_todo_leave_idle_late": "All work stands still until this is solved. A contract was due on day {day} already.",
+  "reallife_todo_leave_idle_service": "All work stands still until this is solved. {client} leaves on about day {day}.",
+  "reallife_todo_about_firsthire": "{firm} has nobody yet. It starts with {who}.",
+  "reallife_todo_leave_firsthire": "Until somebody works there, nothing gets done and nothing is earned."
 }

@@ -142,7 +142,8 @@ internal static partial class Program
         return s;
     }
 
-    private static bool TodoIs(TechTask t, TodoAct main, TodoAct? other = null, TodoAct? refuse = null) => t != null && t.Main != null && t.Main.Act == main && t.Other?.Act == other && t.Refuse?.Act == refuse;
+    private static bool TodoIs(TechTask t, TodoAct main, TodoAct? other = null, TodoAct? refuse = null) => t != null && t.Main != null && t.Main.Act == main && t.Other?.Act == other
+        && t.Refuse?.Act == refuse;
 
     private static void TodoOffer()
     {
@@ -150,7 +151,8 @@ internal static partial class Program
         TechTask t = TodoFind(TodoBuild(w), TodoKind.Offer, "1");
         Check(t != null && t.Urgency == TodoUrgency.Decide && t.Day == TodoDay && t.Firm == "Todo Ltd" && t.Tab == TodoRules.TabContracts && t.Pick == "work:1",
             "todo offer: a row on its last day (" + TodoTold(t) + ")");
-        Check(TodoIs(t, TodoAct.Take, null, TodoAct.Decline) && t.Main.Pick == "work:1" && t.Refuse.Pick == "work:1", "todo offer: taken or declined right from the list, no pitch when no session waits");
+        Check(TodoIs(t, TodoAct.Take, null, TodoAct.Decline) && t.Main.Pick == "work:1" && t.Refuse.Pick == "work:1",
+            "todo offer: taken or declined right from the list, no pitch when no session waits");
         w.Day = TodoDay + 1;
         Check(TodoCountOf(TodoBuild(w), TodoKind.Offer) == 0, "todo offer: none once its last day has gone");
         w.Day = TodoDay;
@@ -170,7 +172,8 @@ internal static partial class Program
             "todo offer verdict: done in time, with the day at today's pace (" + TodoTold(t) + ")");
         w.Firms.Contracts[0].Points = 100;
         t = TodoFind(TodoBuild(w), TodoKind.Offer, "1");
-        Check(TodoSays(t, "can_late", (TodoDay + 21).ToString()) && !TodoSays(t, "can_short"), "todo offer verdict: a day late over the weekend whatever the people, so nobody is called short (" + TodoTold(t) + ")");
+        Check(TodoSays(t, "can_late", (TodoDay + 21).ToString()) && !TodoSays(t, "can_short"),
+            "todo offer verdict: a day late over the weekend whatever the people, so nobody is called short (" + TodoTold(t) + ")");
         w.Firms.Contracts[0].Points = 400;
         t = TodoFind(TodoBuild(w), TodoKind.Offer, "1");
         Check(TodoSays(t, "can_late") && TodoSays(t, "can_short"), "todo offer verdict: too much work is done after its day, and the people short with it are named (" + TodoTold(t) + ")");
@@ -260,7 +263,8 @@ internal static partial class Program
         TodoPlaceIn(w, FirmKind.Consultancy, "b", 16, 2);
         w.Sessions[0].Place = "b";
         list = TodoBuild(w);
-        Check(TodoCountOf(list, TodoKind.Tender) == 1 && TodoIs(TodoFind(list, TodoKind.Tender, "1", "b"), TodoAct.Open, TodoAct.Desk, TodoAct.Decline), "todo offer and pitch: a tender stands at the firm whose pitch is due (" + TodoIds(list) + ")");
+        Check(TodoCountOf(list, TodoKind.Tender) == 1 && TodoIs(TodoFind(list, TodoKind.Tender, "1", "b"), TodoAct.Open, TodoAct.Desk, TodoAct.Decline),
+            "todo offer and pitch: a tender stands at the firm whose pitch is due (" + TodoIds(list) + ")");
     }
 
     private static void TodoPitchHandled()
@@ -292,7 +296,8 @@ internal static partial class Program
         TodoWorld w = TodoWorldOf(FirmKind.Consultancy, 9, 1, TodoWork(7, WorkKind.Website, 240, 149, 190, 211));
         TodoList list = TodoBuild(w);
         TechTask t = TodoFind(list, TodoKind.ContractLate, "7");
-        Check(t != null && t.Urgency == TodoUrgency.Now && t.Late && t.Day == 211 && t.Tab == TodoRules.TabContracts && t.Pick == "work:7", "todo late: a row the day after its due day (" + TodoTold(t) + ")");
+        Check(t != null && t.Urgency == TodoUrgency.Now && t.Late && t.Day == 211 && t.Tab == TodoRules.TabContracts && t.Pick == "work:7",
+            "todo late: a row the day after its due day (" + TodoTold(t) + ")");
         Check(TodoIs(t, TodoAct.NewAd, TodoAct.Open) && t.Main.Arg == new RoleShort { Role = ShortRole.Builders }.RoleFor((int)FirmKind.Consultancy) && t.Other.Pick == "work:7",
             "todo late: short of people, so the button starts the ad and the other opens the contract (" + TodoTold(t) + ")");
         Check(TodoSays(t, "late_by", "149", "240", "211", "227") && TodoSays(t, "leave_late", "2%", "232") && TodoSays(t, "does_web"),
@@ -302,7 +307,8 @@ internal static partial class Program
         Check(TodoCountOf(TodoBuild(w), TodoKind.ContractLate) == 0, "todo late: none on the due day itself");
         w = TodoWorldOf(FirmKind.Consultancy, 60, 2, TodoWork(7, WorkKind.Integration, 240, 149, 190, 210));
         t = TodoFind(TodoBuild(w), TodoKind.ContractLate, "7");
-        Check(TodoIs(t, TodoAct.Open) && t.Urgency == TodoUrgency.Now && TodoSays(t, "late_by") && TodoSays(t, "does_builders"), "todo late: nobody short, so the button opens the contract and no ad (" + TodoTold(t) + ")");
+        Check(TodoIs(t, TodoAct.Open) && t.Urgency == TodoUrgency.Now && TodoSays(t, "late_by") && TodoSays(t, "does_builders"),
+            "todo late: nobody short, so the button opens the contract and no ad (" + TodoTold(t) + ")");
         Array.Clear(w.Places[0].File.Week.Days, 0, 7);
         t = TodoFind(TodoBuild(w), TodoKind.ContractLate, "7");
         Check(TodoIs(t, TodoAct.Open) && TodoSays(t, "late_unknown"), "todo late: before the first working day it stays and no day is promised (" + TodoTold(t) + ")");
@@ -320,7 +326,8 @@ internal static partial class Program
     {
         TodoWorld w = TodoWorldOf(FirmKind.Consultancy, 9, 1, TodoWork(7, WorkKind.Website, 240, 149, 190, 220));
         TechTask t = TodoFind(TodoBuild(w), TodoKind.ContractSlipping, "7");
-        Check(TodoIs(t, TodoAct.NewAd, TodoAct.Open) && t.Urgency == TodoUrgency.Later && t.Day == 220 && !t.Late && TodoSays(t, "slip_by", "220", "227"), "todo slipping: will be late at today's pace (" + TodoTold(t) + ")");
+        Check(TodoIs(t, TodoAct.NewAd, TodoAct.Open) && t.Urgency == TodoUrgency.Later && t.Day == 220 && !t.Late && TodoSays(t, "slip_by", "220", "227"),
+            "todo slipping: will be late at today's pace (" + TodoTold(t) + ")");
         w.Firms.Contracts[0].Due = 227;
         Check(TodoBuild(w).Tasks.Count == 0, "todo slipping: none when it is done on its due day");
         w.Firms.Contracts[0].Due = 220;
@@ -339,7 +346,24 @@ internal static partial class Program
     {
         TodoWorld w = TodoWorldOf(FirmKind.Consultancy, 16, 2, TodoService(449));
         TechTask t = TodoFind(TodoBuild(w), TodoKind.ContractUnhappy, "8");
-        Check(TodoIs(t, TodoAct.Open) && t.Urgency == TodoUrgency.Now && t.Ongoing && t.Day == -1 && TodoSays(t, "unhappy_gets", "44%"), "todo service: unhappy under 450, though it gets its work (" + TodoTold(t) + ")");
+        Check(TodoIs(t, TodoAct.Rota, TodoAct.Open) && t.Urgency == TodoUrgency.Now && t.Ongoing && t.Day == -1 && TodoSays(t, "unhappy_weekend", "44%") && TodoSays(t, "how_weekend"),
+            "todo service: unhappy under 450; five days of work lose to the weekend, so somebody must work then (" + TodoTold(t) + ")");
+        Contract gone = TodoService(499);
+        for (int d = TodoDay + 1; d <= TodoDay + 7; d++)
+        {
+            FirmsRules.Work(gone, new Firm(), FirmWeek.Working(FirmWeek.Index(d - 1)) ? 2 : 0, d, null);
+        }
+        Check(gone.Satisfaction < 499, "todo service: the rules themselves take more on two idle days than five worked ones bring (" + gone.Satisfaction + ")");
+        w.Firms.Contracts[0].Satisfaction = 330;
+        w.Day = TodoDay + 4;   // a Saturday
+        t = TodoFind(TodoBuild(w), TodoKind.ContractFailing, "8");
+        Check(TodoIs(t, TodoAct.Rota, TodoAct.Open) && TodoSays(t, "unhappy_weekend") && TodoSays(t, "leave_failing"),
+            "todo service: lost over this weekend, and the same way out (" + TodoTold(t) + ")");
+        w.Day = TodoDay;
+        w.Firms.Contracts[0].Satisfaction = 449;
+        w.Places[0].File.Week.Saw(6, new Crew { Engineering = 8 }, 2, 0);
+        t = TodoFind(TodoBuild(w), TodoKind.ContractUnhappy, "8");
+        Check(TodoIs(t, TodoAct.Open) && t.Urgency == TodoUrgency.Now && TodoSays(t, "unhappy_gets", "44%"), "todo service: with Saturdays worked it recovers by itself (" + TodoTold(t) + ")");
         w.Firms.Contracts[0].Satisfaction = 450;
         Check(TodoBuild(w).Tasks.Count == 0, "todo service: none at 450");
         // a project in front takes every point: 40 a day are lost, so 449 is under 300 after four days
@@ -354,7 +378,8 @@ internal static partial class Program
         w = TodoWorldOf(FirmKind.Consultancy, 16, 2, TodoService(449));
         w.Places[0].Firm.Idle = (int)Idle.NetOutage;
         t = TodoFind(TodoBuild(w), TodoKind.ContractFailing, "8");
-        Check(TodoIs(t, TodoAct.Internet, TodoAct.Open) && t.Day == TodoDay + 3 && TodoSays(t, "unhappy_cause"), "todo service: a closed firm gives it nothing, and the row names the cause (" + TodoTold(t) + ")");
+        Check(TodoIs(t, TodoAct.Internet, TodoAct.Open) && t.Day == TodoDay + 3 && TodoSays(t, "unhappy_cause"),
+            "todo service: a closed firm gives it nothing, and the row names the cause (" + TodoTold(t) + ")");
         w.Places[0].Firm.Idle = 0;
         Array.Clear(w.Places[0].File.Week.Days, 0, 7);
         t = TodoFind(TodoBuild(w), TodoKind.ContractUnhappy, "8");

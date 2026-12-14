@@ -82,14 +82,22 @@ internal static partial class Program
         TodoWorld w = TodoStudio(16, 2, out GameDev g, GamePhase.Ready);
         g.CertUntil = TodoDay;
         TodoList list = TodoBuild(w);
-        Check(list.Tasks.Count == 1 && TodoIs(TodoFind(list, TodoKind.ReadyToLaunch, "900"), TodoAct.Launch, TodoAct.Open), "todo ready: a game whose certification is through (" + TodoIds(list) + ")");
+        Check(list.Tasks.Count == 1 && TodoIs(TodoFind(list, TodoKind.ReadyToLaunch, "900"), TodoAct.Launch, TodoAct.Open),
+            "todo ready: a game whose certification is through (" + TodoIds(list) + ")");
         g.CertUntil = TodoDay + 1;
         Check(TodoBuild(w).Tasks.Count == 0, "todo ready: none while it is being certified");
         g.CertUntil = 0;
         g.ReleaseDay = TodoDay + 1;
         Check(TodoBuild(w).Tasks.Count == 0, "todo ready: none with a release day ahead");
         g.ReleaseDay = TodoDay;
-        Check(TodoBuild(w).Tasks.Count == 1, "todo ready: on the release day it is one");
+        TechTask t = TodoFind(TodoBuild(w), TodoKind.ReadyToLaunch, "900");
+        Check(t != null && TodoSays(t, "about_ready") && TodoSays(t, "leave_ready"), "todo ready: on the release day it is one (" + TodoTold(t) + ")");
+        g.Early = true;
+        g.Launched = TodoDay - 60;
+        w.Firms.Products[0].Stage = 1;
+        t = TodoFind(TodoBuild(w), TodoKind.ReadyToLaunch, "900");
+        Check(TodoIs(t, TodoAct.Launch, TodoAct.Open) && TodoSays(t, "about_ready_early", "Starfall") && TodoSays(t, "leave_ready_early", "75%"),
+            "todo ready: a game in early access already sells, and its full release waits (" + TodoTold(t) + ")");
     }
 
     private static void TodoNoProduct()
@@ -98,17 +106,19 @@ internal static partial class Program
         w.Firms.Products.Clear();
         TodoList list = TodoBuild(w);
         TechTask t = TodoFind(list, TodoKind.NoProduct);
-        Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Open) && t.Urgency == TodoUrgency.Later && t.Main.Pick == "newprod:todo" && t.Main.Tab == TodoRules.TabProducts, "todo no product: the button opens the choice of a new one (" + TodoTold(t) + ")");
+        Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Open) && t.Urgency == TodoUrgency.Later && t.Main.Pick == "newprod:todo" && t.Main.Tab == TodoRules.TabProducts,
+            "todo no product: the button opens the choice of a new one (" + TodoTold(t) + ")");
         w.Firms.Products.Add(new Product { Id = 1, Place = "todo", Stage = 2 });
         Check(TodoBuild(w).Tasks.Count == 1, "todo no product: a withdrawn one is none");
         w.Firms.Products[0].Stage = 0;
         Check(TodoBuild(w).Tasks.Count == 0, "todo no product: one being built is one");
         w.Firms.Products.Clear();
         w.Places[0].Firm.Team = default(SectorTeam);
-        Check(TodoBuild(w).Tasks.Count == 0, "todo no product: none at a firm without people");
+        Check(TodoFind(TodoBuild(w), TodoKind.NoProduct) == null, "todo no product: none at a firm without people");
         TodoWorld games = TodoWorldOf(FirmKind.Games, 16, 2);
         games.Firms.Products.Clear();
-        Check(TodoSays(TodoFind(list, TodoKind.NoProduct), "leave_noproduct_work") && TodoSays(TodoFind(TodoBuild(games), TodoKind.NoProduct), "leave_noproduct"), "todo no product: a firm that takes contracts lives from them, a studio earns nothing");
+        Check(TodoSays(TodoFind(list, TodoKind.NoProduct), "leave_noproduct_work") && TodoSays(TodoFind(TodoBuild(games), TodoKind.NoProduct), "leave_noproduct"),
+            "todo no product: a firm that takes contracts lives from them, a studio earns nothing");
         Check(TodoBuild(TodoWorldOf(FirmKind.Design, 16, 2)).Tasks.Count == 0, "todo no product: none at a firm that makes none");
         w = TodoWorldOf(FirmKind.Software, 16, 2);
         w.Firms.Products.Clear();
@@ -125,7 +135,8 @@ internal static partial class Program
         Firm f = w.Places[0].File;
         f.RegisteredUntil = TodoDay + 7;
         TechTask t = TodoFind(TodoBuild(w), TodoKind.Register, "ending");
-        Check(TodoIs(t, TodoAct.Register) && t.Urgency == TodoUrgency.Later && t.Day == TodoDay + 7 && !t.Late && TodoSays(t, "about_register", "$" + FirmsCatalogue.RegisterFee / 100), "todo register: ends in seven days (" + TodoTold(t) + ")");
+        Check(TodoIs(t, TodoAct.Register) && t.Urgency == TodoUrgency.Later && t.Day == TodoDay + 7 && !t.Late && TodoSays(t, "about_register", "$" + FirmsCatalogue.RegisterFee / 100),
+            "todo register: ends in seven days (" + TodoTold(t) + ")");
         f.RegisteredUntil++;
         Check(TodoBuild(w).Tasks.Count == 0, "todo register: none eight days before");
         f.RegisteredUntil = TodoDay + 1;
@@ -133,7 +144,8 @@ internal static partial class Program
         f.RegisteredUntil = TodoDay;
         TodoList list = TodoBuild(w);
         t = TodoFind(list, TodoKind.Register, "ended");
-        Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Register) && t.Urgency == TodoUrgency.Later && TodoSays(t, "what_register_ended") && TodoSays(t, "leave_register"), "todo register: ended, as another row than the one before (" + TodoTold(t) + ")");
+        Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Register) && t.Urgency == TodoUrgency.Later && TodoSays(t, "what_register_ended") && TodoSays(t, "leave_register"),
+            "todo register: ended, as another row than the one before (" + TodoTold(t) + ")");
         f.RegisteredUntil = 0;
         t = TodoFind(TodoBuild(w), TodoKind.Register, "ended");
         Check(t != null && t.Day == -1 && !t.Late && TodoSays(t, "what_register_never"), "todo register: a firm that never joined is not late (" + TodoTold(t) + ")");
@@ -155,7 +167,8 @@ internal static partial class Program
         s.DesksMissing = 2;
         list = TodoBuild(w);
         t = list.Tasks[0];
-        Check(list.Tasks.Count == 1 && t.Kind == TodoKind.Milestone && t.Main.Key == "reallife_todo_office" && TodoSays(t, "about_nodesks", "2") && TodoSays(t, "how_desks"), "todo milestone: desks missing for it are said in its row (" + TodoTold(t) + ")");
+        Check(list.Tasks.Count == 1 && t.Kind == TodoKind.Milestone && t.Main.Key == "reallife_todo_office" && TodoSays(t, "about_nodesks", "2") && TodoSays(t, "how_desks"),
+            "todo milestone: desks missing for it are said in its row (" + TodoTold(t) + ")");
         s.DesksMissing = 0;
         s.Delegated = true;
         list = TodoBuild(w);
@@ -263,7 +276,8 @@ internal static partial class Program
         TechTask t = TodoFind(list, TodoKind.HitBonus, "900");
         Check(list.Tasks.Count == 1 && TodoIs(t, TodoAct.Bonus, TodoAct.Bonus, TodoAct.Bonus) && t.Urgency == TodoUrgency.Decide && t.Day == TodoDay && t.Main.Pick == "prod:900"
             && t.Main.Arg == 1 && t.Other.Arg == 2 && t.Refuse.Arg == 0, "todo bonus: both levels and none, up to the day before it is paid (" + TodoTold(t) + ")");
-        Check(Array.IndexOf(t.Main.Pairs, "5%") > 0 && Array.IndexOf(t.Other.Pairs, "10%") > 0 && !StudioRules.BonusDue(g, TodoDay) && StudioRules.BonusDue(g, TodoDay + 1), "todo bonus: the buttons say how much, the day is the studio's own");
+        Check(Array.IndexOf(t.Main.Pairs, "5%") > 0 && Array.IndexOf(t.Other.Pairs, "10%") > 0 && !StudioRules.BonusDue(g, TodoDay) && StudioRules.BonusDue(g, TodoDay + 1),
+            "todo bonus: the buttons say how much, the day is the studio's own");
         g.Score = StudioCatalogue.HitScore - 1;
         g.Net = 0;
         Check(TodoBuild(w).Tasks.Count == 0, "todo bonus: none for a game that is no hit");
@@ -298,7 +312,8 @@ internal static partial class Program
         Check(line.Length == without.Length && line[at] == '1' && without[at] == '0', "todo bonus answered: one field tells them apart");
         string old = line.Remove(at - 1, 2);
         StudioFile back = StudioStore.Read(old, out _);
-        Check(back.Games.Count == 1 && !back.Games[0].BonusAsked && back.Games[0].Daily == g.Daily && back.Games[0].Launched == g.Launched, "todo bonus answered: a save from before has no answer and loses nothing");
+        Check(back.Games.Count == 1 && !back.Games[0].BonusAsked && back.Games[0].Daily == g.Daily && back.Games[0].Launched == g.Launched,
+            "todo bonus answered: a save from before has no answer and loses nothing");
         string desk = ModSource(@"Tech\TechDirector.StudioDesk.cs");
         int bonus = desk.IndexOf("case StudioAct.Bonus:", StringComparison.Ordinal), next = desk.IndexOf("case StudioAct.Leads:", StringComparison.Ordinal);
         Check(bonus > 0 && next > bonus && desk.Substring(bonus, next - bonus).Contains("g.BonusAsked = true;", StringComparison.Ordinal), "todo bonus answered: the game's page answers it too");

@@ -50,7 +50,8 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        private static string Word(RoleShort r) => r.Contract != 0 ? "short_contract" : r.Product != 0 ? "short_product" : r.Role.ToString().ToLowerInvariant();
+        private static string Word(RoleShort r) => r.Contract != 0 ? "short_contract" : r.Product != 0 ? "short_product"
+            : r.Role <= ShortRole.Designers ? "firsthire" : r.Role.ToString().ToLowerInvariant();
 
         private static ViewLine About(TodoWorld w, TodoPlace p, RoleShort r)
         {
@@ -70,6 +71,9 @@ namespace RealLifeOverhaul.Tech
                 case ShortRole.Reliability:
                 case ShortRole.Security:
                     return TodoLines.Line(key, "customers", customers);
+                case ShortRole.Builders:
+                case ShortRole.Designers:
+                    return TodoLines.Line(key, "firm", p.Name, "who", TodoLines.People(w.Format, r.Role, r.Count));   // for no work: TechShort's first person
                 case ShortRole.Testers:
                     return TodoLines.Line(key, "builders", TodoLines.Number(p.Firm.Team.Builders));
                 default:
