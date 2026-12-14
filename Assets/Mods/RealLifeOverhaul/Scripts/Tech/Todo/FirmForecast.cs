@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Tech
     {
         public int Id;
         public int Finish;                     // the day it is done; -1 not within the days looked at, or given up by the client before
+        public int Fail;                       // the day the client gives it up; -1 not within the days looked at
         public int PerDay, InTimePerDay;       // points a working day it gets in the next two weeks while it runs, and those that would be in time
         public bool Late, Threatened;          // past its day; not past it yet, but not done by its target
     }
@@ -58,7 +59,7 @@ namespace RealLifeOverhaul.Tech
                     return Work[i];
                 }
             }
-            return new WorkAhead { Id = contract, Finish = -1 };
+            return new WorkAhead { Id = contract, Finish = -1, Fail = -1 };
         }
     }
 
@@ -75,6 +76,26 @@ namespace RealLifeOverhaul.Tech
 
         public static Forecast Run(ForecastAsk ask) => new Walk(ask).Run();
 
+        /// <summary>
+        /// The same days if the firm took an offer or won a tender today: its entry has the offer's id, <paramref name="due"/> is the day it would be due
+        /// (a managed service has none, 0). The offer itself is left as it is.
+        /// </summary>
+        public static Forecast With(ForecastAsk ask, Contract offer, out int due)
+        {
+            var taken = new Contract();
+            Walk.Copy(offer, taken);
+            FirmsRules.Take(taken, ask.File.Place, ask.Day);
+            SectorRules.Urgent(taken, ask.Day);
+            due = taken.Due;
+            var firms = new FirmsFile { Seed = ask.Firms.Seed };
+            firms.Products.AddRange(ask.Firms.Products);
+            for (int i = 0; i < ask.Firms.Contracts.Count; i++)
+            {
+                firms.Contracts.Add(ReferenceEquals(ask.Firms.Contracts[i], offer) ? taken : ask.Firms.Contracts[i]);   // it keeps its turn in the list
+            }
+            return Run(new ForecastAsk { File = ask.File, Firms = firms, Crew = ask.Crew, Day = ask.Day, Builders = ask.Builders, Designers = ask.Designers, Sector = ask.Sector });
+        }
+
         private sealed class Walk
         {
             private readonly ForecastAsk _ask;
@@ -84,7 +105,7 @@ namespace RealLifeOverhaul.Tech
             private readonly Crew[] _week = new Crew[7];                          // what each weekday brings with the people of this walk
             private readonly bool[] _works = new bool[7];                         // weekdays on which somebody works
             private readonly bool _newBuilders, _newDesigners;                    // the week says nothing of what one more brings: the usual points
-            private readonly int[] _finish, _target, _gave;
+            private readonly int[] _finish, _fail, _target, _gave;
             private readonly bool[] _lost;                                        // no number of people can finish it before the client gives up
 
             public Walk(ForecastAsk ask)
@@ -109,6 +130,7 @@ namespace RealLifeOverhaul.Tech
                     }
                 }
                 _finish = new int[_work.Count];
+                _fail = new int[_work.Count];
                 _target = new int[_work.Count];
                 _gave = new int[_work.Count];
                 _lost = new bool[_work.Count];
@@ -187,7 +209,7 @@ namespace RealLifeOverhaul.Tech
                     bool late = Late(i);
                     f.Work.Add(new WorkAhead
                     {
-                        Id = _given[i].Id, Finish = _finish[i], PerDay = Average(gave[i], days[i]), InTimePerDay = InTime(i), Late = late,
+                        Id = _given[i].Id, Finish = _finish[i], Fail = _fail[i], PerDay = Average(gave[i], days[i]), InTimePerDay = InTime(i), Late = late,
                         Threatened = f.Known && !late && !_given[i].Monthly && Missed(i)
                     });
                 }
@@ -299,7 +321,7 @@ namespace RealLifeOverhaul.Tech
                 for (int i = 0; i < _work.Count; i++)
                 {
                     Copy(_given[i], _work[i]);
-                    _finish[i] = -1;
+                    _finish[i] = _fail[i] = -1;
                 }
                 for (int i = 0; i < _week.Length; i++)
                 {
@@ -334,6 +356,10 @@ namespace RealLifeOverhaul.Tech
                     if (w.Stage == (int)WorkStage.Done)
                     {
                         _finish[i] = day;
+                    }
+                    else if (w.Stage == (int)WorkStage.Failed)
+                    {
+                        _fail[i] = day;
                     }
                 }
                 return engineering;
@@ -376,7 +402,7 @@ namespace RealLifeOverhaul.Tech
             }
 
             // What the rules of a contract's day read. CreepMille stays 0: whether the client asks for a change is chance.
-            private static void Copy(Contract from, Contract to)
+            public static void Copy(Contract from, Contract to)
             {
                 to.Id = from.Id;
                 to.Kind = from.Kind;

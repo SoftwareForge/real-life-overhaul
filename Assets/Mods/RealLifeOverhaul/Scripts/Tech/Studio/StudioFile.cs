@@ -101,6 +101,7 @@ namespace RealLifeOverhaul.Tech
         public int Bonus;                     // the step of StudioCatalogue.BonusPool chosen
         public int Leads;                     // the step of StudioCatalogue.LeadRoyalty chosen
         public bool BonusDone;                // the bonus day has passed (paid, or none)
+        public bool BonusAsked;               // the player has said what a hit's bonus is to be, "none" included: the to do list asks once
         public long LeadsPaid;                // cents at the start's prices paid to the leads
         public int LastLeadsPay;              // the day the leads were last paid
         public readonly System.Collections.Generic.List<GameReview> Reviews = new System.Collections.Generic.List<GameReview>(12);   // what the outlets wrote on its release

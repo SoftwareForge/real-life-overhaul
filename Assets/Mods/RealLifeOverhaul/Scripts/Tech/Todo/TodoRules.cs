@@ -10,6 +10,12 @@ namespace RealLifeOverhaul.Tech
         public const int GroupFrom = 4;         // this many of one kind at one place become one row
         private const int GroupNames = 6;       // a group names this many of its parts
 
+        // The page a task belongs to, as TechTask.Tab and TodoPress.Tab hold it: Tech's tabs by TechDirector's numbers, and Open Roles, whose own numbers overlap with them.
+        public const int TabRoles = -1, TabFirms = 0, TabProducts = 1, TabContracts = 2, TabStartups = 3, TabFunding = 4, TabInfra = 5;
+
+        // What a Pick of those tabs begins with, as TechApp writes it; the place or id follows.
+        public const string FirmPick = "firm:", ProductPick = "prod:", ContractPick = "work:", NewProductPick = "newprod:";
+
         private const string Mod = "reallife", P = Mod + "_todo_";   // the keys' start, written so the source holds no key prefix as a literal
 
         /// <summary>The stable id of a task: the kind's name, the place and what it is about (none for a kind that is one row a place).</summary>
@@ -150,7 +156,8 @@ namespace RealLifeOverhaul.Tech
             }
             g.Main = new TodoPress
             {
-                Key = first.Kind == TodoKind.Applicants ? P + "applicants" : P + "open", Act = first.Kind == TodoKind.Applicants ? TodoAct.Applicants : TodoAct.Open,
+                Key = first.Kind == TodoKind.Applicants ? P + "applicants" : P + "open",
+                Act = first.Kind == TodoKind.Applicants ? TodoAct.Applicants : first.Tab == TabRoles ? TodoAct.Person : TodoAct.Open,   // Open is a Tech tab's
                 Tab = first.Tab, Place = first.Place, Pick = g.Pick
             };
             ViewTone tone = g.Urgency == TodoUrgency.Now ? ViewTone.Bad : g.Urgency == TodoUrgency.Decide ? ViewTone.Warn : ViewTone.Plain;
@@ -182,7 +189,7 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // Urgency, late first, then day with none last, then firm, then id.
+        // Urgency, late first, then day with none last, then firm, then the firm's one cause, then id.
         private static int Before(TechTask a, TechTask b)
         {
             int c = a.Urgency.CompareTo(b.Urgency);
@@ -197,6 +204,10 @@ namespace RealLifeOverhaul.Tech
             if (c == 0)
             {
                 c = string.Compare(a.Firm ?? string.Empty, b.Firm ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
+            if (c == 0)
+            {
+                c = (b.Kind == TodoKind.NobodyCanWork).CompareTo(a.Kind == TodoKind.NobodyCanWork);   // the cause above the contracts it holds up
             }
             return c != 0 ? c : string.CompareOrdinal(a.Id, b.Id);
         }

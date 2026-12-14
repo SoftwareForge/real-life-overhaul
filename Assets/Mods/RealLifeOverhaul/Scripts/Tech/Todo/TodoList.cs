@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Tech
         UnderWay = 3    // a shortage already acted on: last, not counted
     }
 
-    /// <summary>What a task's button does; the director carries it out.</summary>
+    /// <summary>What a task's button does; the director carries it out. TodoPress says what each reads of the button.</summary>
     public enum TodoAct
     {
         Open, Person, NewAd, Applicants, Take, Decline, Launch, GiveRise, RefuseRise, MatchRival, LetGo, TakeCounter, Desk, HandSession, Register, Internet, Rota, Schedule, BriefCrew,
@@ -80,7 +80,13 @@ namespace RealLifeOverhaul.Tech
         GrowthBlocked
     }
 
-    /// <summary>A button of a task: its text, what it does and where. Arg is the act's number (a day, a level); Tab, Place and Pick are the page it goes to.</summary>
+    /// <summary>
+    /// A button of a task: its text, what it does and where. Place is always the firm. What the acts read besides:
+    /// Open: Tab (a Tech tab, never TabRoles) and Pick. Person: Pick, the person's id in Open Roles; null is its Team tab.
+    /// NewAd: Arg, the TalentCatalogue role the ad starts with. Applicants: Arg 0 the applicants, 1 the ads (TodoLines.AdsOnly).
+    /// Take, Decline: Pick "work:id". Launch: Pick "prod:id". Bonus: Pick "prod:id", Arg the step of StudioCatalogue.BonusPool, 0 for no bonus.
+    /// Desk: Pick, the meeting's id. HandSession: Pick, the meeting's id, handed to the manager at work there. Register, Internet, Rota, Schedule: the place alone.
+    /// </summary>
     public sealed class TodoPress
     {
         public string Key;
