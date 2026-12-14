@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Tech
         public int OwnMinutes;        // the owner's minutes at a desk here yesterday (OwnDeskRules), as the day's crew read them
         public int OwnPoints;         // ...the points they gave the crew, before its connection
         public int OwnRole = -1;      // ...and the role they worked as; -1 when they did not work here or could not count
+        public Crew Own;              // ...and their share of Crew's points, after its connection
         public int Contracted;        // the engineering points the client contracts took of its last day, before its products had theirs
     }
 
@@ -382,7 +383,9 @@ namespace RealLifeOverhaul.Tech
                 firm.Mbps = TechBridges.PlanMbpsAt(firm.Reg);
                 firm.Net = FirmsRules.Connection(firm.File.Kind, firm.Mbps);
                 FirmsRules.Connected(ref c, firm.Net);
+                FirmsRules.Connected(ref own, firm.Net);
                 firm.Crew = c;
+                firm.Own = own;
             }
         }
 
@@ -395,7 +398,7 @@ namespace RealLifeOverhaul.Tech
                 for (int i = 0; i < _firms.Count; i++)
                 {
                     SectorTeam team = TeamAt(_firms[i].File.Place);
-                    _firms[i].File.Week.Saw(workedDay, _firms[i].Crew, team.Builders + team.Ml, team.Designers);
+                    _firms[i].File.Week.Saw(workedDay, _firms[i].Crew, team.Builders + team.Ml, team.Designers, _firms[i].Own);
                 }
             }
             catch (Exception e)

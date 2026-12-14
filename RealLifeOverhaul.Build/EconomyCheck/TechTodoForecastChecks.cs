@@ -21,6 +21,7 @@ internal static partial class Program
         TodoNoWeek();
         TodoNobody();
         TodoOwnerAlone();
+        TodoOwnerBeside();
         TodoTwenty();
         TodoDesignersApart();
         TodoServiceAhead();
@@ -28,15 +29,16 @@ internal static partial class Program
         TodoProductAhead();
         TodoSectorProduct();
         TodoUntouched();
+        TodoDaySource();
         TodoForecastTime();
     }
 
-    private static Firm TodoFirm(int engineering, int design, int web, int builders, int designers)
+    private static Firm TodoFirm(int engineering, int design, int web, int builders, int designers, int own = 0)
     {
         var f = new Firm { Place = "todo", Kind = (int)FirmKind.Software };
         for (int d = 1; d <= 5; d++)
         {
-            f.Week.Saw(d, new Crew { Engineering = engineering, Design = design, Web = web }, builders, designers);
+            f.Week.Saw(d, new Crew { Engineering = engineering, Design = design, Web = web }, builders, designers, new Crew { Engineering = own });
         }
         f.Week.Saw(6, default(Crew), builders, designers);
         f.Week.Saw(7, default(Crew), builders, designers);
@@ -200,12 +202,12 @@ internal static partial class Program
     // Nobody employed, the owner at a desk: the owner's points do the work, and people are asked for only where those are too few.
     private static void TodoOwnerAlone()
     {
-        Forecast f = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0), 212, 0, 0, TodoWork(1, WorkKind.Website, 60, 0, 211, 231)));
+        Forecast f = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0, 8), 212, 0, 0, TodoWork(1, WorkKind.Website, 60, 0, 211, 231)));
         Check(f.Of(1).Finish > 212 && f.Of(1).Finish <= 231 && !f.Of(1).Threatened && f.Of(1).PerDay > 0 && f.Short.Builders == 0,
             "todo owner: an owner working alone finishes in time and nobody is short (" + f.Of(1).Finish + ")");
         // 80 points in the five working days to day 219: the owner's 8 a day and one more's usual 8 are just enough, a point more is not
-        Forecast one = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0), 212, 0, 0, TodoWork(1, WorkKind.Integration, 80, 0, 190, 210)));
-        Forecast two = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0), 212, 0, 0, TodoWork(1, WorkKind.Integration, 81, 0, 190, 210)));
+        Forecast one = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0, 8), 212, 0, 0, TodoWork(1, WorkKind.Integration, 80, 0, 190, 210)));
+        Forecast two = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 0, 0, 8), 212, 0, 0, TodoWork(1, WorkKind.Integration, 81, 0, 190, 210)));
         Check(one.Short.Builders == 1 && two.Short.Builders == 2, "todo owner: one more person adds the usual points to the owner's (" + one.Short.Builders + ", " + two.Short.Builders + ")");
         // only Saturdays worked: they come again each week
         var firm = new Firm { Place = "todo" };
@@ -213,21 +215,34 @@ internal static partial class Program
         {
             firm.Week.Saw(d, default(Crew), 0, 0);
         }
-        firm.Week.Saw(6, new Crew { Engineering = 10 }, 0, 0);
+        firm.Week.Saw(6, new Crew { Engineering = 10 }, 0, 0, new Crew { Engineering = 10 });
         Forecast saturdays = FirmForecast.Run(TodoAsk(firm, 212, 0, 0, TodoWork(1, WorkKind.Integration, 20, 0, 190, 210)));
         Check(saturdays.Of(1).Finish == 224, "todo owner: 20 points at 10 each Saturday are done after the second, on Sunday 224 (" + saturdays.Of(1).Finish + ")");
         var loaded = new Firm { Place = "todo" };
-        loaded.Week.Saw(6, new Crew { Engineering = 10 }, 0, 0);
+        loaded.Week.Saw(6, new Crew { Engineering = 10 }, 0, 0, new Crew { Engineering = 10 });
         Forecast early = FirmForecast.Run(TodoAsk(loaded, 217, 0, 0, TodoWork(1, WorkKind.Integration, 85, 0, 190, 216)));
         Check(early.Known && early.Short.Builders == 1, "todo owner: with only a worked Saturday seen, one more person still adds the usual points (" + early.Short.Builders + ")");
+    }
+
+    // The owner at a desk beside the firm's people: a newcomer brings what one of the people does, and the owner's points stay when one leaves.
+    private static void TodoOwnerBeside()
+    {
+        Forecast f = FirmForecast.Run(TodoAsk(TodoFirm(16, 0, 0, 1, 0, 8), 212, 1, 0, TodoWork(1, WorkKind.Integration, 240, 0, 190, 210)));
+        Check(f.Short.Builders == 4, "todo owner: 240 points in five days beside an engineer at 8 and the owner at 8 need four more, 16 + 8 x 4 = 48 a day (" + f.Short.Builders + ")");
+        Forecast left = FirmForecast.Run(TodoAsk(TodoFirm(16, 0, 0, 1, 0, 8), 212, 0, 0, TodoWork(1, WorkKind.Website, 60, 0, 211, 231)));
+        Check(left.Of(1).Finish > 212 && !left.Of(1).Threatened && left.Short.Builders == 0, "todo owner: the engineer gone, the owner alone still finishes in time (" + left.Of(1).Finish + ")");
+        Forecast idle = FirmForecast.Run(TodoAsk(TodoFirm(8, 0, 0, 1, 0, 8), 212, 1, 0, TodoWork(1, WorkKind.Integration, 80, 0, 190, 210)));
+        Check(idle.Short.Builders == 1, "todo owner: beside an engineer who brought nothing all week a newcomer counts by the usual points (" + idle.Short.Builders + ")");
     }
 
     private static void TodoTwenty()
     {
         Forecast f = FirmForecast.Run(TodoAsk(TodoFirm(9, 0, 0, 1, 0), 212, 1, 0, TodoWork(1, WorkKind.Integration, 50000, 0, 211, 220)));
         Check(f.Of(1).Threatened && f.Short.Builders == 21 && f.Short.Because == 1, "todo twenty: a hopeless project asks for 20 or more (" + f.Short.Builders + ")");
-        Forecast never = FirmForecast.Run(TodoAsk(TodoFirm(9, 0, 0, 1, 0), 212, 1, 0, TodoWork(1, WorkKind.Integration, 900000000, 0, 11, 412)));
-        Check(never.Of(1).Finish == -1 && never.Short.Builders == 21, "todo twenty: and so does one that no number of people ends in the days looked at (" + never.Short.Builders + ")");
+        Forecast never = FirmForecast.Run(TodoAsk(TodoFirm(9, 0, 0, 1, 0), 212, 1, 0, TodoWork(1, WorkKind.Integration, 9000000, 0, 11, 300)));
+        // its target is the last day looked at, 392, not its due day: 129 working days
+        Check(never.Of(1).Finish == -1 && never.Short.Builders == 21 && never.Of(1).InTimePerDay == (9000000 + 128) / 129,
+            "todo twenty: and so does one that no number of people ends in the days looked at (" + never.Short.Builders + ", " + never.Of(1).InTimePerDay + ")");
         // the border: five working days to catch up, 21 engineers at 9 points bring 945
         Forecast edge = FirmForecast.Run(TodoAsk(TodoFirm(9, 0, 0, 1, 0), 212, 1, 0, TodoWork(1, WorkKind.Integration, 945, 0, 190, 210)));
         Forecast past = FirmForecast.Run(TodoAsk(TodoFirm(9, 0, 0, 1, 0), 212, 1, 0, TodoWork(1, WorkKind.Integration, 946, 0, 190, 210)));
@@ -413,6 +428,36 @@ internal static partial class Program
         TodoFields(again, two);
         Check(before.Length > 2000 && before.ToString() == after.ToString() && f.Work.Count == 15, "todo untouched: the firm, its contracts and products are left as they were, field by field");
         Check(one.ToString() == two.ToString(), "todo untouched: asked twice it says the same");
+    }
+
+    // The order of the day and the products' shares stand in TechDirector.FirmsDay, not in a rule the forecast could call: a change there must be made in FirmForecast too.
+    private static void TodoDaySource()
+    {
+        string day = ModSource(@"Tech\TechDirector.Firms.cs"), sector = ModSource(@"Tech\TechDirector.Sector.cs"), all = ModSource(@"Tech\TechDirector.cs");
+        string[] lines =
+        {
+            "private void FirmsDay(int day)",
+            "int engineering = c.Engineering, design = c.Design, web = c.Web;",
+            "if (w.Place != file.Place || w.Stage != (int)WorkStage.Active)",
+            "int need = FirmsRules.Need(w, day), give = FirmsRules.Give(w.K, need, ref engineering, ref design, ref web);",
+            "FirmsRules.Work(w, file, give, day, _work);",
+            "shares += p.Place == file.Place && p.Stage < 2 ? Math.Max(0, p.Share) : 0;",
+            "int points = shares > 0 ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;",
+            "int testing = shares > 0 ? (int)((long)c.Testing * Math.Max(0, p.Share) / shares) : 0;",
+            "if (_sectorOn && SectorRules.MarketOf(p) >= 0)",
+            "FirmsRules.Build(file, p, c, points, testing);"
+        };
+        int at = 0;
+        string missing = "none";
+        for (int i = 0; i < lines.Length && at >= 0; i++)
+        {
+            at = day.IndexOf(lines[i], at, StringComparison.Ordinal);
+            missing = at < 0 ? lines[i] : missing;
+        }
+        Check(at > 0, "todo day source: the firms' day still gives contracts and products their points as the forecast does, in that order (first not found: " + missing + ")");
+        Check(sector.Contains("FirmsRules.Build(file, p, building, give, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c),"), "todo day source: so does the sector's product day");
+        int firms = all.IndexOf("FirmsDay(Save.Day);", StringComparison.Ordinal);
+        Check(firms > 0 && all.IndexOf("InfraDay(Save.Day);", StringComparison.Ordinal) > firms, "todo day source: the models are trained after the firms' day");
     }
 
     // 15 contracts, far too much for the team, and 3 products: the whole search of twenty engineers and twenty designers.

@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Tech
         public bool Seen;
         public int Engineering, Design, Web, Testing;
         public int Builders, Designers;
+        public int OwnEngineering, OwnDesign, OwnWeb;   // of the points above, the owner's own at a desk there: the owner is none of the builders or designers
     }
 
     /// <summary>
@@ -41,13 +42,14 @@ namespace RealLifeOverhaul.Tech
 
         public static bool Working(int index) => index >= 1 && index <= 5;
 
-        /// <summary>Keeps what the crew did on a worked day, with the builders and designers the firm had.</summary>
-        public void Saw(int workedDay, in Crew c, int builders, int designers)
+        /// <summary>Keeps what the crew did on a worked day, with the builders and designers the firm had, and the owner's own share of those points.</summary>
+        public void Saw(int workedDay, in Crew c, int builders, int designers, in Crew own = default(Crew))
         {
             Days[Index(workedDay)] = new WeekDay
             {
                 Seen = true, Engineering = Math.Max(0, c.Engineering), Design = Math.Max(0, c.Design), Web = Math.Max(0, c.Web), Testing = Math.Max(0, c.Testing),
-                Builders = Math.Max(0, builders), Designers = Math.Max(0, designers)
+                Builders = Math.Max(0, builders), Designers = Math.Max(0, designers),
+                OwnEngineering = Math.Max(0, own.Engineering), OwnDesign = Math.Max(0, own.Design), OwnWeb = Math.Max(0, own.Web)
             };
         }
 
@@ -85,39 +87,27 @@ namespace RealLifeOverhaul.Tech
             return n == 0 ? default(Crew) : new Crew { Engineering = (int)(engineering / n), Design = (int)(design / n), Web = (int)(web / n), Testing = (int)(testing / n) };
         }
 
-        // A seen day's points by the people now over those then. With nobody then, its points are the owner's own hours: they stay, and a working weekday adds the
-        // default points of each person now.
+        // A seen day with the people now. Testing comes back whole: the testers are not counted.
         private Crew Of(int index, int builders, int designers)
         {
             WeekDay d = Days[index];
-            var c = new Crew { Testing = d.Testing };
-            if (d.Builders > 0)
+            bool working = Working(index);
+            return new Crew
             {
-                c.Engineering = Scale(d.Engineering, builders, d.Builders);
-            }
-            else
-            {
-                c.Engineering = Joined(d.Engineering, Working(index) ? builders : 0);
-            }
-            if (d.Designers > 0)
-            {
-                c.Design = Scale(d.Design, designers, d.Designers);
-                c.Web = Scale(d.Web, designers, d.Designers);
-            }
-            else
-            {
-                c.Design = Joined(d.Design, Working(index) ? designers : 0);
-                c.Web = d.Web;
-            }
-            return c;
+                Engineering = Points(d.Engineering, d.OwnEngineering, builders, d.Builders, working ? TeamNeedRules.DefaultPoints : 0),
+                Design = Points(d.Design, d.OwnDesign, designers, d.Designers, working ? TeamNeedRules.DefaultPoints : 0),
+                Web = Points(d.Web, d.OwnWeb, designers, d.Designers, 0),
+                Testing = d.Testing
+            };
         }
 
-        private static int Joined(long own, int people) => (int)Math.Min(int.MaxValue, own + TeamNeedRules.DefaultPoints * people);
-
-        private static int Scale(long points, int now, int then) => (int)Math.Min(int.MaxValue, points * now / then);
+        // The owner's own points stay; the people's go by those now over those then, or by what each usually brings if there were none then.
+        private static int Points(long all, long own, int now, int then, long each) =>
+            (int)Math.Min(int.MaxValue, own + (then > 0 ? Math.Max(0L, all - own) * now / then : each * now));
 
         /// <summary>
-        /// The week as text for the firm's record: the seven days from Sunday by ':', each as "seen,engineering,design,web,testing,builders,designers";
+        /// The week as text for the firm's record: the seven days from Sunday by ':', each as "seen,engineering,design,web,testing,builders,designers"
+        /// and the owner's own "engineering,design,web";
         /// empty while the week is not known.
         /// </summary>
         public string Write()
@@ -138,7 +128,9 @@ namespace RealLifeOverhaul.Tech
                 {
                     t.Append("1,").Append(d.Engineering.ToString(CultureInfo.InvariantCulture)).Append(',').Append(d.Design.ToString(CultureInfo.InvariantCulture)).Append(',')
                         .Append(d.Web.ToString(CultureInfo.InvariantCulture)).Append(',').Append(d.Testing.ToString(CultureInfo.InvariantCulture)).Append(',')
-                        .Append(d.Builders.ToString(CultureInfo.InvariantCulture)).Append(',').Append(d.Designers.ToString(CultureInfo.InvariantCulture));
+                        .Append(d.Builders.ToString(CultureInfo.InvariantCulture)).Append(',').Append(d.Designers.ToString(CultureInfo.InvariantCulture)).Append(',')
+                        .Append(d.OwnEngineering.ToString(CultureInfo.InvariantCulture)).Append(',').Append(d.OwnDesign.ToString(CultureInfo.InvariantCulture)).Append(',')
+                        .Append(d.OwnWeb.ToString(CultureInfo.InvariantCulture));
                 }
             }
             return t.ToString();
@@ -156,13 +148,14 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < into.Days.Length && i < days.Length; i++)
             {
                 string[] v = days[i].Split(',');
-                if (v.Length < 7 || Number(v[0]) != 1)
+                if (v.Length < 10 || Number(v[0]) != 1)
                 {
                     continue;
                 }
                 into.Days[i] = new WeekDay
                 {
-                    Seen = true, Engineering = Number(v[1]), Design = Number(v[2]), Web = Number(v[3]), Testing = Number(v[4]), Builders = Number(v[5]), Designers = Number(v[6])
+                    Seen = true, Engineering = Number(v[1]), Design = Number(v[2]), Web = Number(v[3]), Testing = Number(v[4]), Builders = Number(v[5]), Designers = Number(v[6]),
+                    OwnEngineering = Number(v[7]), OwnDesign = Number(v[8]), OwnWeb = Number(v[9])
                 };
             }
         }

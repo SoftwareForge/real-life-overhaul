@@ -92,17 +92,27 @@ internal static partial class Program
     {
         int each = (int)TeamNeedRules.DefaultPoints;
         var w = new FirmWeek();
-        w.Saw(1, new Crew { Engineering = 7 }, 0, 0);
-        w.Saw(2, new Crew { Design = 6, Web = 5 }, 0, 0);
-        w.Saw(6, new Crew { Engineering = 4, Design = 3, Web = 2 }, 0, 0);
+        w.Saw(1, new Crew { Engineering = 7 }, 0, 0, new Crew { Engineering = 7 });
+        w.Saw(2, new Crew { Design = 6, Web = 5 }, 0, 0, new Crew { Design = 6, Web = 5 });
+        w.Saw(6, new Crew { Engineering = 4, Design = 3, Web = 2 }, 0, 0, new Crew { Engineering = 4, Design = 3, Web = 2 });
         Check(w.On(8, 0, 0, 0, 0).Engineering == 7 && w.On(9, 0, 0, 0, 0).Design == 6 && w.On(9, 0, 0, 0, 0).Web == 5, "todo week owner: the points of a day with nobody but the owner come again");
         Check(w.On(8, 1, 0, 1, 0).Engineering == 7 + 2 * each && w.On(9, 0, 1, 0, 1).Design == 6 + 2 * each && w.On(9, 0, 1, 0, 1).Web == 5,
             "todo week owner: each person there now or still to start adds the usual points to the owner's");
         Crew saturday = w.On(13, 2, 2, 1, 1);
         Check(saturday.Engineering == 4 && saturday.Design == 3 && saturday.Web == 2, "todo week owner: a Saturday the owner worked keeps the owner's points, and others add nothing to it");
         var big = new FirmWeek();
-        big.Saw(3, new Crew { Engineering = int.MaxValue, Design = int.MaxValue }, 0, 0);
+        var most = new Crew { Engineering = int.MaxValue, Design = int.MaxValue };
+        big.Saw(3, most, 0, 0, most);
         Check(big.On(3, 5, 5, 0, 0).Engineering == int.MaxValue && big.On(3, 5, 5, 0, 0).Design == int.MaxValue, "todo week owner: a large figure does not overflow");
+        // beside people of the firm: only theirs grow and shrink with their number
+        var both = new FirmWeek();
+        both.Saw(1, new Crew { Engineering = 16, Design = 20, Web = 14, Testing = 6 }, 1, 2, new Crew { Engineering = 8, Design = 4, Web = 4, Testing = 6 });
+        Check(both.On(8, 1, 2, 0, 0).Engineering == 16 && both.On(8, 1, 2, 0, 0).Design == 20 && both.On(8, 1, 2, 0, 0).Web == 14,
+            "todo week owner: with the same people the day comes again as it was");
+        Check(both.On(8, 1, 2, 1, 1).Engineering == 24 && both.On(8, 1, 2, 1, 1).Design == 28 && both.On(8, 1, 2, 1, 1).Web == 19,
+            "todo week owner: one more adds what one of the people brings, none of the owner's");
+        Crew fewer = both.On(8, 0, 1, 0, 0);
+        Check(fewer.Engineering == 8 && fewer.Design == 12 && fewer.Web == 9 && fewer.Testing == 6, "todo week owner: one fewer takes only theirs along, the owner's stay");
     }
 
     // The builders kept with a week are those whose points the day puts into engineering, the ML people included (TeamAt counts those apart).
@@ -123,7 +133,8 @@ internal static partial class Program
         string desk = ModSource(@"Tech\TechDirector.SectorDesk.cs");
         int ml = desk.IndexOf("t.Ml++;", StringComparison.Ordinal), testers = desk.IndexOf("t.Testers++;", StringComparison.Ordinal);
         int builds = desk.IndexOf("else if (FirmsRules.Builds(r))", StringComparison.Ordinal);
-        Check(ml > 0 && testers > ml && builds > testers && ModSource(@"Tech\TechDirector.Firms.cs").Contains("Week.Saw(workedDay, _firms[i].Crew, team.Builders + team.Ml, team.Designers)"),
+        Check(ml > 0 && testers > ml && builds > testers
+              && ModSource(@"Tech\TechDirector.Firms.cs").Contains("Week.Saw(workedDay, _firms[i].Crew, team.Builders + team.Ml, team.Designers, _firms[i].Own)"),
             "todo week builders: the team lines count the ML people apart from the other builders, so the week adds them");
     }
 
@@ -131,7 +142,7 @@ internal static partial class Program
     {
         var f = new FirmsFile { Seed = 5, FirstDay = 1, LastDay = 20 };
         var m = new Firm { Place = "Dock%20St~4", Kind = (int)FirmKind.Software, Founded = 3 };
-        m.Week.Saw(2, new Crew { Engineering = 90, Design = 40, Web = 10, Testing = 12 }, 3, 2);
+        m.Week.Saw(2, new Crew { Engineering = 90, Design = 40, Web = 10, Testing = 12 }, 3, 2, new Crew { Engineering = 7, Design = 5, Web = 3 });
         m.Week.Saw(6, new Crew { Engineering = 16 }, 2, 0);
         m.Week.Saw(0, default(Crew), 0, 0);
         f.Firms.Add(m);
@@ -143,16 +154,18 @@ internal static partial class Program
         for (int i = 0; same && i < 7; i++)
         {
             WeekDay x = m.Week.Days[i], y = b.Week.Days[i];
-            same = x.Seen == y.Seen && x.Engineering == y.Engineering && x.Design == y.Design && x.Web == y.Web && x.Testing == y.Testing && x.Builders == y.Builders && x.Designers == y.Designers;
+            same = x.Seen == y.Seen && x.Engineering == y.Engineering && x.Design == y.Design && x.Web == y.Web && x.Testing == y.Testing && x.Builders == y.Builders && x.Designers == y.Designers
+                && x.OwnEngineering == y.OwnEngineering && x.OwnDesign == y.OwnDesign && x.OwnWeb == y.OwnWeb;
         }
-        Check(same && b.Place == m.Place && b.Founded == 3, "todo week saved: every weekday comes back with the firm, seen or not");
+        Check(same && b.Week.Days[2].OwnEngineering == 7 && b.Week.Days[2].OwnDesign == 5 && b.Week.Days[2].OwnWeb == 3 && b.Place == m.Place && b.Founded == 3,
+            "todo week saved: every weekday comes back with the firm, seen or not");
         Check(back.Firms[1].Week.Known == false && back.Firms[1].Place == "Mill Rd~9", "todo week saved: the next firm's record is not shifted and its week is empty");
         string line = m.Week.Write();
         Check(line.IndexOf('|') < 0 && line.IndexOf(';') < 0 && line.IndexOf('~') < 0 && line.IndexOf('\n') < 0, "todo week saved: the text holds none of the record's separators");
         Check(new FirmWeek().Write().Length == 0 && FirmsStore.Write(back) == text, "todo week saved: a firm with none writes no text, and a second round trip is the same line");
         var hostile = new FirmWeek();
-        FirmWeek.Read("1,5,x,-4,9,9,9,9:garbage::1,2|3;4~5:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1", hostile);
-        Check(hostile.Days[0].Seen && hostile.Days[0].Design == 0 && hostile.Days[0].Web == 0 && hostile.Days[0].Engineering == 5 && !hostile.Days[1].Seen,
+        FirmWeek.Read("1,5,x,-4,9,9,9,-9,x,9,9:garbage::1,2|3;4~5:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1,1,1,1,1:1,1,1", hostile);
+        Check(hostile.Days[0].Seen && hostile.Days[0].Design == 0 && hostile.Days[0].Web == 0 && hostile.Days[0].Engineering == 5 && hostile.Days[0].OwnEngineering == 0 && !hostile.Days[1].Seen,
             "todo week saved: a damaged text reads what it can and never fails");
         FirmWeek.Read(null, hostile);
         FirmWeek.Read("", hostile);
@@ -190,6 +203,11 @@ internal static partial class Program
         string method = body < 0 ? string.Empty : day.Substring(body, Math.Min(700, day.Length - body));
         Check(method.Contains("TeamAt(") && method.Contains("Week.Saw(workedDay") && method.Contains("catch"),
             "todo week hook: it counts builders and designers as the team lines do, and a fault in it is caught");
+        int counted = day.IndexOf("private void Crews()", StringComparison.Ordinal), added = day.IndexOf("OwnDeskRules.Add(ref c, in own);", StringComparison.Ordinal);
+        int net = day.IndexOf("FirmsRules.Connected(ref c, firm.Net);", StringComparison.Ordinal), share = day.IndexOf("FirmsRules.Connected(ref own, firm.Net);", StringComparison.Ordinal);
+        int own = day.IndexOf("firm.Own = own;", StringComparison.Ordinal);
+        Check(counted > 0 && added > counted && net > added && share > net && own > share && keep > 0,
+            "todo week hook: the owner's share kept apart has gone through the connection as the crew's points have");
         Check(ModSource(@"Tech\Firms\FirmsStore.cs").Contains("FirmWeek.Read(x.Text(), m.Week)") && ModSource(@"Tech\Firms\FirmsStore.cs").Contains(".Add(m.Week.Write())"),
             "todo week hook: the store writes and reads the week");
     }
