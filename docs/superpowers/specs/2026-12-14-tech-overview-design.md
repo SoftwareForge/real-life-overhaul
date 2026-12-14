@@ -8,7 +8,7 @@ Owner (2026-12-14): likes the concept of the tech firms, but the use is badly so
 What the code does today:
 - `SectorViews.Next` computes one next step a firm (the first that applies), shown only on that firm's page. Nothing shows all firms together.
 - About fifty states can wait for the player, spread over ten pages of two apps and the office desk. Some are silent: a data register entry that has run out, a project that will be late, an ad that ended with nobody.
-- The figures wanted exist (`FirmsRules.Need/Give`, `TeamNeedRules`, `FirmsRules.Wait`) but are written as sentences, one under the other.
+- The figures there are (`FirmsRules.Need/Give`, `TeamNeedRules` for support and testers, `FirmsRules.Wait`) are written as sentences, one under the other. Builders have no need of their own in the rules: a product takes what is left.
 
 Success: with three firms and fifteen contracts the owner opens Tech and sees in one list what needs them, by when, how and by whom, and gets to each by one button. On a contract, product or firm the first screen answers: where does it stand, when is it done, what is short.
 
@@ -70,7 +70,7 @@ Title and a chip (Now red, Decide orange, Ready green, When you can grey), firm 
 **Now**: how many are late or costing, wait for a decision, and can wait. **Your firms**: each with its state (Needs you red or orange, Fine green) and half a line why; pressing one opens its page. Where managers take something over: "Handled by your managers: 3". With no task: "Nothing needs you today." With no firm: the way to the first one, as the Firms tab shows it today.
 
 ### What is a task
-Three urgencies: **Now** (late or costing), **Decide** (runs out on a day), **When you can**.
+Three urgencies: **Now** (late or costing), **Decide** (runs out on a day), **When you can**. A fourth state, **Under way**, is for a shortage the player has already acted on (see there); it stands last, in grey, and is not counted in the tab or the badge.
 
 | Area | Now | Decide | When you can |
 |---|---|---|---|
@@ -92,11 +92,13 @@ The test, deadline, consequence and action of each state, with the code it stand
 - What a manager takes over is not a row, only part of the count "Handled by your managers". If that manager is off sick, on notice, gone or not at work, it is a row again, and **Who** says why ("Anna Reyes is off sick").
 - More than three tasks of one kind at one firm become one row ("5 ask for a raise"), with the earliest day; its box lists up to six of them and its button opens the place where they are dealt with. Rival offers and late contracts always keep their own row.
 - Promotions, burnout and applicants are always one row a firm.
+- One thing, one row. Where a desk session and another state are about the same thing, only the state's row is shown, with its own urgency; the session is its second, grey button or, where the thing can only be dealt with at the desk, its green one. The pairs: offer and tender with the pitch sessions; milestone, concept and playtest with theirs; board question, bake-off, offer to buy and roadshow with theirs; centre down with its review. For an offer the green button is "Take it on" and the grey one "Pitch at the desk", with a line that a pitch can better the terms and can also lose the offer. If a manager who is at work takes that session and it falls due before the offer's last day, the offer counts as handled.
 - One cause, one row: if nobody can work at a firm, its late or threatened contracts name that cause in their box and the row for the cause stands above them. A late contract does not also appear as "will be late".
 
 ### Meetings
 - The row names the meeting, the minutes it takes with the sound choices, and who can hold it. A meeting the office lacks desks for is a row too: "2 workstations missing for the planning session", as today that is only seen at the desk.
 - Buttons: **Go to the desk** (marks the way, as today) and, if a manager is at work and the kind can be handed over, **Hand it to {name}**. This is the same standing hand-over as at the desk; the box says so ("{name} holds it from now on, every week. You can take it back at the desk.").
+- Two kinds of manager exist and stay apart. Sessions are taken by the manager of the Company app (`SessionBridges.ManagerAt`); raises and hiring by the manager named in Tech (`ManagerOf`). The Tech manager's absence has a reason (sick, on notice); for a session it is only known that nobody is at work: "Your manager is not at work."
 - Sessions at businesses that are not tech firms are not listed.
 - Pressing the daily reminder notice opens To do when the first meeting waiting is at a tech firm.
 
@@ -110,28 +112,34 @@ A press on a Tech notice opens the task that belongs to it (same thing, same fir
 All three have the same form. First page: title, chip, subtitle; **Where it stands**; **What it needs**; who or what is behind it; buttons. The second page, **Details** (a product: **Settings**), is today's page whole, with a Back button, so nothing is lost.
 
 ### The forecast
-A game-free rule walks the coming days at a firm with today's crew, in the order the real day uses: active contracts first in list order (`Need`, `Give`), the rest to products by share. It gives each contract its finish day, each project's points wanted and got a day, and each product the day of its next feature or launch. It calls the existing rules and never copies their sums. It looks 180 days ahead; beyond that or with no progress it says "Not at this pace". It leaves out chance (scope changes, sickness, outages). It must work right after a load, when yesterday's figures (`Gave`, `Put`) are not there.
+A game-free rule walks the coming days at a firm in the order the real day uses: active contracts first in list order (`Need`, `Give`), the rest to products by share. It gives each contract its finish day, and each product the day of its next feature or launch. It calls the existing rules on copies and never copies their sums. It looks 180 days ahead; beyond that, or with no progress, it says "Not at this pace". It leaves out chance (scope changes, sickness, outages).
 
-Short of people = points missing a day over what one such person brings (`TeamNeedRules.BuilderEach` for engineers, the designers' average for design), rounded up, at least 1.
+**What a day brings.** The crew of today is what the people did yesterday, so it is nothing after a day off. The forecast needs a usual week: each firm remembers, for each of the seven weekdays, the engineering, design, web and testing points of the last such day and how many builders and designers the firm had then (new fields at the end of the firm's record in the save; a save without them loads as before). A coming weekday brings its remembered points, scaled by the people there now over those there then. A weekday not yet seen brings the average of those seen, a weekend day not yet seen nothing. With no day seen yet, the pages say "Known after the first working day" and nothing is called late ahead of time or short.
+
+**When somebody is short.** Not by the day's `Need`, which asks for everything at once from a late contract and carries a fifth of margin. The day's `Need` itself can make a project a day or two late over a weekend, whatever the staff, so people are only asked for where people help: a project's target is its due day, or the day it would be done with any number of people if that is later. A contract is *threatened* (and a task) when its forecast finish is after that target; its page shows the expected day in any case. A firm is short of N engineers (or designers) when N is the fewest more people, each bringing what one there brings on average (`TeamNeedRules.BuilderEach`), with whom every active project is done by its target; for a project already late, the due day is taken as a week from now. At most 20 are tried; beyond that it says "20 or more". The client named as the reason is the first one whose day is missed. A contract that is on time is "Covered", however much others lack.
+
+**Products.** Builders have no need, so none is invented: the page shows the points a day a product gets, and only nobody at all building it is a shortage. Support and testers have a real need and are shown against it. "Covered" means support and testers suffice and somebody builds.
+
+**After the player has acted.** Accepted hires who have not started take their number off the shortage. With an open ad or a search for that kind of role at that firm, the row becomes Under way: "Ad runs until day 219, 4 applicants", and its button opens the applicants or the ad in place of a second ad. The late contract itself stays in the list; while help is under way it is Under way too and says when the help starts. When the ad ends with the shortage still there, the row is back as before.
 
 Which people a contract needs: branding designers; a website engineers, web designers helping; everything else engineers. The pages say this in those words and do not invent a split the rules do not have (the mockup's "web developers" become "engineers or web designers").
 
 ### Contract
-- *Where it stands*: bar with percent and points; Due (red when past); Expected at today's pace (orange when later than due); client's satisfaction. Offer, tender and bid: value, work, last day to answer, and whether the firm could take it ("Done by about day 226" or "Short of 2 engineers"). Managed service: satisfaction as the bar, what it bills a month, until when.
-- *What it needs a day*: bar of points got of points wanted; in words who is short, or "Covered" in green; if nobody can work, the reason instead.
+- *Where it stands*: bar with percent and points; Due (red when past); Expected at today's pace (orange when later than due); for a managed service the client's satisfaction (a project's does not move while it runs, so it is not shown). Offer, tender and bid: value, work, last day to answer, and whether the firm could take it ("Done by about day 226" or "Short of 2 engineers"). Managed service: satisfaction as the bar, what it bills a month, until when.
+- *What it needs*: the points a working day it gets and the points a working day that would be in time, as a bar; in words who is short at the firm, or "Covered" in green; if nobody can work, the reason instead.
 - *Who worked on it yesterday*: up to four names with hours, as today.
 - Buttons: find the people (only when short) or Take it on / Put in the bid (with its choices above, as today); Details. Decline stays red on the first page for an offer or tender, giving up a contract is on Details.
 
 ### Product
 - *Where it stands*: bar to the next feature with the expected day (building: to the launch, "Feature 3 of 6"); customers; money a month; quality and bugs. A model waiting for training says so.
-- *What it needs*: a line each for builders, support and testers with have and need, green when covered; what the shortage does in one sentence.
+- *What it needs*: builders with the points a day they give it, support and testers as bars of have and need, green when covered; what the shortage does in one sentence.
 - *Against the market*: features against the rivals' average, one line.
 - Buttons: Launch or find people; Settings (price, marketing, share, training, segment, rename, withdraw, market in full).
 - Studio games keep their own page.
 
 ### Firm
 - *To do here*: up to five of its tasks; a press opens the task.
-- *Team*: a bar each for engineers, designers, support and testers, as far as the firm uses them: what they give and what is asked today.
+- *Team*: engineers and designers with the points of a usual working day, and "Short of 2" where contracts will not be in time; support and testers as bars of have and need. Only what the firm uses.
 - *Where today's work goes*: points to contracts, points to products, points left over.
 - One sentence, small: "Your people here work as one team. Contracts come first, products share the rest."
 - Buttons: the most urgent step (as today's `Next`), Details, schedule.
@@ -169,7 +177,9 @@ Tasks of Tech with a day appear in the Planner on that day, under work, while th
 - A manager who is away puts the task back in the list.
 - Handing a meeting to a manager works from Tech; holding one oneself still needs the desk.
 - Silent things (register entry, threatened contracts, ads that ended empty) are tasks.
-- Numbers: groups from four up, 7 days for leaving and register, 14 days for target and loan, satisfaction under 450, forecast 180 days.
+- A bonus for a hit game counts as decided once a level above none is set or "No bonus" is pressed on the task (a new field at the end of the game's record in the save).
+- Save: only those added fields (a firm's usual week, the bonus answer); no new save line, no version change.
+- Numbers: a week for late contracts to catch up, groups from four up, 7 days for leaving and register, 14 days for target and loan, satisfaction under 450, forecast 180 days.
 - Tech always opens on To do; the studio game's page stays as it is; only tech firms' meetings are listed.
 - A product's old page is called Settings, a contract's and firm's Details.
 
@@ -177,7 +187,7 @@ Tasks of Tech with a day appear in the Planner on that day, under work, while th
 Names of types and files, the exact wording, how presses on an entry in the box are drawn (the box has no pressable entry yet; a title as a link exists), how the list is kept between builds, and the order of work inside a stage.
 
 ## Checks
-- EconomyCheck, new switch `--tech-todo`: every kind of task on and off at its border day; grouping; order; managers present, sick and absent; forecast against the real day's rules run forward without chance, for several contracts in one pool; right after a load; a firm with nobody; texts of every key with its values in the three languages.
+- EconomyCheck, new switch `--tech-todo`: every kind of task on and off at its border day; grouping; order; managers present, sick and absent; forecast against the real day's rules run forward without chance, for several contracts in one pool; over a weekend; a late contract asks for a sensible number and not everything at once; a hire taking the number down; an open ad making the row Under way; a save without the new fields; a firm with nobody; texts of every key with its values in the three languages.
 - Existing: mod build without warnings, StandardCheck, ContractCheck, CatalogueCheck, `--sector --segment --tech-points --tech-staff --techstaff29 --techplan29 --ai-training`.
 - In the game, by the owner: the list can only be seen there. The build is ready for that with the diagnostics line above.
 - Docs: `docs/features/tech-firms.md`, `tech-hiring.md`, `desk-sessions.md`, `planner.md`, the README.
@@ -203,7 +213,7 @@ Paths under `Assets/Mods/RealLifeOverhaul/Scripts/`; `TD.X` is `Tech/TechDirecto
 | Milestone | `g.Milestone>=0` StudioFile:49 | `MilestoneDay`+10, held by itself TD.Studio:537 | at the desk |
 | Concept, playtest | `_studio.DraftAt(place)`; `StudioRules.PlaytestWorth(g)` | | at the desk |
 | Nobody builds the game; tickets | `StudioPointsAt(place)<=0` TD.Studio:726; `StudioTicketsAt` :716 over `StudioRules.Answers(crew.Support)` | reputation, TD.Studio:464 | the game's page; Open Roles |
-| Hit bonus | `!BonusDone && StudioRules.Hit(g)` | launch + 90 days, morale falls TD.Studio:615 | `StudioAct.Bonus` |
+| Hit bonus | `!BonusDone && StudioRules.Hit(g)`, no level set and not answered (new field); the action alone only sets `g.Bonus` TD.StudioDesk:307 | launch + 90 days, morale falls TD.Studio:615 | `StudioAct.Bonus` |
 
 **People and hiring**
 | State | Test | Day, then | Action |
@@ -219,7 +229,7 @@ Paths under `Assets/Mods/RealLifeOverhaul/Scripts/`; `TD.X` is `Tech/TechDirecto
 | Ad ended empty | `!ad.Open(day)`, `Came==0`, `HireOffers.ToFill>0` | | a new ad |
 
 **Meetings**
-Due: `SessionRules.Due(last,day,EveryDays)` and `def.Blocked(ask)==null` as in `SessionDirector.HourTurn`; desks missing: `SessionRules.Missing`; manager: `rec.Delegated && def.Delegable` with `SessionBridges.ManagerAt`. There is no public list of what is due and no hand-over by place (`Hand` works on the office one stands in): both are new. Days: outage 3, spike `SpikeUntil`. Founding steps: `GtmBlocked(f.Stage,place)==null` TD.FoundDesk:16 with `FoundedFirm.Counts`, not delegable. The way to the desk: `SectorDo(SectorAct.Desk,...)` TD.SectorDesk:657.
+Due: `SessionRules.Due(last,day,EveryDays)` and `def.Blocked(ask)==null` as in `SessionDirector.HourTurn`; desks missing: `SessionRules.Missing`; manager: `rec.Delegated && def.Delegable` with `SessionBridges.ManagerAt`. `SectorPlaceOf` (TD.SectorDesk:542) knows the 14 sector kinds of a firm; there is no list over all kinds and no hand-over by place (`Hand` works on the office one stands in): both are new. Days: outage 3, spike `SpikeUntil`. Founding steps: `GtmBlocked(f.Stage,place)==null` TD.FoundDesk:16 with `FoundedFirm.Counts`, not delegable. The way to the desk: `SectorDo(SectorAct.Desk,...)` TD.SectorDesk:657.
 
 **Money, startups**
 | State | Test | Day, then | Action |
@@ -246,4 +256,4 @@ Due: `SessionRules.Due(last,day,EveryDays)` and `def.Blocked(ask)==null` as in `
 | Technicians | under `InfraRules.TechniciansNeeded(d)` :182 | more outages | `BriefCrew(string)` TD.Roles:69 |
 | Growth blocked | `InfraLimits.Fit(d,gpu,mbps,out binding)==0` :45 | | the centre's page |
 
-Not verified when this was written: how satisfaction moves for the newer client kinds, the game's own complaint deadline, the value of `ProRataDays`.
+`ProRataDays` is 5. Not verified when this was written: the game's own complaint deadline (the row says no day).
