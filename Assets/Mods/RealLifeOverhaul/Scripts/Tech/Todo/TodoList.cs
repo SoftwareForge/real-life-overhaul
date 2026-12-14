@@ -107,7 +107,8 @@ namespace RealLifeOverhaul.Tech
         public readonly List<ViewLine> WhoLines = new List<ViewLine>(2);
         public TodoPress Main, Other, Refuse;
         public int Tab;                         // the page that belongs to it, for a notice's click
-        public string Pick;
+        public string Pick;                     // of a group null when its parts' pages differ
+        public readonly List<string> Picks = new List<string>(2);   // of a group the picks of all its parts, so a notice about any of them finds the row
     }
 
     /// <summary>A firm, startup or data centre the list is told of, with what it has to do. Finish fills the counts and Why.</summary>
@@ -159,9 +160,15 @@ namespace RealLifeOverhaul.Tech
         {
             for (int i = 0; i < Tasks.Count; i++)
             {
-                if (Tasks[i].Tab == tab && string.Equals(Tasks[i].Pick ?? string.Empty, pick ?? string.Empty, System.StringComparison.Ordinal))
+                TechTask t = Tasks[i];
+                if (t.Tab != tab)
                 {
-                    return Tasks[i];
+                    continue;
+                }
+                bool own = (!t.Group || t.Pick != null) && string.Equals(t.Pick ?? string.Empty, pick ?? string.Empty, System.StringComparison.Ordinal);
+                if (own || (!string.IsNullOrEmpty(pick) && t.Picks.Contains(pick)))
+                {
+                    return t;
                 }
             }
             return null;

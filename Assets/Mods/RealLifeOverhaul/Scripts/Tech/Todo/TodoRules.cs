@@ -33,10 +33,8 @@ namespace RealLifeOverhaul.Tech
             switch (kind)
             {
                 case TodoKind.ContractLate:
-                case TodoKind.ContractSlipping:
                 case TodoKind.NobodyCanWork:
                 case TodoKind.Register:
-                case TodoKind.DirectorLoan:
                     return true;
                 default:
                     return false;
@@ -107,12 +105,14 @@ namespace RealLifeOverhaul.Tech
 
         private static TechTask Merge(List<TechTask> parts)
         {
-            Sort(parts, ByDay);
+            Sort(parts, ByUrgentDay);
             TechTask first = parts[0];
             bool under = first.Urgency == TodoUrgency.UnderWay;
-            var g = new TechTask { Kind = first.Kind, Place = first.Place, Firm = first.Firm, Group = true, Urgency = first.Urgency, Tab = first.Tab, Pick = first.Pick, Count = 0 };
+            // How, Who and Leave are the first part's (most urgent, then earliest); a kind that needs its own words sets them after Finish
+            var g = new TechTask { Kind = first.Kind, Place = first.Place, Firm = first.Firm, Group = true, Urgency = first.Urgency, Tab = first.Tab, Pick = first.Pick, Count = 0,
+                How = first.How, Who = first.Who, Leave = first.Leave };
             g.Id = Id(g.Kind, g.Place, under ? "*under" : "*");
-            bool ongoing = false;
+            bool ongoing = false, samePick = true;
             var named = new List<KeyValuePair<int, string>>(parts.Count);
             for (int i = 0; i < parts.Count; i++)
             {
@@ -120,6 +120,11 @@ namespace RealLifeOverhaul.Tech
                 g.Count += Math.Max(1, p.Count);
                 g.Late |= p.Late;
                 ongoing |= p.Ongoing;
+                samePick &= string.Equals(p.Pick, first.Pick, StringComparison.Ordinal) && p.Tab == first.Tab;
+                if (p.Tab == first.Tab)
+                {
+                    AddPick(g.Picks, p.Pick);
+                }
                 if (p.Urgency < g.Urgency)
                 {
                     g.Urgency = p.Urgency;
@@ -134,6 +139,10 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             g.Ongoing = ongoing && g.Day < 0;
+            if (!samePick)
+            {
+                g.Pick = null;   // the parts are dealt with in different places: the button opens the firm, not the first of them
+            }
             named.Sort(ByName);
             for (int i = 0; i < named.Count && i < GroupNames; i++)
             {
@@ -142,7 +151,7 @@ namespace RealLifeOverhaul.Tech
             g.Main = new TodoPress
             {
                 Key = first.Kind == TodoKind.Applicants ? P + "applicants" : P + "open", Act = first.Kind == TodoKind.Applicants ? TodoAct.Applicants : TodoAct.Open,
-                Tab = first.Tab, Place = first.Place, Pick = first.Pick
+                Tab = first.Tab, Place = first.Place, Pick = g.Pick
             };
             ViewTone tone = g.Urgency == TodoUrgency.Now ? ViewTone.Bad : g.Urgency == TodoUrgency.Decide ? ViewTone.Warn : ViewTone.Plain;
             g.What = new ViewLine { Key = ManyKey(g.Kind), Tone = tone, Pairs = new[] { "count", g.Count.ToString(CultureInfo.InvariantCulture), "firm", first.Firm ?? string.Empty } };
@@ -190,6 +199,21 @@ namespace RealLifeOverhaul.Tech
                 c = string.Compare(a.Firm ?? string.Empty, b.Firm ?? string.Empty, StringComparison.OrdinalIgnoreCase);
             }
             return c != 0 ? c : string.CompareOrdinal(a.Id, b.Id);
+        }
+
+        private static void AddPick(List<string> picks, string pick)
+        {
+            if (!string.IsNullOrEmpty(pick) && !picks.Contains(pick))
+            {
+                picks.Add(pick);
+            }
+        }
+
+        // The most urgent part first, then the earliest.
+        private static int ByUrgentDay(TechTask a, TechTask b)
+        {
+            int c = a.Urgency.CompareTo(b.Urgency);
+            return c != 0 ? c : ByDay(a, b);
         }
 
         private static int ByDay(TechTask a, TechTask b)
