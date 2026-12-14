@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Tech
         private static readonly string[] TabKeys =
         {
             "reallife_tech_tab_firms", "reallife_tech_tab_products", "reallife_tech_tab_contracts", "reallife_tech_tab_startups", "reallife_tech_tab_funding",
-            "reallife_tech_tab_infra"
+            "reallife_tech_tab_infra", "reallife_tech_tab_todo"
         };
 
         private readonly TechDirector _director;
@@ -46,8 +46,8 @@ namespace RealLifeOverhaul.Tech
             _table.onRowSelected.AddListener(row => UiClone.Safe(() => RowClicked(row)));
             for (int i = 0; i < TabKeys.Length; i++)
             {
-                int tab = i;
-                UiClone.Key(_shell.TabLabels[i], TabKeys[i]);
+                int tab = TodoTabs.TabAt(i);
+                UiClone.Key(_shell.TabLabels[i], TabKeys[tab]);
                 UiClone.Rewire(_shell.Tabs[i], () => ShowTab(tab));
             }
             return _shell.Root;
@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.Tech
         {
             _wanted = Mathf.Clamp(tab, 0, TabKeys.Length - 1);
             _wantPick = pick;
+            _page = 0;
             if (Showing)
             {
                 Opened();
@@ -77,6 +78,17 @@ namespace RealLifeOverhaul.Tech
                 _picked = _wantPick;
                 _wanted = -1;
                 _wantPick = null;
+            }
+            else if (!TechDirector.TechKit)
+            {
+                _tab = TechDirector.TabTodo;
+                _picked = null;
+                _page = 0;
+            }
+            if (_tab == TechDirector.TabTodo && TechDirector.TechKit)
+            {
+                _tab = TechDirector.TabFirms;   // the RLO interface has no such tab
+                _picked = null;
             }
             _ready = _director.TechOpened();
             Refresh();
@@ -119,7 +131,8 @@ namespace RealLifeOverhaul.Tech
                     _pool.Add(_rows[i]);
                 }
                 _rows.Clear();
-                _shell.ShowTab(_tab);
+                _shell.ShowTab(TodoTabs.PlaceOf(_tab));
+                TodoLabel();
                 InfoBox box = _shell.Box;
                 box.Clear();
                 TableSpec table = TechColumns.Off;
@@ -137,6 +150,7 @@ namespace RealLifeOverhaul.Tech
                     UiClone.Words(_shell.Header, TechText.T("reallife_tech_head", "firms", _director.FirmPlaces.Count.ToString(), "products", f.Products.Count.ToString()));
                     switch (_tab)
                     {
+                        case TechDirector.TabTodo: table = WriteTodo(box, f, day); break;
                         case TechDirector.TabProducts: table = WriteProducts(box, f, day); break;
                         case TechDirector.TabContracts: table = WriteContracts(box, f, day); break;
                         case TechDirector.TabStartups: table = WriteStartups(box, day); break;

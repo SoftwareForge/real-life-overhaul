@@ -171,10 +171,10 @@ namespace RealLifeOverhaul
                 }
             }
 
-            // The daily reminder's press: the Tech app where the first session waits at a tech firm, nothing for any other business.
+            // The daily reminder's press: the Tech app's to do list where the first session waits at a tech firm, nothing for any other business.
             private static Action Reminder(string type) => FirmsGame.KindOf(type) >= 0 ? Guard.Wrap(OpenWaiting) : null;
 
-            private static void OpenWaiting() => TechDirector.Instance?.OpenTech(TechDirector.TabFirms, null);
+            private static void OpenWaiting() => TechDirector.Instance?.OpenTodo();
 
             // ---------------------------------------------------------------- the weekly team meeting
 

@@ -333,6 +333,7 @@ namespace RealLifeOverhaul.GameUi
         {
             using var own = Timed();
             GameObject entry = Add(_entryT);
+            Unlink(entry);   // InfoBox.Links.cs
             float room = Room() - LeftPaneRules.EntryPadLeft - LeftPaneRules.EntryPadRight;
             TMP_Text value = Fill(entry.transform.GetChild(0), LookRules.Label(title), figure ?? string.Empty, tone, room, out float titleWidth, out float figureWidth);
             var note = entry.transform.GetChild(1).GetComponent<TMP_Text>();

@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+
+namespace RealLifeOverhaul.Tech
+{
+    /// <summary>
+    /// The to do list over all tech firms (Scripts/Tech/Todo): kept, built anew when something has changed, its way in, and the phone's number from it. The save is read for it in
+    /// TechDirector.TodoRead.cs, its buttons are carried out in TechDirector.TodoDo.cs. COST: nothing per frame; one build when a page asks or on the second after a change.
+    /// </summary>
+    public sealed partial class TechDirector
+    {
+        public const int TabTodo = 6;
+        private const double TodoBudgetMs = 10.0;   // of one build, which the self-check says PASS or SLOW by
+
+        private static readonly TodoList NoTodo = new TodoList();        // while no firms run; read only
+        private static readonly RoleShort[] NoShort = new RoleShort[0];
+        private static readonly Forecast NoForecast = new Forecast();    // not known: nothing is called late or short
+
+        private TodoList _todo;
+        private TodoWorld _todoWorld;                   // what _todo was built from: a firm's forecast and missing roles are read from it
+        private GameInstance _todoOf;                   // the save, the day, the hour and the revision it was built at
+        private int _todoRevision = -1, _todoDay = -1, _todoHour = -1;
+        private bool _todoOld = true, _badgeWaits;      // a press or the app's opening asks for a new one; the phone's number waits for one
+        private RolesApp _todoSeats;                    // reads who has a desk and a shift where Open Roles is not installed
+        private readonly HashSet<string> _todoFaults = new HashSet<string>();   // the parts whose fault is in the log already
+
+        /// <summary>True while the RLO interface draws the Tech app: it has no To do tab, and keeps its own number on the phone.</summary>
+        internal static bool TechKit => RealLifeOverhaul.Ui.UiDirector.On && RealLifeOverhaul.Ui.UiScreenSwitches.On(RealLifeOverhaul.Ui.TechScreen.ScreenId);
+
+        /// <summary>The list as things stand now, built anew if anything has changed since. Never null; empty while no firms run.</summary>
+        internal TodoList Todo()
+        {
+            if (_broken || !_firmsOn || Save == null || _firmsFile == null)
+            {
+                return NoTodo;
+            }
+            if (!TodoFresh())
+            {
+                BuildTodo();
+            }
+            return _todo;
+        }
+
+        /// <summary>What lies ahead of a firm's contracts and products with the people it has; not known for a firm not read. The list need never have been opened.</summary>
+        internal Forecast ForecastOf(FirmPlace firm)
+        {
+            Todo();
+            TodoPlace p = firm != null && _todoWorld != null ? _todoWorld.At(firm.File.Place) : null;
+            return p != null ? p.Forecast : NoForecast;
+        }
+
+        /// <summary>The roles a firm lacks, as the list's rows have them.</summary>
+        internal IReadOnlyList<RoleShort> ShortAt(string place)
+        {
+            Todo();
+            TodoPlace p = _todoWorld != null ? _todoWorld.At(place) : null;
+            return p != null ? p.Short : (IReadOnlyList<RoleShort>)NoShort;
+        }
+
+        // Any change of the firms, the people or the hiring moves Revision (ChangedTech); the hour covers what is due at the desks, which tells nobody.
+        private bool TodoFresh()
+        {
+            return _todo != null && !_todoOld && Save != null && ReferenceEquals(_todoOf, Save) && _todoRevision == Revision && _todoDay == Save.Day && _todoHour == Save.Hour;
+        }
+
+        private void BuildTodo()
+        {
+            long started = Stopwatch.GetTimestamp();
+            var list = new TodoList();
+            TodoWorld world = null;
+            try
+            {
+                world = TodoRead();
+                TodoSources.Run(world, list, TodoSources.All, TodoFault);
+            }
+            catch (Exception e)
+            {
+                TodoFault("the whole list", e);
+            }
+            _todo = list;
+            _todoWorld = world;
+            _todoOf = Save;
+            _todoRevision = Revision;
+            _todoDay = Save.Day;
+            _todoHour = Save.Hour;
+            _todoOld = false;
+            if (Verbose)
+            {
+                double ms = (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
+                Logger?.Info("Tech to do check (day " + Save.Day + "): " + list.Tasks.Count + " rows over " + list.Firms.Count + " firms in " + ms.ToString("0.0", CultureInfo.InvariantCulture)
+                             + " ms, wanted under " + TodoBudgetMs.ToString("0", CultureInfo.InvariantCulture) + " ms: " + (ms < TodoBudgetMs ? "PASS" : "SLOW") + ".");
+            }
+        }
+
+        // A part of the list that failed is left out of it and named once a session; the firms and the rest of the list go on.
+        private void TodoFault(string part, Exception e)
+        {
+            if (_todoFaults.Add(part))
+            {
+                Logger?.Error(e);
+                Logger?.Warn("Tech: the to do list is shown without " + part + " after an error there. Nothing of the firms is affected.");
+            }
+        }
+
+        /// <summary>The list and all it was read from let go: the firms stop, or another save is loaded.</summary>
+        private void ForgetTodo()
+        {
+            _todo = null;
+            _todoWorld = null;
+            _todoOf = null;
+            _todoSeats = null;
+            _todoOld = true;
+            _badgeWaits = false;
+        }
+
+        // Once a second: the number on the phone after a change, so a day's work or a row of changes counts once, when it is done.
+        private void KeepTodoBadge()
+        {
+            if (!_badgeWaits)
+            {
+                return;
+            }
+            _badgeWaits = false;
+            if (_techApp != null)
+            {
+                _techApp.SetBadge(_techApp.Showing ? 0 : TechKit ? TechWaiting() : Todo().Badge);
+            }
+        }
+
+        // ---------------------------------------------------------------- the way in
+
+        /// <summary>The Tech app on its to do list, with a task picked if it is still there.</summary>
+        internal void OpenTodo(string task = null)
+        {
+            OpenTech(TabTodo, task);
+        }
+
+        // A notice's press: the task about what it tells of, where there is one, else the page it has always opened.
+        private void OpenTold(int tab, string pick)
+        {
+            TechTask task = TechKit ? null : Todo().At(tab, pick);
+            if (task != null)
+            {
+                OpenTodo(task.Id);
+                return;
+            }
+            OpenTech(tab, pick);
+        }
+
+        // A calendar entry's press, "tab:pick": asked of both faces of the app, since the one that opens is the one that takes it.
+        private static void TechWanted(string want)
+        {
+            RealLifeOverhaul.Ui.TechLive.WantFrom(want);
+            TechApp view = Instance?._techView;
+            int colon = want != null ? want.IndexOf(':') : -1;
+            if (view != null && colon > 0 && int.TryParse(want.Substring(0, colon), NumberStyles.Integer, CultureInfo.InvariantCulture, out int tab))
+            {
+                view.Want(tab, colon + 1 < want.Length ? want.Substring(colon + 1) : null);
+            }
+        }
+    }
+}

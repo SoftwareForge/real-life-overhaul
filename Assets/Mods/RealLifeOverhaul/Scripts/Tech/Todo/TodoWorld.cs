@@ -54,7 +54,9 @@ namespace RealLifeOverhaul.Tech
         public readonly Dictionary<string, int> Mbps = new Dictionary<string, int>(4);   // TechBridges.CentreMbps of each data centre, by its place
         public readonly List<SessionWait> Sessions = new List<SessionWait>(16);  // TechBridges.SessionsWaiting, whole: those elsewhere are left out here
         public IStudioFormat Format;
-        public Func<int, string> Rate;          // TechText.Rate: an hourly pay in cents with its cents. Format.Money would put the price level on a second time: the hiring file's pays have it
+
+        /// <summary>TechText.Rate: an hourly pay in cents with its cents. Format.Money would put the price level on a second time: the hiring file's pays have it.</summary>
+        public Func<int, string> Rate = cents => (cents / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
         private readonly HashSet<SessionWait> _taken = new HashSet<SessionWait>();
 
@@ -93,5 +95,20 @@ namespace RealLifeOverhaul.Tech
         }
 
         public bool Taken(SessionWait s) => _taken.Contains(s);
+
+        /// <summary>The meetings taken in so far, for <see cref="TakenBack"/> should the source that runs next fail.</summary>
+        public SessionWait[] TakenNow()
+        {
+            var taken = new SessionWait[_taken.Count];
+            _taken.CopyTo(taken);
+            return taken;
+        }
+
+        /// <summary>Only those meetings are taken in: what a failed source took is free for a row of its own.</summary>
+        public void TakenBack(SessionWait[] taken)
+        {
+            _taken.Clear();
+            _taken.UnionWith(taken);
+        }
     }
 }

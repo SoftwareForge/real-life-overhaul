@@ -174,7 +174,7 @@ internal static partial class Program
             "todo sessions reminder: without a press the notice is shown as before; one with a press is not kept in the save, as the mod's others");
         string links = ModSource(@"Wiring\Wiring.SessionLinks.cs");
         Check(links.Contains("private static Action Reminder(string type) => FirmsGame.KindOf(type) >= 0 ? Guard.Wrap(OpenWaiting) : null;")
-              && links.Contains("TechDirector.Instance?.OpenTech(TechDirector.TabFirms, null)"),
+              && links.Contains("private static void OpenWaiting() => TechDirector.Instance?.OpenTodo();"),
             "todo sessions reminder: the press opens the Tech app for a tech firm, and does nothing for any other business");
     }
 }

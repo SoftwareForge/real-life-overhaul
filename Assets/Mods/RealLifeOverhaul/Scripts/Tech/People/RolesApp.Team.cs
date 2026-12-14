@@ -261,6 +261,15 @@ namespace RealLifeOverhaul.Tech
             return read.Desks.For(person.Game) > 0 ? Seat.NoShift : Seat.NoDesk;
         }
 
+        /// <summary>The same for the Tech app's to do list; <paramref name="anew"/> reads the shifts and desks of each business again, the first time it is asked for.</summary>
+        internal void SeatFlags(Person person, bool anew, out bool noDesk, out bool noShift)
+        {
+            _seatPage += anew ? 1 : 0;
+            Seat seat = SeatOf(person);
+            noDesk = seat == Seat.NoDesk;
+            noShift = seat == Seat.NoShift;
+        }
+
         private void WriteFile(InfoBox box, Person person, int day, int year)
         {
             Profile p = person.File;

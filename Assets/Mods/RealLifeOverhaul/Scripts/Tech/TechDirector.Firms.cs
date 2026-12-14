@@ -93,6 +93,7 @@ namespace RealLifeOverhaul.Tech
             }
             _firmsOn = false;
             _firms.Clear();
+            ForgetTodo();
             if (!unloading && _techApp != null)
             {
                 _techApp.Remove();

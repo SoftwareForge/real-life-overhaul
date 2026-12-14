@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Tech
         private const int GroupNames = 6;       // a group names this many of its parts
 
         // The page a task belongs to, as TechTask.Tab and TodoPress.Tab hold it: Tech's tabs by TechDirector's numbers, and Open Roles, whose own numbers overlap with them.
-        public const int TabRoles = -1, TabFirms = 0, TabProducts = 1, TabContracts = 2, TabStartups = 3, TabFunding = 4, TabInfra = 5;
+        public const int TabRoles = -1, TabFirms = 0, TabProducts = 1, TabContracts = 2, TabStartups = 3, TabFunding = 4, TabInfra = 5, TabTodo = 6;
 
         // What a Pick of those tabs begins with, as TechApp writes it; the place or id follows.
         public const string FirmPick = "firm:", ProductPick = "prod:", ContractPick = "work:", NewProductPick = "newprod:";

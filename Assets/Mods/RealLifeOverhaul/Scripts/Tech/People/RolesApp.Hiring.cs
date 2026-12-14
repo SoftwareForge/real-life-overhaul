@@ -9,7 +9,8 @@ namespace RealLifeOverhaul.Tech
     public sealed partial class RolesApp
     {
         public const string ApplicantRow = "app:";
-        private const string AdRow = "ad:", NewAdRow = "newad", FamilyRow = "fam:", SearchRow = "srch:", NewSearchRow = "newsearch";
+        internal const string NewAdRow = "newad";
+        private const string AdRow = "ad:", FamilyRow = "fam:", SearchRow = "srch:", NewSearchRow = "newsearch";
 
         private static readonly int[] PayBands = { 900, 1000, 1100, 1200, 1350 };   // thousandths of the going rate an ad's top pay can be set at
         private static readonly int[] OfferBands = { 900, 950, 1000, 1050, 1100, 1200 };
