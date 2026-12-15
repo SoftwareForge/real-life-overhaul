@@ -23,13 +23,14 @@ namespace RealLifeOverhaul.Economy
         public readonly int[] Spots = new int[KindsMost], Rate = new int[KindsMost];
         private readonly int[] _level = new int[KindsMost], _before = new int[KindsMost];
         private readonly double[] _sums = new double[KindsMost];
-        private int _all;
+        private readonly int[] _live = new int[KindsMost];   // the kinds customers dirty: the others stay clean, so the hours skip them
+        private int _all, _lives;
 
         public bool Known => Kinds > 0;
 
         public void Clear()
         {
-            Kinds = _all = 0;
+            Kinds = _all = _lives = 0;
             Force = 1;
         }
 
@@ -72,6 +73,13 @@ namespace RealLifeOverhaul.Economy
             }
             Kinds = KindsMost;
             _all = count;
+            for (int k = 0; k < KindsMost; k++)
+            {
+                if (Spots[k] > 0 && Rate[k] > 0)
+                {
+                    _live[_lives++] = k;
+                }
+            }
         }
 
         /// <summary>What a customer adds to the mean dirt of the floor.</summary>
@@ -92,16 +100,18 @@ namespace RealLifeOverhaul.Economy
 
         public void Serve(int customers)
         {
-            for (int k = 0; k < Kinds; k++)
+            for (int i = 0; i < _lives; i++)
             {
+                int k = _live[i];
                 _level[k] = (int)Math.Min(Full, _level[k] + (long)customers * Rate[k]);
             }
         }
 
         public void Clean(int power)
         {
-            for (int k = 0; k < Kinds; k++)
+            for (int i = 0; i < _lives; i++)
             {
+                int k = _live[i];
                 _level[k] = Math.Max(0, _level[k] - power);
             }
         }
@@ -110,8 +120,9 @@ namespace RealLifeOverhaul.Economy
         public int Cleanliness()
         {
             long dirt = 0;
-            for (int k = 0; k < Kinds; k++)
+            for (int i = 0; i < _lives; i++)
             {
+                int k = _live[i];
                 dirt += (long)Spots[k] * _level[k] * (_level[k] >= Shows ? 2 : 1);
             }
             return _all > 0 ? (int)Math.Max(0L, Full - dirt / _all) : Full;
@@ -140,6 +151,67 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// The same week, keeping the floor at the start of each hour in <paramref name="states"/> (Cells x <see cref="KindsMost"/>),
+        /// so that a week changed from one hour on can be run from there (<see cref="WeekFrom"/>).
+        /// </summary>
+        public void Week(int[] served, int[] power, int[] clean, int[] states)
+        {
+            for (int cell = 0; cell < RotaCatalogue.Cells; cell++)
+            {
+                Array.Copy(_level, 0, states, cell * KindsMost, KindsMost);
+                Hour(cell, served, power, clean);
+            }
+        }
+
+        /// <summary>
+        /// The rest of a week from the floor kept at the start of hour <paramref name="from"/>, where nothing before it changed
+        /// and nothing after hour <paramref name="last"/>: what Week gives. Once the floor is again as kept, the rest of the week
+        /// is too, and the hour that happens at is returned (the week's length where it does not).
+        /// </summary>
+        public int WeekFrom(int from, int last, int[] served, int[] power, int[] clean, int[] states)
+        {
+            Array.Copy(states, from * KindsMost, _level, 0, KindsMost);
+            for (int cell = from; cell < RotaCatalogue.Cells; cell++)
+            {
+                if (cell > last && AsKept(states, cell))
+                {
+                    return cell;
+                }
+                Hour(cell, served, power, clean);
+            }
+            return RotaCatalogue.Cells;
+        }
+
+        private bool AsKept(int[] states, int cell)
+        {
+            int at = cell * KindsMost;
+            for (int i = 0; i < _lives; i++)
+            {
+                if (_level[_live[i]] != states[at + _live[i]])
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private void Hour(int cell, int[] served, int[] power, int[] clean)
+        {
+            if (clean != null)
+            {
+                clean[cell] = Cleanliness();
+            }
+            if (served[cell] > 0)
+            {
+                Serve(served[cell]);
+            }
+            if (power[cell] > 0)
+            {
+                Clean(power[cell]);
+            }
+        }
+
         /// <summary>Runs the same week from a spotless floor until it ends as dirty as it began: the floor as that rota keeps it.</summary>
         public void Settle(int[] served, int[] power)
         {
@@ -149,9 +221,9 @@ namespace RealLifeOverhaul.Economy
                 Array.Copy(_level, _before, KindsMost);
                 Week(served, power, null);
                 bool same = true;
-                for (int k = 0; k < Kinds; k++)
+                for (int i = 0; i < _lives; i++)
                 {
-                    same &= _level[k] == _before[k];
+                    same &= _level[_live[i]] == _before[_live[i]];
                 }
                 if (same)
                 {

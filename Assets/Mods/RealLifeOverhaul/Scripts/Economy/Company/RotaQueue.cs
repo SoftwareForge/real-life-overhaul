@@ -40,6 +40,13 @@ namespace RealLifeOverhaul.Economy
         /// <summary>True for the jobs the player starts from the planner page: they stop a survey under way.</summary>
         public static bool Preempts(int kind) => kind == Show || kind == Fill || kind == FillHours;
 
+        public const double BackgroundSliceMs = 2.0;   // milliseconds of a frame a job may take that nobody waits for
+        public const double WaitedSliceMs = 8.0;       // ...and one the player waits for on the planner page: a business taking a few
+                                                       // seconds of a slow runtime is then a few seconds, not twenty (player 2026-12-15)
+
+        /// <summary>Milliseconds of a frame a job of this kind may take.</summary>
+        public static double SliceMs(int kind) => Preempts(kind) ? WaitedSliceMs : BackgroundSliceMs;
+
         // The first survey from an index on, or the end.
         private static int FirstSurvey<T>(List<T> jobs, int from, Func<T, int> kindOf)
         {

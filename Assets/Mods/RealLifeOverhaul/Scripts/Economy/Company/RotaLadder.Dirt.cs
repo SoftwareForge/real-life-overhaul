@@ -145,8 +145,8 @@ namespace RealLifeOverhaul.Economy
             Powers();
             _shop.Dirt.Settle(_servedEst, _powerAt);
             _shop.Dirt.Keep(_settled);
-            _shop.Dirt.Week(_servedEst, _powerAt, _cleanAt);
-            _needNow = Missing(_open, _cleanAt, RotaDirt.Aim);
+            _shop.Dirt.Week(_servedEst, _powerAt, _cleanAt, _cleanStates);
+            _needNow = MissingKept();   // RotaLadder.DirtFrom.cs
         }
 
         // What the open hours lack of a cleanliness, all together.
@@ -204,9 +204,7 @@ namespace RealLifeOverhaul.Economy
                     continue;
                 }
                 n++;
-                _shop.Dirt.PutBack(_settled);
-                _shop.Dirt.Week(_servedEst, _powerAt, _judged);
-                long gain = _needNow - Missing(_open, _judged, RotaDirt.Aim);
+                long gain = _needNow - MissingFrom(NeedLast(_needAt) - _needAt % NeedSizes, NeedLast(_needAt));   // the week before the move as it was
                 // An hour outside the opening hours only where it does twice as much: the game's own auto fill would take it away.
                 gain = Outside(_needAt) ? gain / 2 : gain;
                 if (gain * _needAdded > _needGain * added)

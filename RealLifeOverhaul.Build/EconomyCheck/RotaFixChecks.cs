@@ -466,9 +466,11 @@ internal static partial class Program
         Check(theft.Contains("Mathf.Min(Prices.At(BreakInCap), onShelves * BreakInShare)") && theft.Contains("+ Prices.At(BreakInRepair);"),
             "rota page: a night's break-in risk takes the cap and the repair at today's prices, as Crime's own break-in does");
         Check(InOrder(theft, "Security(reg, out float open, out float shut);", "float security = Mathf.Clamp01(open / 100f)", "float exposure = 1f - Mathf.Clamp01(shut / 100f)")
-              && InOrder(CompanyMethod(deep, "private static void Security("), "(e.isAbsent && !e.isReplaced)", "all += skill;", "atWork += e.IsWorking() ? skill : 0f;",
+              && InOrder(CompanyMethod(deep, "private static void Security("), "!e.HasSkill(GuardSkill)", "all += skill;", "atWork += e.IsWorking() ? skill : 0f;",
                   "shut = Mathf.Max(0f, now - GuardShare(atWork, ideal));", "open = Mathf.Min(100f, shut + GuardShare(all, ideal));"),
             "rota page: theft is counted with the guards at work while the business is open and a break-in with none, whatever hour the page is read");
+        Check(!CompanyMethod(deep, "private static void Security(").Contains("isAbsent"),
+            "rota page: a guard off sick today counts for the week's open hours (only today is off), so the week's theft does not change with today's sick list");
         Check(deep.Contains("SignSkips = 0.06f"), "rota page: a security sign spares a shelf 6 times in 100, as the game's Random.Range(0, 100) <= 5 does");
     }
 }

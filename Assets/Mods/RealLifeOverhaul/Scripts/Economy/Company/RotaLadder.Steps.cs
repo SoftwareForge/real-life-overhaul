@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.Economy
             _phase = PhaseIdle;
             _hires = 0;
             _without = -1;
+            SettleBegin();
             into.SwapCount = into.SwapTried = 0;
             ClearGone();
             into.LetCount = into.LetTried = 0;
@@ -265,7 +266,17 @@ namespace RealLifeOverhaul.Economy
                     break;
                 case SeqAdvised:
                     Consider(3);
+                    if (!AdvisedOther())
+                    {
+                        BestDone();
+                    }
+                    break;
+                case SeqAdvisedOther:
+                    Keep(3, true);
                     BestDone();
+                    break;
+                case SeqSettle:
+                    Settled();
                     break;
                 case SeqReplace:
                     Replaced();
@@ -357,6 +368,10 @@ namespace RealLifeOverhaul.Economy
 
         private void BestDone()
         {
+            if (Settle())
+            {
+                return;   // RotaLadder.Settle.cs: the best week's own hours once more first
+            }
             RotaLadderResult r = _into;
             RotaRung rung = r.Rungs[1];
             CopyRung(_best, rung);
