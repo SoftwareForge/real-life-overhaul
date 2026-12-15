@@ -101,11 +101,21 @@ namespace RealLifeOverhaul.Economy
                     continue;   // a kind none of these places has (a warehouse sets no prices)
                 }
                 TypeState state = ManagerTypeRules.State(n.Given, n.Applicable);
+                bool starts = _director.TypeStartsWith(type, task);
+                // A labelled switch as on a business's own page: on while every manager here has it and new ones start with it.
+                string note = n.Applicable == 0 ? CompanyText.T("reallife_mgr_types_note_none")
+                    : CompanyText.T("reallife_mgr_types_note", "count", n.Given.ToString(), "all", n.Applicable.ToString());
+                note += starts ? string.Empty : " " + CompanyText.T("reallife_mgr_types_start_off");
+                bool on = (n.Applicable == 0 || state == TypeState.All) && starts;
+                Action<bool> set = v => _director.ManagerTaskSetType(type, task, v);
+                if (box.Toggle(TaskKeys[t], note, on, set))
+                {
+                    continue;
+                }
                 string what = CompanyText.T(TaskKeys[t]);
                 box.Line(n.Applicable == 0 ? CompanyText.T("reallife_mgr_types_given_none", "task", what)
                     : CompanyText.T("reallife_mgr_types_given", "task", what, "count", n.Given.ToString(), "all", n.Applicable.ToString()),
                     state == TypeState.Mixed ? CellTone.Yellow : CellTone.Plain);
-                bool starts = _director.TypeStartsWith(type, task);
                 if (!starts)
                 {
                     box.Line(CompanyText.T("reallife_mgr_types_start_off"));
