@@ -63,6 +63,8 @@ namespace RealLifeOverhaul
         public static readonly GameMember HudTasks = Field(HudScreens, Game, "UI.UIs", "tasksUI", "TasksUI");
         public static readonly GameMember HudTasksFolded = Prop(HudScreens, Game, "UI.Tasks.TasksUI", "IsCollapsed", "Boolean", false);
         public static readonly GameMember HudTasksFold = Method(HudScreens, Game, "UI.Tasks.TasksUI", "SetCollapsedState", "Void", "Boolean");
+        // An alert's entry (private): the district save gives the alerts it puts back theirs (DistrictSaveGame.Tasks.cs).
+        public static readonly GameMember TaskEntry = Optional(Method(HudScreens, Game, "UI.Tasks.TasksUI", "AddTodoTaskToUI", "Void", "TodoTask", "Boolean"));
         public static readonly GameMember HudMission = Field(HudScreens, Game, "GameInstance", "currentPlayerMission", "PlayerMission");
         public static readonly GameMember HudDeliveryStops = Field(HudScreens, Game, "Player.PlayerMissions.DeliveryDriverMission", "destinations", "List<DeliveryJobDestination>");
         public static readonly GameMember HudDeliveriesMade = Method(HudScreens, Game, "Player.PlayerMissions.DeliveryDriverMission", "GetCompletedDeliveries", "Int32");

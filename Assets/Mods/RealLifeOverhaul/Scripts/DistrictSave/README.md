@@ -6,7 +6,7 @@ The records of the mod's own places (its district, its streets, the buildings it
 
 - `DistrictPlaces.cs`: how a feature names the places it makes (game-free).
 - `DistrictSaveDirector.cs`: the save's step, the put back, the two load passes.
-- `DistrictSaveGame.cs`: every field of the save that can name a place, by its path (`.Records`, `.Elements`, `.StandIns`, `.Restore`).
+- `DistrictSaveGame.cs`: every field of the save that can name a place, by its path (`.Records`, `.Elements`, `.StandIns`, `.Restore`, `.Tasks` for the business alerts put back).
 
 ## Documentation
 
