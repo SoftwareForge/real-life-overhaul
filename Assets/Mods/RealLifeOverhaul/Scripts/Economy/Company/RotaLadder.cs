@@ -98,6 +98,7 @@ namespace RealLifeOverhaul.Economy
         public int[] Uncovered = new int[0];    // [group] paying station hours of the advised hours nobody stands at (best and hire rungs)
         public bool ForGuard;           // a hire advised for security every open hour though it adds less than a rung must
         public bool ForClean;           // a hire advised for the cleaning the dirt needs though it adds less than a rung must
+        public bool Held;               // a hire advised lately that adds less than a rung must, but half of it (RotaShop.HireHold)
         public int CleanShort;          // cleaning hours a week the dirt needs that the rung leaves undone, in its own hours (RotaLadder.CleanShortOf)
         public int CleanNeed;           // cleaning hours a week the dirt of its own hours needs; 0: none (no cleaning station, a service cleans)
         public int CleanLow = -1;       // the lowest cleanliness of its open hours where the floor is known (RotaDirt): CleanShort is then its open hours under RotaDirt.Least; -1: not known
@@ -539,6 +540,7 @@ namespace RealLifeOverhaul.Economy
             to.FitsFor = from.FitsFor;
             to.ForGuard = from.ForGuard;
             to.ForClean = from.ForClean;
+            to.Held = from.Held;
             to.CleanShort = from.CleanShort;
             to.CleanNeed = from.CleanNeed;
             to.CleanLow = from.CleanLow;

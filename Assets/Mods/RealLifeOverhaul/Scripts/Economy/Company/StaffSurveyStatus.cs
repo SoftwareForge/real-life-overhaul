@@ -31,7 +31,7 @@ namespace RealLifeOverhaul.Economy
         public static long BetterLeast(long asItIs) => Math.Max(asItIs * BetterPercent / 100, BetterFloor);
 
         /// <summary>True when the row's best week with the people there are is a better plan than the week as it is.</summary>
-        public static bool Better(StaffSurvey s) => s != null && s.Ready && s.BestGain >= BetterLeast(s.AsItIs);
+        public static bool Better(StaffSurvey s) => s != null && s.Ready && s.BestGain >= BetterLeast(s.AsItIs) * (s.Hurdle ? RotaHold.HurdleTimes : 1);
 
         /// <summary>True when filling the shifts nobody works wins back as much as a better plan must add.</summary>
         public static bool Fills(StaffSurvey s) => s != null && s.Ready && s.GapLoss >= BetterLeast(s.AsItIs);

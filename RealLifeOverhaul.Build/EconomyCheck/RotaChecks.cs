@@ -46,6 +46,7 @@ internal static partial class Program
         RotaBriefReplaceChecks();
         RotaDemandChecks();
         RotaSettleChecks();
+        RotaHoldChecks();
         RotaReplaceChecks();
         RotaLetGoChecks();
         RotaPastChecks();

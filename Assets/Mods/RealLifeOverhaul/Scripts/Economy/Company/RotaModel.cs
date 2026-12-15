@@ -79,6 +79,7 @@ namespace RealLifeOverhaul.Economy
     {
         public int Wage;        // hundredths an hour, everything they are paid
         public int Mood = 100;  // satisfaction now, 0 to 100
+        public bool Fresh;      // hired so lately that nobody names them to go (RotaHold.FreshDays)
         public RotaDemand[] Demands = Empty;
 
         public static readonly RotaDemand[] Empty = new RotaDemand[0];

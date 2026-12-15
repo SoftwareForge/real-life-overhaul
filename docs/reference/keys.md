@@ -38,6 +38,7 @@ Each feature keeps its state in the save's `modData` under keys that start `real
 | `reallife:economy_ownbank` | `Economy/OwnBank/OwnBankStore.cs` |
 | `reallife:economy_ownbank_test` | `Economy/OwnBank/OwnBankDirector.Tests.cs` |
 | `reallife:economy_rota` | `Economy/Company/RotaStore.cs` |
+| `reallife:economy_rota_hold` | `Economy/Company/RotaHold.cs` |
 | `reallife:economy_services` | `Economy/Services/ServicesStore.cs` |
 | `reallife:economy_ventures` | `Economy/Ventures/VenturesStore.cs` |
 | `reallife:events` | `Events/EventDirector.cs`, `Meta/FeatureList.cs` |

@@ -190,6 +190,7 @@ namespace RealLifeOverhaul.Economy
             _rotaMade = at != null ? place : null;
             _rotaMadeStamp = at != null ? RotaGame.Stamp(at, RotaDays(at)) : 0;
             _rotaTestFilled += job.Test ? 1 : 0;
+            RotaHoldWrote(job, place);
             _rotaTestShifts += job.Test ? shifts : 0;
             Logger?.Info("Company: rota written for " + name
                          + (useHours ? ", with the plan's opening hours (" + rung.Sum.Hours + " a week, " + sheet.Ladder.Rungs[0].Sum.Hours + " before)" : string.Empty)

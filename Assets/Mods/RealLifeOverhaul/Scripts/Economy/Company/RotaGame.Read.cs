@@ -282,6 +282,7 @@ namespace RealLifeOverhaul.Economy
                 EmployeeInstance e = sheet.Workers[w];
                 // The game's wage at today's prices, as the city's cost of living pays it, and any agreed raise on top.
                 problem.Worker[w].Wage = PaidWage.Cents(PaidWage.Base(e.hourlyWage), Prices.Level, raise != null ? raise(e.id) : 0);
+                problem.Worker[w].Fresh = Save != null && RotaHold.Fresh(e.dayHired, Save.Day);
                 List<Skill> own = e.characterData.skills;
                 string main = own.Count > 0 && own[0] != null ? own[0].name : null;   // EmployeeInstance.GetPrimarySkill: the first
                 for (int s = 0; s < stations; s++)
