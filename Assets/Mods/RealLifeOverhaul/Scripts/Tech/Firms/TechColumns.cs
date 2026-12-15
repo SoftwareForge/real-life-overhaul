@@ -7,17 +7,17 @@ namespace RealLifeOverhaul.Tech
     {
         public static readonly TableSpec Off = new TableSpec("Tech", "Off").Column("reallife_tech_col_firm", 600f, TableSort.None, flexible: true);
 
-        /// <summary>Firms: 0 firm, 1 kind, 2 people, 3 points a day, 4 products, 5 contracts, 6 takings over 30 days, 7 recurring a month, 8 reputation.</summary>
+        /// <summary>Firms: 0 firm, 1 kind, 2 state, 3 to do, 4 short of, 5 people, 6 contracts, 7 products, 8 takings over 30 days (FirmOverview.Cells, but the money).</summary>
         public static readonly TableSpec Firms = new TableSpec("Tech", "Firms")
-            .Column("reallife_tech_col_firm", 330f, TableSort.Text, flexible: true)
-            .Column("reallife_tech_col_kind", 280f, TableSort.Text)
-            .Column("reallife_tech_col_people", 150f, TableSort.Number)
-            .Column("reallife_tech_col_points", 180f, TableSort.Number)
-            .Column("reallife_tech_col_products", 160f, TableSort.Number)
+            .Column("reallife_tech_col_firm", 300f, TableSort.Text, flexible: true)
+            .Column("reallife_tech_col_kind", 260f, TableSort.Text)
+            .Column("reallife_tech_col_state", 220f, TableSort.Number)
+            .Column("reallife_tech_col_todo", 130f, TableSort.Number)
+            .Column("reallife_tech_col_short", 260f, TableSort.Text)
+            .Column("reallife_tech_col_people", 140f, TableSort.Number)
             .Column("reallife_tech_col_contracts", 170f, TableSort.Number)
-            .Column("reallife_tech_col_month", 230f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_recurring", 230f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_reputation", 190f, TableSort.Number, right: true)
+            .Column("reallife_tech_col_products", 160f, TableSort.Number)
+            .Column("reallife_tech_col_month", 230f, TableSort.Money, sums: true, right: true)
             .Empty("reallife_tech_empty_firms");
 
         // row kinds: where a product stands

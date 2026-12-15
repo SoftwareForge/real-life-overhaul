@@ -31,29 +31,15 @@ namespace RealLifeOverhaul.Tech
             IReadOnlyList<FirmPlace> firms = _director.FirmPlaces;
             FirmPlace picked = null;
             string id = Picked(_picked, FirmRow), newFor = Picked(_picked, NewProductRow);
+            TodoList list = _director.Todo();
+            TodoWorld world = _director.TodoSeen();   // the firms' kept forecasts and missing roles, read once for the table
             for (int i = 0; i < firms.Count; i++)
             {
                 FirmPlace firm = firms[i];
                 Firm m = firm.File;
-                int products = 0, contracts = 0;
-                for (int p = 0; p < f.Products.Count; p++)
-                {
-                    products += f.Products[p].Place == m.Place && f.Products[p].Stage < 2 ? 1 : 0;
-                }
-                for (int c = 0; c < f.Contracts.Count; c++)
-                {
-                    contracts += f.Contracts[c].Place == m.Place && f.Contracts[c].Stage == (int)WorkStage.Active ? 1 : 0;
-                }
                 TableRow row = Row(FirmRow + m.Place);
-                row.Set(0, m.Name);
-                row.Set(1, TechText.FirmName(m.K));
-                row.Set(2, firm.People.ToString(), firm.People);
-                row.Set(3, firm.Crew.Engineering.ToString(), firm.Crew.Engineering);
-                row.Set(4, products.ToString(), products);
-                row.Set(5, contracts.ToString(), contracts);
-                Cents(row, 6, m.Revenue30);
-                Cents(row, 7, Level(FirmsRules.Arr(f, m.Place) / 12));
-                row.Set(8, TechText.Mille(m.Reputation), m.Reputation, m.Reputation < 350 ? TableRow.Red : TableRow.Plain);
+                FirmOverview.Cells(row, world, list, m.Place, m.Name, TechText.FirmName(m.K), firm.People);
+                Cents(row, 8, m.Revenue30);
                 picked = m.Place == id || m.Place == newFor ? firm : picked;
             }
             if (_rows.Count == 0)
@@ -66,7 +52,7 @@ namespace RealLifeOverhaul.Tech
             }
             else if (picked != null)
             {
-                WriteFirm(box, f, picked, day);
+                WriteFirmPage(box, f, picked, day);
             }
             else
             {
