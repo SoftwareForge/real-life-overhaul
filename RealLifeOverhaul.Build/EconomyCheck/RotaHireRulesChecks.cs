@@ -18,12 +18,12 @@ internal static partial class Program
         RotaHireGenerated();
     }
 
-    // Generated shop 669: in its third round the hire that keeps most people in their hours is a gap group's (a till) and adds
-    // 36.10, under the 188.50 a rung must; a cleaner, also tried, adds enough. Without the fallback the ladder stopped at two.
+    // Generated shop 5 (669 until the best week was settled, which took its case away): in its third round the hire that keeps
+    // most people in their hours adds too little; a cleaner, also tried, adds enough. Without the fallback the ladder stopped at two.
     private static void RotaHireFallback()
     {
-        RotaLadderResult l = RotaClimb(RotaHireRandom(669));
-        RotaCase head = RotaHireRandom(669);
+        RotaLadderResult l = RotaClimb(RotaHireRandom(5));
+        RotaCase head = RotaHireRandom(5);
         head.Maker.HeadCountOnly = true;
         RotaLadderResult h = RotaClimb(head);
         string text = RotaGapLadderText(l);

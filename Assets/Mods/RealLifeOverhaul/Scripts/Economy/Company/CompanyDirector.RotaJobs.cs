@@ -77,6 +77,7 @@ namespace RealLifeOverhaul.Economy
             RotaJob job = _rotaJobs[0];
             bool done;
             _rotaClock.Restart();
+            _rotaSliceMs = RotaQueue.SliceMs(job.Kind);
             _rotaStepping = true;
             try
             {
@@ -84,7 +85,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     done = RotaStep(job);
                 }
-                while (!done && _rotaClock.Elapsed.TotalMilliseconds < RotaSliceMs);
+                while (!done && _rotaClock.Elapsed.TotalMilliseconds < _rotaSliceMs);
             }
             catch (Exception e)
             {

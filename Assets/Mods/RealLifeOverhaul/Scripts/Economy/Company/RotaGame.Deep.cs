@@ -132,10 +132,12 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; staff != null && i < staff.Count; i++)
             {
                 EmployeeInstance e = staff[i];
-                if (e == null || e.assignedAddress == null || e.assignedAddress != reg.Address || (e.isAbsent && !e.isReplaced) || !e.HasSkill(GuardSkill))
+                if (e == null || e.assignedAddress == null || e.assignedAddress != reg.Address || !e.HasSkill(GuardSkill))
                 {
-                    continue;   // as the game's own query leaves them out (excludeAbsentsNotReplaced, withSkills)
+                    continue;   // as the game's own query (withSkills)
                 }
+                // A guard off sick is off today only: counted for the week's open hours, never at work now (IsWorking is
+                // false for them, as the game's excludeAbsentsNotReplaced leaves them out of the level read).
                 float skill = e.GetSkillValue(GuardSkill);
                 all += skill;
                 atWork += e.IsWorking() ? skill : 0f;

@@ -13,7 +13,7 @@ namespace RealLifeOverhaul.Economy
     {
         public const int TabRota = 5;
         private const int RotaAlertKind = 30;       // the Planner's id for "the rota has gaps", beside the company's own (1 to 14)
-        private const double RotaSliceMs = 2.0;     // milliseconds of a frame a job may take
+        private double _rotaSliceMs = RotaQueue.BackgroundSliceMs;   // milliseconds of a frame the job running may take (RotaQueue.SliceMs)
         private const int RotaStepsAtOnce = 2;      // steps between two looks at the clock, each a fraction of a millisecond
         private const int RotaRestartsMost = 3;     // times a job starts again because its business changed under it
         private const int JobShow = RotaQueue.Show, JobFill = RotaQueue.Fill, JobFillHours = RotaQueue.FillHours, JobTell = RotaQueue.Tell;

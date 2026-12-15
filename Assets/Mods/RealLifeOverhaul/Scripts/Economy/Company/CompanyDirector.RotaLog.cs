@@ -23,8 +23,8 @@ namespace RealLifeOverhaul.Economy
                          + sheet.Now.CoveredHours + " of " + sheet.Now.WantedHours + " wanted hours with " + sheet.Now.UnmetCount
                          + " demand(s) unmet; worked out in " + (_rotaSpent + now).ToString("0.0", CultureInfo.InvariantCulture) + " ms over "
                          + (_rotaFrames + 1) + " frame(s), the longest share of a frame " + longest.ToString("0.0", CultureInfo.InvariantCulture)
-                         + " ms (wanted: about " + RotaSliceMs.ToString("0") + " ms, the frame that reads the game apart): "
-                         + (longest <= RotaSliceMs * 4 ? "PASS" : "SLOW"));
+                         + " ms (wanted: about " + _rotaSliceMs.ToString("0") + " ms, the frame that reads the game apart): "
+                         + (longest <= _rotaSliceMs * 4 ? "PASS" : "SLOW"));
         }
 
         // One rung in a line of the log: its hours, what its week comes to and what that is made of, in whole money.

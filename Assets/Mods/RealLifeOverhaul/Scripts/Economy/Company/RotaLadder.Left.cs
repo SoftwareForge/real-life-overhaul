@@ -137,12 +137,12 @@ namespace RealLifeOverhaul.Economy
         }
 
         // The hours kept and more: the best paying hour beside an open one (or the best of a shut day), one at a time, until
-        // the opening hours hold the least hours of everybody the week left out. False if no hour was added.
-        private bool Extend(RotaRung from)
+        // the opening hours hold the least hours of everybody the week left out. False if no hour was added. kept: other hours than the business's.
+        private bool Extend(RotaRung from, bool[] kept = null)
         {
             RotaShop shop = _shop;
             int added = 0;
-            Array.Copy(shop.Open, _ext, Cells);
+            Array.Copy(kept ?? shop.Open, _ext, Cells);
             Array.Clear(_added, 0, Cells);
             _extFor = from.Left.Count > 0 ? from.Left[0].Worker : -1;
             for (int round = 0; round < Cells; round++)
