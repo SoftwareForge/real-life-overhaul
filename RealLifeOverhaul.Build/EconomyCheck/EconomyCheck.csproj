@@ -1021,6 +1021,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\SideJobs\SideJobStore.cs" Link="Mod\SideJobs\SideJobStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Careers\Work\OfferLineRules.cs" Link="Mod\OfferLineRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Leisure\Shops\ClothesSeen.cs" Link="Mod\ClothesSeen.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Headhunters\HeadhunterFilterRules.cs" Link="Mod\HeadhunterFilterRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Activity\FuneralRules.cs" Link="Mod\FuneralRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Buy\FuelUseRules.cs" Link="Mod\FuelUseRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Buy\CargoMoveRules.cs" Link="Mod\CargoMoveRules.cs" />

@@ -131,3 +131,13 @@ The game forgets how BizMan's business list was sorted each time it opens again,
 - **Where the code is**: `Scripts/Core/GameUi/BizManListSort.cs` (listening to the game's list, the sort, the fallback press) and `BizManListSortRules.cs` (game-free: in order or not, the next step, settled or not).
 - **Cost**: a timer (a tenth of a second until the city's list is found, then a second) with a reference comparison; each time the list is filled, one key a row and the game's sort when needed.
 - **Checks**: EconomyCheck `--biz-sort` (also in the full run).
+
+## BizMan's headhunters keep the standard deal breakers
+
+The game clears a headhunter plan's deal breakers every time the job type changes (a base-game bug: its check for a type with other deal breakers compares two new lists, so it always finds them different). A player who recruits with the same deal breakers had to tick them all again for every switch.
+
+- **What it does**: the mod keeps one list of the deal breakers the player wants, for every headhunter plan. It learns only from the player's own clicks on the recruiting page: a tick adds, an untick takes off, Clear all takes off that job type's deal breakers. What the game clears by itself (another job type, the same one picked again) is never taken as an untick. The plan shown is held to the listed deal breakers its job type has, as far as its recruitment points go (those already ticked there first, then the others in the game's order); one that does not fit stays on the list for a stronger headhunter, and comes back when the points allow. A plan that is recruiting, or has no headhunter, is left alone. The first plan seen gives the list, so ticks from before the update are the list; other plans then follow it. Works with the RLO interface on or off: the game's own page, boxes and plan are used. No Harmony.
+- **Saved**: `reallife:headhunter_filters`, `v=1^type^type...`; a save without it has no list yet.
+- **Where the code is**: `Scripts/Ui/Headhunters/HeadhunterFilters.cs` (the page's toggle event and Clear all heard, the plan held to the list) and `HeadhunterFilterRules.cs` (game-free: the list, Clear all, pick within the points, the save line); `Core/GameContract.Headhunters.cs` (the part `headhunter_filters`).
+- **Cost**: a timer, a tenth of a second while BizMan shows a business (a few reference reads and a compare of two short lists), else a second; the plan page found once; a job type's deal breakers read when it changes.
+- **Checks**: EconomyCheck `--headhunter-filters` (also in the full run); ContractCheck for the game's members.

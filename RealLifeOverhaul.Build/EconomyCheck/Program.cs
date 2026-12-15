@@ -1625,6 +1625,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--headhunter-filters")
+        {
+            HeadhunterFilters();   // (the headhunters' standard deal breakers alone: HeadhunterFilterChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--hierarchy")
         {
             Hierarchy();   // (the company's hierarchy alone, while working on it: HierarchyChecks.cs)
@@ -2179,6 +2185,7 @@ internal static partial class Program
         Hierarchy();  // the company's policy over the managers, its scopes, the escalations, who holds them and the save (HierarchyChecks.cs)
         GapNeed();    // staff gaps count only what the planner can use and fill only wanted roles (GapNeedChecks.cs)
         ManagerTypes();   // the managers' switches set for every business of a type at once (ManagerTypeChecks.cs)
+        HeadhunterFilters();   // the headhunters' standard deal breakers: learnt, picked within the points, saved (HeadhunterFilterChecks.cs)
         StaffCentres();   // a raise for several picked in MyEmployees, a warehouse taken as a data centre, a data centre's crew by a search firm (PickedRaiseChecks.cs, CentreCrewChecks.cs)
         DataEngineers();   // data engineers hired for a data centre: who a place with no desks seats, the starts, the day's repair, the test and the texts (DataEngineerChecks.cs)
         TechSeats();   // every role at every kind of tech firm has a workstation the firm can furnish; the desks, the pages and the texts (SeatChecks.cs)

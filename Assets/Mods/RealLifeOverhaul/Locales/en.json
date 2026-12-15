@@ -42126,5 +42126,6 @@
   "reallife_mgr_types_later": "A manager appointed later starts with the switches set here for this type, or for all businesses. Where none was set, they start with all of them.",
   "reallife_mgr_col_type": "Type",
   "reallife_mgr_types_start_off": "Managers appointed later start without it.",
-  "reallife_mgr_types_given_none": "{task}: no manager here yet"
+  "reallife_mgr_types_given_none": "{task}: no manager here yet",
+  "reallife_contract_part_headhunter_filters": "the headhunters' deal breakers kept for every job type and plan"
 }

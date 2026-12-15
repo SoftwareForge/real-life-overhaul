@@ -42126,5 +42126,6 @@
   "reallife_mgr_types_later": "Um gerente nomeado depois começa com as opções definidas aqui para este tipo, ou para todos os negócios. Onde nada foi definido, começa com todas.",
   "reallife_mgr_col_type": "Tipo",
   "reallife_mgr_types_start_off": "Gerentes nomeados depois começam sem isto.",
-  "reallife_mgr_types_given_none": "{task}: ainda sem gerente aqui"
+  "reallife_mgr_types_given_none": "{task}: ainda sem gerente aqui",
+  "reallife_contract_part_headhunter_filters": "os critérios eliminatórios dos headhunters mantidos para todo tipo de cargo e plano"
 }
