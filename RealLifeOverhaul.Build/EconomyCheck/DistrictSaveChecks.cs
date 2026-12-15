@@ -25,6 +25,7 @@ internal static partial class Program
         DistrictSaveIdle();
         DistrictSaveTwoOwners();
         DistrictSaveScoped();
+        DistrictTaskChecks();   // the alerts it puts back get their entries (DistrictTaskChecks.cs)
     }
 
     // One feature's places alone (DistrictPlaces.Of, for DistrictSaveDirector.KeepOut): only what its fill names, never another

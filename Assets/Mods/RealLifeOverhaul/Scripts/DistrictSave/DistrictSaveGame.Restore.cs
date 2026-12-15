@@ -38,6 +38,7 @@ namespace RealLifeOverhaul.DistrictSave
             public readonly List<string> Faults = new List<string>(0);
             public readonly List<BuildingRegistration> Registrations = new List<BuildingRegistration>(0);
             public readonly List<EmployeeInstance> People = new List<EmployeeInstance>(0);
+            public readonly List<TodoTask> Tasks = new List<TodoTask>(0);   // put back, for their entries (DistrictSaveGame.Tasks.cs)
 
             public void Keep(StoredRecord record, object item)
             {
@@ -154,6 +155,7 @@ namespace RealLifeOverhaul.DistrictSave
             {
                 Rivals();
             }
+            Shown(r.Tasks);   // the alerts put back into the objectives window, where the game completes them
         }
 
         /// <summary>
@@ -285,7 +287,7 @@ namespace RealLifeOverhaul.DistrictSave
                 case SaveKind.Delivery: return Insert(save.DeliveryContracts, record.Index, item);
                 case SaveKind.FurnitureDelivery: return Insert(save.FurnitureDeliveryContracts, record.Index, item);
                 case SaveKind.FoodDelivery: return Insert(save.FoodDeliveryContracts, record.Index, item);
-                case SaveKind.Task: return Once<TodoTask>(save.TodoTasks, record.Index, item, x => x.id);
+                case SaveKind.Task: return Task(save, record, item, r);
                 case SaveKind.MarketEvent: return Insert(save.marketEvents, record.Index, item);
                 case SaveKind.ForSale: return Insert(save.buildingsForSale, record.Index, item);
                 case SaveKind.Deed: return Insert(save.realEstate, record.Index, item);
