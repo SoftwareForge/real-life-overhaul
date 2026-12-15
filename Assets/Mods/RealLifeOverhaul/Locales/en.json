@@ -42106,5 +42106,8 @@
   "reallife_roles_file_sec_waits": "Waiting for your answer",
   "reallife_roles_file_sec_work": "Work",
   "reallife_roles_file_sec_skills": "Skills and background",
-  "reallife_roles_file_sec_pay": "Morale and pay"
+  "reallife_roles_file_sec_pay": "Morale and pay",
+  "reallife_guide_tech_todo": "- <b>10. What needs you.</b> The <b>To do</b> tab comes first in the <b>Tech</b> app. It lists what waits for you at every firm: what it is, by when, what to do and who can do it. Press a task to read it and to go to it. The number on the tab and on the phone counts what is late, costs you or waits for your decision.",
+  "reallife_guide_tech_pages": "- <b>11. Where it stands.</b> A contract, a product and a firm open on a short page: where it stands, when it will be done at today's pace and what it still needs. The old page is one press further: <b>Details</b> for a contract and a firm (competitors, a new product, the data register and closing a firm are there), <b>Settings</b> for a product (price, marketing, training, who it is sold to, its name and withdrawing it).",
+  "reallife_guide_tech_roles": "- The <b>Team</b> tab of <b>Open Roles</b> opens on <b>Missing now</b>, <b>Waiting for you</b> and <b>The team</b>. <b>Pay</b> (the raise for everyone shown and matching rivals' offers), <b>Change roles</b> (moving roles together) and <b>Managers</b> are buttons under them, each with a page of its own and a <b>Back</b> button. A line under Missing now opens a job ad for that role. With the RLO interface on, the Team tab is as it was."
 }
