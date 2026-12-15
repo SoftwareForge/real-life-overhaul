@@ -41513,5 +41513,6 @@
   "reallife_rota_brief_let_notes": "A empresa ficaria aberta pelo mesmo tempo e igualmente limpa sem essas pessoas. Cada valor supõe que as de cima já saíram. O planejador nunca dispensa ninguém por conta própria.",
   "reallife_rota_brief_let_person": "A semana rende cerca de {amount} a mais sem essa pessoa e com ninguém no lugar",
   "reallife_rota_brief_let_person_after": "Depois da saída de {names}, a semana rende cerca de {amount} a mais também sem essa pessoa",
-  "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana"
+  "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana",
+  "reallife_contract_part_headhunter_filters": "os critérios eliminatórios dos headhunters mantidos para todo tipo de cargo e plano"
 }
