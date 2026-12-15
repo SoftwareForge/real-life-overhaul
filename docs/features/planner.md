@@ -55,6 +55,7 @@ Planner/
 
   To add one: a class in `Sources/` and one entry in `PlannerDirector._sources`; or, for a feature the Planner is not to know of, a class in the pairing's file in `Scripts/Wiring` given to `PlannerDirector.AddSource` (the Finance rows: `Wiring/EconomyLinks`).
 
+- **The tech firms' tasks.** `techfirms` (`Wiring/Wiring.TechPlanLinks.cs`, `Tech/Todo/TodoPlan.cs`): each task of the Tech app's To do list that has a day is an all-day entry under work on that day, its title the task's words and the firm's name where the Planner shows a place; a group is one entry. Only while the tech firms run, read from the director's kept list (no build of its own), and it carries no press and no reminder: the calendar has a tech source of its own, so the id is not in the calendar's list of the Planner's sources.
 - **Entries.** Who an entry is (`EntryId`: source, two numbers) must be the same every time it is collected, or its reminder is dropped as "gone".
   Texts are filled only when the list asks (`WantText`).
 - **Reminders.** One per entry: 15, 30 or 60 minutes before, at the time, 18:00 the day before, or when to leave (its hour less the way, kept with it).

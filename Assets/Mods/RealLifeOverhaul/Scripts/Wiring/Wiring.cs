@@ -61,6 +61,7 @@ namespace RealLifeOverhaul
             Step("delivery trips", LogisticsLinks.Connect);
             Step("parties and company events", PartyLinks.Connect);
             Step("the tech sector", TechLinks.Connect);
+            Step("the tech tasks in the planner", TechPlanLinks.Connect);
             Step("the start days of the player's businesses", FoundingLinks.Connect);   // wraps nothing: it only reads the moving companies' messages and the statements
             Step("the pause menu's city card", PauseLinks.Connect);   // wraps nothing: it reads the net worth and the businesses as the Overview counts them
             Step("education and careers", CareersLinks.Connect);
@@ -192,6 +193,7 @@ namespace RealLifeOverhaul
             Step("the fitness meter", FitnessLinks.Disconnect);
             Step("the police career", PoliceLinks.Disconnect);
             Step("education and careers", CareersLinks.Disconnect);
+            Step("the tech tasks in the planner", TechPlanLinks.Disconnect);
             Step("the tech sector", TechLinks.Disconnect);
             Step("the start days of the player's businesses", FoundingLinks.Disconnect);
             Step("the pause menu's city card", PauseLinks.Disconnect);
