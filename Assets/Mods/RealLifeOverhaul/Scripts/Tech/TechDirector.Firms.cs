@@ -418,8 +418,8 @@ namespace RealLifeOverhaul.Tech
             ReadFirms(day);
             AssignDay(day);
             Crews();
-            KeepWeeks(day - 1);
             OwnShareChecked(day);
+            KeepWeeks(day - 1);
             _taken.Clear();
             _behind.Clear();
             int cycle = HiringGame.Cycle;

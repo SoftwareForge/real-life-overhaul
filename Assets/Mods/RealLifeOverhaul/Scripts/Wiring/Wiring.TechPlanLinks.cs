@@ -20,7 +20,8 @@ namespace RealLifeOverhaul
                 public void Collect(int fromDay, int toDay, PlannerList into)
                 {
                     TechDirector director = TechDirector.Instance;
-                    TodoPlan.Fill(director.Todo(), into, TechText.Say);
+                    // the hourly look takes the kept list; the page, the morning line and a reminder (texts wanted) may build it, as with the RLO interface no badge does
+                    TodoPlan.Fill(into.WantText ? director.Todo() : director.TodoKept(), into, TechText.Say);
                 }
             }
 

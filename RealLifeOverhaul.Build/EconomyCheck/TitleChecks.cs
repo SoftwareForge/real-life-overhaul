@@ -606,9 +606,10 @@ internal static partial class Program
     {
         string old = ModSource(@"Tech\Firms\TechApp.Pages.cs"), kit = ModSource(@"Ui\Tech\TechLive.Products.cs"), firm = ModSource(@"Ui\Tech\TechLive.FirmPage.cs");
         string gamePage = ModSource(@"Ui\Tech\TechLive.Game.cs"), studioOld = ModSource(@"Tech\Studio\TechApp.Studio.cs");
-        Check(old.Contains("row.Set(0, p.Name);") && old.Contains("box.Title(p.Name);") && old.Contains("box.Subtitle(TechText.ProductName(p.K)")
-              && old.Contains("row.Set(2, TechText.ProductName(p.K)"),
-            "titles sources: the older pages' products table and a product's page show the name first and the kind second");
+        string page = ModSource(@"Tech\Todo\ProductPage.cs");
+        Check(page.Contains("row.Set(0, m.Name);") && page.Contains("Title = m.Name, Subtitle = p != null ? kind + \", \"") && old.Contains("ProductPage.Cells(row, world, list, world.At(p.Place), p,")
+              && old.Contains("box.Title(p.Name);") && old.Contains("box.Subtitle(TechText.ProductName(p.K)"),
+            "titles sources: the older pages' products table names the product first, its pages put the kind second");
         Check(kit.Contains("row.Cells[0] = p.Name;") && kit.Contains("row.Sub = TechText.ProductName(p.K)") && kit.Contains("Name = p.Name, Icon = TechGlyphs.Of(TechGlyphs.Product, p.Kind), Role"),
             "titles sources: the kit's products table and a product's page show the name first and the kind under it");
         Check(firm.Contains("Title = best.Name") && firm.Contains("p.Name, g != null ? TechText.T(StudioViews.GenreKey(g.Genre)) : TechText.ProductName(p.K)")
@@ -637,7 +638,9 @@ internal static partial class Program
             "titles sources: a concept's name and a game's rename are asked for on both faces, an empty box handing a concept's name back to the studio");
         // sorting by name: the game's own table by its text column, the kit's from the head of its first column
         string screen = ModSource(@"Ui\Tech\TechScreen.cs");
-        Check(ModSource(@"Tech\Firms\TechColumns.cs").Contains(".Column(\"reallife_tech_col_product\", 300f, TableSort.Text, flexible: true)")
+        string columns = ModSource(@"Tech\Firms\TechColumns.cs");
+        int named = columns.IndexOf(".Column(\"reallife_tech_col_product\", ", StringComparison.Ordinal);
+        Check(named > 0 && columns.Substring(named, columns.IndexOf('\n', named) - named).Contains("f, TableSort.Text, flexible: true)")
               && kit.Contains("string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase)") && kit.Contains("table.Columns[0].Sortable = true;")
               && kit.Contains("List<Product> list = ProductsInOrder(null);") && firm.Contains("List<Product> list = ProductsInOrder(place);") && firm.Contains("NameSort(_m.Table);")
               && screen.Contains("case TechFace.TableBase + UiDataTable.Head:") && screen.Contains("!_m.Table.Columns[arg].Sortable"),

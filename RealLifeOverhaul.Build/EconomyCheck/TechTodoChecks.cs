@@ -214,8 +214,9 @@ internal static partial class Program
         string day = ModSource(@"Tech\TechDirector.Firms.cs");
         int crews = day.IndexOf("Crews();", day.IndexOf("private void FirmsDay(int day)", StringComparison.Ordinal), StringComparison.Ordinal);
         int keep = day.IndexOf("KeepWeeks(day - 1);", StringComparison.Ordinal);
-        Check(crews > 0 && keep > crews && keep < day.IndexOf("OwnShareChecked(day);", crews, StringComparison.Ordinal),
-            "todo week hook: the day's crews are kept for the day before, right after they are counted");
+        int self = crews > 0 ? day.IndexOf("OwnShareChecked(day);", crews, StringComparison.Ordinal) : -1;
+        Check(crews > 0 && self > crews && keep > self && keep < day.IndexOf("_taken.Clear();", self, StringComparison.Ordinal),
+            "todo week hook: the day's crews are kept for the day before, right after the morning's crews and their self-check");
         int body = day.IndexOf("private void KeepWeeks(int workedDay)", StringComparison.Ordinal);
         string method = body < 0 ? string.Empty : day.Substring(body, Math.Min(700, day.Length - body));
         Check(method.Contains("TeamAt(") && method.Contains("Week.Saw(workedDay") && method.Contains("catch"),

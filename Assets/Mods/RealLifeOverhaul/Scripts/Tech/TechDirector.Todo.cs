@@ -44,6 +44,12 @@ namespace RealLifeOverhaul.Tech
             return _todo;
         }
 
+        /// <summary>The list as last built for this save, never built here: the badge builds it after each change and each morning. Empty while none was built.</summary>
+        internal TodoList TodoKept()
+        {
+            return !_broken && _firmsOn && Save != null && _todo != null && ReferenceEquals(_todoOf, Save) ? _todo : NoTodo;
+        }
+
         /// <summary>What lies ahead of a firm's contracts and products with the people it has; not known for a firm not read. The list need never have been opened.</summary>
         internal Forecast ForecastOf(FirmPlace firm)
         {
@@ -167,6 +173,10 @@ namespace RealLifeOverhaul.Tech
             if (!_badgeWaits)
             {
                 return;
+            }
+            if (_techApp != null && _techApp.Showing)
+            {
+                return;   // still shown in the frame it closes: the number comes on the next second
             }
             _badgeWaits = false;
             if (_techApp != null)

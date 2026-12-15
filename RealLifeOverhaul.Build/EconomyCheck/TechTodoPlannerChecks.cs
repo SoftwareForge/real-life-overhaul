@@ -123,8 +123,11 @@ internal static partial class Program
         Check(links.Contains("public string Id => TodoPlan.SourceId;") && TodoPlan.SourceId == "techfirms" && available.Contains("_linked")
               && available.Contains("TechDirector.Instance.Firms != null"),
             "todo planner wiring: 'techfirms', asked only while connected and the tech firms run (the switch the To do tab uses)");
-        Check(TodoPlanBlock(links, "public void Collect(", 16).Contains("director.Todo()") && !links.Contains("Update(") && !links.Contains("GlobalEvents"),
-            "todo planner wiring: the list comes from the director's cached Todo(), asked only when the Planner looks, no timer of its own");
+        string collect = TodoPlanBlock(links, "public void Collect(", 16), kept = MethodText(ModSource(@"Tech\TechDirector.Todo.cs"), "internal TodoList TodoKept()");
+        Check(collect.Contains("into.WantText ? director.Todo() : director.TodoKept()") && !links.Contains("Update(") && !links.Contains("GlobalEvents"),
+            "todo planner wiring: the hourly look (no texts) takes the director's kept list, a look for texts the fresh one; asked only when the Planner looks, no timer of its own");
+        Check(kept.Contains("ReferenceEquals(_todoOf, Save) ? _todo : NoTodo") && !kept.Contains("Todo()") && !kept.Contains("BuildTodo") && !kept.Contains("TodoFresh"),
+            "todo planner wiring: the kept list is never built by the Planner's hourly look, only by the badge and the shown pages");
         Check(!calendar.Contains("techfirms") && !calendar.Contains("TodoPlan") && !links.Contains("Notifications") && !links.Contains("PlannerStore.SetReminder"),
             "todo planner wiring: not in the calendar's list of the Planner's sources, and no reminder of its own");
     }

@@ -140,6 +140,8 @@ internal static partial class Program
         Check(InOrder(keep, "_badgeParts != TodoParts()", "TechBadge();", "if (!_badgeWaits)"), "todo badge: counted again once a part is switched");
         Check(MethodText(ModSource(@"Tech\Firms\TechApp.cs"), "public void Closed()").Contains("_director.TechClosed();") && MethodText(code, "internal void TechClosed()").Contains("_badgeWaits = !TechKit;"),
             "todo badge: back on the phone when the app closes, in the game's look alone");
+        Check(InOrder(keep, "if (!_badgeWaits)", "_techApp != null && _techApp.Showing", "return;", "_badgeWaits = false;"),
+            "todo badge: a second that comes while the app is still closing keeps the number waiting for the next one, so it is not left at 0");
         string nobody = MethodText(act, "private static bool NobodyToHand(FirmPlace firm)");
         Check(InOrder(nobody, "!SessionBridges.ManagerAt(firm.File.Place, out _, out _)", "reallife_session_note_no_manager"), "todo press: no manager at work is said only where there is none");
         Check(read.Contains("TodoPart(\"the firm \" + firm.File.Name"), "todo read: a firm that fails is named, so a second one is told too");
