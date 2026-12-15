@@ -24,17 +24,16 @@ namespace RealLifeOverhaul.Tech
         public const int Building = 0, OnSale = 1, Withdrawn = 2;
         private static readonly string[] ProductKinds = { "reallife_tech_kind_building", "reallife_tech_kind_on_sale", "reallife_tech_kind_withdrawn" };
 
-        /// <summary>Products: 0 product, 1 firm, 2 kind, 3 stage, 4 features against the rival's, 5 customers, 6 recurring a month, 7 quality, 8 bugs.</summary>
+        /// <summary>Products: 0 product, 1 firm, 2 stage, 3 next step, 4 expected, 5 needs, 6 customers, 7 a month (ProductPage.Cells, but the money).</summary>
         public static readonly TableSpec Products = new TableSpec("Tech", "Products")
-            .Column("reallife_tech_col_product", 300f, TableSort.Text, flexible: true)
-            .Column("reallife_tech_col_firm", 280f, TableSort.Text)
-            .Column("reallife_tech_col_kind", 260f, TableSort.Text)
-            .Column("reallife_tech_col_stage", 200f, TableSort.Text)
-            .Column("reallife_tech_col_features", 200f, TableSort.Number)
-            .Column("reallife_tech_col_customers", 200f, TableSort.Number)
-            .Column("reallife_tech_col_recurring", 220f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_quality", 160f, TableSort.Number)
-            .Column("reallife_tech_col_bugs", 140f, TableSort.Number, right: true)
+            .Column("reallife_tech_col_product", 290f, TableSort.Text, flexible: true)
+            .Column("reallife_tech_col_firm", 250f, TableSort.Text)
+            .Column("reallife_tech_col_stage", 220f, TableSort.Text)
+            .Column("reallife_tech_col_next_step", 240f, TableSort.Text)
+            .Column("reallife_tech_col_expected", 200f, TableSort.Number)
+            .Column("reallife_tech_col_needs", 260f, TableSort.Text)
+            .Column("reallife_tech_col_customers", 180f, TableSort.Number)
+            .Column("reallife_tech_over_month", 220f, TableSort.Money, sums: true, right: true)
             .Filter("reallife_tech_all_stages", ProductKinds)
             .Empty("reallife_tech_empty_products");
 

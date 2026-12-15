@@ -438,6 +438,7 @@ namespace RealLifeOverhaul.Tech
                     {
                         _tab = TechDirector.TabProducts;
                         _picked = ProductRow + made.Id;
+                        _page = 0;
                         _newName = null;
                         _newTurn = 0;
                     }
@@ -468,24 +469,15 @@ namespace RealLifeOverhaul.Tech
         {
             Product picked = null;
             string id = Picked(_picked, ProductRow), newFor = Picked(_picked, NewProductRow);
+            TodoList list = _director.Todo();
+            TodoWorld world = _director.TodoSeen();   // each firm's forecast, worked out once
             for (int i = 0; i < f.Products.Count; i++)
             {
                 Product p = f.Products[i];
                 FirmPlace firm = _director.FirmOf(p.Place);
                 TableRow row = Row(ProductRow + p.Id);
-                row.Set(0, p.Name);
-                row.Set(1, firm != null ? firm.File.Name : "-");
-                row.Set(2, TechText.ProductName(p.K) + (p.K == ProductKind.Saas || p.K == ProductKind.Model ? ", " + TechText.SegmentName(p.S) : string.Empty));
-                row.Set(3, State(p, day), FirmsRules.CanLaunch(p) || SegmentRules.Moving(p, day) ? TableRow.Green : TableRow.Plain);
-                row.Set(4, p.K == ProductKind.Game ? TechText.Mille((int)System.Math.Min(1000L, (long)p.Progress * 1000 / FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)]))
-                    : TechText.T("reallife_tech_row_features", "ours", p.Features.ToString(), "theirs", p.RivalFeatures.ToString()), p.Features,
-                        p.Features < p.RivalFeatures ? TableRow.Yellow : TableRow.Plain);
-                row.Set(5, TechText.Whole(p.Users), p.Users);
-                Cents(row, 6, Level(_director.MonthOf(p)));
-                int studio = p.K == ProductKind.Game ? _director.StudioQualityOf(p.Id) : -1;
-                int q = studio >= 0 ? studio * 10 : FirmsRules.Quality(p);   // a studio game's quality is its parts', 0 to 100
-                row.Set(7, TechText.Mille(q), q, q < 600 ? TableRow.Red : TableRow.Plain);
-                row.Set(8, p.Bugs.ToString(), p.Bugs);
+                ProductPage.Cells(row, world, list, world.At(p.Place), p, firm != null ? firm.File.Name : "-");   // kind, features, quality and bugs are on its page
+                Cents(row, 7, Level(_director.MonthOf(p)));
                 row.Kind = p.Stage == 0 ? TechColumns.Building : p.Stage == 1 ? TechColumns.OnSale : TechColumns.Withdrawn;
                 picked = id == p.Id.ToString() ? p : picked;
             }
@@ -496,7 +488,7 @@ namespace RealLifeOverhaul.Tech
             }
             else if (picked != null)
             {
-                WriteProduct(box, f, picked, day);
+                WriteItem(box, f, picked, day);   // its first page (TechApp.Work); WriteProduct is the second
             }
             else
             {

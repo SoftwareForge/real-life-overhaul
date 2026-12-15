@@ -27,27 +27,36 @@ namespace RealLifeOverhaul.Tech
         {
             for (int i = 0; i < p.Short.Count; i++)
             {
-                RoleShort r = p.Short[i];
-                if (TodoWork.Covers(w, p, r.Role) || TodoProducts.Covers(w, p, r))
+                TechTask t = Role(w, p, p.Short[i]);
+                if (t != null)
                 {
-                    continue;
+                    into.Tasks.Add(t);
                 }
-                bool support = r.Role == ShortRole.Support;
-                string who = TodoLines.People(w.Format, r.Role, r.Count);
-                TechTask t = support ? TodoLines.Row(TodoKind.SupportShort, TodoUrgency.Now, p, null, TodoRules.TabRoles, null)
-                    : TodoLines.Row(TodoKind.RoleLacking, TodoUrgency.Later, p, r.Role.ToString(), TodoRules.TabRoles, null);
-                t.Ongoing = support;
-                t.Names.Add(who);
-                TodoLines.What(t, "what_short", "who", who);
-                t.How = TodoLines.Line("how_people");
-                t.About = About(w, p, r);
-                t.Leave = TodoLines.Line("leave_" + Word(r));
-                if (!TodoLines.UnderWay(t, w, p, r.Role, r))
-                {
-                    t.Main = TodoLines.Find(w.Format, p, r.Role, r.Count);
-                }
-                into.Tasks.Add(t);
             }
+        }
+
+        /// <summary>The row of one missing role as the list makes it, also for a page that needs it alone; null where another row covers the role.</summary>
+        internal static TechTask Role(TodoWorld w, TodoPlace p, RoleShort r)
+        {
+            if (TodoWork.Covers(w, p, r.Role) || TodoProducts.Covers(w, p, r))
+            {
+                return null;
+            }
+            bool support = r.Role == ShortRole.Support;
+            string who = TodoLines.People(w.Format, r.Role, r.Count);
+            TechTask t = support ? TodoLines.Row(TodoKind.SupportShort, TodoUrgency.Now, p, null, TodoRules.TabRoles, null)
+                : TodoLines.Row(TodoKind.RoleLacking, TodoUrgency.Later, p, r.Role.ToString(), TodoRules.TabRoles, null);
+            t.Ongoing = support;
+            t.Names.Add(who);
+            TodoLines.What(t, "what_short", "who", who);
+            t.How = TodoLines.Line("how_people");
+            t.About = About(w, p, r);
+            t.Leave = TodoLines.Line("leave_" + Word(r));
+            if (!TodoLines.UnderWay(t, w, p, r.Role, r))
+            {
+                t.Main = TodoLines.Find(w.Format, p, r.Role, r.Count);
+            }
+            return t;
         }
 
         private static string Word(RoleShort r) => r.Contract != 0 ? "short_contract" : r.Product != 0 ? "short_product"

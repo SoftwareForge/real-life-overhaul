@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>
-    /// The first pages (OverPage) drawn in the Tech app's box and their buttons pressed, and a contract's first page: what it says is WorkPage's. The second page of each thing is
-    /// its whole page as it was before.
+    /// The first pages (OverPage) drawn in the Tech app's box and their buttons pressed, and the first pages of a contract (WorkPage) and a product (ProductPage). The second
+    /// page of each thing is its whole page as it was before.
     /// </summary>
     public sealed partial class TechApp
     {
@@ -147,6 +147,27 @@ namespace RealLifeOverhaul.Tech
             {
                 InfoBox.Button(row, InfoBox.Positive, "reallife_tech_button_bid", () => Do(() => _director.BidTender(w.Id, place, share)));
             }
+            Meta.Guide.Point(box, SectorGuide);
+        }
+
+        // ---------------------------------------------------------------- a product
+
+        private void WriteItem(InfoBox box, FirmsFile f, Product p, int day)
+        {
+            if (p.K == ProductKind.Game && WriteGame(box, p))
+            {
+                return;   // a running studio's game keeps its own page (Tech/Studio)
+            }
+            if (_page == OverPage.Second)
+            {
+                WriteProduct(box, f, p, day);   // Settings: the whole page as it was
+                BackToFirst(box);
+                return;
+            }
+            TodoWorld world = _director.TodoSeen();
+            string kind = TechText.ProductName(p.K) + (p.K == ProductKind.Saas || p.K == ProductKind.Model ? ", " + TechText.SegmentName(p.S) : string.Empty);
+            OverPage page = ProductPage.Of(world, _director.Todo(), world.At(p.Place), p, kind, _director.MonthOf(p));
+            DrawOver(box, page);
             Meta.Guide.Point(box, SectorGuide);
         }
 
