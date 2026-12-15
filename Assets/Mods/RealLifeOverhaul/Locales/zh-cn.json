@@ -41520,12 +41520,14 @@
   "reallife_mgr_types_all": "所有店铺",
   "reallife_mgr_types_what": "选择一种店铺类型，可以一次把某类决定交给该类型的所有经理，或从所有经理那里收回。没有经理的店铺保持不变。",
   "reallife_mgr_types_none": "你的店铺还没有任何经理。",
-  "reallife_mgr_types_none_here": "这种类型的店铺还没有经理。",
+  "reallife_mgr_types_none_here": "这种类型的店铺还没有经理。第一批经理会采用这里的设置。",
   "reallife_mgr_types_no_manager": "没有经理",
   "reallife_mgr_types_hiring": "补充员工：{all}人中{count}人",
   "reallife_mgr_types_given": "{task}：{all}人中{count}人已交给",
   "reallife_mgr_types_give_all": "全部交给",
   "reallife_mgr_types_take_all": "全部收回",
-  "reallife_mgr_types_later": "以后任命的经理会以默认开关开始：请在这里重新设置。",
-  "reallife_mgr_col_type": "类型"
+  "reallife_mgr_types_later": "以后任命的经理会采用这里为此类型或所有生意设置的开关。没有设置的，所有开关都打开。",
+  "reallife_mgr_col_type": "类型",
+  "reallife_mgr_types_start_off": "以后任命的经理开始时没有此项。",
+  "reallife_mgr_types_given_none": "{task}：这里还没有经理"
 }

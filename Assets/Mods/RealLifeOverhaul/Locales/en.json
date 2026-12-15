@@ -41520,12 +41520,14 @@
   "reallife_mgr_types_all": "All businesses",
   "reallife_mgr_types_what": "Pick a type of business to give a kind of decision to all its managers at once, or take it back from all of them. Businesses with no manager are left as they are.",
   "reallife_mgr_types_none": "None of your businesses has a manager yet.",
-  "reallife_mgr_types_none_here": "No business of this type has a manager yet.",
+  "reallife_mgr_types_none_here": "No business of this type has a manager yet. What you set here, the first ones start with.",
   "reallife_mgr_types_no_manager": "No manager",
   "reallife_mgr_types_hiring": "Replacing staff: {count} of {all}",
   "reallife_mgr_types_given": "{task}: given at {count} of {all}",
   "reallife_mgr_types_give_all": "Give to all",
   "reallife_mgr_types_take_all": "Take back from all",
-  "reallife_mgr_types_later": "A manager appointed later starts with the usual switches: set them again here.",
-  "reallife_mgr_col_type": "Type"
+  "reallife_mgr_types_later": "A manager appointed later starts with the switches set here for this type, or for all businesses. Where none was set, they start with all of them.",
+  "reallife_mgr_col_type": "Type",
+  "reallife_mgr_types_start_off": "Managers appointed later start without it.",
+  "reallife_mgr_types_given_none": "{task}: no manager here yet"
 }

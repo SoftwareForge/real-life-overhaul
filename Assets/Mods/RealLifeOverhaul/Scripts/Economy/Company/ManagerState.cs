@@ -137,6 +137,7 @@ namespace RealLifeOverhaul.Economy
         public readonly List<ManagerFile> Managers = new List<ManagerFile>(8);
         public readonly List<Decision> Decisions = new List<Decision>(32);
         public readonly ReviewWeek Week = new ReviewWeek();   // the reviews the managers answered this week, for Sunday's notice
+        public readonly List<TypeSwitches> Types = new List<TypeSwitches>(4);   // switches set by type of business, a new manager's start
 
         public ManagerFile At(string place)
         {

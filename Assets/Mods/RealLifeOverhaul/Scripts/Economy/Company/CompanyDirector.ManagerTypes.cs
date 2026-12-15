@@ -6,7 +6,7 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     public sealed partial class CompanyDirector
     {
-        public const string TypeEvery = "*";   // every business, whatever its type
+        public const string TypeEvery = ManagerTypeRules.Every;
 
         private bool _batching;   // while set, Changed waits for the end of the batch
 
@@ -37,6 +37,12 @@ namespace RealLifeOverhaul.Economy
             return n;
         }
 
+        /// <summary>Whether a manager appointed later at a place of this type starts with a kind of decision.</summary>
+        internal bool TypeStartsWith(string type, ManagerTask task)
+        {
+            return ManagerTypeRules.StartsWith(_mgr != null ? _mgr.Types : null, type, task);
+        }
+
         /// <summary>A kind of decision given to every manager of a type of business, or taken back from all of them.</summary>
         public void ManagerTaskSetType(string type, ManagerTask task, bool on)
         {
@@ -61,9 +67,13 @@ namespace RealLifeOverhaul.Economy
             finally
             {
                 _batching = false;
+                if (_mgr != null)
+                {
+                    ManagerTypeRules.Record(_mgr.Types, type, task, on);   // a manager appointed later starts with it
+                }
+                Changed();
             }
             Logger?.Info("Company: " + task + (on ? " given to " : " taken back from ") + changed + " manager(s) of " + (type == TypeEvery ? "every business" : type) + ".");
-            Changed();
         }
     }
 }

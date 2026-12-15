@@ -104,7 +104,7 @@ namespace RealLifeOverhaul.Economy
             box.RowPair("reallife_mgr_dir_regional", Of(c.Managers[(int)ManagerGroup.Regional], c.Districts), "reallife_mgr_over_places", Of(c.PlaceManagers, c.AllPlaces));
             box.RowPair("reallife_mgr_over_cost", CompanyText.Money(c.AllCost), "reallife_mgr_over_open", c.AllOpen.ToString());
             box.RowPair("reallife_mgr_over_sick", c.AllSick.ToString(), "reallife_mgr_over_uncovered", c.Uncovered.ToString());
-            if (c.AllManagers > 0)
+            if (c.AllPlaces > 0)
             {
                 InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_mgr_types_open", () => Go(TypesPick));   // switches for every business of a type
             }

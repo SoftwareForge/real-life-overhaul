@@ -6,7 +6,7 @@ using System.Text;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The managers in the save, game-free: one line under <see cref="Key"/>, "v=1^h:header^m:managers^d:decisions".
+    /// The managers in the save, game-free: one line under <see cref="Key"/>, "v=1^h:header^m:managers^d:decisions" (then "^w:" the week's reviews and "^t:" the switches by type, if any).
     /// Parts are divided by '^', records by ';' and fields by '|'; a manager's products by '/' and a product's figures by
     /// '*'. A newer version adds fields at the end of a record, or a part with a new letter: this reader skips what it
     /// does not know, bounds every figure and caps every list. A line it cannot read is kept as it was (Core/SaveLines).
@@ -84,6 +84,16 @@ namespace RealLifeOverhaul.Economy
                     t.Append(k > 0 ? "/" : string.Empty).Append(Word(s.Week.Places[k].Place)).Append('*').Append(s.Week.Places[k].Before.ToString(Inv));
                 }
             }
+            if (s.Types.Count > 0)
+            {
+                // The switches set by type of business: a part of its own, "type|set|on;...", which an older reader skips.
+                t.Append("^t:");
+                for (int i = 0; i < s.Types.Count && i < ManagerTypeRules.TypesMost; i++)
+                {
+                    TypeSwitches one = s.Types[i];
+                    t.Append(i > 0 ? ";" : string.Empty).Append(Clean(one.Type)).Append('|').Append(one.Set.ToString(Inv)).Append('|').Append(one.On.ToString(Inv));
+                }
+            }
             return t.ToString();
         }
 
@@ -151,6 +161,17 @@ namespace RealLifeOverhaul.Economy
                             }
                             break;
                         }
+                        case 't':
+                            foreach (string record in Records(body))
+                            {
+                                string[] c = record.Split('|');
+                                int all = (1 << (int)ManagerTask.Count) - 1, set = I(c, 1) & all;
+                                if (c[0].Length > 0 && set != 0 && s.Types.Count < ManagerTypeRules.TypesMost && ManagerTypeRules.Find(s.Types, c[0]) == null)
+                                {
+                                    s.Types.Add(new TypeSwitches { Type = c[0], Set = set, On = I(c, 2) & set });
+                                }
+                            }
+                            break;
                         case 'd':
                             foreach (string record in Records(body))
                             {

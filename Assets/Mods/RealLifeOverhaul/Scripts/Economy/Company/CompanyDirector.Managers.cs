@@ -532,7 +532,8 @@ namespace RealLifeOverhaul.Economy
             }
             if (fresh)
             {
-                m = new ManagerFile { Place = mp.Place.Place, Role = ManagerCatalogue.RolePlace, Tasks = ManagerRules.Kinds(mp.Kind), Keep = mp.Place.Staff };
+                m = new ManagerFile { Place = mp.Place.Place, Role = ManagerCatalogue.RolePlace, Tasks = ManagerTypeRules.StartTasks(_mgr.Types, TypeOf(mp), ManagerRules.Kinds(mp.Kind)),
+                                    Keep = mp.Place.Staff };
                 _mgr.Managers.Add(m);
             }
             m.Id = id;

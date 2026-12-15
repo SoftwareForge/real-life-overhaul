@@ -63,7 +63,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 string name = RotaGame.TypeName(all[i].Place.Reg);
                 int at = 0;
-                while (at < _typeNames.Count && string.Compare(_typeNames[at], name, StringComparison.CurrentCultureIgnoreCase) <= 0)
+                while (at < _typeNames.Count && string.Compare(_typeNames[at], name, StringComparison.OrdinalIgnoreCase) <= 0)
                 {
                     at++;
                 }
@@ -89,27 +89,33 @@ namespace RealLifeOverhaul.Economy
             InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_co_back", () => Go(TypesPick));
             if (places.Managers == 0)
             {
-                box.Note(CompanyText.T("reallife_mgr_types_none_here"));
-                return;
+                box.Note(CompanyText.T("reallife_mgr_types_none_here"));   // what is set here is still what the first ones start with
             }
             box.Section("reallife_mgr_sec_tasks");
             for (int t = 0; t < (int)ManagerTask.Count; t++)
             {
                 ManagerTask task = (ManagerTask)t;
                 ManagerTypeCount n = _director.TypeCount(type, task);
-                if (n.Applicable == 0)
+                if (!ManagerRules.Has(n.Kinds, task))
                 {
                     continue;   // a kind none of these places has (a warehouse sets no prices)
                 }
                 TypeState state = ManagerTypeRules.State(n.Given, n.Applicable);
-                box.Line(CompanyText.T("reallife_mgr_types_given", "task", CompanyText.T(TaskKeys[t]), "count", n.Given.ToString(), "all", n.Applicable.ToString()),
+                string what = CompanyText.T(TaskKeys[t]);
+                box.Line(n.Applicable == 0 ? CompanyText.T("reallife_mgr_types_given_none", "task", what)
+                    : CompanyText.T("reallife_mgr_types_given", "task", what, "count", n.Given.ToString(), "all", n.Applicable.ToString()),
                     state == TypeState.Mixed ? CellTone.Yellow : CellTone.Plain);
+                bool starts = _director.TypeStartsWith(type, task);
+                if (!starts)
+                {
+                    box.Line(CompanyText.T("reallife_mgr_types_start_off"));
+                }
                 Transform row = box.ButtonRow();
-                if (state != TypeState.All)
+                if (state != TypeState.All || !starts)
                 {
                     InfoBox.Button(row, InfoBox.Positive, "reallife_mgr_types_give_all", () => _director.ManagerTaskSetType(type, task, true));
                 }
-                if (state != TypeState.None)
+                if (state != TypeState.None || starts)
                 {
                     InfoBox.Button(row, InfoBox.Negative, "reallife_mgr_types_take_all", () => _director.ManagerTaskSetType(type, task, false));
                 }

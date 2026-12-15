@@ -41520,12 +41520,14 @@
   "reallife_mgr_types_all": "Todos os negócios",
   "reallife_mgr_types_what": "Escolha um tipo de negócio para dar um tipo de decisão a todos os seus gerentes de uma vez, ou retirá-lo de todos. Negócios sem gerente ficam como estão.",
   "reallife_mgr_types_none": "Nenhum dos seus negócios tem gerente ainda.",
-  "reallife_mgr_types_none_here": "Nenhum negócio deste tipo tem gerente ainda.",
+  "reallife_mgr_types_none_here": "Nenhum negócio deste tipo tem gerente ainda. Os primeiros começam com o que você definir aqui.",
   "reallife_mgr_types_no_manager": "Sem gerente",
   "reallife_mgr_types_hiring": "Repor funcionários: {count} de {all}",
   "reallife_mgr_types_given": "{task}: dado a {count} de {all}",
   "reallife_mgr_types_give_all": "Dar a todos",
   "reallife_mgr_types_take_all": "Retirar de todos",
-  "reallife_mgr_types_later": "Um gerente nomeado depois começa com as opções de sempre: ajuste-as aqui de novo.",
-  "reallife_mgr_col_type": "Tipo"
+  "reallife_mgr_types_later": "Um gerente nomeado depois começa com as opções definidas aqui para este tipo, ou para todos os negócios. Onde nada foi definido, começa com todas.",
+  "reallife_mgr_col_type": "Tipo",
+  "reallife_mgr_types_start_off": "Gerentes nomeados depois começam sem isto.",
+  "reallife_mgr_types_given_none": "{task}: ainda sem gerente aqui"
 }
