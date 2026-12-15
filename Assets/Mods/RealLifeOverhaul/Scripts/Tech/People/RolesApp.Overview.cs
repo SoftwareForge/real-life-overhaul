@@ -15,17 +15,34 @@ namespace RealLifeOverhaul.Tech
         private readonly List<int> _waitDays = new List<int>(64), _teamOrder = new List<int>(64);
         private readonly List<MissingLine> _missing = new List<MissingLine>(8);
         private readonly List<WaitLine> _waits = new List<WaitLine>(4);
+        private readonly TeamWaits _teamWaits = new TeamWaits();                // who waits, the box's counts and the table's pins alike
+        private readonly List<TodoPerson> _teamPeople = new List<TodoPerson>(64);
         private string _adWanted, _adFor, _adReason;   // a shortage's new ad (WantAd): the place to choose once, the place it is for, and why
         private int _adForRole;                        // ...and its role: the reason stands while both are chosen
 
-        // The order the team's rows are written in: who waits for an answer first, by the day they wait for (RolesOverview.Order).
-        private void TeamOrder(IReadOnlyList<Person> people, int day, int year)
+        // Who of the whole team waits for an answer (TeamWaits), and the order the rows are written in: they first, by the day they wait for (RolesOverview.Order).
+        private void TeamOrder(IReadOnlyList<Person> people)
         {
+            while (_teamPeople.Count < people.Count)
+            {
+                _teamPeople.Add(new TodoPerson());
+            }
+            _teamPeople.RemoveRange(people.Count, _teamPeople.Count - people.Count);
+            for (int i = 0; i < people.Count; i++)
+            {
+                Seat seat = SeatOf(people[i]);
+                TodoPerson m = _teamPeople[i];
+                m.File = people[i].File;
+                m.Name = people[i].Name;
+                m.Main = people[i].MainPoints;
+                m.NoDesk = seat == Seat.NoDesk;
+                m.NoShift = seat == Seat.NoShift;
+            }
+            _teamWaits.Read(_director.TeamWorld(), _teamPeople);
             _waitDays.Clear();
             for (int i = 0; i < people.Count; i++)
             {
-                Profile p = people[i].File;
-                _waitDays.Add(RolesOverview.WaitDay(p, day, TalentRules.CanPromote(p, day, year, people[i].MainPoints)));
+                _waitDays.Add(_teamWaits.DayOf(people[i].File.Id));
             }
             RolesOverview.Order(_waitDays, _teamOrder);
         }
@@ -48,9 +65,8 @@ namespace RealLifeOverhaul.Tech
         {
             box.Title(TechText.T("reallife_roles_team_title"));
             TodoList list = _director.Todo();
-            TodoWorld seen = _director.TodoSeen();
             _missing.Clear();
-            RolesOverview.Missing(list, seen.Format, seen.Firms, _missing);
+            RolesOverview.Missing(_director.TeamWorld(), list, _missing);   // the list's shortages and the gaps the Firms table shows
             box.Section("reallife_roles_sec_missing");
             for (int i = 0; i < _missing.Count; i++)
             {
@@ -63,7 +79,7 @@ namespace RealLifeOverhaul.Tech
                 box.Note(TechText.T("reallife_roles_missing_none"));
             }
             _waits.Clear();
-            RolesOverview.Waiting(list, _waits);
+            RolesOverview.Waiting(_teamWaits.Rows, _waits);   // the whole team, as the table pins it (TeamOrder)
             box.Section("reallife_roles_sec_waiting");
             for (int i = 0; i < _waits.Count; i++)
             {

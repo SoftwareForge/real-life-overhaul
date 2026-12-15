@@ -137,7 +137,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // Support and testers as the product page reads them (TeamGaps); testers only where the firm makes products, whose bugs they test.
-        private static List<TeamGap> Gaps(TodoWorld w, TodoList list, TodoPlace p, int kind)
+        internal static List<TeamGap> Gaps(TodoWorld w, TodoList list, TodoPlace p, int kind)
         {
             var gaps = new List<TeamGap>(2);
             TeamGap support = TeamGaps.Support(w, list, p), testers = CompetitorRules.Makes(kind) != 0 ? TeamGaps.Testers(w, list, p) : null;

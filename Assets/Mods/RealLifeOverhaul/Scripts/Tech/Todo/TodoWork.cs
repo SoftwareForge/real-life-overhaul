@@ -422,7 +422,7 @@ namespace RealLifeOverhaul.Tech
             if (least > 0 && r != null)
             {
                 t.How = TodoLines.Line("how_people");
-                t.Main = TodoLines.Find(w.Format, p, role, r.Count);
+                t.Main = TodoLines.Find(w.Format, p, r);
                 t.Other = open;
             }
         }
@@ -440,7 +440,7 @@ namespace RealLifeOverhaul.Tech
             {
                 case Idle.NoStaff:
                 case Idle.NoWorkers:
-                    return TodoLines.Find(w.Format, p, TechShort.FirstRole(p.File.Kind), people);
+                    return TodoLines.Find(w.Format, p, TodoLines.Nobody(p, people));
                 case Idle.NetNone:
                 case Idle.NetInstalling:
                 case Idle.NetOutage:

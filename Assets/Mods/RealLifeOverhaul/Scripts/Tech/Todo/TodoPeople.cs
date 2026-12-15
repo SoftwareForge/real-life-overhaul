@@ -42,33 +42,32 @@ namespace RealLifeOverhaul.Tech
             TodoHiring.Add(w, into);
         }
 
+        /// <summary>
+        /// The rows of one person that wait for the player's answer, wherever they work: the game's or a rival's offer, a raise, no desk or shift. At a firm as the list
+        /// has them (what its manager answers is counted, no row); at any other business or a data centre as at a place without a manager (RolesOverview's TeamWaits).
+        /// </summary>
+        public static void Waits(TodoWorld w, TodoPerson m, TodoList into)
+        {
+            TodoPlace p = w.At(m.File.Place) ?? TodoLines.Stand(m.File.Place, m.File.Place);
+            if ((m.File.NoticeEnd <= 0 || Called(m.File)) && Answers(w, p, m, into))
+            {
+                Seat(w, p, m, into);
+            }
+        }
+
+        private static bool Called(Profile f) => f.GameOffer && f.Leaving == (int)LeaveKind.Poached;   // the game's own offer calls the notice off (TalentRules.GivesWay)
+
         private static void One(TodoWorld w, TodoPlace p, TodoPerson m, Dictionary<string, int> going, TodoList into)
         {
             Profile f = m.File;
-            bool called = f.GameOffer && f.Leaving == (int)LeaveKind.Poached;   // the game's own offer calls the notice off (TalentRules.GivesWay)
-            if (f.NoticeEnd > 0 && !called)
+            if (f.NoticeEnd > 0 && !Called(f))
             {
                 Leaving(w, p, m, going, into);
                 return;
             }
-            if (f.GameOffer)
-            {
-                into.Tasks.Add(InContacts(w, p, m, TodoKind.GameOffer, "gameoffer", "gameoffer"));
-            }
-            if (f.NoticeEnd > 0)
+            if (!Answers(w, p, m, into))
             {
                 return;
-            }
-            if (TalentRules.OfferOpen(f, w.Day))
-            {
-                if (!f.GameOffer)
-                {
-                    RivalOffer(w, p, m, into);
-                }
-            }
-            else if (f.RaiseAsk > 0)
-            {
-                Raise(w, p, m, into);   // while an offer is open their page has the offer's buttons alone
             }
             if (f.Gripe > 0)
             {
@@ -83,6 +82,32 @@ namespace RealLifeOverhaul.Tech
                 into.Tasks.Add(Burnout(w, p, m));
             }
             Seat(w, p, m, into);
+        }
+
+        // The answers owed: the game's offer, a rival's offer or a raise. False for somebody on notice, of whom nothing else is asked.
+        private static bool Answers(TodoWorld w, TodoPlace p, TodoPerson m, TodoList into)
+        {
+            Profile f = m.File;
+            if (f.GameOffer)
+            {
+                into.Tasks.Add(InContacts(w, p, m, TodoKind.GameOffer, "gameoffer", "gameoffer"));
+            }
+            if (f.NoticeEnd > 0)
+            {
+                return false;
+            }
+            if (TalentRules.OfferOpen(f, w.Day))
+            {
+                if (!f.GameOffer)
+                {
+                    RivalOffer(w, p, m, into);
+                }
+            }
+            else if (f.RaiseAsk > 0)
+            {
+                Raise(w, p, m, into);   // while an offer is open their page has the offer's buttons alone
+            }
+            return true;
         }
 
         private static TechTask Row(TodoPlace p, TodoPerson m, TodoKind kind, TodoUrgency urgency, string word, string subject = null)

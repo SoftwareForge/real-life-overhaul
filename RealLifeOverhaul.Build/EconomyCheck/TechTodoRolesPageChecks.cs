@@ -43,7 +43,7 @@ internal static partial class Program
               && write.Contains("bool shown = (business == null || person.Business == business) && (byState.Chosen < 0 || row.Kind2 == byState.Chosen);")
               && InOrder(write, "if (shown)", "_raiseIds.Add(p.Id);") && write.Contains("row.Pinned = waits && shown;") && write.Contains("KeepOrdered();"),
             "roles sources: the raise and the move reach whom the two filters show, and only those shown are pinned");
-        Check(InOrder(write, "TeamOrder(people, day, year);", "for (int n = 0; n < people.Count; n++)", "Person person = people[_teamOrder[n]];")
+        Check(InOrder(write, "TeamOrder(people);", "for (int n = 0; n < people.Count; n++)", "Person person = people[_teamOrder[n]];")
               && InOrder(write, "_picked = null;", "if (WriteTeamPage(box))", "WriteOverview(box, people.Count, leaving, morale);"),
             "roles sources: rows in the order of who waits, the overview with nothing picked");
         Check(InOrder(file, "box.Title(person.Name);", "WriteWaits(box, person, day, offer);", "box.Section(\"reallife_roles_file_sec_work\");", "box.Section(\"reallife_roles_file_sec_skills\");",

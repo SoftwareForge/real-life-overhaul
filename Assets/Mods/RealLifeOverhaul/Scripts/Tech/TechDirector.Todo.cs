@@ -67,6 +67,24 @@ namespace RealLifeOverhaul.Tech
             return _todoWorld ?? new TodoWorld { Day = Save != null ? Save.Day : 0, Firms = _firmsFile, Format = new TechApp.StudioWords() };
         }
 
+        /// <summary>
+        /// What Open Roles reads the whole team's waits and gaps from: the list's world while the firms run, else the day, the hiring and the limit alone, with no firm
+        /// (RolesOverview's TeamWaits runs the people rules at every business). Never a world left from before the firms were switched off.
+        /// </summary>
+        internal TodoWorld TeamWorld()
+        {
+            if (!ReferenceEquals(Todo(), NoTodo) && _todoWorld != null)
+            {
+                return _todoWorld;
+            }
+            return new TodoWorld
+            {
+                Day = Save != null ? Save.Day : 0, Year = GameCalendar.DaysPerYear, Hiring = Hiring, Format = new TechApp.StudioWords(), Rate = TechText.Rate,
+                AgreeBp = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost) * 100,
+                PayrollFull = _talent != null && _talent.PayrollCount() >= TalentStore.PayrollMost
+            };
+        }
+
         // Any change of the firms, the people or the hiring moves Revision (ChangedTech); the hour covers what is due at the desks, which tells nobody.
         private bool TodoFresh()
         {

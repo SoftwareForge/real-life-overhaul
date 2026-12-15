@@ -266,7 +266,7 @@ namespace RealLifeOverhaul.Tech
             RoleShort r = TodoLines.Wanted(w, p, ShortRole.Builders, 1);
             if (!TodoLines.UnderWay(t, w, p, ShortRole.Builders, r))
             {
-                t.Main = TodoLines.Find(w.Format, p, ShortRole.Builders, r.Count);   // no entry means hires to come, which is under way
+                t.Main = TodoLines.Find(w.Format, p, r);   // no entry means hires to come, which is under way
             }
             if (t.Main.Act != TodoAct.Open)
             {
@@ -310,9 +310,13 @@ namespace RealLifeOverhaul.Tech
             t.Leave = TodoLines.Line("leave_tickets");
             int more = Math.Max(1, StudioRules.SupportFor(p.StudioTickets) - support);
             RoleShort r = TechShort.For(p.Place, p.Name, ShortRole.Support, more, w.Hiring, p.Post, p.ManagerAway == null, w.Day);   // the studio's own count, not the products'
+            if (r != null)
+            {
+                r.Harm = true;   // unanswered tickets cost now, as support short for the customers does
+            }
             if (!TodoLines.UnderWay(t, w, p, ShortRole.Support, r))
             {
-                t.Main = TodoLines.Find(w.Format, p, ShortRole.Support, r.Count);
+                t.Main = TodoLines.Find(w.Format, p, r);
             }
             into.Tasks.Add(t);
         }

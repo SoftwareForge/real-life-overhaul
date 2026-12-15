@@ -19,12 +19,13 @@ internal static partial class Program
         RolesSources();   // TechTodoRolesPageChecks.cs
         RolesColumnsKept();
         RolesTexts();
+        TodoRolesWhole();   // TechTodoRolesFixChecks.cs
     }
 
     private static List<MissingLine> RolesMissingOf(TodoWorld w, TodoList list)
     {
         var lines = new List<MissingLine>();
-        RolesOverview.Missing(list, w.Format, w.Firms, lines);
+        RolesOverview.Missing(w, list, lines);
         foreach (MissingLine m in lines)
         {
             OverNote(m.For, false);

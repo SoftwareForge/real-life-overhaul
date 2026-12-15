@@ -25,6 +25,42 @@ namespace RealLifeOverhaul.Tech
     }
 
     /// <summary>
+    /// Who on the whole team waits for the player's answer, by the to do list's own people rules run at every business and data centre (TodoPeople.Waits,
+    /// TodoHiring.Waits): one source for Open Roles' "Waiting for you" and the team table's pins, so the two never disagree. At the tech firms it gives the list's rows.
+    /// </summary>
+    public sealed class TeamWaits
+    {
+        public readonly TodoList Rows = new TodoList();   // ungrouped: one row a person or applicant
+        private readonly Dictionary<string, int> _days = new Dictionary<string, int>(64, StringComparer.Ordinal);
+
+        public void Read(TodoWorld w, IReadOnlyList<TodoPerson> people)
+        {
+            Rows.Tasks.Clear();
+            Rows.Handled = 0;
+            _days.Clear();
+            for (int i = 0; i < people.Count; i++)
+            {
+                int from = Rows.Tasks.Count;
+                TodoPeople.Waits(w, people[i], Rows);
+                for (int k = from; k < Rows.Tasks.Count; k++)
+                {
+                    TechTask t = Rows.Tasks[k];
+                    if (RolesOverview.Waits(t))
+                    {
+                        string id = people[i].File.Id;
+                        int day = t.Day > 0 ? t.Day : RolesOverview.NoDay;
+                        _days[id] = _days.TryGetValue(id, out int was) ? Math.Min(was, day) : day;
+                    }
+                }
+            }
+            TodoHiring.Waits(w, Rows);
+        }
+
+        /// <summary>The day somebody waits for an answer by, as their row gives it (<see cref="RolesOverview.NoDay"/> without one); -1 for somebody who waits for nothing.</summary>
+        public int DayOf(string id) => id != null && _days.TryGetValue(id, out int day) ? day : -1;
+    }
+
+    /// <summary>
     /// What Open Roles shows with nothing picked, read off the to do list so the two never disagree: the roles short (the very RoleShort values the rows ask
     /// for), the answers that wait, the order of the team table, and the ad a shortage opens. Game-free: EconomyCheck compiles this file.
     /// </summary>
@@ -33,7 +69,7 @@ namespace RealLifeOverhaul.Tech
         public const int NoDay = int.MaxValue;   // WaitDay of somebody who waits without a last day
 
         /// <summary>
-        /// Keeps the roles short that the rows ask for or wait on, once a firm and kind (the larger count where two rows differ). Called by TodoRules.Finish before
+        /// Keeps the roles short that the rows ask for or wait on, each row's with its own number (the same shortage once). Called by TodoRules.Finish before
         /// it groups, since a group keeps no part's buttons; safe to call again. A replacement for somebody leaving is no role short yet.
         /// </summary>
         public static void Gather(TodoList list)
@@ -58,23 +94,45 @@ namespace RealLifeOverhaul.Tech
             }
             for (int i = 0; i < into.Count; i++)
             {
-                if (into[i].Place == r.Place && into[i].Role == r.Role)
+                RoleShort k = into[i];
+                if (k == r || k.Place == r.Place && k.Role == r.Role && k.Count == r.Count && k.Contract == r.Contract && k.Product == r.Product)
                 {
-                    into[i] = r.Count > into[i].Count ? r : into[i];
                     return;
                 }
             }
             into.Add(r);
         }
 
-        /// <summary>The lines of "Missing now": what nobody looks for yet first, the harmful of those first, then the help under way, each in the list's order.</summary>
-        public static void Missing(TodoList list, IStudioFormat fmt, FirmsFile firms, List<MissingLine> into)
+        // Support and testers short by the numbers where the firm's list has no entry for them, as the Firms table's Short of reads them (FirmOverview.Gaps).
+        private static void Gaps(TodoWorld w, TodoList list, TodoPlace p, List<RoleShort> into)
         {
+            List<TeamGap> gaps = FirmOverview.Gaps(w, list, p, p.File != null ? p.File.Kind : p.Firm.Kind);
+            for (int i = 0; i < gaps.Count; i++)
+            {
+                TeamGap g = gaps[i];
+                if (g.State != GapState.Short || g.Count <= 0 || TodoLines.ShortOf(p, g.Role) != null || into.Exists(r => r.Place == p.Place && r.Role == g.Role))
+                {
+                    continue;
+                }
+                into.Add(new RoleShort { Role = g.Role, Place = p.Place, Firm = p.Name, Count = g.Count, Harm = g.Tone == CellTone.Red });
+            }
+        }
+
+        /// <summary>The lines of "Missing now": what nobody looks for yet first, the harmful of those first, then the help under way, each in the list's order.</summary>
+        public static void Missing(TodoWorld w, TodoList list, List<MissingLine> into)
+        {
+            IStudioFormat fmt = w.Format;
+            FirmsFile firms = w.Firms;
+            var all = new List<RoleShort>(list.Missing);
+            for (int i = 0; i < w.Places.Count; i++)
+            {
+                Gaps(w, list, w.Places[i], all);   // a gap with no row: testers short with some there
+            }
             for (int pass = 0; pass < 3; pass++)
             {
-                for (int i = 0; i < list.Missing.Count; i++)
+                for (int i = 0; i < all.Count; i++)
                 {
-                    RoleShort r = list.Missing[i];
+                    RoleShort r = all[i];
                     int kind = r.UnderWay ? 2 : r.Harm ? 0 : 1;
                     if (kind == pass)
                     {
@@ -173,6 +231,9 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>A row of somebody waiting for the player's answer, not yet taken care of.</summary>
+        public static bool Waits(TechTask t) => WaitOf(t.Kind) >= 0 && t.Urgency != TodoUrgency.UnderWay;
+
         /// <summary>
         /// The lines of "Waiting for you", in that order and only those with somebody: each counts the people the list's rows of its kinds stand for (a group row as many
         /// as its parts), and opens the first of them in the list's order, the applicants on their tab.
@@ -183,11 +244,11 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < list.Tasks.Count; i++)
             {
                 TechTask t = list.Tasks[i];
-                int w = WaitOf(t.Kind);
-                if (w < 0 || t.Urgency == TodoUrgency.UnderWay)
+                if (!Waits(t))
                 {
                     continue;
                 }
+                int w = WaitOf(t.Kind);
                 if (lines[w] == null)
                 {
                     lines[w] = new WaitLine { Key = WaitKeys[w], Tone = w == 0 ? CellTone.Red : w < 3 ? CellTone.Orange : CellTone.Plain };

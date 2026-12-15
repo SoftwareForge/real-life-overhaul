@@ -45,7 +45,7 @@ namespace RealLifeOverhaul.Tech
             TableFilter byState = RolesColumns.Team.Filters[1];
             string business = businesses.ChosenName;
             _raiseIds.Clear();
-            TeamOrder(people, day, year);   // who waits for an answer first, the earliest day on top (Overview.cs)
+            TeamOrder(people);   // who waits for an answer first, the earliest day on top (Overview.cs)
             for (int n = 0; n < people.Count; n++)
             {
                 Person person = people[_teamOrder[n]];
@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.Tech
                 row.Set(3, TechText.Percent(person.MainPoints), person.MainPoints);
                 row.Set(4, person.Business.Length > 0 ? person.Business : TechText.T("reallife_roles_row_unassigned"));
                 row.Set(5, TechText.Mille(p.Morale), p.Morale, p.Morale < 400 ? TableRow.Red : p.Morale < 550 ? TableRow.Yellow : TableRow.Plain);
-                bool waits = p.RaiseAsk > 0 || TalentRules.OfferOpen(p, day) || TalentRules.CanPromote(p, day, year, person.MainPoints);
+                bool waits = _teamWaits.DayOf(p.Id) >= 0;   // an offer, a raise, no desk or shift, as Waiting for you counts it; a promotion is no answer owed
                 Seat seat = SeatOf(person);
                 bool worn = FirmManagerRules.WearingThin(p.Burnout, FirmManagerCatalogue.SeesThroughAt);   // as the to do list judges it
                 row.Set(6, State(person, day, year, seat), waits || p.NoticeEnd > 0 || seat != Seat.Fine || worn ? TableRow.Yellow : TableRow.Plain);

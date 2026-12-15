@@ -62,6 +62,22 @@ namespace RealLifeOverhaul.Tech
             return press;
         }
 
+        /// <summary>The first role of a firm nobody can work at: its own entry where it asks for as many, else that many, which cost now.</summary>
+        public static RoleShort Nobody(TodoPlace p, int people)
+        {
+            ShortRole role = TechShort.FirstRole(p.File.Kind);
+            RoleShort r = ShortOf(p, role);
+            return r != null && r.Count == people ? r : new RoleShort { Role = role, Place = p.Place, Firm = p.Name, Count = people, Harm = true };
+        }
+
+        /// <summary>The same for the caller's own shortage, which the button carries as it is: its number, harm, client and product.</summary>
+        public static TodoPress Find(IStudioFormat fmt, TodoPlace p, RoleShort r)
+        {
+            TodoPress press = Find(fmt, p, r.Role, r.Count);
+            press.Short = r;
+            return press;
+        }
+
         /// <summary>
         /// What is already being done about a role: the ad with its applicants, the manager looking, or hires who still have to start.
         /// Makes the row under way with the words and the button for it. False when nothing is.

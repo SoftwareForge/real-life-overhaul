@@ -17,18 +17,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return;
             }
-            var read = new HashSet<string>(StringComparer.Ordinal);   // places whose manager reads applicants: one thing taken over, however many they are
-            for (int i = 0; i < w.Hiring.Applicants.Count; i++)
-            {
-                Applicant a = w.Hiring.Applicants[i];
-                JobAd ad = w.Hiring.AdOf(a.Ad);
-                Seeker s = w.Hiring.SeekerOf(a.Seeker);
-                TodoPlace p = !a.Live || ad == null || s == null || s.Taken && a.At != ApplyStage.Accepted ? null : PlaceOf(w, ad.Place);
-                if (p != null)
-                {
-                    One(w, p, a, ad, s, read, into);
-                }
-            }
+            Applicants(w, false, into);
             for (int i = 0; i < w.Hiring.Ads.Count; i++)
             {
                 JobAd ad = w.Hiring.Ads[i];
@@ -43,6 +32,32 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 into.Tasks.Add(EmptyAd(w, p, ad));
+            }
+        }
+
+        /// <summary>The applicants' rows of every business's ads, a business that is no firm or data centre standing in for itself (RolesOverview's TeamWaits).</summary>
+        public static void Waits(TodoWorld w, TodoList into)
+        {
+            if (w.Hiring != null)
+            {
+                Applicants(w, true, into);
+            }
+        }
+
+        private static void Applicants(TodoWorld w, bool everywhere, TodoList into)
+        {
+            var read = new HashSet<string>(StringComparer.Ordinal);   // places whose manager reads applicants: one thing taken over, however many they are
+            for (int i = 0; i < w.Hiring.Applicants.Count; i++)
+            {
+                Applicant a = w.Hiring.Applicants[i];
+                JobAd ad = w.Hiring.AdOf(a.Ad);
+                Seeker s = w.Hiring.SeekerOf(a.Seeker);
+                TodoPlace p = !a.Live || ad == null || s == null || s.Taken && a.At != ApplyStage.Accepted ? null
+                    : PlaceOf(w, ad.Place) ?? (everywhere ? TodoLines.Stand(ad.Place, ad.Place) : null);
+                if (p != null)
+                {
+                    One(w, p, a, ad, s, read, into);
+                }
             }
         }
 

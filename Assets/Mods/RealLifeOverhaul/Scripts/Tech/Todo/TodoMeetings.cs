@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.Tech
             t.Leave = TodoLines.Line("leave_" + Word(r));
             if (!TodoLines.UnderWay(t, w, p, r.Role, r))
             {
-                t.Main = TodoLines.Find(w.Format, p, r.Role, r.Count);
+                t.Main = TodoLines.Find(w.Format, p, r);
             }
             return t;
         }
