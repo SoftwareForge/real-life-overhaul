@@ -116,6 +116,10 @@ namespace RealLifeOverhaul.Tech
                 }
             };
             p.Forecast = FirmForecast.Run(p.Ask);
+            FirmFacts facts = FactsOf(firm, -1);
+            p.OwnWorked = firm.OwnPoints > 0;
+            p.OwnIdle = TodoPlace.OwnerIdle(facts);
+            p.OwnIdleWords = p.OwnIdle != Idle.None ? TechText.IdleLine(p.OwnIdle, facts, false) : null;
             ReadTodoManager(p);
             TechShort.Of(s, _sectorOn, p.Forecast, Hiring, p.Post, p.Post != null && p.ManagerAway == null, day, p.Short);
             p.DeskManager = SessionBridges.ManagerAt(place, out string desk, out _) ? desk : null;

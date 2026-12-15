@@ -20,12 +20,41 @@ namespace RealLifeOverhaul.Tech
         public BakeOff Bake;                    // TechDirector.BakeFor; a row only while its meeting waits among Sessions
         public bool VcMeets;                    // an investor would meet the firm now: NextVc(CapOf(place), day) is 0 or more, asked only while it raises money
         public string HandRefusal;              // ExitBridges.WhyNotHand, or SaleTermRules.WhyBoss where HandOverReady says no; asked only while a sale is agreed or a contract has ended
+        public bool OwnWorked;                  // the owner's minutes at a desk there yesterday gave points (FirmPlace.OwnPoints)
+        public Idle OwnIdle;                    // what would stop the owner there too (OwnerIdle of the firm's facts)...
+        public string OwnIdleWords;             // ...in the player's language, a whole sentence
 
         public string Place => Firm.Place;
         public string Name => Firm.Name;
         public Crew Crew => Firm.Crew;
-        public Idle Idle => (Idle)Firm.Idle;        // why nobody can work there now (FirmsRules.Why, not yesterday's)
-        public string IdleWords => Firm.IdleWords;  // ...in the player's language, a whole sentence
+        public Idle Idle => OwnerWorks ? OwnIdle : (Idle)Firm.Idle;               // why nobody can work there now (FirmsRules.Why, not yesterday's)
+        public string IdleWords => OwnerWorks ? OwnIdleWords : Firm.IdleWords;  // ...in the player's language, a whole sentence
+
+        /// <summary>
+        /// Nobody of the staff can work, but the owner does at a desk: yesterday, or on a day of the usual week with nobody employed. FirmsRules.Why does not count them,
+        /// the list and the pages do; the firm's own pages keep the rule's word.
+        /// </summary>
+        public bool OwnerWorks => ((Idle)Firm.Idle == Idle.NoStaff || (Idle)Firm.Idle == Idle.NoWorkers) && (OwnWorked || OwnWeek());
+
+        private bool OwnWeek()
+        {
+            WeekDay[] days = File != null ? File.Week.Days : null;
+            for (int i = 0; days != null && i < days.Length; i++)
+            {
+                if (days[i].Seen && days[i].OwnEngineering + days[i].OwnDesign + days[i].OwnWeb > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>What stops the owner at a desk of their own as well: the firm closed, its internet or its power. Opening hours, seats and shifts are the staff's.</summary>
+        public static Idle OwnerIdle(FirmFacts f)
+        {
+            f.Staff = f.Workers = f.OpenDays = f.Stations = f.ShiftHours = 1;
+            return FirmsRules.Why(f, false);
+        }
     }
 
     /// <summary>

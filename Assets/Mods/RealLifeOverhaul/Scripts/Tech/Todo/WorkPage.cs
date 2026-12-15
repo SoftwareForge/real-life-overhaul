@@ -387,11 +387,8 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // The day a project is done at today's pace: while nobody can work there is none. A firm without staff of its own may still have its owner at a desk,
-        // whose hours the forecast counts (FirmFacts.Staff does not): then the forecast's day stands.
-        private static int Finish(TodoPlace p, Contract c) => p.Idle != Idle.None && !OwnerWorks(p) ? Never : !p.Forecast.Known ? Unknown : p.Forecast.Of(c.Id).Finish;
-
-        private static bool OwnerWorks(TodoPlace p) => (p.Idle == Idle.NoStaff || p.Idle == Idle.NoWorkers) && p.Forecast.Known && p.Forecast.Brings;
+        // The day a project is done at today's pace: while nobody can work there is none (an owner at a desk can: TodoPlace.OwnerWorks).
+        private static int Finish(TodoPlace p, Contract c) => p.Idle != Idle.None ? Never : !p.Forecast.Known ? Unknown : p.Forecast.Of(c.Id).Finish;
 
         private static CellTone ExpectedTone(TodoWorld w, Contract c, int finish) => finish == Unknown ? CellTone.Plain
             : Late(w, c) ? CellTone.Red : finish < 0 || finish > c.Due ? CellTone.Orange : CellTone.Plain;
