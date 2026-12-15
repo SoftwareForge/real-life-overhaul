@@ -13,7 +13,7 @@ internal static partial class Program
             "bizman alerts: the page is laid again when the game's requirement or alert rows change their words, not only their number (a business with as many alerts as the one before it shows its own)");
         string parts = ModSource(@"Ui\BizMan\BizManScreen.Parts.cs");
         string pages = ModSource(@"Ui\BizManPages.Parts.cs");
-        Check(parts.Contains("_m.MarkLine = marked ? UiText.T(\"reallife_ui_bizman_price_marks\") : null;") && pages.Contains("Lead(s, at, m.MarkLine, x, ly, half)"),
+        Check(parts.Contains("_m.MarkLine = marked ? UiText.T(\"reallife_ui_bizman_price_marks\") : null;") && pages.Contains("Paragraph(s, on, m.MarkLine, left.X, leftEnd, left.Y, left.W)"),
             "bizman prices: where a price carries the game's yellow or red mark the page says what it means in a line under the week's figures");
         string money = ModSource(@"Ui\Company\CompanyLive.Money.cs");
         Check(money.Contains("!OfBusiness(r, place, business)") && !money.Contains("r.Name != business") && !money.Contains("o.Name != c.Name") && !money.Contains("d.Shops[i].Name != c.Name"),

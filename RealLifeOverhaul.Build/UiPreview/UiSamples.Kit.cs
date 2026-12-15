@@ -62,6 +62,7 @@ internal static partial class UiSamples
                 st.Page = UiPartsGallery.PageStatement;
                 st.NewSave = true;
                 break;
+            case "cards": st.Page = UiPartsGallery.PageCards; break;
             default: st.Page = UiPartsGallery.PageTrack; break;
         }
         return UiPartsGalleryScreen.Model(t, st, Dollars);
@@ -70,6 +71,6 @@ internal static partial class UiSamples
     /// <summary>Every state of the parts' gallery, in the order the previews show them.</summary>
     public static readonly string[] PartStates =
     {
-        "controls", "choice_open", "fields_typing", "amount_typing", "table", "table_picked", "table_empty", "charts", "catalogue", "catalogue_empty", "statement", "statement_new", "track"
+        "controls", "choice_open", "fields_typing", "amount_typing", "table", "table_picked", "table_empty", "charts", "catalogue", "catalogue_empty", "statement", "statement_new", "track", "cards"
     };
 }

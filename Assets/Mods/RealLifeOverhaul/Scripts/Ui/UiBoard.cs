@@ -103,8 +103,11 @@ namespace RealLifeOverhaul.Ui
 
         [ThreadStatic] private static int _section;
 
-        /// <summary>Lays the board into the room an app window's Shell gave its page, and writes back where its lanes stand.</summary>
-        public static void Lay(UiScene s, UiAt at, UiBoardModel m, float x, float y, float w, float h, IUiKeys keys)
+        /// <summary>
+        /// Lays the board into the room an app window's Shell gave its page, and writes back where its lanes stand. With <paramref name="fit"/>
+        /// the lanes are no taller than their own rows: the room under a few lanes is left to the card round the board.
+        /// </summary>
+        public static void Lay(UiScene s, UiAt at, UiBoardModel m, float x, float y, float w, float h, IUiKeys keys, bool fit = false)
         {
             _section = s.FocusFirst;   // the app's section shown, as Shell left it: Left from a lane goes back to it
             int tabs = s.NodeCount;
@@ -132,6 +135,7 @@ namespace RealLifeOverhaul.Ui
             float lanesTop = top + UiTokens.PairRow + UiTokens.S1;
             float strip = (m.CoverTitle != null ? CoverHeight(m) : 0f) + LegendHeight(m);
             float vh = Math.Max(1, (int)((y + h - lanesTop - strip) / LaneHeight)) * LaneHeight;   // whole lanes: a lane cut through its face reads as a fault
+            vh = fit ? Math.Min(vh, m.Lanes.Length * LaneHeight) : vh;
             m.LanesTop = lanesTop;
             m.LanesHeight = vh;
             Lanes(s, at.InRegion(RegionLanes), m, x, lanesTop, w, vh, perHour);
@@ -470,11 +474,25 @@ namespace RealLifeOverhaul.Ui
             string.IsNullOrEmpty(m.LegendOpen) && string.IsNullOrEmpty(m.LegendClosed) && string.IsNullOrEmpty(m.LegendAdd) ? 0f : UiTokens.S2 + UiTokens.PairRow;
 
         // What each shade on the lanes means, in one quiet line: open hours, closed hours (darker), the + that places a shift, the cleaning
-        // stations that keep every hour, and the lane that cannot take the person chosen (dimmed).
+        // stations that keep every hour, and the lane that cannot take the person chosen (dimmed). It starts at the ruler; where its words
+        // run past the ruler's end (a long language, a narrow board) it starts further left, at the lanes' column at the furthest.
         private static void Legend(UiScene s, UiAt at, UiBoardModel m, float x, float y)
         {
             y += UiTokens.S2;
-            float sw = UiTokens.S4, cx = m.RulerX, h = UiTokens.PairRow;
+            UiMark mark = UiMark.Of(s);
+            float end = LegendRun(s, at, m, y, m.RulerX) - UiTokens.S6;
+            float over = end - (m.RulerX + m.RulerW);
+            if (over > 0f)
+            {
+                mark.Back(s);
+                LegendRun(s, at, m, y, Math.Max(x, UiDraw.SnapDown(m.RulerX - over)));
+            }
+        }
+
+        // The legend's entries from a left edge. Returns where the next would start.
+        private static float LegendRun(UiScene s, UiAt at, UiBoardModel m, float y, float cx)
+        {
+            float sw = UiTokens.S4, h = UiTokens.PairRow;
             float sy = y + (h - sw) / 2f;
             if (!string.IsNullOrEmpty(m.LegendOpen))
             {
@@ -500,8 +518,9 @@ namespace RealLifeOverhaul.Ui
             {
                 int dim = UiDraw.Box(s, at, cx, sy, sw, sw, UiRole.Scrim, UiRole.Line, UiTokens.RadiusSmall, UiFlags.Decor);
                 s.Items[dim].Alpha = 0.5f;
-                LegendWords(s, at, cx + sw + UiTokens.S2, y, h, m.LegendBlocked);
+                cx = LegendWords(s, at, cx + sw + UiTokens.S2, y, h, m.LegendBlocked);
             }
+            return cx;
         }
 
         // One legend entry's words; returns where the next entry starts.

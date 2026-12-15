@@ -42126,5 +42126,10 @@
   "reallife_mgr_col_type": "类型",
   "reallife_mgr_types_start_off": "以后任命的经理开始时没有此项。",
   "reallife_mgr_types_given_none": "{task}：这里还没有经理",
-  "reallife_contract_part_headhunter_filters": "猎头的否决条件在所有职位类型和计划中保留"
+  "reallife_contract_part_headhunter_filters": "猎头的否决条件在所有职位类型和计划中保留",
+  "reallife_ui_parts_nav_cards": "卡片",
+  "reallife_ui_parts_card_opens": "开门",
+  "reallife_ui_parts_card_closes": "关门",
+  "reallife_ui_parts_card_staff": "当班员工",
+  "reallife_ui_parts_card_note": "没有标题的卡片只放一块内容：一个数字、一段说明或一张列表。"
 }

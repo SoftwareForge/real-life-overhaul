@@ -52,6 +52,7 @@ internal static partial class Program
         Check(UiPartRules.FiguresLeft(s, PartSay) == 0, "ui parts: every figure stands tabular at the right of its cell: " + s.Name);
         Check(UiPartRules.OffCentre(s, PartSay) == 0, "ui parts: every centred line sits on its control's middle, its capitals there: " + s.Name);
         Check(UiPartRules.Stretched(s, PartSay) == 0, "ui parts: a catalogue's picture keeps its own shape inside its tile: " + s.Name);
+        Check(UiCardRules.BareOnSurface(s, PartSay) == 0, "ui parts: nothing stands bare on the window's surface, every word is in a card: " + s.Name);
         Check(UiPartRules.RoughTicks(m.Line, PartSay) + UiPartRules.RoughTicks(m.Bars, PartSay) + UiPartRules.RoughTicks(m.Candles, PartSay) == 0,
             "ui parts: every chart's value axis steps by a round figure: " + s.Name);
     }

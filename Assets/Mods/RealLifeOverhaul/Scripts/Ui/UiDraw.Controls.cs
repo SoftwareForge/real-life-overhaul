@@ -277,11 +277,10 @@ namespace RealLifeOverhaul.Ui
         /// <summary>
         /// Tabs: the previous tab's key, the tabs' names, the next tab's key; the shown tab filled cyan with dark words, as a
         /// city builder marks the tool in hand, the rest quieter, a rule under all. Each tab is a focus target (its command
-        /// with its index). Returns the height.
+        /// with its index), <paramref name="h"/> high (a card's head tool is a ControlSmall). Returns the height.
         /// </summary>
-        public static float Tabs(UiScene s, UiAt at, float x, float y, float w, string[] labels, int shown, IUiKeys keys, int command)
+        public static float Tabs(UiScene s, UiAt at, float x, float y, float w, string[] labels, int shown, IUiKeys keys, int command, float h = UiTokens.Control)
         {
-            float h = UiTokens.Control;
             float cx = x;
             // A lone key cap means nothing to the mouse: it shows while the keys lead, and its room stays so nothing moves.
             if (keys != null)

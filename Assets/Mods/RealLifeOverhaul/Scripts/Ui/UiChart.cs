@@ -94,12 +94,13 @@ namespace RealLifeOverhaul.Ui
         public static float HeadHeight => UiTokens.PairRow + UiTokens.S2;
 
         /// <summary>
-        /// Lays a chart out on its band in a box. Returns the index of the band, so a page can lay it beside another.
+        /// Lays a chart out on its band in a box. Returns the index of the band, so a page can lay it beside another. A chart that
+        /// is not <paramref name="framed"/> stands on what it is laid on (a card) with no band of its own, and returns -1.
         /// </summary>
-        public static int Lay(UiScene s, UiAt at, UiChartModel m, float x, float y, float w, float h, int command = First)
+        public static int Lay(UiScene s, UiAt at, UiChartModel m, float x, float y, float w, float h, int command = First, bool framed = true)
         {
-            int band = UiDraw.Box(s, at, x, y, w, h, UiRole.Band, UiRole.None, UiTokens.RadiusLarge, UiFlags.Decor);
-            UiAt on = at.In(band);
+            int band = framed ? UiDraw.Box(s, at, x, y, w, h, UiRole.Band, UiRole.None, UiTokens.RadiusLarge, UiFlags.Decor) : -1;
+            UiAt on = framed ? at.In(band) : at;
             float ix = x + UiTokens.S4, iy = y + UiTokens.S3, iw = w - UiTokens.S4 * 2f, ih = h - UiTokens.S3 * 2f;
             Head(s, on, m, ix, iy, iw);
             float top = iy + HeadHeight + (LegendBelow(m, iw) ? UiTokens.PairRow : 0f);

@@ -42126,5 +42126,10 @@
   "reallife_mgr_col_type": "Tipo",
   "reallife_mgr_types_start_off": "Gerentes nomeados depois começam sem isto.",
   "reallife_mgr_types_given_none": "{task}: ainda sem gerente aqui",
-  "reallife_contract_part_headhunter_filters": "os critérios eliminatórios dos headhunters mantidos para todo tipo de cargo e plano"
+  "reallife_contract_part_headhunter_filters": "os critérios eliminatórios dos headhunters mantidos para todo tipo de cargo e plano",
+  "reallife_ui_parts_nav_cards": "Cartões",
+  "reallife_ui_parts_card_opens": "Abre",
+  "reallife_ui_parts_card_closes": "Fecha",
+  "reallife_ui_parts_card_staff": "Equipe no turno",
+  "reallife_ui_parts_card_note": "Um cartão sem cabeçalho guarda um bloco só seu: um número, uma nota ou uma lista."
 }

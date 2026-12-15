@@ -51,7 +51,7 @@ public static partial class UiPreviewRunner
             case "warehouse": case "portfolio_warehouses": return "10.jpg";
             case "factory": return "09.jpg";
             case "villa": return "12.jpg";
-            case "rival": return "11.jpg";
+            case "rival": case "rival_no_hours": return "11.jpg";
             default: return i % 2 == 0 ? "13.jpg" : "02.jpg";
         }
     }

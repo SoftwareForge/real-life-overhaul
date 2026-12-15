@@ -72,6 +72,8 @@ namespace RealLifeOverhaul.Ui
         GradeChosen1, // a poor grade's figure on the chosen row's cyan tone: the red lighter, as Grade1 falls under 4.5:1 there
         GradeChosen2,
         GradeChosen5, // the excellent green a step lighter there, as Grade5 stands at the very edge
+        Surface,      // a carded window's floor: a slate darker than a card, so the cards stand on it
+        CardEdge,     // a card's edge: a dim line where a card meets the surface
         Count
     }
 
@@ -227,6 +229,9 @@ namespace RealLifeOverhaul.Ui
         public const float Segment = 8f;        // px: a stat bar segment's height
         public const float SegmentGap = 4f;     // px
         public const float MinText = 13f;       // px: the smallest text anywhere, a section's label (DIRECTION_CS2, section 3)
+        public const float CardHead = 40f;      // px: a card's title row
+        public const float CardPad = S3;        // px: a card's inner padding
+        public const float CardGap = S2;        // px: between cards
 
         // ------------------------------------------------------------------------------------------------- type
 
@@ -371,6 +376,8 @@ namespace RealLifeOverhaul.Ui
             0xF8B5ABFF,   // GradeChosen1: the poor red on the chosen row, 4.9:1 on its tone
             0xF7B686FF,   // GradeChosen2: the low orange on the chosen row, 4.8:1
             0x82DA68FF,   // GradeChosen5: the excellent green on the chosen row, 4.9:1
+            0x1C2733FF,   // Surface: solid slate under the cards, a step darker than the Panel
+            0xE6EDF317,   // CardEdge: 9%
         };
 
         /// <summary>A role's colour, as 0xRRGGBBAA. One look: the flag stays for the callers that still pass it.</summary>

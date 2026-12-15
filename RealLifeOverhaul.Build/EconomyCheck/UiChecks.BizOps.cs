@@ -275,10 +275,87 @@ internal static partial class Program
         return false;
     }
 
+    // The operations pages stand in cards on the window's darker surface: no word or glyph lies bare on it in any state, a
+    // manager page has its plans, its form and its table as three cards under the firm's head, and the sidebar's and the
+    // strip's words keep their contrast over the surface.
+    private static void BizOpsCardChecks()
+    {
+        UiWords t = UiWords("en");
+        UiFrame frame = UiFrame.FullMenu(16f / 9f, "BizMan");
+        foreach (string state in UiSamples.BizOpsStates)
+        {
+            var s = new UiScene();
+            BizManPages.Lay(s, UiSamples.BizOps(t, state), frame, true, UiDefaultKeys.Keyboard);
+            var said = new List<string>();
+            int bare = UiCardRules.BareOnSurface(s, said.Add);
+            Check(bare == 0, "bizops (" + state + "): every block stands in a card" + (bare > 0 ? " (" + bare + " bare, first " + said[0] + ")" : ""));
+            said.Clear();
+            int loose = UiCardRules.StretchedWithoutReason(s, said.Add);
+            Check(loose == 0, "bizops (" + state + "): a card is as tall as what it holds: none stretched unless its list scrolls or it is an empty state (" + loose + " stretched" + (loose > 0 ? ", first " + said[0] : "") + ")");
+        }
+        var p = new UiScene();
+        BizManPages.Lay(p, UiSamples.BizOps(t, "purchasing"), frame, true, UiDefaultKeys.Keyboard);
+        // The head is laid after the page, so it is the card highest up rather than the first one.
+        int head = -1, cards = 0;
+        for (int i = 0; i < p.ItemCount; i++)
+        {
+            if (p.Items[i].Kind == UiKind.Box && p.Items[i].Edge == UiRole.CardEdge)
+            {
+                cards++;
+                head = head < 0 || p.Items[i].Y < p.Items[head].Y ? i : head;
+            }
+        }
+        float headFoot = head < 0 ? -1f : p.Items[head].Y + p.Items[head].H;
+        int under = 0;
+        for (int i = 0; i < p.ItemCount; i++)
+        {
+            under += p.Items[i].Kind == UiKind.Box && p.Items[i].Edge == UiRole.CardEdge && p.Items[i].Y >= headFoot - 0.01f ? 1 : 0;
+        }
+        Check(headFoot > 0f && under == 3 && cards == 4, "bizops (purchasing): the plans, the form and the table are three cards under the firm's head (" + under + " found of " + cards + " cards)");
+        // An open list dims the page under the cards that stay above it (the head's, the tabs'), never their lower edge.
+        var open = new UiScene();
+        BizManPages.Lay(open, UiSamples.BizOps(t, "logistics_list"), frame, true, UiDefaultKeys.Keyboard);
+        int scrims = 0, above = 0, covered = 0;
+        for (int i = 0; i < open.ItemCount; i++)
+        {
+            if (open.Items[i].Kind != UiKind.Box || open.Items[i].Fill != UiRole.Scrim || open.Items[i].Layer != 1)
+            {
+                continue;
+            }
+            scrims++;
+            for (int k = 0; k < open.ItemCount; k++)
+            {
+                if (open.Items[k].Kind == UiKind.Box && open.Items[k].Edge == UiRole.CardEdge && open.Items[k].Y < open.Items[i].Y)
+                {
+                    above++;
+                    covered += open.Items[k].Y + open.Items[k].H > open.Items[i].Y + 0.01f ? 1 : 0;
+                }
+            }
+        }
+        Check(scrims == 1 && above == 2 && covered == 0 && open.FindNode(BizManPages.OpsOption, 0) >= 0,
+            "bizops (logistics_list): the scrim under an open list starts under the head's and the tabs' cards, covering none of them (" + scrims + " scrim, " + above + " cards above, " + covered + " covered)");
+        int onBand = 0, onStrip = 0;
+        for (int i = 0; i < p.ItemCount; i++)
+        {
+            if (p.Items[i].Kind != UiKind.Text)
+            {
+                continue;
+            }
+            for (int up = p.Items[i].Parent, hops = 0; up >= 0 && hops < 8; up = p.Items[up].Parent, hops++)
+            {
+                onBand += p.Items[up].Kind == UiKind.Box && p.Items[up].Fill == UiRole.Band ? 1 : 0;
+                onStrip += p.Items[up].Kind == UiKind.Box && p.Items[up].Fill == UiRole.Header ? 1 : 0;
+            }
+        }
+        Check(onBand > 0 && onStrip > 0 && UiCheckRules.LowContrast(p, null) == 0,
+            "bizops (purchasing): the sidebar's words on its band and the title on its strip (" + onBand + " and " + onStrip + " in all) keep their contrast over the carded window's surface");
+    }
+
     private static void BizOpsLayoutChecks()
     {
         BizOpsShadeChecks();
         BizOpsRouteChecks();
+        BizOpsCardChecks();
         UiWords t = UiWords("en");
         UiFrame frame = UiFrame.FullMenu(16f / 9f, "BizMan");
         var s = new UiScene();

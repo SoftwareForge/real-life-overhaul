@@ -468,6 +468,7 @@ namespace RealLifeOverhaul.Ui
                     new UiNavEntry { Icon = UiIcon.ShoppingCart, Tint = UiRole.None, Label = t("reallife_ui_parts_nav_catalogue", "Catalogue") },
                     new UiNavEntry { Icon = UiIcon.Receipt, Tint = UiRole.None, Label = t("reallife_ui_parts_nav_statement", "Statement") },
                     new UiNavEntry { Icon = UiIcon.Flag, Tint = UiRole.None, Label = t("reallife_ui_parts_nav_track", "Track") },
+                    new UiNavEntry { Icon = UiIcon.Grid, Tint = UiRole.None, Label = t("reallife_ui_parts_nav_cards", "Cards") },
                 },
             };
             for (int i = 0; i < m.Nav.Length; i++)
@@ -480,6 +481,7 @@ namespace RealLifeOverhaul.Ui
             Catalogue(m, t, st, money);
             Statement(m, t, st, money);
             Tracks(m, t);
+            Cards(m, t, st);
             bool open = st.OpenChoice >= 0 && m.Page == UiPartsGallery.PageControls;
             bool picking = st.Picking && m.Page == UiPartsGallery.PageTable, held = st.Held >= 0 && m.Page == UiPartsGallery.PageControls;
             bool typing = st.Typing && m.Page == UiPartsGallery.PageControls;
@@ -926,6 +928,16 @@ namespace RealLifeOverhaul.Ui
         }
 
         private const float Opening = 39568f;   // the week's opening balance: it closes at the status bar's $48,210
+
+        private static void Cards(UiPartsGalleryModel m, UiWords t, UiPartsState st)
+        {
+            m.CardTitle = t("reallife_ui_parts_sundays", "Open on Sundays");
+            m.CardToolOn = st.Sundays;
+            m.CardToolWord = On(t, st.Sundays);
+            m.CardLabels = new[] { t("reallife_ui_parts_card_opens", "Opens"), t("reallife_ui_parts_card_closes", "Closes"), t("reallife_ui_parts_card_staff", "Staff on shift") };
+            m.CardValues = new[] { "8:00", "18:00", "4" };
+            m.CardNote = t("reallife_ui_parts_card_note", "A card with no head holds one block of its own: a figure, a note or a list.");
+        }
 
         private static void Tracks(UiPartsGalleryModel m, UiWords t)
         {

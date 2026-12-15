@@ -15,7 +15,7 @@ internal static partial class UiSamples
         "portfolio", "portfolio_filter_open", "portfolio_warehouses", "portfolio_empty", "portfolio_long", "store_building", "store_insight", "store_pricing",
         "store_deliveries", "store_marketing", "store_settings", "store_settings_unsaved", "store_estate", "store_switch_open", "store_needs_open", "store_classic",
         "store_foreign", "store_interior", "warehouse", "factory", "headquarters", "start", "rent", "rival", "villa", "store_long", "portfolio_german", "store_german", "store_logo", "store_logo_colours",
-        "start_refused", "start_gym", "store_refused", "taken"
+        "start_refused", "start_gym", "store_refused", "taken", "store_deliveries_one", "store_marketing_one", "rival_no_hours", "store_marketing_campaign", "store_marketing_many", "store_insight_capacity"
     };
 
     /// <summary>
@@ -85,6 +85,59 @@ internal static partial class UiSamples
             case "store_insight": return Store(t, BizManPart.Insight, state);
             case "store_pricing": return Store(t, BizManPart.Pricing, state);
             case "store_deliveries": return Store(t, BizManPart.Deliveries, state);
+            case "store_deliveries_one":   // one contract: its list card is as tall as that row, no taller
+            {
+                BizManModel one = Store(t, BizManPart.Deliveries, state);
+                one.Items = new[] { one.Items[0] };
+                return one;
+            }
+            case "store_marketing_one":   // one agency known
+            {
+                BizManModel one = Store(t, BizManPart.Marketing, state);
+                one.Others = new[] { one.Others[0] };
+                return one;
+            }
+            case "store_insight_capacity":   // many shelves cap the capacity: more rows than any frame holds beside the second grades card
+            {
+                BizManModel many = Store(t, BizManPart.Insight, state);
+                var rows = new BizManCapacity[14];
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    rows[i] = new BizManCapacity { Name = "Fixture type " + (i + 1) + " (" + (i + 2) + ")", Figure = (30 + i) + " / 40", Share = 70 + i * 2, Tone = i % 3 == 0 ? UiRole.Warn : UiRole.Ok };
+                }
+                many.Capacity = rows;
+                return many;
+            }
+            case "store_marketing_campaign":   // one campaign running: one agency's section in the one card
+            {
+                BizManModel one = Store(t, BizManPart.Marketing, state);
+                one.Items = new[] { one.Items[0] };
+                one.Toggles = new[] { one.Toggles[0], one.Toggles[1], one.Toggles[2] };
+                return one;
+            }
+            case "store_marketing_many":   // more campaigns than the room holds: the one card scrolls
+            {
+                BizManModel many = Store(t, BizManPart.Marketing, state);
+                var items = new BizManItem[6];
+                var toggles = new System.Collections.Generic.List<BizManToggle>();
+                for (int i = 0; i < items.Length; i++)
+                {
+                    items[i] = new BizManItem { Name = "Agency " + (i + 1) + " Media", Value = "$" + (100 + i * 20) + ".00 / day", Link = many.Items[0].Link };
+                    for (int k = 0; k < 3; k++)
+                    {
+                        toggles.Add(new BizManToggle { Words = many.Toggles[k].Words, On = k != 2, Group = i });
+                    }
+                }
+                many.Items = items;
+                many.Toggles = toggles.ToArray();
+                return many;
+            }
+            case "rival_no_hours":   // the game's title for the opening hours stays when its day list is empty
+            {
+                BizManModel none = Rival(t);
+                none.More = new BizManFact[0];
+                return none;
+            }
             case "store_marketing": return Store(t, BizManPart.Marketing, state);
             case "store_settings": case "store_settings_unsaved": case "store_logo": case "store_logo_colours": return Store(t, BizManPart.Settings, state);
             case "store_estate": return Store(t, BizManPart.Estate, state);
