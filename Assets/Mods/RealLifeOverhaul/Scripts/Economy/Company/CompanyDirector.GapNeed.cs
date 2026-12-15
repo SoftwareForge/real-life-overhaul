@@ -30,6 +30,7 @@ namespace RealLifeOverhaul.Economy
         private readonly List<string> _gapRoles = new List<string>(8);
         private static readonly GapWants GapNobody = GapWants.AnyOf(null);
         private string _gapTest;   // a place the in-game gap test fills up to its keep number, by any role
+        private string _lateRole;  // while a late one's replacement is looked for: their main role
 
         // The staff a place is filled up to and who may fill it; known false: no survey of its staff yet, no gap known.
         private int GapState(ManagedPlace mp, out GapWants wants, out bool known)
@@ -42,13 +43,15 @@ namespace RealLifeOverhaul.Economy
                 return 0;
             }
             string place = mp.Place.Place;
-            if (place == _gapTest)
+            if (_gapTest != null && place == _gapTest)
             {
                 wants = null;
                 return m.Keep;
             }
-            StaffSurvey s = SurveyOn ? SurveyOf(place) : null;
-            int hires = SurveyOn ? GapNeedRules.Hires(s, mp.Place.Roster) : GapNeedRules.Unplanned;
+            // Past the planner's places (ShopsMost) no survey is ever made: as with the planner off, the keep number stands.
+            bool planned = SurveyOn && RotaPlaceAt(place) != null;
+            StaffSurvey s = planned ? SurveyOf(place) : null;
+            int hires = planned ? GapNeedRules.Hires(s, mp.Place.Roster) : GapNeedRules.Unplanned;
             if (hires == GapNeedRules.Unplanned)
             {
                 wants = StationWants(mp);
@@ -60,7 +63,7 @@ namespace RealLifeOverhaul.Economy
                 memo = memo ?? new GapMemo();
                 memo.From = s;
                 memo.Target = GapNeedRules.Target(m.Keep, mp.Place.Staff, hires);
-                memo.Wants = GapWants.Counted(s.HireBy);
+                memo.Wants = GapWants.Counted(s.HireBy, StationWants(mp));   // a role no station takes would hold a gap nobody can fill
                 _gapMemo[place] = memo;
             }
             if (memo == null)
@@ -96,6 +99,25 @@ namespace RealLifeOverhaul.Economy
             return GapState(mp, out _, out _);
         }
 
+        // Whether the place's gap is filled: never while no gap is known, so an escalation is not closed as settled with nobody come.
+        private bool GapClosed(ManagedPlace mp)
+        {
+            int target = GapState(mp, out _, out bool known);
+            return known && mp.Place.Staff >= target;
+        }
+
+        // Who may fill the place's gap, read once for a loop over many (null: anybody).
+        private GapWants GapWantsOf(ManagedPlace mp)
+        {
+            GapState(mp, out GapWants wants, out _);
+            return wants;
+        }
+
+        private static bool GapTakes(GapWants wants, EmployeeInstance e)
+        {
+            return wants == null || wants.Allows(RotaGame.MainRole(e));
+        }
+
         // The day's watch: false where no gap is known yet (the escalation is left as it stands). With Replacing staff off the target is none.
         private bool GapWatch(ManagedPlace mp, out int target)
         {
@@ -109,13 +131,6 @@ namespace RealLifeOverhaul.Economy
             return known;
         }
 
-        /// <summary>True if somebody may fill the place's gap by their main role.</summary>
-        internal bool GapTakes(ManagedPlace mp, EmployeeInstance e)
-        {
-            GapState(mp, out GapWants wants, out _);
-            return wants == null || wants.Allows(RotaGame.MainRole(e));
-        }
-
         /// <summary>Somebody taken for the place's gap: one count of their role used up.</summary>
         internal void GapTook(ManagedPlace mp, EmployeeInstance e)
         {
@@ -123,17 +138,66 @@ namespace RealLifeOverhaul.Economy
             wants?.Took(RotaGame.MainRole(e));
         }
 
-        /// <summary>Only those who may fill the place's gap left in a list of candidates.</summary>
+        /// <summary>
+        /// Only those who may fill the place's gap left in a list of candidates; while a late one's replacement is looked for
+        /// (<see cref="_lateRole"/>), only those of their role.
+        /// </summary>
         internal void GapKeep(ManagedPlace mp, List<EmployeeInstance> list)
         {
-            GapState(mp, out GapWants wants, out _);
-            for (int i = list.Count - 1; wants != null && i >= 0; i--)
+            GapWants wants = _lateRole == null ? GapWantsOf(mp) : null;
+            for (int i = list.Count - 1; (wants != null || _lateRole != null) && i >= 0; i--)
             {
-                if (!wants.Allows(RotaGame.MainRole(list[i])))
+                string role = RotaGame.MainRole(list[i]);
+                if (_lateRole != null ? role != _lateRole : !wants.Allows(role))
                 {
                     list.RemoveAt(i);
                 }
             }
+        }
+
+        // The main role of whom a manager would let go for being late (CompanyDay.LetGo's pick: the most late days, the first of
+        // equals); null for none, or while the need there is not known, so nobody is let go a place could not replace.
+        private string LateRole(ManagedPlace mp)
+        {
+            GapState(mp, out _, out bool known);
+            if (!known || mp.Own == null)
+            {
+                return null;
+            }
+            StaffFile worst = null;
+            List<StaffFile> staff = _state.Staff;
+            for (int i = 0; i < staff.Count; i++)
+            {
+                StaffFile f = staff[i];
+                if (f.Place == mp.Place.Place && f.Id != mp.Own.Id && f.LeaveDay == 0 && f.LateDays >= ManagerCatalogue.HireLate && (worst == null || f.LateDays > worst.LateDays))
+                {
+                    worst = f;
+                }
+            }
+            List<EmployeeInstance> all = worst != null && Save != null ? Save.EmployeeInstances : null;
+            for (int i = 0; all != null && i < all.Count; i++)
+            {
+                if (all[i] != null && all[i].id == worst.Id)
+                {
+                    string role = RotaGame.MainRole(all[i]);
+                    return role.Length > 0 ? role : null;
+                }
+            }
+            return null;
+        }
+
+        // A late one let go: their role wanted once more, so the hire that follows takes their place.
+        private void GapGave(ManagedPlace mp, string role)
+        {
+            GapWantsOf(mp)?.Gave(role);
+        }
+
+        // The memory of the places' needs, with the surveys it was read from (a save loaded, the planner stopped).
+        private void GapForget()
+        {
+            _gapMemo.Clear();
+            _gapStations.Clear();
+            _lateRole = null;
         }
 
         /// <summary>The manager page's line where the keep number is above what the staff planner can use there; null otherwise.</summary>

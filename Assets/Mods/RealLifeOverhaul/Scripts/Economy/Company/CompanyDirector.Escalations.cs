@@ -388,7 +388,7 @@ namespace RealLifeOverhaul.Economy
 
         private bool GapFilled(ManagedPlace mp)
         {
-            return mp.Own == null || mp.Own.Keep <= 0 || mp.Place.Staff >= KeepNow(mp);
+            return mp.Own == null || mp.Own.Keep <= 0 || GapClosed(mp);
         }
 
         private void PassUp(Escalation e, ManagedPlace mp, string who, int day, int hour)
@@ -600,6 +600,7 @@ namespace RealLifeOverhaul.Economy
             ManagedPlace best = null;
             EmployeeInstance pick = null;
             int bestSkill = -1;
+            GapWants wants = GapWantsOf(mp);
             for (int i = 0; i < _scope.Count; i++)
             {
                 ManagedPlace from = ManagedAt(_scope[i].Place);
@@ -610,7 +611,7 @@ namespace RealLifeOverhaul.Economy
                 HierarchyGame.Movable(from.Place, mp.Place.Reg, from.Own.Id, _movable);
                 for (int k = 0; k < _movable.Count; k++)
                 {
-                    if (!GapTakes(mp, _movable[k]))
+                    if (!GapTakes(wants, _movable[k]))
                     {
                         continue;   // a role the place does not want: a guard never fills a gym
                     }

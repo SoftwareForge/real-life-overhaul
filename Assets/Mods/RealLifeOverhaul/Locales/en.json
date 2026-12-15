@@ -41514,5 +41514,5 @@
   "reallife_rota_brief_let_person": "The week comes to about {amount} more without them and with nobody in their place",
   "reallife_rota_brief_let_person_after": "Once {names} has left, the week comes to about {amount} more without them too",
   "reallife_rota_st_fill": "Fill gaps: {amount} a week",
-  "reallife_mgr_keep_over": "The staff planner can use about {count} people here. More than that are never hired or moved in."
+  "reallife_mgr_keep_over": "The staff planner can use about {count} people here. The number to keep is higher, so only the roles it still wants are filled."
 }

@@ -41514,5 +41514,5 @@
   "reallife_rota_brief_let_person": "A semana rende cerca de {amount} a mais sem essa pessoa e com ninguém no lugar",
   "reallife_rota_brief_let_person_after": "Depois da saída de {names}, a semana rende cerca de {amount} a mais também sem essa pessoa",
   "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana",
-  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. Mais do que isso nunca é contratado nem transferido para cá."
+  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. O número a manter é maior, então só as funções que ele ainda quer são preenchidas."
 }

@@ -79,6 +79,14 @@ internal static partial class Program
         Check(any.Count == 2 && any.Allows("Cashier") && any.Allows("Cleaner") && !any.Allows("Security guard"),
             "gap wants: without a survey any role a station takes, as often as the gap lasts; no other");
         Check(GapWants.Counted(new[] { ("Cleaner", 2), ("Cashier", 1) }).Left == 3 && any.Left > 1000, "gap wants: how many more may come, counted or not");
+        GapWants within = GapWants.Counted(new[] { ("?", 2), ("Cash register", 1), ("Cleaner", 1) }, GapWants.AnyOf(new[] { "Cleaner", "Cashier" }));
+        Check(within.Count == 1 && within.Left == 1 && !within.Allows("?"), "gap wants: a survey role no station takes is left out, so it holds no gap nobody can fill");
+        GapWants back = GapWants.Counted(new (string role, int count)[0]);
+        back.Gave("Cashier");
+        bool gave = back.Allows("Cashier") && back.Left == 1;
+        back.Took("Cashier");
+        any.Gave("Waiter");
+        Check(gave && !back.Allows("Cashier") && !any.Allows("Waiter"), "gap wants: a late one let go makes their role wanted once more; uncounted wants stay as they are");
         Check(GapWants.Counted(null).Count == 0 && !GapWants.AnyOf(null).Allows("Cleaner"), "gap wants: none named, nobody fills");
     }
 
@@ -96,12 +104,12 @@ internal static partial class Program
             "gap need wiring: the day's watch counts the gap against the target, not the keep number");
         Check(MemberText(glue, "private bool GapWatch(").Contains("ManagerRules.Has(m.Tasks, ManagerTask.Hiring)"),
             "gap need wiring: with Replacing staff off no gap is raised and an open one clears");
-        Check(MemberText(esc, "private bool GapFilled(").Contains("KeepNow(mp)") && MemberText(esc, "private void HireFromRegion(").Contains("KeepNow(mp)")
+        Check(MemberText(esc, "private bool GapFilled(").Contains("GapClosed(mp)") && MemberText(glue, "private bool GapClosed(").Contains("known &&") && MemberText(esc, "private void HireFromRegion(").Contains("KeepNow(mp)")
               && MemberText(esc, "internal int FillGap(").Contains("KeepNow(mp)") && !MemberText(esc, "internal int FillGap(").Contains("< m.Keep"),
             "gap need wiring: the holders fill up to the target");
         string boards = MemberText(esc, "private int HireFromBoards("), move = MemberText(esc, "private bool MoveOne(");
         Check(boards.Contains("GapKeep(mp, _boards)") && boards.Contains("GapTook(mp, e)") && !boards.Contains("< m.Keep")
-              && move.Contains("GapTakes(mp, _movable[k])") && move.Contains("GapTook(mp, pick)"),
+              && move.Contains("GapWantsOf(mp)") && move.Contains("GapTakes(wants, _movable[k])") && move.Contains("GapTook(mp, pick)"),
             "gap need wiring: the region's boards and moves take only wanted roles, each used up");
         string own = MemberText(hier, "private int HireOwnBoard("), now = MemberText(hier, "public void HierarchyFillNow(");
         Check(own.Contains("GapKeep(mp, _candidates)") && own.Contains("KeepNow(mp)") && !own.Contains("< m.Keep") && now.Contains("KeepNow(mp)") && !now.Contains("Own.Keep"),
@@ -111,6 +119,12 @@ internal static partial class Program
         Check(MemberText(decisions, "private void DecideHiring(").Contains("KeepNow(mp)") && MemberText(decisions, "private int ReadCandidates(").Contains("GapKeep(mp, _candidates)")
               && MemberText(decisions, "private bool TakeCandidate(").Contains("GapTook(_letGoFor, e)"),
             "gap need wiring: the manager's own hiring goes by the target and the wants");
+        Check(MemberText(decisions, "private bool HasReplacement(").Contains("_lateRole = LateRole(mp)") && MemberText(decisions, "private bool LetGoLate(").Contains("GapGave(mp, role)")
+              && MemberText(glue, "internal void GapKeep(").Contains("role != _lateRole"),
+            "gap need wiring: a late one is let go only for somebody of their own role, and that role is wanted once more for the hire");
+        Check(MemberText(glue, "private int GapState(").Contains("RotaPlaceAt(place) != null") && MemberText(glue, "private int GapState(").Contains("GapWants.Counted(s.HireBy, StationWants(mp))")
+              && MemberText(ModSource(@"Economy\Company\CompanyDirector.Survey.cs"), "private void SurveyStop(").Contains("GapForget();"),
+            "gap need wiring: a place past the planner's keeps its keep number, a role no station takes holds no gap, a loaded save forgets the needs");
         Check(MemberText(app, "private void WriteTask(").Contains("_director.KeepOverNote(place)") || app.Contains("_director.KeepOverNote(place)"),
             "gap need wiring: the manager page says when the keep number is above the need");
     }

@@ -41514,5 +41514,5 @@
   "reallife_rota_brief_let_person": "没有此人且无人顶替时，这一周可多赚约 {amount}",
   "reallife_rota_brief_let_person_after": "{names} 离开后，再没有此人，这一周可多赚约 {amount}",
   "reallife_rota_st_fill": "填补空缺：每周 {amount}",
-  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。超出的人数永远不会被雇用或调入。"
+  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。要保持的人数更高，因此只会补充它仍然需要的岗位。"
 }

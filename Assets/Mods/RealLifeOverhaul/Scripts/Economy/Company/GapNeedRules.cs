@@ -58,13 +58,13 @@ namespace RealLifeOverhaul.Economy
         private readonly List<int> _left = new List<int>(4);
         private bool _counted;
 
-        /// <summary>The survey's hires by role, each with its count.</summary>
-        public static GapWants Counted((string role, int count)[] by)
+        /// <summary>The survey's hires by role, each with its count; only roles <paramref name="within"/> allows where given (one nobody can be is left out).</summary>
+        public static GapWants Counted((string role, int count)[] by, GapWants within = null)
         {
             var w = new GapWants { _counted = true };
             for (int i = 0; by != null && i < by.Length; i++)
             {
-                if (!string.IsNullOrEmpty(by[i].role) && by[i].count > 0)
+                if (!string.IsNullOrEmpty(by[i].role) && by[i].count > 0 && (within == null || within.Allows(by[i].role)))
                 {
                     int at = w._role.IndexOf(by[i].role);
                     if (at >= 0)
@@ -122,6 +122,25 @@ namespace RealLifeOverhaul.Economy
         {
             int at = string.IsNullOrEmpty(role) ? -1 : _role.IndexOf(role);
             return at >= 0 && (!_counted || _left[at] > 0);
+        }
+
+        /// <summary>Somebody of this role left to be replaced: one count of it wanted again.</summary>
+        public void Gave(string role)
+        {
+            if (!_counted || string.IsNullOrEmpty(role))
+            {
+                return;
+            }
+            int at = _role.IndexOf(role);
+            if (at >= 0)
+            {
+                _left[at]++;
+            }
+            else
+            {
+                _role.Add(role);
+                _left.Add(1);
+            }
         }
 
         /// <summary>Somebody of this role was taken: one count of it used up.</summary>
