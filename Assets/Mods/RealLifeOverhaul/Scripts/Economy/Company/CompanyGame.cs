@@ -46,6 +46,9 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         public static Func<BuildingRegistration, string, bool> TechSeats;
 
+        /// <summary>True for the game's web agency or graphic designer while the tech sector runs it as a firm: the rota plans it as work. Null: no.</summary>
+        public static Func<BuildingRegistration, bool> TechWork;
+
         /// <summary>Units a supply contract is due to bring a business of a product from a day to another, both counted (Suppliers). Null: none.</summary>
         public static Func<BuildingRegistration, string, int, int, int> SupplyComing;
 

@@ -58,6 +58,7 @@ namespace RealLifeOverhaul
                 CompanyBridges.Leave = Leave;
                 CompanyBridges.Held = TechLinks.Holds;
                 CompanyBridges.TechSeats = TechLinks.Seats;
+                CompanyBridges.TechWork = RotaTechLinks.Works;
                 BusinessDirector.Held = Offered;
                 CompanyBridges.Audit = Audit;
                 CompanyBridges.TaxCase = TaxCases.File;

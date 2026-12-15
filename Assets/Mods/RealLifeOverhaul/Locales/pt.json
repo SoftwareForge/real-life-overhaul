@@ -42133,5 +42133,6 @@
   "reallife_ui_parts_card_staff": "Equipe no turno",
   "reallife_ui_parts_card_note": "Um cartão sem cabeçalho guarda um bloco só seu: um número, uma nota ou uma lista.",
   "reallife_mgr_types_note": "Dado a {count} de {all}",
-  "reallife_mgr_types_note_none": "Ainda sem gerente aqui"
+  "reallife_mgr_types_note_none": "Ainda sem gerente aqui",
+  "reallife_rota_tech_work": "As pessoas daqui trabalham nos contratos e produtos da empresa de tecnologia, por isso a escala cobre todas as estações de trabalho pelas horas que você mantém. Os clientes continuam vindo."
 }

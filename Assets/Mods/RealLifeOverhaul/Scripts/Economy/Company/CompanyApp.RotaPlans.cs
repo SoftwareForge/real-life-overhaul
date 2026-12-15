@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.Economy
             }
             else
             {
-                box.Note(CompanyText.T(at.Type == RotaType.Headquarters ? "reallife_rota_hq"
+                box.Note(CompanyText.T(at.Type == RotaType.Headquarters ? "reallife_rota_hq" : at.GameFirm ? "reallife_rota_tech_work"
                     : at.Type == RotaType.Work ? "reallife_rota_work" : "reallife_rota_no_customers"));
             }
             if (shop.Cleaned)

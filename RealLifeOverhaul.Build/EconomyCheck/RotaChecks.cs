@@ -47,6 +47,7 @@ internal static partial class Program
         RotaDemandChecks();
         RotaSettleChecks();
         RotaHoldChecks();
+        RotaTechWorkChecks();   // the game's web agency and graphic designer planned as work while the tech sector runs (RotaTechWorkChecks.cs)
         RotaReplaceChecks();
         RotaLetGoChecks();
         RotaPastChecks();

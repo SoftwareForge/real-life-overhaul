@@ -42133,5 +42133,6 @@
   "reallife_ui_parts_card_staff": "当班员工",
   "reallife_ui_parts_card_note": "没有标题的卡片只放一块内容：一个数字、一段说明或一张列表。",
   "reallife_mgr_types_note": "{all}人中{count}人已交给",
-  "reallife_mgr_types_note_none": "这里还没有经理"
+  "reallife_mgr_types_note_none": "这里还没有经理",
+  "reallife_rota_tech_work": "这里的员工负责科技公司的合同和产品，因此排班表在你保持的营业时间内覆盖每个工作站。顾客仍会上门。"
 }
