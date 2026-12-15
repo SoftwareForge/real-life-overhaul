@@ -57,10 +57,12 @@ internal static partial class Program
         Check(OverCell(row, 4, "day 220", CellTone.Plain) && OverCell(row, 5, "day 227", CellTone.Orange) && row.ToneAt(6) == (byte)CellTone.Orange, "work table: one that will be late");
         w.Firms.Contracts[0].Due = 240;
         row = OverCells(w, 7);
-        Check(row.KeyAt(5) <= 240 && row.ToneAt(5) == (byte)CellTone.Plain && OverCell(row, 6, OverKey + "covered", CellTone.Green), "work table: one in time is covered (" + row.TextAt(5) + ", " + row.TextAt(6) + ")");
+        Check(row.KeyAt(5) <= 240 && row.ToneAt(5) == (byte)CellTone.Plain && OverCell(row, 6, OverKey + "covered", CellTone.Green),
+            "work table: one in time is covered (" + row.TextAt(5) + ", " + row.TextAt(6) + ")");
         w.Places[0].Firm.Idle = (int)Idle.Shut;
         row = OverCells(w, 7);
-        Check(OverCell(row, 5, OverKey + "never", CellTone.Orange) && row.KeyAt(5) > 10000 && OverCell(row, 6, OverKey + "idle", CellTone.Red), "work table: nobody can work, and never sorts after every day");
+        Check(OverCell(row, 5, OverKey + "never", CellTone.Orange) && row.KeyAt(5) > 10000 && OverCell(row, 6, OverKey + "idle", CellTone.Red),
+            "work table: nobody can work, and never sorts after every day");
         w.Places[0].Firm.Idle = 0;
         Array.Clear(w.Places[0].File.Week.Days, 0, 7);
         row = OverCells(w, 7);
@@ -103,7 +105,8 @@ internal static partial class Program
             "work page sources: a tender's choices stand above its buttons");
         Check(MethodText(pages, "private void WriteContract(").Contains("BidChoice(") && Occurrences(pages, "FirmsRules.Takes(firms[i].File.K, w.K)") == 1 && !work.Contains("FirmsRules.Takes("),
             "work page sources: both pages offer the bid by the same code");
-        Check(press.Contains("Turn(OverPage.Second)") && MethodText(work, "private void Turn(").Contains("_page = page") && press.Contains("_director.DoTodo(p)"), "work page sources: a press turns the page or goes through the director");
+        Check(press.Contains("Turn(OverPage.Second)") && MethodText(work, "private void Turn(").Contains("_page = page") && press.Contains("_director.DoTodo(p)"),
+            "work page sources: a press turns the page or goes through the director");
         Check(Occurrences(look, "case CellTone.Orange:") == 2, "work page sources: the box paints orange, a text and a chip or a bar");
     }
 
@@ -128,7 +131,8 @@ internal static partial class Program
                 Check(there && string.Join(",", TodoNamesIn(text)) == string.Join(",", TodoNamesIn(words[0][key])), "work page texts: " + key + " is written in " + codes[l] + " with the same names");
                 if (there && key.StartsWith(OverKey, StringComparison.Ordinal))
                 {
-                    Check(text.IndexOf('–') < 0 && text.IndexOf('—') < 0 && text.Length <= (TodoLongKeys.Contains(key) ? 120 : 45), "work page texts: " + key + " in " + codes[l] + " is short (" + text + ")");
+                    Check(text.IndexOf('–') < 0 && text.IndexOf('—') < 0 && text.Length <= (TodoLongKeys.Contains(key) ? 120 : 45),
+                        "work page texts: " + key + " in " + codes[l] + " is short (" + text + ")");
                     Check(l == 0 || key == OverKey + "hours" || text != words[0][key], "work page texts: " + key + " in " + codes[l] + " is no English copy");
                 }
             }

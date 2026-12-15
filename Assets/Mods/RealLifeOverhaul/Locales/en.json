@@ -42001,7 +42001,7 @@
   "reallife_tech_over_points": "{points} points",
   "reallife_tech_over_points_day": "{points} points a day",
   "reallife_tech_over_answer": "Answer by",
-  "reallife_tech_over_decided": "Decided on",
+  "reallife_tech_over_decided": "Decision by",
   "reallife_tech_over_bid": "Your bid",
   "reallife_tech_over_paid": "Paid",
   "reallife_tech_over_owed": "Still owed",
@@ -42010,5 +42010,7 @@
   "reallife_tech_over_nobody": "Nobody worked on it yesterday.",
   "reallife_tech_over_details": "Details",
   "reallife_tech_over_day_late": "{day}, {days} days late",
-  "reallife_tech_over_day_late_one": "{day}, 1 day late"
+  "reallife_tech_over_day_late_one": "{day}, 1 day late",
+  "reallife_tech_over_more_why": "It gets more on later days.",
+  "reallife_tech_over_even_why": "It gets about enough on average, but not on every day."
 }

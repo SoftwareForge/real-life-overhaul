@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Tech
         private static readonly int[] Shares = { 0, 25, 50, 75, 100 };
         private static readonly int[] Bids = { 800, 900, 1000, 1100, 1200 };
 
-        private int _newKind = -1, _newSegment = 1, _newScope, _bid = 2, _bidFirm;
+        private int _newKind = -1, _newSegment = 1, _newScope, _bid = 2, _bidFirm, _bidFor;   // _bidFor: the tender whose firm the player chose
         private int _moveTo = -1, _moveFor;   // the segment an AI model's page offers to move it to (SegmentRules), for the product _moveFor
         private string _newName;   // the name typed for the product about to be started; none: the one the page offers
         private int _newTurn;      // which of the offered names the page shows: "suggest" moves to the next
@@ -863,6 +863,14 @@ namespace RealLifeOverhaul.Tech
                     _takers.Add(firms[i]);
                 }
             }
+            if (_bidFor != w.Id && _takers.Count > 0)
+            {
+                TodoPlace bidder = TodoWork.Bidder(_director.TodoSeen(), w);   // not chosen yet: the firm the to do list speaks of
+                for (int i = 0; bidder != null && i < _takers.Count; i++)
+                {
+                    _bidFirm = _takers[i].File.Place == bidder.Place ? i : _bidFirm;
+                }
+            }
             _bidFirm = Mathf.Clamp(_bidFirm, 0, Mathf.Max(0, _takers.Count - 1));
             return _takers.Count > 0 ? _takers[_bidFirm] : null;
         }
@@ -879,7 +887,11 @@ namespace RealLifeOverhaul.Tech
                 {
                     if (_takers.Count > 1)
                     {
-                        box.Selector(_takers.Count, _bidFirm, i => _takers[i].File.Name, i => Set(() => _bidFirm = i));
+                        box.Selector(_takers.Count, _bidFirm, i => _takers[i].File.Name, i => Set(() =>
+                        {
+                            _bidFirm = i;
+                            _bidFor = w.Id;
+                        }));
                     }
                     box.Selector(Bids.Length, _bid, i => TechText.Fill("reallife_tech_contract_bid", "amount", TechText.Cents(Level(FirmsRules.BidAt(w, Bids[i]))), "share", TechText.Mille(Bids[i])),
                         i => Set(() => _bid = i));

@@ -42001,7 +42001,7 @@
   "reallife_tech_over_points": "{points}点",
   "reallife_tech_over_points_day": "每天{points}点",
   "reallife_tech_over_answer": "答复期限",
-  "reallife_tech_over_decided": "决定日期",
+  "reallife_tech_over_decided": "决定期限",
   "reallife_tech_over_bid": "你的报价",
   "reallife_tech_over_paid": "已付",
   "reallife_tech_over_owed": "尚欠",
@@ -42010,5 +42010,7 @@
   "reallife_tech_over_nobody": "昨天没有人处理它。",
   "reallife_tech_over_details": "详情",
   "reallife_tech_over_day_late": "{day}，逾期{days}天",
-  "reallife_tech_over_day_late_one": "{day}，逾期1天"
+  "reallife_tech_over_day_late_one": "{day}，逾期1天",
+  "reallife_tech_over_more_why": "之后几天会得到更多工作量。",
+  "reallife_tech_over_even_why": "平均来看差不多够，但不是每天都够。"
 }

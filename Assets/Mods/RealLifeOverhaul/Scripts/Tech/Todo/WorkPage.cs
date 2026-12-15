@@ -46,7 +46,9 @@ namespace RealLifeOverhaul.Tech
         {
             string pick = TodoRules.ContractPick + TodoLines.Number(c.Id);
             TechTask t = TaskOf(w, list, p, c);
-            var page = new OverPage { Title = c.Client, Subtitle = p != null ? work + ", " + p.Name : work, Other = OverPage.Details(P + "details", TodoRules.TabContracts, pick) };
+            // a tender is no firm's yet: the firm it would be bid by stands only in the card on whether it can do it
+            string subtitle = p != null && c.At != WorkStage.Tender ? work + ", " + p.Name : work;
+            var page = new OverPage { Title = c.Client, Subtitle = subtitle, Other = OverPage.Details(P + "details", TodoRules.TabContracts, pick) };
             page.Chip = Chip(w, p, c, t, out page.ChipTone);
             OverCard stands = page.Card(P + "stands");
             switch (c.At)
@@ -159,10 +161,12 @@ namespace RealLifeOverhaul.Tech
         {
             Lack lack = LackOf(w, p, c, t);
             CellTone tone = LackTone(lack, t);
+            WorkAhead a = p.Forecast.Of(c.Id);
+            bool enough = a.PerDay >= a.InTimePerDay;   // the bar's own numbers: the next two weeks' average against what is left to its target
             if (lack != Lack.Idle && lack != Lack.Unknown)
             {
-                WorkAhead a = p.Forecast.Of(c.Id);
-                card.Bar(P + "gets", a.PerDay, a.InTimePerDay, Line("gets_of", "got", TodoLines.Number(a.PerDay), "need", TodoLines.Number(a.InTimePerDay)), tone);
+                CellTone bar = enough ? CellTone.Green : lack == Lack.Nothing ? CellTone.Grey : tone;
+                card.Bar(P + "gets", a.PerDay, a.InTimePerDay, Line("gets_of", "got", TodoLines.Number(a.PerDay), "need", TodoLines.Number(a.InTimePerDay)), bar);
             }
             switch (lack)
             {
@@ -181,6 +185,7 @@ namespace RealLifeOverhaul.Tech
                     break;
                 case Lack.People:
                     card.Line(Line("short", t.Main.Pairs), tone);
+                    Uneven(card, c, enough);
                     break;
                 default:
                     card.Line(Line(lack == Lack.Nothing ? "covered" : lack == Lack.Work ? "less_why" : "time_why"), tone);
@@ -188,9 +193,26 @@ namespace RealLifeOverhaul.Tech
                     {
                         card.Line(Line("time_why"));   // due on a weekend: the list is silent, and the day after is nobody's fault
                     }
+                    if (lack == Lack.Nothing && !enough)
+                    {
+                        card.Line(Line("more_why"));   // done in time, so the points come later: when the work before it needs less, or its own day comes nearer
+                    }
+                    if (lack == Lack.Time)
+                    {
+                        Uneven(card, c, enough);
+                    }
                     break;
             }
             card.Note(TodoWork.Does(c.K));
+        }
+
+        // A project short of its day with as many points as it needs: the average of two weeks hides days with fewer (weekends, the work before it, rounding).
+        private static void Uneven(OverCard card, Contract c, bool enough)
+        {
+            if (enough && !c.Monthly)
+            {
+                card.Line(Line("even_why"));
+            }
         }
 
         private static void Worked(OverCard card, WorkedOn y, bool idle)
@@ -365,8 +387,11 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // The day a project is done at today's pace: while nobody can work there is none, whatever the usual week brings.
-        private static int Finish(TodoPlace p, Contract c) => p.Idle != Idle.None ? Never : !p.Forecast.Known ? Unknown : p.Forecast.Of(c.Id).Finish;
+        // The day a project is done at today's pace: while nobody can work there is none. A firm without staff of its own may still have its owner at a desk,
+        // whose hours the forecast counts (FirmFacts.Staff does not): then the forecast's day stands.
+        private static int Finish(TodoPlace p, Contract c) => p.Idle != Idle.None && !OwnerWorks(p) ? Never : !p.Forecast.Known ? Unknown : p.Forecast.Of(c.Id).Finish;
+
+        private static bool OwnerWorks(TodoPlace p) => (p.Idle == Idle.NoStaff || p.Idle == Idle.NoWorkers) && p.Forecast.Known && p.Forecast.Brings;
 
         private static CellTone ExpectedTone(TodoWorld w, Contract c, int finish) => finish == Unknown ? CellTone.Plain
             : Late(w, c) ? CellTone.Red : finish < 0 || finish > c.Due ? CellTone.Orange : CellTone.Plain;

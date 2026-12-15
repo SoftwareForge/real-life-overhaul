@@ -139,7 +139,8 @@ namespace RealLifeOverhaul.Tech
         }
 
         // The first of the firms that would finish a tender in time, else the first that takes such work.
-        private static TodoPlace Bidder(TodoWorld w, Contract t)
+        /// <summary>The firm a tender's row and page speak of: the first that takes such work and is done in time, else the first that takes it. COST: a forecast each.</summary>
+        internal static TodoPlace Bidder(TodoWorld w, Contract t)
         {
             TodoPlace first = null;
             for (int i = 0; i < w.Places.Count; i++)

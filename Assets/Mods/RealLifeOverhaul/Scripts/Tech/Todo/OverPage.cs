@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     public sealed class OverPage
     {
-        public const int Second = 1;   // TechApp._page of the second page, and TodoPress.Arg of the button that turns to it
+        public const int Second = 100;   // TechApp._page of the second page, and TodoPress.Arg of the button that turns to it; apart from the venture pages (TechView)
 
         public string Title, Subtitle;
         public string Chip;            // the key of a word

@@ -23,7 +23,7 @@ namespace RealLifeOverhaul.Tech
 
         private AppShell _shell;
         private DataTable _table;
-        private int _tab, _wanted = -1, _page;
+        private int _tab, _wanted = -1, _page;   // _page: 0 the first; every way to another pick must set it back, as a row, Close and Want do
         private string _wantPick, _picked;
         private bool _ready, _writing;
 

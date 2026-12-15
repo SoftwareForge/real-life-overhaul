@@ -27,6 +27,9 @@ internal static partial class Program
         WorkPageTender();
         WorkPageEnded();
         WorkPageWorked();
+        WorkPageBar();       // TechTodoPageAgreeChecks.cs
+        WorkPageBidder();
+        WorkPageOwner();
         WorkPageColumns();
         WorkPageCells();
         WorkPageSources();
@@ -120,7 +123,8 @@ internal static partial class Program
         w = TodoWorldOf(FirmKind.Consultancy, 60, 2, TodoWork(7, WorkKind.Integration, 240, 149, 190, 210));
         p = OverOf(w, 7);
         Check(p.Chip == OverKey + "late" && p.Main == null && OverSays(OverPartOf(p, "needs", OverKey + "covered"), CellTone.Green, OverKey + "covered")
-            && OverPartOf(p, "needs", OverGets)?.Tone == CellTone.Green && OverPartOf(p, "stands", OverExpected)?.Tone == CellTone.Red, "work page late: soon done without more people (" + OverTold(p) + ")");
+            && OverPartOf(p, "needs", OverGets)?.Tone == CellTone.Green && OverPartOf(p, "stands", OverExpected)?.Tone == CellTone.Red,
+            "work page late: soon done without more people (" + OverTold(p) + ")");
         w = TodoWorldOf(FirmKind.Design, 16, 2, TodoWork(7, WorkKind.Branding, 240, 149, 190, 210));
         p = OverOf(w, 7);
         Check(p.Main.Act == TodoAct.NewAd && p.Main.Arg == TalentCatalogue.UxDesigner && OverPartOf(p, "needs", "reallife_todo_does_designers") != null
@@ -285,14 +289,15 @@ internal static partial class Program
         TodoPlaceIn(w, FirmKind.Consultancy, "b", 1, 1);
         t.Points = 100;
         p = OverOf(w, 1, null, "b");
-        Check(p.Subtitle == "Website build, Firm b" && OverPartOf(p, "could", "reallife_todo_can_never")?.Tone == CellTone.Orange, "work page tender: the words are the chosen firm's (" + OverTold(p) + ")");
+        Check(p.Subtitle == "Website build" && OverPartOf(p, "could", "reallife_todo_can_never")?.Tone == CellTone.Orange, "work page tender: the words are the chosen firm's (" + OverTold(p) + ")");
         p = OverOf(w, 1, null, "none");
         Check(p.Subtitle == "Website build" && OverCardOf(p, "could") == null && p.Refuse != null, "work page tender: no firm that takes it, and it can still be declined");
         t.Stage = (int)WorkStage.Bid;
         t.Place = "todo";
         t.Bid = 450000;
         p = OverOf(w, 1);
-        Check(p.Chip == "reallife_tech_stage_bid" && p.ChipTone == CellTone.Plain && OverSays(OverPartOf(p, "stands", OverKey + "bid"), CellTone.Plain, "$4500")
+        Check(p.Subtitle == "Website build, Todo Ltd" && p.Chip == "reallife_tech_stage_bid" && p.ChipTone == CellTone.Plain
+            && OverSays(OverPartOf(p, "stands", OverKey + "bid"), CellTone.Plain, "$4500")
             && OverSays(OverPartOf(p, "stands", OverKey + "decided"), CellTone.Plain, "day 215") && OverPartOf(p, "could", "reallife_todo_can_days") != null && p.Main == null && p.Refuse == null,
             "work page bid: the bid, its day, whether the firm can do it, and nothing to press (" + OverTold(p) + ")");
     }
