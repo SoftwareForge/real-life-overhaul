@@ -305,6 +305,7 @@ namespace RealLifeOverhaul.Economy
                     _rotaMemory.Keep(place.Place, Save.Day, ids, names, sheet.Ladder);
                 }
                 _surveys[place.Place] = StaffSurvey.Summarize(place.Place, Save.Day, place.Roster, sheet.Ladder, SurveyShort(sheet), roles, names, sheet.Fixed, ids, RotaPastOf(sheet));
+                _surveys[place.Place].Hurdle = RotaHoldHurdle(place.Place);
             }
             catch (Exception e)
             {

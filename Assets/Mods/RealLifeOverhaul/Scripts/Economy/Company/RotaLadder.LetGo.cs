@@ -148,7 +148,7 @@ namespace RealLifeOverhaul.Economy
         private bool MayGo(int w)
         {
             int home = Home(_base, w);
-            return home >= 0 && !_gone[w] && _letBase.HoursOf[w] > 0 && !Holds(w) && Array.IndexOf(_hired, home, 0, _hires) < 0
+            return home >= 0 && !_gone[w] && !_base.Worker[w].Fresh && _letBase.HoursOf[w] > 0 && !Holds(w) && Array.IndexOf(_hired, home, 0, _hires) < 0
                    && (long)_letBase.HoursOf[w] * _base.Worker[w].Wage + _letBase.DemandCost[w] >= LetLeast;
         }
 

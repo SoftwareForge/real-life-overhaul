@@ -207,6 +207,7 @@ namespace RealLifeOverhaul.Economy
                     RotaCheck(place, sheet);
                     RotaPlansLog(place, sheet, false);
                     SurveyKeep(place, sheet);   // any full ladder is the overview's row too
+                    RotaHoldKeep(place, sheet);
                     _rotaStage = StageWrite;
                     return RotaToFill(job, sheet);
                 default:
@@ -262,6 +263,7 @@ namespace RealLifeOverhaul.Economy
         {
             _rotaAdvisor.Grid(sheet.Shop, sheet.Shop.Open, sheet.Problem);
             _rotaSolver.Rate(sheet.Problem, sheet.Now);
+            RotaHoldBegin(place, sheet);   // CompanyDirector.RotaHold.cs
             _rotaLadder.Begin(sheet.Shop, sheet.Problem, _rotaSolver, _rotaAdvisor, sheet.Outlook, sheet.Now, sheet.Permit ? null : _rotaBarred,
                 RotaModeOf(place.Place), sheet.Ladder);
             _rotaStage = StageLadder;

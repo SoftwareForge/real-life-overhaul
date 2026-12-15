@@ -70,7 +70,7 @@ namespace RealLifeOverhaul.Economy
         {
             RotaLadderResult r = _into;
             RotaRung before = r.Rungs[r.Count - 1];
-            long gain = _hireBest.Sum.Net - before.Sum.Net, need = Need(before);
+            long gain = _hireBest.Sum.Net - before.Sum.Net, full = Need(before), need = _hires < _shop.HireHold ? full / 2 : full;   // advised lately: half (RotaHold)
             RotaRung chosen = _hireBest;
             int group = _hireGroup;
             bool guard = false;
@@ -113,6 +113,7 @@ namespace RealLifeOverhaul.Economy
             rung.Kind = RotaRungKind.Hire;
             rung.ForGuard = guard;
             rung.ForClean = clean;
+            rung.Held = gain < full && !guard && !clean;
             rung.Source = 3;
             rung.Hires = _hires;
             rung.Staff = _base.Workers;

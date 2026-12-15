@@ -101,7 +101,7 @@ namespace RealLifeOverhaul.Economy
                     RotaWorker worker = _base.Worker[w];
                     // Too little work: left out of the week (RotaClash.Hours and the like) or below their least.
                     bool little = b.HoursOf[w] < Least(worker);
-                    if (Array.IndexOf(_swapTry, w, 0, _swapTries) >= 0 || Home(_base, w) < 0 || !Restricts(worker)
+                    if (Array.IndexOf(_swapTry, w, 0, _swapTries) >= 0 || Home(_base, w) < 0 || worker.Fresh || !Restricts(worker)
                         || !(little || (open && b.DemandCost[w] > 0)))
                     {
                         continue;

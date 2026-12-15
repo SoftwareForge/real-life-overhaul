@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Economy
             {
                 moved += RotaStore.Moved(_rotaModes, from, to);
             }
+            moved += RotaHoldMoved(from, to);
             if (moved > 0 && !string.IsNullOrEmpty(from))
             {
                 _rotaKinds.Remove(from);   // session only: the kinds of the new place are seen when its rota is read

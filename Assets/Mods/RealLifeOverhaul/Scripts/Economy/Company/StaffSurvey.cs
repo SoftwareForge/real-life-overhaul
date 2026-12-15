@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Economy
         public (string role, int count)[] HireBy = NoShort;     // those hires counted by role, in the ladder's order
         public long AsItIs;             // what the week as it is comes to, hundredths
         public long BestGain;           // what the best week with the people there are adds to it, gaps it only fills apart; 0 without either
+        public bool Hurdle;             // a rota was written lately: a better plan must bring RotaHold.HurdleTimes as much
         public long GapLoss;            // ...and what it only wins back by filling shifts nobody works (RotaPlus.Gap)
         public (string role, int count)[] Short = NoShort;      // heads short of full cover, by role (ShortOf)
         public string[] Surplus = NoNames;                      // names of those the best week gives no hours (Not needed, No hours)

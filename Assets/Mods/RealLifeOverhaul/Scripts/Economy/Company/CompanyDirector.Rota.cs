@@ -366,6 +366,7 @@ namespace RealLifeOverhaul.Economy
 
         partial void RotaLoad(GameInstance save)
         {
+            RotaHoldLoad(save);   // CompanyDirector.RotaHold.cs
             string text = null;
             _rotaModes.Clear();
             _rotaModesUnread = save != null && save.modData != null && save.modData.TryGetValue(RotaStore.Key, out text) && !RotaStore.Read(text, _rotaModes);
@@ -384,6 +385,7 @@ namespace RealLifeOverhaul.Economy
 
         partial void RotaSave(GameInstance save)
         {
+            RotaHoldSave(save);
             if (_rotaModesUnread || save == null)
             {
                 return;

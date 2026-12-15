@@ -42,6 +42,7 @@ namespace RealLifeOverhaul.Economy
         public int NightRisk;           // hundredths a night it is shut at one in the morning (the mod's break-ins come only then)
         public bool Cleaned;            // the cleaning service cleans it: no cleaning shift is wanted and the floor stays as it is
         public int HireCost;            // hundredths paid once for each person taken on (the game asks nothing unless a signing bonus is offered)
+        public int HireHold;            // hires advised lately and still held: each of the first so many needs half of what a hire must add (RotaHold)
         public readonly RotaStock Stock = new RotaStock();  // its goods, product by product; none where nothing is sold off a shelf
 
         /// <summary>Makes room for so many stations and groups and clears every figure.</summary>
@@ -49,7 +50,7 @@ namespace RealLifeOverhaul.Economy
         {
             Version++;
             GroupGoing = RotaProblem.Room(GroupGoing, groups);
-            DirtPerCustomer = CleanPerHour = TheftRate = TheftLimit = NightRisk = HireCost = 0;
+            DirtPerCustomer = CleanPerHour = TheftRate = TheftLimit = NightRisk = HireCost = HireHold = 0;
             Content = 75;
             CleanNow = 100;
             Cleaned = false;
