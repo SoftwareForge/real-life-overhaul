@@ -595,9 +595,9 @@ namespace RealLifeOverhaul.Economy
                 m.Keep = mp.Place.Staff;
             }
             LetGoLate(mp, who, day, hour);   // somebody late three days running, if the board has somebody for their place: the hire below fills it
-            if (!CompanyDay.Wants(m, mp.Place.Staff))
+            if (!CompanyDay.Wants(m, mp.Place.Staff) || mp.Place.Staff >= KeepNow(mp))
             {
-                return;   // the crew is there, or it is twelve: past that the owner hires (the gap is raised to them)
+                return;   // the crew is there (as many as the planner can use, GapNeedRules), or it is twelve: past that the owner hires
             }
             int count = ReadCandidates(mp);
             if (count == 0)
@@ -641,13 +641,19 @@ namespace RealLifeOverhaul.Economy
             EmployeeInstance e = _candidates[pick];
             name = ManagerGame.NameOf(e);
             id = e.id;
-            return ManagerGame.Hire(e, _letGoFor.Place.Reg);
+            bool hired = ManagerGame.Hire(e, _letGoFor.Place.Reg);
+            if (hired)
+            {
+                GapTook(_letGoFor, e);
+            }
+            return hired;
         }
 
         // The place's own job board's candidates read into the arrays the pick looks at: their pay now, the going rate for them and their skill. Their number.
         private int ReadCandidates(ManagedPlace mp)
         {
             ManagerGame.Candidates(mp.Place.Reg, _candidates);
+            GapKeep(mp, _candidates);   // only the roles the place wants
             int count = _candidates.Count;
             if (count == 0)
             {

@@ -202,7 +202,7 @@ namespace RealLifeOverhaul.Economy
                         done += BatchRaise(mp, (int)Rung.Regional, who, Save.Day, Save.Hour, false);
                         continue;
                     }
-                    if (mp.Own.Keep <= mp.Place.Staff)
+                    if (KeepNow(mp) <= mp.Place.Staff)
                     {
                         continue;
                     }
@@ -210,7 +210,7 @@ namespace RealLifeOverhaul.Economy
                     if (what == 0)
                     {
                         HireOwnBoard(mp, false);
-                        if (mp.Place.Staff < mp.Own.Keep)
+                        if (mp.Place.Staff < KeepNow(mp))
                         {
                             FillGap(mp, (int)Rung.Regional, Rule(mp, PolicyField.Sources), who, Save.Day, Save.Hour, false);
                         }
@@ -218,7 +218,7 @@ namespace RealLifeOverhaul.Economy
                     else
                     {
                         ScopeOf(mp, EscalationRules.LevelRegion);
-                        for (int guard = 0; guard < 8 && mp.Place.Staff < mp.Own.Keep; guard++)
+                        for (int guard = 0; guard < 8 && mp.Place.Staff < KeepNow(mp); guard++)
                         {
                             if (!MoveOne(mp, (int)Rung.Regional, who, Save.Day, Save.Hour))
                             {
@@ -254,7 +254,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 places++;
                 managed += mp.Own != null ? 1 : 0;
-                gaps += mp.Own != null && mp.Own.Keep > mp.Place.Staff ? 1 : 0;
+                gaps += mp.Own != null && KeepNow(mp) > mp.Place.Staff ? 1 : 0;
                 profit += mp.Shop != null && mp.Shop.HasBooks ? mp.Shop.Profit : 0;
                 int count, stand = StandingAt(mp.Place.Place, out count);
                 standSum += stand * count;

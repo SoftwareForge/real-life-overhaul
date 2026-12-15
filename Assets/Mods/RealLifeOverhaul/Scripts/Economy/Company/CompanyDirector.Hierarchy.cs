@@ -356,7 +356,7 @@ namespace RealLifeOverhaul.Economy
         public void HierarchyFillNow(string place)
         {
             ManagedPlace mp = HierarchyOn ? ManagedAt(place) : null;
-            if (mp == null || mp.Own == null || mp.Own.Keep <= mp.Place.Staff)
+            if (mp == null || mp.Own == null || KeepNow(mp) <= mp.Place.Staff)
             {
                 Notify(NotificationType.Info, "reallife_hier_note_no_gap", null, 7f);
                 return;
@@ -365,7 +365,7 @@ namespace RealLifeOverhaul.Economy
             try
             {
                 HireOwnBoard(mp, false);
-                if (mp.Place.Staff < mp.Own.Keep)
+                if (mp.Place.Staff < KeepNow(mp))
                 {
                     FillGap(mp, (int)Rung.StoreManager, Rule(mp, PolicyField.Sources), mp.Own.Name, Save.Day, Save.Hour, false);
                 }
@@ -387,9 +387,10 @@ namespace RealLifeOverhaul.Economy
         {
             ManagerFile m = mp.Own;
             int hired = 0;
-            for (int guard = 0; guard < 8 && mp.Place.Staff < m.Keep; guard++)
+            for (int guard = 0; guard < 8 && mp.Place.Staff < KeepNow(mp); guard++)
             {
                 ManagerGame.Candidates(mp.Place.Reg, _candidates);
+                GapKeep(mp, _candidates);   // only the roles the place wants
                 int count = _candidates.Count;
                 if (count == 0)
                 {
@@ -419,6 +420,7 @@ namespace RealLifeOverhaul.Economy
                 int cost = ManagerRules.HireCost(_hireWage[pick]);
                 m.Spent += cost;
                 mp.Place.Staff++;
+                GapTook(mp, e);
                 hired++;
                 HierarchyEntry entry = _hier.Log(HierarchyLog.Hired, owner ? (int)Rung.Owner : (int)Rung.StoreManager, owner ? CompanyText.T("reallife_hier_you") : m.Name,
                     mp.Place.Place, Save.Day, Save.Hour);

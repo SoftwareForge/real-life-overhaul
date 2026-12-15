@@ -193,9 +193,12 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             int staff = mp.Place.Staff;
-            bool gap = m.Keep > 0 && staff < m.Keep;
-            w.GapFrom = gap ? (w.GapFrom > 0 ? w.GapFrom : day) : 0;
-            Hold(EscalationKind.Gap, mp, gap && EscalationRules.GapDue(w.GapFrom, day, Rule(mp, PolicyField.GapDays)), staff, m.Keep, w.GapFrom, day);
+            if (GapWatch(mp, out int keepNow))   // false: the planner has not read the staff there yet; the gap is left as it stands
+            {
+                bool gap = staff < keepNow;
+                w.GapFrom = gap ? (w.GapFrom > 0 ? w.GapFrom : day) : 0;
+                Hold(EscalationKind.Gap, mp, gap && EscalationRules.GapDue(w.GapFrom, day, Rule(mp, PolicyField.GapDays)), staff, keepNow, w.GapFrom, day);
+            }
 
             int budget = BudgetOf(m);
             Hold(EscalationKind.Budget, mp, EscalationRules.BudgetDue(m.Spent, budget, Rule(mp, PolicyField.BudgetShare)), m.Spent, budget, 0, day);
@@ -385,7 +388,7 @@ namespace RealLifeOverhaul.Economy
 
         private bool GapFilled(ManagedPlace mp)
         {
-            return mp.Own == null || mp.Own.Keep <= 0 || mp.Place.Staff >= mp.Own.Keep;
+            return mp.Own == null || mp.Own.Keep <= 0 || mp.Place.Staff >= KeepNow(mp);
         }
 
         private void PassUp(Escalation e, ManagedPlace mp, string who, int day, int hour)
@@ -510,7 +513,7 @@ namespace RealLifeOverhaul.Economy
             }
             if (owner || sources >= PolicyCatalogue.SourceMove)
             {
-                for (int guard = 0; guard < 8 && mp.Place.Staff < m.Keep; guard++)
+                for (int guard = 0; guard < 8 && mp.Place.Staff < KeepNow(mp); guard++)
                 {
                     if (!MoveOne(mp, level, who, day, hour))
                     {
@@ -528,7 +531,7 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         private void HireFromRegion(ManagedPlace mp, string who, int day, int hour)
         {
-            if (!HierarchyOn || mp.Own == null || mp.Own.Keep <= mp.Place.Staff
+            if (!HierarchyOn || mp.Own == null || KeepNow(mp) <= mp.Place.Staff
                 || PolicyCatalogue.Value(PolicyField.Sources, Rule(mp, PolicyField.Sources)) < PolicyCatalogue.SourceRegion)
             {
                 return;
@@ -543,9 +546,10 @@ namespace RealLifeOverhaul.Economy
         {
             ManagerFile m = mp.Own;
             int hired = 0;
-            for (int guard = 0; guard < 8 && mp.Place.Staff < m.Keep; guard++)
+            for (int guard = 0; guard < 8 && mp.Place.Staff < KeepNow(mp); guard++)
             {
                 HierarchyGame.CandidatesFor(mp.Place.Reg, _scope, _boards);
+                GapKeep(mp, _boards);   // only the roles the place wants
                 int count = _boards.Count;
                 if (count == 0)
                 {
@@ -576,6 +580,7 @@ namespace RealLifeOverhaul.Economy
                 int cost = ManagerRules.HireCost(_hireWage[pick]);
                 m.Spent += cost;
                 mp.Place.Staff++;
+                GapTook(mp, e);
                 hired++;
                 HierarchyEntry entry = _hier.Log(HierarchyLog.Hired, LevelOfHolder(level), who, mp.Place.Place, day, hour);
                 entry.A = _hireWage[pick];
@@ -605,6 +610,10 @@ namespace RealLifeOverhaul.Economy
                 HierarchyGame.Movable(from.Place, mp.Place.Reg, from.Own.Id, _movable);
                 for (int k = 0; k < _movable.Count; k++)
                 {
+                    if (!GapTakes(mp, _movable[k]))
+                    {
+                        continue;   // a role the place does not want: a guard never fills a gym
+                    }
                     int skill = ManagerGame.SkillOf(_movable[k]);
                     if (skill > bestSkill)
                     {
@@ -626,6 +635,7 @@ namespace RealLifeOverhaul.Economy
             }
             best.Place.Staff--;
             mp.Place.Staff++;
+            GapTook(mp, pick);
             PlaceWatch was = _hier.Watch(best.Place.Place, false), now = _hier.Watch(mp.Place.Place, false);
             if (was != null && was.Staff > 0)
             {

@@ -20298,7 +20298,7 @@
   "reallife_mgr_task_stock_what": "每周日中午，这里定期配送合同的周一数量按上次查看以来的用量设定，够用一周再加库存下限。物流经理补货的商品交给物流经理。",
   "reallife_mgr_task_prices_what": "每天早上，这里的价格按游戏自带的定价经理在这名经理技能下的算法设定，并保持在价格区间内。",
   "reallife_mgr_task_rota_what": "每周日晚上，只在本周排班有空缺时，员工排班规划器为这里编出新的一周。只有新排班留住每个人、且不让已有人的时段变空时，经理才会写入。",
-  "reallife_mgr_task_hiring_what": "当这里的员工人数低于要保持的人数时，会从该地点自己的招聘公告栏雇用一名候选人，在工资区间和本月预算之内。",
+  "reallife_mgr_task_hiring_what": "当这里的员工人数低于要保持的人数时，会从该地点自己的招聘公告栏雇用一名候选人，在工资区间和本月预算之内。只招排班规划器需要的岗位，最多到它能用的人数。关闭后，这里的人手缺口也不会再上报给任何人。",
   "reallife_mgr_task_staff_waits": "经营企业的员工部分关闭期间，这一项暂停。",
   "reallife_mgr_task_claims_waits": "保险关闭期间，这一项暂停。",
   "reallife_mgr_task_prices_waits": "游戏的一名定价经理负责这个街区，或品牌保持着这些价格：由他们定价，而不是这名经理。",
@@ -41513,5 +41513,6 @@
   "reallife_rota_brief_let_notes": "没有这些人，企业的营业时间和清洁度都不会变差。每个数字都以排在上面的人已离开为前提。规划器绝不会自行解雇任何人。",
   "reallife_rota_brief_let_person": "没有此人且无人顶替时，这一周可多赚约 {amount}",
   "reallife_rota_brief_let_person_after": "{names} 离开后，再没有此人，这一周可多赚约 {amount}",
-  "reallife_rota_st_fill": "填补空缺：每周 {amount}"
+  "reallife_rota_st_fill": "填补空缺：每周 {amount}",
+  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。超出的人数永远不会被雇用或调入。"
 }

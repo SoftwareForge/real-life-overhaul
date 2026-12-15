@@ -20298,7 +20298,7 @@
   "reallife_mgr_task_stock_what": "Todo domingo ao meio-dia as quantidades dos contratos de entrega recorrentes daqui são definidas para segunda, para durar a semana e o estoque mínimo, pelo que foi usado desde a última olhada. Produtos que um gerente de logística reabastece ficam com ele.",
   "reallife_mgr_task_prices_what": "Toda manhã os preços daqui são definidos como o gerente de preços do próprio jogo faria na habilidade deste gerente, dentro da faixa de preços.",
   "reallife_mgr_task_rota_what": "Aos domingos à noite, só quando a semana tem uma lacuna, o planejador de escalas monta uma nova semana daqui. O gerente só a grava se ela mantiver todos na escala e não deixar vazia nenhuma hora coberta.",
-  "reallife_mgr_task_hiring_what": "Quando a equipe daqui fica abaixo do número a manter, um candidato do próprio quadro de empregos do lugar é contratado, dentro da faixa salarial e do orçamento do mês.",
+  "reallife_mgr_task_hiring_what": "Quando a equipe daqui fica abaixo do número a manter, um candidato do próprio quadro de empregos do lugar é contratado, dentro da faixa salarial e do orçamento do mês. Só entram as funções que o planejador de escala quer, até o número que ele usa. Desligado, nenhuma falta daqui é repassada a ninguém.",
   "reallife_mgr_task_staff_waits": "Isto espera enquanto a parte de funcionários de Administrar uma empresa estiver desligada.",
   "reallife_mgr_task_claims_waits": "Isto espera enquanto os seguros estiverem desligados.",
   "reallife_mgr_task_prices_waits": "Um gerente de preços do jogo cobre este bairro, ou uma marca mantém estes preços: eles os definem, não este gerente.",
@@ -41513,5 +41513,6 @@
   "reallife_rota_brief_let_notes": "A empresa ficaria aberta pelo mesmo tempo e igualmente limpa sem essas pessoas. Cada valor supõe que as de cima já saíram. O planejador nunca dispensa ninguém por conta própria.",
   "reallife_rota_brief_let_person": "A semana rende cerca de {amount} a mais sem essa pessoa e com ninguém no lugar",
   "reallife_rota_brief_let_person_after": "Depois da saída de {names}, a semana rende cerca de {amount} a mais também sem essa pessoa",
-  "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana"
+  "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana",
+  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. Mais do que isso nunca é contratado nem transferido para cá."
 }

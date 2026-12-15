@@ -20298,7 +20298,7 @@
   "reallife_mgr_task_stock_what": "Each Sunday at noon the amounts of the repeating delivery contracts here are set for Monday, to last the week and the stock floor, from what was used since the last look. Products a logistics manager tops up are left to them.",
   "reallife_mgr_task_prices_what": "Each morning the prices here are set as the game's own pricing manager would at this manager's skill, inside the price band.",
   "reallife_mgr_task_rota_what": "On Sunday evenings, only when the week has a gap, the staff rota planner works out a new week here. The manager writes it only if it keeps everybody on the rota and leaves no covered hour empty.",
-  "reallife_mgr_task_hiring_what": "When the staff here fall below the number to keep, a candidate from the place's own job board is hired, inside the wage band and the month's budget.",
+  "reallife_mgr_task_hiring_what": "When the staff here fall below the number to keep, a candidate from the place's own job board is hired, inside the wage band and the month's budget. Only roles the staff planner wants are taken, up to the number it can use. Switched off, no gap here is passed up to anyone either.",
   "reallife_mgr_task_staff_waits": "This waits while the staff part of Running a business is off.",
   "reallife_mgr_task_claims_waits": "This waits while insurance is off.",
   "reallife_mgr_task_prices_waits": "One of the game's pricing managers covers this district, or a brand keeps these prices: they set them, not this manager.",
@@ -41513,5 +41513,6 @@
   "reallife_rota_brief_let_notes": "The business would stay open as long and as clean without them. Each figure counts on those above having left. The planner never lets anybody go itself.",
   "reallife_rota_brief_let_person": "The week comes to about {amount} more without them and with nobody in their place",
   "reallife_rota_brief_let_person_after": "Once {names} has left, the week comes to about {amount} more without them too",
-  "reallife_rota_st_fill": "Fill gaps: {amount} a week"
+  "reallife_rota_st_fill": "Fill gaps: {amount} a week",
+  "reallife_mgr_keep_over": "The staff planner can use about {count} people here. More than that are never hired or moved in."
 }
