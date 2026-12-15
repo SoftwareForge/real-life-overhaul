@@ -103,6 +103,10 @@ namespace RealLifeOverhaul.Economy
                 CompanyText.T("reallife_hier_owner_open"), 0, ref selected);
             Pick("pc:", CompanyText.T("reallife_hier_dir_policy"), CompanyText.T("reallife_pol_dir_own", "count", (hs.Regions.Count + hs.Stores.Count).ToString()), string.Empty,
                 CompanyText.T("reallife_hier_owner_open"), 0, ref selected);
+            if (c.AllPlaces > 0)
+            {
+                Pick(TypesPick, CompanyText.T("reallife_mgr_types_open"), string.Empty, string.Empty, CompanyText.T("reallife_hier_owner_open"), 0, ref selected);
+            }
 
             box.Title(CompanyText.T("reallife_hier_owner_title"));
             box.Chip(ExecutiveHiring.Code(Rung.Owner) + " " + CompanyText.T(LadderRanks.TitleKey((int)Rung.Owner, ExecSeat.None)));

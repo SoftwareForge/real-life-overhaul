@@ -558,7 +558,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Something has changed: the Planner's rows, the badge and the open app are made again.</summary>
         internal void Changed()
         {
-            if (!_running || Save == null)
+            if (!_running || Save == null || _batching)
             {
                 return;
             }

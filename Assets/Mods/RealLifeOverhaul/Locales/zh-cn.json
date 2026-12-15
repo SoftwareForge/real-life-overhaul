@@ -42110,5 +42110,21 @@
   "reallife_guide_tech_todo": "- <b>10. 需要你处理的事。</b><b>待办</b>标签页是<b>科技</b>应用里的第一个。它列出每家公司里在等你的事：是什么事、截止何时、该怎么办、谁能办。按一下某项任务就能阅读并前往处理。标签页和手机上的数字统计的是已经拖期、正在让你亏钱或等你拿主意的事。开启 RLO 界面时，科技应用保持原样。",
   "reallife_guide_tech_pages": "- <b>11. 目前情况。</b>合同、产品和公司都先打开一个简短的页面：目前情况、按今天的进度何时完成，以及还缺什么。原来的页面再按一下就到：合同和公司是<b>详情</b>（竞争对手、新产品、数据登记和关闭公司都在那里），产品是<b>设置</b>（价格、营销、训练、卖给谁、名称和下架）。工作室的游戏保留自己的页面。开启 RLO 界面时，科技应用保持原样。",
   "reallife_guide_tech_roles": "- <b>招聘岗位</b>的<b>团队</b>标签页先显示<b>当前缺人</b>、<b>等你处理</b>和<b>团队</b>。<b>薪资</b>（给所显示的所有人加薪和自动跟进对手的报价）、<b>调整职位</b>（一起调动职位）和<b>经理</b>是它们下面的按钮，各有自己的页面和一个<b>返回</b>按钮。点击当前缺人下的一行，会为该职位打开一则招聘广告。开启 RLO 界面时，团队标签页保持原样。",
-  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。要保持的人数更高，因此只会补充它仍然需要的岗位。"
+  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。要保持的人数更高，因此只会补充它仍然需要的岗位。",
+  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。要保持的人数更高，因此只会补充它仍然需要的岗位。",
+  "reallife_mgr_types_open": "按类型设置开关",
+  "reallife_mgr_types_title": "按类型设置开关",
+  "reallife_mgr_types_all": "所有店铺",
+  "reallife_mgr_types_what": "选择一种店铺类型，可以一次把某类决定交给该类型的所有经理，或从所有经理那里收回。没有经理的店铺保持不变。",
+  "reallife_mgr_types_none": "你的店铺还没有任何经理。",
+  "reallife_mgr_types_none_here": "这种类型的店铺还没有经理。第一批经理会采用这里的设置。",
+  "reallife_mgr_types_no_manager": "没有经理",
+  "reallife_mgr_types_hiring": "补充员工：{all}人中{count}人",
+  "reallife_mgr_types_given": "{task}：{all}人中{count}人已交给",
+  "reallife_mgr_types_give_all": "全部交给",
+  "reallife_mgr_types_take_all": "全部收回",
+  "reallife_mgr_types_later": "以后任命的经理会采用这里为此类型或所有生意设置的开关。没有设置的，所有开关都打开。",
+  "reallife_mgr_col_type": "类型",
+  "reallife_mgr_types_start_off": "以后任命的经理开始时没有此项。",
+  "reallife_mgr_types_given_none": "{task}：这里还没有经理"
 }

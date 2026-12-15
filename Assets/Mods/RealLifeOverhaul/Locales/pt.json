@@ -42110,5 +42110,21 @@
   "reallife_guide_tech_todo": "- <b>10. O que precisa de você.</b> A aba <b>A fazer</b> vem primeiro no aplicativo <b>Tecnologia</b>. Ela lista o que espera por você em cada empresa: o que é, até quando, o que fazer e quem pode fazer. Aperte uma tarefa para ler e ir até ela. O número na aba e no telefone conta o que está atrasado, custa dinheiro ou espera sua decisão. Com a Interface RLO ligada, o app Tecnologia fica como era.",
   "reallife_guide_tech_pages": "- <b>11. Como está.</b> Um contrato, um produto e uma empresa abrem numa página curta: como está, quando ficará pronto no ritmo de hoje e do que ainda precisa. A página antiga fica um toque adiante: <b>Detalhes</b> para um contrato e uma empresa (concorrentes, um novo produto, o registro de dados e o fechamento da empresa estão lá), <b>Ajustes</b> para um produto (preço, marketing, treinamento, a quem ele é vendido, o nome e a retirada). O jogo de um estúdio mantém a própria página. Com a Interface RLO ligada, o app Tecnologia fica como era.",
   "reallife_guide_tech_roles": "- A aba <b>Equipe</b> do app <b>Vagas abertas</b> abre em <b>Falta agora</b>, <b>Esperando por você</b> e <b>A equipe</b>. <b>Salários</b> (o aumento para todos os listados e a cobertura de ofertas de rivais), <b>Mudar funções</b> (mover funções em conjunto) e <b>Gerentes</b> são botões logo abaixo, cada um com uma página própria e um botão <b>Voltar</b>. Uma linha em Falta agora abre um anúncio de vaga para essa função. Com a Interface RLO ligada, a aba Equipe fica como era.",
-  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. O número a manter é maior, então só as funções que ele ainda quer são preenchidas."
+  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. O número a manter é maior, então só as funções que ele ainda quer são preenchidas.",
+  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. O número a manter é maior, então só as funções que ele ainda quer são preenchidas.",
+  "reallife_mgr_types_open": "Opções por tipo",
+  "reallife_mgr_types_title": "Opções por tipo",
+  "reallife_mgr_types_all": "Todos os negócios",
+  "reallife_mgr_types_what": "Escolha um tipo de negócio para dar um tipo de decisão a todos os seus gerentes de uma vez, ou retirá-lo de todos. Negócios sem gerente ficam como estão.",
+  "reallife_mgr_types_none": "Nenhum dos seus negócios tem gerente ainda.",
+  "reallife_mgr_types_none_here": "Nenhum negócio deste tipo tem gerente ainda. Os primeiros começam com o que você definir aqui.",
+  "reallife_mgr_types_no_manager": "Sem gerente",
+  "reallife_mgr_types_hiring": "Repor funcionários: {count} de {all}",
+  "reallife_mgr_types_given": "{task}: dado a {count} de {all}",
+  "reallife_mgr_types_give_all": "Dar a todos",
+  "reallife_mgr_types_take_all": "Retirar de todos",
+  "reallife_mgr_types_later": "Um gerente nomeado depois começa com as opções definidas aqui para este tipo, ou para todos os negócios. Onde nada foi definido, começa com todas.",
+  "reallife_mgr_col_type": "Tipo",
+  "reallife_mgr_types_start_off": "Gerentes nomeados depois começam sem isto.",
+  "reallife_mgr_types_given_none": "{task}: ainda sem gerente aqui"
 }
