@@ -128,13 +128,24 @@ namespace RealLifeOverhaul.Economy
                 {
                     return;
                 }
-                int day = Save.Day, keep = mp.Own.Keep;
+                int day = Save.Day, keep = mp.Own.Keep, tasks = mp.Own.Tasks;
                 PlaceWatch w = _hier.Watch(mp.Place.Place, true);
-                mp.Own.Keep = mp.Place.Staff + 1;
-                w.GapFrom = day - PolicyCatalogue.Value(PolicyField.GapDays, Rule(mp, PolicyField.GapDays));
-                int kept = mp.Own.Keep;
-                Escalation e = TestLook(mp, EscalationKind.Gap, day);
-                mp.Own.Keep = keep;   // the place keeps what it kept: tomorrow's look clears what the test made up
+                int kept = mp.Place.Staff + 1;
+                Escalation e;
+                try
+                {
+                    mp.Own.Keep = kept;
+                    mp.Own.Tasks |= ManagerRules.Bit(ManagerTask.Hiring);   // the gap is raised only where the manager replaces staff
+                    _gapTest = mp.Place.Place;   // filled up to the keep number by any role, whatever the planner wants
+                    w.GapFrom = day - PolicyCatalogue.Value(PolicyField.GapDays, Rule(mp, PolicyField.GapDays));
+                    e = TestLook(mp, EscalationKind.Gap, day);
+                }
+                finally
+                {
+                    mp.Own.Keep = keep;   // the place keeps what it kept: tomorrow's look clears what the test made up
+                    mp.Own.Tasks = tasks;
+                    _gapTest = null;
+                }
                 HierarchyCheck(test, e != null && e.Day == day, mp.Place.Name + " with " + mp.Place.Staff + " of " + kept + " kept, the gap from day " + w.GapFrom
                                                                   + " against " + PolicyCatalogue.Value(PolicyField.GapDays, Rule(mp, PolicyField.GapDays)) + " day(s): " + Where(e));
                 TestOpen(e, mp);

@@ -382,6 +382,11 @@ namespace RealLifeOverhaul.Economy
                     BudgetLimit(box, place, m);
                     Limit(box, "reallife_mgr_limit_keep", place, CompanyDirector.LimitKeep, ManagerCatalogue.KeepMost + 1, Math.Max(0, m.Keep),
                         i => CompanyText.T("reallife_mgr_limit_keep_value", "count", i.ToString()));
+                    string over = _director.KeepOverNote(place);
+                    if (over != null)
+                    {
+                        box.Line(over);   // the keep number above what the staff planner can use here
+                    }
                     break;
                 case ManagerTask.Marketing:
                     Limit(box, "reallife_mgr_limit_marketing", place, CompanyDirector.LimitMarketing, ManagerCatalogue.MarketingSteps.Length, m.MarketingStep,

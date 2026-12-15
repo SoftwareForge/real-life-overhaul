@@ -595,9 +595,9 @@ namespace RealLifeOverhaul.Economy
                 m.Keep = mp.Place.Staff;
             }
             LetGoLate(mp, who, day, hour);   // somebody late three days running, if the board has somebody for their place: the hire below fills it
-            if (!CompanyDay.Wants(m, mp.Place.Staff))
+            if (!CompanyDay.Wants(m, mp.Place.Staff) || mp.Place.Staff >= KeepNow(mp))
             {
-                return;   // the crew is there, or it is twelve: past that the owner hires (the gap is raised to them)
+                return;   // the crew is there (as many as the planner can use, GapNeedRules), or it is twelve: past that the owner hires
             }
             int count = ReadCandidates(mp);
             if (count == 0)
@@ -641,13 +641,19 @@ namespace RealLifeOverhaul.Economy
             EmployeeInstance e = _candidates[pick];
             name = ManagerGame.NameOf(e);
             id = e.id;
-            return ManagerGame.Hire(e, _letGoFor.Place.Reg);
+            bool hired = ManagerGame.Hire(e, _letGoFor.Place.Reg);
+            if (hired)
+            {
+                GapTook(_letGoFor, e);
+            }
+            return hired;
         }
 
         // The place's own job board's candidates read into the arrays the pick looks at: their pay now, the going rate for them and their skill. Their number.
         private int ReadCandidates(ManagedPlace mp)
         {
             ManagerGame.Candidates(mp.Place.Reg, _candidates);
+            GapKeep(mp, _candidates);   // only the roles the place wants
             int count = _candidates.Count;
             if (count == 0)
             {
@@ -676,10 +682,12 @@ namespace RealLifeOverhaul.Economy
         private bool LetGoLate(ManagedPlace mp, string who, int day, int hour)
         {
             _letGoFor = mp;
+            string role = LateRole(mp);   // read before they go
             bool let = CompanyDay.LetGo(this, mp.Place.Place, mp.Own, mp.Place.Staff, _hasReplacement ?? (_hasReplacement = HasReplacement), who, day, hour);
             _letGoFor = null;
             if (let)
             {
+                GapGave(mp, role);   // their role wanted once more: the hire below takes their place
                 mp.Place.Staff--;
                 Decision d = _mgr.Decisions[_mgr.Decisions.Count - 1];
                 Logger?.Info("Company: " + who + " (manager) let " + d.Detail + " go from " + mp.Place.Name + " after " + d.D
@@ -695,11 +703,23 @@ namespace RealLifeOverhaul.Economy
         private bool HasReplacement()
         {
             ManagedPlace mp = _letGoFor;
-            int count = ReadCandidates(mp), left = ManagerRules.Left(BudgetOf(mp.Own), mp.Own.Spent);
-            bool replace = count > 0 && PolicyRules.Pick(_hireWage, _hireGoing, _hireSkill, count, Rule(mp, PolicyField.PayBand), Rule(mp, PolicyField.HirePayCap),
-                Rule(mp, PolicyField.SkillFloor), left, false) >= 0;
-            _candidates.Clear();
-            return replace;
+            _lateRole = LateRole(mp);   // somebody of the late one's own role, never of a role the gap wants instead
+            if (_lateRole == null)
+            {
+                return false;
+            }
+            try
+            {
+                int count = ReadCandidates(mp), left = ManagerRules.Left(BudgetOf(mp.Own), mp.Own.Spent);
+                bool replace = count > 0 && PolicyRules.Pick(_hireWage, _hireGoing, _hireSkill, count, Rule(mp, PolicyField.PayBand), Rule(mp, PolicyField.HirePayCap),
+                    Rule(mp, PolicyField.SkillFloor), left, false) >= 0;
+                _candidates.Clear();
+                return replace;
+            }
+            finally
+            {
+                _lateRole = null;
+            }
         }
 
         private Decision LastSet(ManagerTask task, string place, string subject)

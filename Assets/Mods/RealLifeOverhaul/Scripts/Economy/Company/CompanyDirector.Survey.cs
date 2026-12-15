@@ -358,6 +358,7 @@ namespace RealLifeOverhaul.Economy
             _surveyTried.Clear();
             _surveyForced.Clear();
             _surveySheet = null;
+            GapForget();   // the needs read from these surveys go with them
         }
     }
 }
