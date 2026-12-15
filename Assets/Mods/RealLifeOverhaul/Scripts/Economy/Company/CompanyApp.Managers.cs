@@ -64,6 +64,10 @@ namespace RealLifeOverhaul.Economy
             {
                 return;   // the exceptions, the policy centre, a dashboard, the executives
             }
+            if (WriteTypes(box, ref selected))
+            {
+                return;   // the switches by type of business
+            }
             string place, rest;
             if (Split("mk:", out place, out rest) || Split("mc:", out place, out rest))
             {

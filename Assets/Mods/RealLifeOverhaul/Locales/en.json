@@ -41514,5 +41514,18 @@
   "reallife_rota_brief_let_person": "The week comes to about {amount} more without them and with nobody in their place",
   "reallife_rota_brief_let_person_after": "Once {names} has left, the week comes to about {amount} more without them too",
   "reallife_rota_st_fill": "Fill gaps: {amount} a week",
-  "reallife_mgr_keep_over": "The staff planner can use about {count} people here. The number to keep is higher, so only the roles it still wants are filled."
+  "reallife_mgr_keep_over": "The staff planner can use about {count} people here. The number to keep is higher, so only the roles it still wants are filled.",
+  "reallife_mgr_types_open": "Switches by type",
+  "reallife_mgr_types_title": "Switches by type",
+  "reallife_mgr_types_all": "All businesses",
+  "reallife_mgr_types_what": "Pick a type of business to give a kind of decision to all its managers at once, or take it back from all of them. Businesses with no manager are left as they are.",
+  "reallife_mgr_types_none": "None of your businesses has a manager yet.",
+  "reallife_mgr_types_none_here": "No business of this type has a manager yet.",
+  "reallife_mgr_types_no_manager": "No manager",
+  "reallife_mgr_types_hiring": "Replacing staff: {count} of {all}",
+  "reallife_mgr_types_given": "{task}: given at {count} of {all}",
+  "reallife_mgr_types_give_all": "Give to all",
+  "reallife_mgr_types_take_all": "Take back from all",
+  "reallife_mgr_types_later": "A manager appointed later starts with the usual switches: set them again here.",
+  "reallife_mgr_col_type": "Type"
 }

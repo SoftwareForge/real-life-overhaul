@@ -41514,5 +41514,18 @@
   "reallife_rota_brief_let_person": "A semana rende cerca de {amount} a mais sem essa pessoa e com ninguém no lugar",
   "reallife_rota_brief_let_person_after": "Depois da saída de {names}, a semana rende cerca de {amount} a mais também sem essa pessoa",
   "reallife_rota_st_fill": "Preencher lacunas: {amount} por semana",
-  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. O número a manter é maior, então só as funções que ele ainda quer são preenchidas."
+  "reallife_mgr_keep_over": "O planejador de escala usa cerca de {count} pessoas aqui. O número a manter é maior, então só as funções que ele ainda quer são preenchidas.",
+  "reallife_mgr_types_open": "Opções por tipo",
+  "reallife_mgr_types_title": "Opções por tipo",
+  "reallife_mgr_types_all": "Todos os negócios",
+  "reallife_mgr_types_what": "Escolha um tipo de negócio para dar um tipo de decisão a todos os seus gerentes de uma vez, ou retirá-lo de todos. Negócios sem gerente ficam como estão.",
+  "reallife_mgr_types_none": "Nenhum dos seus negócios tem gerente ainda.",
+  "reallife_mgr_types_none_here": "Nenhum negócio deste tipo tem gerente ainda.",
+  "reallife_mgr_types_no_manager": "Sem gerente",
+  "reallife_mgr_types_hiring": "Repor funcionários: {count} de {all}",
+  "reallife_mgr_types_given": "{task}: dado a {count} de {all}",
+  "reallife_mgr_types_give_all": "Dar a todos",
+  "reallife_mgr_types_take_all": "Retirar de todos",
+  "reallife_mgr_types_later": "Um gerente nomeado depois começa com as opções de sempre: ajuste-as aqui de novo.",
+  "reallife_mgr_col_type": "Tipo"
 }

@@ -41514,5 +41514,18 @@
   "reallife_rota_brief_let_person": "没有此人且无人顶替时，这一周可多赚约 {amount}",
   "reallife_rota_brief_let_person_after": "{names} 离开后，再没有此人，这一周可多赚约 {amount}",
   "reallife_rota_st_fill": "填补空缺：每周 {amount}",
-  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。要保持的人数更高，因此只会补充它仍然需要的岗位。"
+  "reallife_mgr_keep_over": "排班规划器认为这里大约需要{count}人。要保持的人数更高，因此只会补充它仍然需要的岗位。",
+  "reallife_mgr_types_open": "按类型设置开关",
+  "reallife_mgr_types_title": "按类型设置开关",
+  "reallife_mgr_types_all": "所有店铺",
+  "reallife_mgr_types_what": "选择一种店铺类型，可以一次把某类决定交给该类型的所有经理，或从所有经理那里收回。没有经理的店铺保持不变。",
+  "reallife_mgr_types_none": "你的店铺还没有任何经理。",
+  "reallife_mgr_types_none_here": "这种类型的店铺还没有经理。",
+  "reallife_mgr_types_no_manager": "没有经理",
+  "reallife_mgr_types_hiring": "补充员工：{all}人中{count}人",
+  "reallife_mgr_types_given": "{task}：{all}人中{count}人已交给",
+  "reallife_mgr_types_give_all": "全部交给",
+  "reallife_mgr_types_take_all": "全部收回",
+  "reallife_mgr_types_later": "以后任命的经理会以默认开关开始：请在这里重新设置。",
+  "reallife_mgr_col_type": "类型"
 }
