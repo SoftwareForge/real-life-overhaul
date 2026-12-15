@@ -138,6 +138,11 @@ internal static partial class Program
             "manager types wiring: a kind new managers start without is said, and can be set again even when every manager already matches");
         Check(type.Contains("_director.ManagerTaskSetType(type, task, true)") && type.Contains("_director.ManagerTaskSetType(type, task, false)") && type.Contains("n.Applicable == 0"),
             "manager types wiring: each kind a type's places have gets give and take back for all; a kind none has is left out");
+        Check(InOrder(type, "bool on = (n.Applicable == 0 || state == TypeState.All) && starts;", "Action<bool> set = v => _director.ManagerTaskSetType(type, task, v);",
+                "if (box.Toggle(TaskKeys[t], note, on, set))", "continue;", "box.ButtonRow()")
+              && type.Contains("reallife_mgr_types_note_none") && type.Contains("\"reallife_mgr_types_note\", \"count\""),
+            "manager types wiring: each kind is a switch named after it, as on a business's own page, with how many have it under the name;"
+            + " on only while all have it and new ones start with it; buttons only where the game's switch row cannot be built (owner 2026-12-15)");
     }
 
     private static void ManagerTypeWords()
@@ -146,7 +151,8 @@ internal static partial class Program
         {
             "reallife_mgr_types_open", "reallife_mgr_types_title", "reallife_mgr_types_all", "reallife_mgr_types_what", "reallife_mgr_types_none", "reallife_mgr_types_none_here",
             "reallife_mgr_types_no_manager", "reallife_mgr_types_hiring", "reallife_mgr_types_given", "reallife_mgr_types_give_all", "reallife_mgr_types_take_all",
-            "reallife_mgr_types_later", "reallife_mgr_col_type", "reallife_mgr_types_start_off", "reallife_mgr_types_given_none"
+            "reallife_mgr_types_later", "reallife_mgr_col_type", "reallife_mgr_types_start_off", "reallife_mgr_types_given_none",
+            "reallife_mgr_types_note", "reallife_mgr_types_note_none"
         };
         foreach (string code in new[] { "en", "pt", "zh-cn" })
         {
@@ -157,6 +163,7 @@ internal static partial class Program
                 all &= words.TryGetValue(key, out string text) && text.Length > 0 && text.IndexOf('–') < 0 && text.IndexOf('—') < 0;
             }
             all &= words["reallife_mgr_types_given"].Contains("{task}") && words["reallife_mgr_types_given"].Contains("{count}") && words["reallife_mgr_types_given"].Contains("{all}");
+            all &= words["reallife_mgr_types_note"].Contains("{count}") && words["reallife_mgr_types_note"].Contains("{all}") && !words["reallife_mgr_types_note"].Contains("{task}");
             Check(all, "manager types words: every text in " + code + ", with its fields and no long dashes");
         }
     }
