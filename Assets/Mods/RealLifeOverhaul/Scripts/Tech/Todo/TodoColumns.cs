@@ -65,7 +65,7 @@ namespace RealLifeOverhaul.Tech
             return t.Day >= 0 ? Math.Max(0, t.Day - day) : t.Ongoing ? OngoingKey : FreeKey;
         }
 
-        private static CellTone WhenTone(TechTask t, ViewTone tone) => tone == ViewTone.Bad ? CellTone.Red : tone == ViewTone.Warn ? CellTone.Orange
+        internal static CellTone WhenTone(TechTask t, ViewTone tone) => tone == ViewTone.Bad ? CellTone.Red : tone == ViewTone.Warn ? CellTone.Orange
             : t.Day < 0 ? CellTone.Grey : CellTone.Plain;
 
         /// <summary>The word and the tone of a task's chip.</summary>
@@ -121,10 +121,19 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>The word and the tone of a firm's state.</summary>
-        public static string State(TodoFirm f, out CellTone tone)
+        public static string State(TodoFirm f, out CellTone tone) => State(Rank(f), out tone);
+
+        /// <summary>A firm's most urgent row in TodoUrgency's order: 0 now, 1 to decide, 2 when you can, 3 under way, 4 none.</summary>
+        public static int Rank(TodoFirm f) => f.Now > 0 ? 0 : f.Decide > 0 ? 1 : f.Later > 0 ? 2 : f.Other > 0 ? 3 : 4;
+
+        /// <summary>
+        /// The one rule of a firm's state, for this overview, the firm's page and the Firms table: needs you (red now, orange to decide), to do, under way, and fine in
+        /// green only with no row at all.
+        /// </summary>
+        public static string State(int rank, out CellTone tone)
         {
-            tone = f.Now > 0 ? CellTone.Red : f.Decide > 0 ? CellTone.Orange : CellTone.Green;
-            return f.Now + f.Decide > 0 ? "reallife_tech_todo_needs" : "reallife_tech_todo_fine";
+            tone = rank == 0 ? CellTone.Red : rank == 1 ? CellTone.Orange : rank == 2 ? CellTone.Plain : rank == 3 ? CellTone.Grey : CellTone.Green;
+            return rank <= 1 ? "reallife_tech_todo_needs" : rank == 2 ? "reallife_tech_tab_todo" : rank == 3 ? "reallife_tech_todo_under" : "reallife_tech_todo_fine";
         }
     }
 }

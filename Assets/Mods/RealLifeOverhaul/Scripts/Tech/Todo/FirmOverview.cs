@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RealLifeOverhaul.GameUi;
 
 namespace RealLifeOverhaul.Tech
@@ -11,7 +12,7 @@ namespace RealLifeOverhaul.Tech
     public static class FirmOverview
     {
         // the keys' start, so the source holds no key prefix as a literal
-        private const string Mod = "reallife", Tech = Mod + "_tech_", P = Tech + "fpage_", Over = Tech + "over_", Prod = Tech + "prod_";
+        private const string Mod = "reallife", Tech = Mod + "_tech_", P = Tech + "fpage_", Over = Tech + "over_";
         private const string None = "-";
         public const int MostTasks = 5;
 
@@ -42,13 +43,8 @@ namespace RealLifeOverhaul.Tech
             return page;
         }
 
-        /// <summary>The word and tone of a firm's state from its rows: needs you (red now, orange to decide), to do, under way, or fine in green.</summary>
-        public static string State(TodoList list, string place, out CellTone tone)
-        {
-            int rank = Rank(list, place);
-            tone = rank == 0 ? CellTone.Red : rank == 1 ? CellTone.Orange : rank == 2 ? CellTone.Plain : rank == 3 ? CellTone.Grey : CellTone.Green;
-            return Tech + (rank <= 1 ? "todo_needs" : rank == 2 ? "tab_todo" : rank == 3 ? "todo_under" : "todo_fine");
-        }
+        /// <summary>The word and tone of a firm's state from its rows, by the To do overview's rule (TodoBrief.State).</summary>
+        public static string State(TodoList list, string place, out CellTone tone) => TodoBrief.State(Rank(list, place), out tone);
 
         /// <summary>The firm's rows in the list, a group counted once.</summary>
         public static int TaskCount(TodoList list, string place)
@@ -92,7 +88,8 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 ViewLine when = TodoRules.When(t, w.Day);
-                card.Entry(Words(w, t.What), Words(w, when), t.How, WhenTone(t, when), null, t.Id);
+                CellTone tone = t.Urgency == TodoUrgency.UnderWay ? CellTone.Grey : TodoColumns.WhenTone(t, when.Tone);   // the To do tab's When cell
+                card.Entry(Words(w, t.What), Words(w, when), t.How, tone, null, t.Id);
                 shown++;
             }
             if (more > 0)
@@ -106,11 +103,7 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // The tone of the To do tab's When cell (TodoColumns).
-        private static CellTone WhenTone(TechTask t, ViewLine when) => t.Urgency == TodoUrgency.UnderWay ? CellTone.Grey : when.Tone == ViewTone.Bad ? CellTone.Red
-            : when.Tone == ViewTone.Warn ? CellTone.Orange : t.Day < 0 ? CellTone.Grey : CellTone.Plain;
-
-        // Engineers and designers as far as the firm's work uses them, the owner apart, then support and testers against their need.
+        // Engineers and designers as far as the firm's work uses them, the owner apart, then support and testers against their need, then any other role the list lacks.
         private static void Team(OverCard card, TodoWorld w, TodoList list, TodoPlace p, DayGoes g, int kind, bool builds, bool draws)
         {
             SectorTeam team = p.Firm.Team;
@@ -126,25 +119,40 @@ namespace RealLifeOverhaul.Tech
             {
                 card.Row(Tech + "work_you", new ViewLine { Key = Over + "points_day", Pairs = new[] { "points", TodoLines.Number(g.OwnEngineering + g.OwnDesign) } });
             }
-            if (p.Firm.SupportNeeded > 0)
+            List<TeamGap> gaps = Gaps(w, list, p, kind);
+            for (int i = 0; i < gaps.Count; i++)
             {
-                Need(card, w, list, p, ShortRole.Support, team.Support, p.Firm.SupportNeeded);
+                TeamGaps.Bar(card, gaps[i]);   // as the product page draws them
+                TeamGaps.Lines(card, w, gaps[i]);
             }
-            if (w.Sector == null || CompetitorRules.Makes(kind) == 0)
+            for (int i = 0; i < p.Short.Count; i++)
             {
-                return;   // the testers' need is the sector's, and only products have bugs
-            }
-            Crew crew = p.Ask != null ? p.Ask.Crew : p.Crew;   // a whole working day each, as the product page reads it
-            RoleShort none = TodoLines.ShortOf(p, ShortRole.Testers);
-            if (crew.Engineering > 0 || none != null)
-            {
-                TesterNeed n = TeamNeedRules.Testers(crew, team, p.Firm.Focus);
-                if (n.Points > 0 || none != null)
+                RoleShort r = p.Short[i];
+                bool shown = r.Role == ShortRole.Builders && builds || r.Role == ShortRole.Designers && draws || GapOf(gaps, r.Role) != null;
+                if (!shown)
                 {
-                    Need(card, w, list, p, ShortRole.Testers, n.Have, none != null ? Math.Max(n.People, n.Have + 1) : n.People);
+                    Lack(card, w, p, g, r, 0);   // sellers, reliability, security: the number the table shows
                 }
             }
         }
+
+        // Support and testers as the product page reads them (TeamGaps); testers only where the firm makes products, whose bugs they test.
+        private static List<TeamGap> Gaps(TodoWorld w, TodoList list, TodoPlace p, int kind)
+        {
+            var gaps = new List<TeamGap>(2);
+            TeamGap support = TeamGaps.Support(w, list, p), testers = CompetitorRules.Makes(kind) != 0 ? TeamGaps.Testers(w, list, p) : null;
+            if (support != null)
+            {
+                gaps.Add(support);
+            }
+            if (testers != null)
+            {
+                gaps.Add(testers);
+            }
+            return gaps;
+        }
+
+        private static TeamGap GapOf(List<TeamGap> gaps, ShortRole role) => gaps.Find(x => x.Role == role);
 
         // A role's people and their points; then what the list says it lacks, or that help is on its way.
         private static void People(OverCard card, TodoWorld w, TodoPlace p, DayGoes g, ShortRole role, int people, int points, int left)
@@ -164,10 +172,16 @@ namespace RealLifeOverhaul.Tech
                     : Line("crew_many", "count", TodoLines.Number(people), "points", TodoLines.Number(points)));
             }
             RoleShort r = TodoLines.ShortOf(p, role);
-            if (r == null)
+            if (r != null)
             {
-                return;
+                Lack(card, w, p, g, r, left);
             }
+        }
+
+        // What the list says the firm lacks of a role, or that help is on its way; why a contract is short with points left today.
+        private static void Lack(OverCard card, TodoWorld w, TodoPlace p, DayGoes g, RoleShort r, int left)
+        {
+            ShortRole role = r.Role;
             if (r.UnderWay)
             {
                 var t = new TechTask();
@@ -188,42 +202,6 @@ namespace RealLifeOverhaul.Tech
             if (r.Starting > 0)
             {
                 card.Line(TodoLines.Line("under_starts", "day", TodoLines.Number(r.StartDay)));
-            }
-        }
-
-        // Support or testers as a bar of have and need, as the product page draws them: the list's row and count where it has one, else short by the numbers.
-        private static void Need(OverCard card, TodoWorld w, TodoList list, TodoPlace p, ShortRole role, long have, long want)
-        {
-            string label = Prod + (role == ShortRole.Support ? "support" : "testers");
-            var of = new ViewLine { Key = Prod + "people_of", Pairs = new[] { "have", TodoLines.Number(have), "need", TodoLines.Number(want) } };
-            if (have >= want)
-            {
-                card.Bar(label, have, want, of, CellTone.Green);
-                return;
-            }
-            RoleShort r = TodoLines.ShortOf(p, role);
-            int starting = TechShort.Starters(w.Hiring, p.Place, role, w.Day, out int day);
-            TechTask t = null;
-            if (r != null)
-            {
-                TechTask own = TodoMeetings.Role(w, p, r);
-                t = own != null ? list.Find(own.Id) ?? own : null;
-            }
-            int count = r != null ? r.Count : (int)Math.Max(0L, want - have - starting);
-            bool under = t != null ? t.Urgency == TodoUrgency.UnderWay : count <= 0;
-            CellTone tone = under ? CellTone.Grey : t != null && t.Urgency == TodoUrgency.Now ? CellTone.Red : CellTone.Orange;
-            card.Bar(label, have, want, of, tone);
-            ViewLine starts = TodoLines.Line("under_starts", "day", TodoLines.Number(day));
-            if (under)
-            {
-                card.Line(t != null ? t.How : starts, CellTone.Grey);
-                return;
-            }
-            string who = TodoLines.People(w.Format, role, count);
-            card.Line(new ViewLine { Key = Prod + (role == ShortRole.Support ? "support_why" : "testers_why"), Pairs = new[] { "who", who } }, tone);
-            if (starting > 0)
-            {
-                card.Line(starts);
             }
         }
 
@@ -303,7 +281,7 @@ namespace RealLifeOverhaul.Tech
             row.Set(2, w.Format.Text(State(list, place, out CellTone tone)), Rank(list, place), tone);
             int tasks = TaskCount(list, place);
             row.Set(3, TodoLines.Number(tasks), tasks);
-            row.Set(4, ShortWords(w, w.At(place), out CellTone shortTone), shortTone);
+            row.Set(4, ShortWords(w, list, w.At(place), out CellTone shortTone), shortTone);
             row.Set(5, TodoLines.Number(people), people);
             int contracts = 0, products = FirmsRules.LiveCount(w.Firms, place);
             for (int i = 0; i < w.Firms.Contracts.Count; i++)
@@ -314,30 +292,50 @@ namespace RealLifeOverhaul.Tech
             row.Set(7, TodoLines.Number(products), products);
         }
 
-        // The worst role it lacks, as the list counts it: one that harms already first; else help under way; else nothing.
-        private static string ShortWords(TodoWorld w, TodoPlace p, out CellTone tone)
+        // The worst it lacks, as the page says it: the list's missing roles in its order, then support and testers read as their bars (TeamGaps); one that costs now first,
+        // then any shortage; else help under way; else nothing.
+        private static string ShortWords(TodoWorld w, TodoList list, TodoPlace p, out CellTone tone)
         {
             tone = CellTone.Plain;
-            RoleShort worst = null;
-            bool under = false;
-            for (int i = 0; p != null && i < p.Short.Count; i++)
+            if (p == null)
             {
-                RoleShort r = p.Short[i];
-                under |= r.UnderWay;
-                if (!r.UnderWay && (worst == null || r.Harm && !worst.Harm))
+                return None;
+            }
+            List<TeamGap> gaps = Gaps(w, list, p, p.File != null ? p.File.Kind : p.Firm.Kind);
+            int best = 3, count = 0;
+            ShortRole role = ShortRole.Builders;
+            void Seen(int rank, ShortRole r, int n)
+            {
+                if (rank < best)
                 {
-                    worst = r;
+                    best = rank;
+                    role = r;
+                    count = n;
                 }
             }
-            if (worst != null)
+            for (int i = 0; i < p.Short.Count; i++)
             {
-                tone = worst.Harm ? CellTone.Red : CellTone.Orange;
-                return TodoLines.People(w.Format, worst.Role, worst.Count);
+                RoleShort r = p.Short[i];
+                if (GapOf(gaps, r.Role) == null)
+                {
+                    Seen(r.UnderWay ? 2 : r.Harm ? 0 : 1, r.Role, r.Count);
+                }
             }
-            if (under)
+            for (int i = 0; i < gaps.Count; i++)
+            {
+                TeamGap g = gaps[i];
+                CellTone t = g.Tone;
+                Seen(t == CellTone.Red ? 0 : t == CellTone.Orange ? 1 : t == CellTone.Grey ? 2 : 3, g.Role, g.Count);
+            }
+            if (best == 2)
             {
                 tone = CellTone.Grey;
                 return w.Format.Text(Tech + "todo_under");
+            }
+            if (best < 2)
+            {
+                tone = best == 0 ? CellTone.Red : CellTone.Orange;
+                return TodoLines.People(w.Format, role, count);
             }
             return None;
         }

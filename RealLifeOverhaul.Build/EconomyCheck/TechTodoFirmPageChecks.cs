@@ -24,6 +24,9 @@ internal static partial class Program
         FirmPageShort();
         FirmPageWeekend();
         FirmPageAgree();     // TechTodoFirmTableChecks.cs
+        FirmPageState();     // TechTodoFirmStateChecks.cs
+        FirmPageGaps();
+        FirmPageOthers();
         FirmPageColumns();
         FirmPageCells();
         FirmPageSources();

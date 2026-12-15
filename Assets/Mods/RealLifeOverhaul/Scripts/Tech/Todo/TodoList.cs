@@ -126,6 +126,7 @@ namespace RealLifeOverhaul.Tech
     {
         public string Place, Name;
         public int Now, Decide, Other;          // rows by urgency; Other is whatever is neither
+        public int Later;                       // of Other, the rows that can wait; the rest is under way
         public ViewLine Why;                    // the most urgent Now or Decide row's words; null when the firm is fine
     }
 

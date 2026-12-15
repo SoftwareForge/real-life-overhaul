@@ -133,7 +133,7 @@ internal static partial class Program
         Check(brief.Now == 2 && brief.Decide == 2 && brief.Later == 1 && brief.Handled == 3 && !brief.Nothing, "todo brief: how many are late, to decide and can wait; what is under way is in none");
         Check(brief.Firms.Count == 3 && brief.Firms[0].Place == "a" && brief.Firms[1].Place == "b" && brief.Firms[2].Place == "c", "todo brief: the firms alone, in their own order");
         string red = TodoBrief.State(brief.Firms[0], out CellTone one), orange = TodoBrief.State(brief.Firms[1], out CellTone two), fine = TodoBrief.State(brief.Firms[2], out CellTone three);
-        Check(one == CellTone.Red && two == CellTone.Orange && three == CellTone.Green && red == orange && red != fine, "todo brief: needs you in red or orange, fine in green");
+        Check(one == CellTone.Red && two == CellTone.Orange && three == CellTone.Plain && red == orange && fine == "reallife_tech_tab_todo", "todo brief: needs you in red or orange, what can wait is to do (FirmPageState)");
         Check(brief.Firms[0].Why.Key == "idle" && brief.Firms[2].Why == null, "todo brief: the most urgent thing says why, nothing of what can wait");
         var under = new TodoList();
         under.Tasks.Add(TodoRowOf(TodoUrgency.UnderWay));

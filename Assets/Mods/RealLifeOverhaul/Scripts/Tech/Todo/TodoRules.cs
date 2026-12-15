@@ -312,7 +312,7 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < list.Firms.Count; i++)
             {
                 TodoFirm f = list.Firms[i];
-                f.Now = f.Decide = f.Other = 0;
+                f.Now = f.Decide = f.Other = f.Later = 0;
                 f.Why = null;
                 list.Firms[i] = f;
             }
@@ -341,6 +341,7 @@ namespace RealLifeOverhaul.Tech
                 else
                 {
                     f.Other++;
+                    f.Later += t.Urgency == TodoUrgency.Later ? 1 : 0;
                 }
                 if (t.Urgency <= TodoUrgency.Decide && f.Why == null)
                 {
