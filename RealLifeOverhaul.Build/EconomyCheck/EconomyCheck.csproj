@@ -973,6 +973,8 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\TeamGaps.cs" Link="Mod\Todo\TeamGaps.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\FirmToday.cs" Link="Mod\Todo\FirmToday.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\FirmOverview.cs" Link="Mod\Todo\FirmOverview.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Todo\RolesOverview.cs" Link="Mod\Todo\RolesOverview.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\RolesColumns.cs" Link="Mod\RolesColumns.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Firms\TechColumns.cs" Link="Mod\TechColumns.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Studio\StudioPace.cs" Link="Mod\StudioPace.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Firms\TechPathViews.cs" Link="Mod\TechPathViews.cs" />

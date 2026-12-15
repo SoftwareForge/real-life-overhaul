@@ -165,6 +165,52 @@ namespace RealLifeOverhaul.Tech
             OpenTech(TabTodo, task);
         }
 
+        /// <summary>
+        /// Open Roles on the Jobs tab with a new ad filled in for a shortage: its role, its firm, the middle level (within the role's) and why at the top,
+        /// "For Northside Web: 2 engineers short for Harlow &amp; Sons."
+        /// </summary>
+        internal void OpenAdFor(RoleShort s)
+        {
+            if (WantAdFor(s))
+            {
+                OpenRoles(TabJobs, RolesApp.NewAdRow);
+            }
+        }
+
+        /// <summary>The same for an ad of no shortage (one that ended empty, somebody to replace): the role given, the firm named as the reason.</summary>
+        internal void OpenAdFor(string place, int role)
+        {
+            if (WantAd(place, role, null))
+            {
+                OpenRoles(TabJobs, RolesApp.NewAdRow);
+            }
+        }
+
+        /// <summary>Fills in the next new ad of Open Roles for a shortage, which the caller then opens. False without the app.</summary>
+        internal bool WantAdFor(RoleShort s)
+        {
+            if (s == null)
+            {
+                return false;
+            }
+            FirmPlace firm = FirmOf(s.Place);
+            return WantAd(s.Place, s.RoleFor(firm != null ? firm.File.Kind : 0), s);
+        }
+
+        private bool WantAd(string place, int role, RoleShort s)
+        {
+            if (_rolesView == null || string.IsNullOrEmpty(place))
+            {
+                return false;
+            }
+            FirmPlace firm = FirmOf(place);
+            BuildingRegistration at = firm == null ? TalentGame.Find(place) : null;
+            string name = firm != null ? firm.File.Name : at != null ? TalentGame.NameOf(at) : place;
+            TodoWorld seen = TodoSeen();
+            _rolesView.WantAd(place, role, RolesOverview.AdLevel(role), TechText.Say(RolesOverview.Reason(seen.Format, seen.Firms, s, name)));
+            return true;
+        }
+
         // A notice's press: the task it is about (TodoRules.Told), where there is one, else the page it has always opened.
         private void OpenTold(int tab, string pick, TodoKind? about)
         {

@@ -77,6 +77,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Marks the late, groups, orders and counts the list. Safe to call again on the same list.</summary>
         public static void Finish(TodoList list, int day)
         {
+            RolesOverview.Gather(list);   // before grouping: a group keeps no part's buttons
             for (int i = 0; i < list.Tasks.Count; i++)
             {
                 TechTask t = list.Tasks[i];

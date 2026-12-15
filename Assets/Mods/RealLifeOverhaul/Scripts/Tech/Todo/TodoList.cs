@@ -97,6 +97,7 @@ namespace RealLifeOverhaul.Tech
         public TodoAct Act;
         public int Tab, Arg;
         public string Place, Pick;
+        public RoleShort Short;                 // NewAd: the role short the ad is for (TechDirector.OpenAdFor), null for one of no shortage; help under way: the role it is for
     }
 
     /// <summary>One row of the to do list. The collectors fill it; TodoRules.Finish groups, orders and counts.</summary>
@@ -136,6 +137,7 @@ namespace RealLifeOverhaul.Tech
         public readonly List<TechTask> Tasks = new List<TechTask>(32);
         public readonly List<TodoFirm> Firms = new List<TodoFirm>(8);
         public int Handled;                     // what the managers take over; set by the collectors
+        public readonly List<RoleShort> Missing = new List<RoleShort>(8);   // the roles short the rows ask for or wait on, once a firm and kind (RolesOverview.Gather)
 
         /// <summary>The rows that are Now or Decide: the tab's and the phone's number. A group is one row.</summary>
         public int Badge

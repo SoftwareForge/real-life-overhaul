@@ -34,7 +34,14 @@ namespace RealLifeOverhaul.Tech
                     OpenRoles(applicant ? TabApplicants : TabTeam, p.Pick);
                     return true;
                 case TodoAct.NewAd:
-                    OpenRoles(TabJobs, RolesApp.NewAdRow);   // the role is chosen there until the page takes one
+                    if (p.Short != null)
+                    {
+                        OpenAdFor(p.Short);   // filled in for the shortage, saying why
+                    }
+                    else
+                    {
+                        OpenAdFor(p.Place, p.Arg);
+                    }
                     return true;
                 case TodoAct.Applicants:
                     OpenRoles(p.Arg == TodoLines.AdsOnly ? TabJobs : TabApplicants, p.Arg == TodoLines.AdsOnly ? null : p.Pick);

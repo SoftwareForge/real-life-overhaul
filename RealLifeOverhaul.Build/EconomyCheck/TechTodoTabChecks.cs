@@ -189,7 +189,7 @@ internal static partial class Program
         {
             "OpenTech(p.Tab, p.Pick)", "TakeContract(", "DeclineContract(", "Launch(", "GiveRise(", "RefuseRise(", "AnswerRival(who, true)", "AnswerRival(who, false)", "TakeCounter(",
             "SectorDo(SectorAct.Desk, p.Place, 0)", "TechBridges.HandSessionNow(", "Register(p.Place)", "OpenInternet()", "OpenRota(firm) || OpenSchedule(firm)", "BriefCrew(p.Place)",
-            "StudioDo(StudioAct.Bonus, p.Place, ", "RenewLicence()", "OpenRoles(TabJobs, RolesApp.NewAdRow)"
+            "StudioDo(StudioAct.Bonus, p.Place, ", "RenewLicence()", "OpenAdFor(p.Short)"
         })
         {
             Check(act.Contains(method), "todo press: goes through today's " + method);

@@ -50,9 +50,17 @@ namespace RealLifeOverhaul.Tech
                 : StudioViews.Cell(fmt, key + "_many", "count", Number(count));
         }
 
-        /// <summary>A new job ad with the role filled in.</summary>
-        public static TodoPress Find(IStudioFormat fmt, TodoPlace p, ShortRole role, int count) => Press("find", TodoAct.NewAd, p, null,
-            new RoleShort { Role = role }.RoleFor(p.Firm.Kind), TodoRules.TabRoles, "who", People(fmt, role, count));
+        /// <summary>
+        /// A new job ad with the role filled in, carrying the shortage it is for: the firm's own entry where it asks for as many, else one of that many
+        /// (TechDirector.OpenAdFor says why at the top of the ad).
+        /// </summary>
+        public static TodoPress Find(IStudioFormat fmt, TodoPlace p, ShortRole role, int count)
+        {
+            TodoPress press = Press("find", TodoAct.NewAd, p, null, new RoleShort { Role = role }.RoleFor(p.Firm.Kind), TodoRules.TabRoles, "who", People(fmt, role, count));
+            RoleShort r = ShortOf(p, role);
+            press.Short = r != null && r.Count == count ? r : new RoleShort { Role = role, Place = p.Place, Firm = p.Name, Count = count };
+            return press;
+        }
 
         /// <summary>
         /// What is already being done about a role: the ad with its applicants, the manager looking, or hires who still have to start.
@@ -82,10 +90,11 @@ namespace RealLifeOverhaul.Tech
                 t.WhoLines.Add(Line("under_starts", "day", Number(r.StartDay)));
             }
             t.Main = r.Applicants > 0 ? Press("applicants", TodoAct.Applicants, p, null, 0, TodoRules.TabRoles) : Press("ads", TodoAct.Applicants, p, null, AdsOnly, TodoRules.TabRoles);
+            t.Main.Short = r;   // Open Roles' Missing now shows it under way
             return true;
         }
 
-        private static ViewLine AdWords(RoleShort r) => r.Applicants == 0 ? Line("under_ad", "day", Number(r.AdUntil))
+        internal static ViewLine AdWords(RoleShort r) => r.Applicants == 0 ? Line("under_ad", "day", Number(r.AdUntil))
             : r.Applicants == 1 ? Line("under_ad_one", "day", Number(r.AdUntil)) : Line("under_ad_many", "day", Number(r.AdUntil), "count", Number(r.Applicants));
 
         public static RoleShort ShortOf(TodoPlace p, ShortRole role)

@@ -94,6 +94,14 @@ namespace RealLifeOverhaul.Tech
         private void WriteNewAd(InfoBox box, int day, int open)
         {
             TalentGame.Businesses(_places);
+            for (int i = 0; _adWanted != null && i < _places.Count; i++)
+            {
+                if (TalentGame.Place(_places[i]) == _adWanted)
+                {
+                    _adPlace = i;   // the shortage's firm, once: the player may choose another
+                }
+            }
+            _adWanted = null;
             box.Title(TechText.T("reallife_hire_new_title"));
             if (_places.Count == 0)
             {
@@ -102,6 +110,10 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             _adPlace = Mathf.Clamp(_adPlace, 0, _places.Count - 1);
+            if (_adReason != null && _adRole == _adForRole && TalentGame.Place(_places[_adPlace]) == _adFor)
+            {
+                box.Line(_adReason);   // why: the shortage it was opened for, while its place and role are chosen
+            }
             RoleDef r = TalentCatalogue.Role(_adRole);
             _adLevel = TalentCatalogue.Clamp(_adLevel, r.LeastLevel, r.MostLevel);
             int going = _director.GoingFor(r.Id, _adLevel);
@@ -148,6 +160,7 @@ namespace RealLifeOverhaul.Tech
                     if (_director.PostAd(place, role, level, least, most, skill, work, days, boost))
                     {
                         _picked = null;
+                        _adReason = null;
                     }
                 }));
             }

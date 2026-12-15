@@ -30,6 +30,7 @@ internal static partial class Program
         TodoPages();   // TechTodoPageChecks.cs
         TodoProductPages();   // TechTodoProductPageChecks.cs
         TodoFirmPages();   // TechTodoFirmPageChecks.cs
+        TodoRolesPages();   // TechTodoRolesChecks.cs, TechTodoRolesPageChecks.cs
         TodoWorkTexts();   // TechTodoTextChecks.cs, after the others: it reads the words they came across
     }
 

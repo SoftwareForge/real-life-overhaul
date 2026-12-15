@@ -43,9 +43,9 @@ namespace RealLifeOverhaul.Tech
             _table.SelectionLost = ClosePick;
             _table.Filtered = () =>
             {
-                if (_tab == TechDirector.TabTeam && _picked == null && _ready)
+                if (_tab == TechDirector.TabTeam && _ready)
                 {
-                    Refresh();   // the table has filtered its rows itself; the box says what a raise for everyone shown comes to
+                    Refresh();   // the table has filtered its rows itself; the box says what a raise for everyone shown comes to, and who waits is pinned only if shown
                 }
             };
             _table.onRowSelected.AddListener(row => UiClone.Safe(() => RowClicked(row)));
@@ -68,6 +68,16 @@ namespace RealLifeOverhaul.Tech
             {
                 Opened();
             }
+        }
+
+        /// <summary>The next new job ad opens filled in for a shortage: at its place, for its role and level, saying why at the top (TechDirector.OpenAdFor).</summary>
+        internal void WantAd(string place, int role, int level, string reason)
+        {
+            _adWanted = place;
+            _adFor = place;
+            _adRole = _adForRole = role;
+            _adLevel = level;
+            _adReason = reason;
         }
 
         public void Opened()
@@ -103,8 +113,9 @@ namespace RealLifeOverhaul.Tech
 
         private void ShowTab(int tab)
         {
-            if (tab != _tab || _picked != null)
+            if (tab != _tab || _picked != null || _page != 0)   // the tab pressed again leaves a page of the Team tab's for its overview
             {
+                _adReason = null;
                 _tab = tab;
                 _picked = null;
                 _page = 0;
@@ -209,6 +220,7 @@ namespace RealLifeOverhaul.Tech
             }
             _picked = row.Id;
             _page = 0;
+            _adReason = null;   // a new ad picked by hand is no shortage's
             Refresh();
         }
 
