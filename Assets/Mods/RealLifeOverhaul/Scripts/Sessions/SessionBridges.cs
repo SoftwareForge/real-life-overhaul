@@ -75,6 +75,25 @@ namespace RealLifeOverhaul.Sessions
             }
         }
 
+        /// <summary>
+        /// What a press on the daily reminder does when the first session that waits is at a business of this type (the Tech app, for a tech firm), or null for
+        /// nothing but putting the notice away. Default: nothing.
+        /// </summary>
+        public static Func<string, Action> Reminder;
+
+        /// <summary><see cref="Reminder"/> asked: nothing with no answer, or if the other feature faults.</summary>
+        public static Action ReminderAt(string type)
+        {
+            try
+            {
+                return Reminder != null ? Reminder(type) : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary><see cref="OpenManagers"/> asked: false with no answer, or if the company faults.</summary>
         public static bool OpenManagersNow()
         {

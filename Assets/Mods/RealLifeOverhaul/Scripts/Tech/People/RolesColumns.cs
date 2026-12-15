@@ -11,17 +11,15 @@ namespace RealLifeOverhaul.Tech
 
         public static readonly TableSpec Off = new TableSpec("Open Roles", "Off").Column("reallife_roles_col_name", 600f, TableSort.None, flexible: true);
 
-        /// <summary>Team: 0 name, 1 role, 2 level, 3 main skill, 4 specialisms, 5 morale, 6 burnout, 7 business, 8 state.</summary>
+        /// <summary>Team: 0 name, 1 role, 2 level, 3 main skill, 4 business, 5 morale, 6 state. Specialisms and burnout are on the person's page.</summary>
         public static readonly TableSpec Team = new TableSpec("Open Roles", "Team")
             .Column("reallife_roles_col_name", 300f, TableSort.Text, flexible: true)
             .Column("reallife_roles_col_role", 330f, TableSort.Text)
             .Column("reallife_roles_col_level", 170f, TableSort.Number)
             .Column("reallife_roles_col_skill", 150f, TableSort.Number)
-            .Column("reallife_roles_col_specialisms", 330f, TableSort.Number)
+            .Column("reallife_roles_col_business", 300f, TableSort.Text)
             .Column("reallife_roles_col_morale", 150f, TableSort.Number)
-            .Column("reallife_roles_col_burnout", 150f, TableSort.Number)
-            .Column("reallife_roles_col_business", 280f, TableSort.Text)
-            .Column("reallife_roles_col_state", 260f, TableSort.Text, right: true)
+            .Column("reallife_roles_col_state", 400f, TableSort.Text, right: true)
             .Filter("reallife_tab_all_businesses")
             .Filter("reallife_roles_all_states", StateKinds)
             .Empty("reallife_roles_empty_team");

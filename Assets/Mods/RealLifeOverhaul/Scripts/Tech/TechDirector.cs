@@ -195,6 +195,7 @@ namespace RealLifeOverhaul.Tech
             {
                 KeepWarehouses();
                 DeskSecond();   // a desk of the player's own firm to click, a stint at one watched
+                KeepTodoBadge();   // a null test until something has changed
             }
         }
 

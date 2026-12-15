@@ -315,7 +315,8 @@ namespace RealLifeOverhaul.Tech
                     int vc = NextVc(c, day);
                     if (vc >= 0)
                     {
-                        TellTech(NotificationType.Info, "reallife_vc_note_meet", Data("firm", firm.File.Name, "vc", VentureCatalogue.Firms[vc].Name), TabFunding, TechApp.CapRow + c.Place);
+                        TellTech(NotificationType.Info, "reallife_vc_note_meet", Data("firm", firm.File.Name, "vc", VentureCatalogue.Firms[vc].Name),
+                            TabFunding, TechApp.CapRow + c.Place, TodoKind.RoundOpen);
                     }
                 }
                 if (c.Bridge > 0)

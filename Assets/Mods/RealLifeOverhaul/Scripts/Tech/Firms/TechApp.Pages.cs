@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Tech
         private static readonly int[] Shares = { 0, 25, 50, 75, 100 };
         private static readonly int[] Bids = { 800, 900, 1000, 1100, 1200 };
 
-        private int _newKind = -1, _newSegment = 1, _newScope, _bid = 2, _bidFirm;
+        private int _newKind = -1, _newSegment = 1, _newScope, _bid = 2, _bidFirm, _bidFor;   // _bidFor: the tender whose firm the player chose
         private int _moveTo = -1, _moveFor;   // the segment an AI model's page offers to move it to (SegmentRules), for the product _moveFor
         private string _newName;   // the name typed for the product about to be started; none: the one the page offers
         private int _newTurn;      // which of the offered names the page shows: "suggest" moves to the next
@@ -31,29 +31,15 @@ namespace RealLifeOverhaul.Tech
             IReadOnlyList<FirmPlace> firms = _director.FirmPlaces;
             FirmPlace picked = null;
             string id = Picked(_picked, FirmRow), newFor = Picked(_picked, NewProductRow);
+            TodoList list = _director.Todo();
+            TodoWorld world = _director.TodoSeen();   // the firms' kept forecasts and missing roles, read once for the table
             for (int i = 0; i < firms.Count; i++)
             {
                 FirmPlace firm = firms[i];
                 Firm m = firm.File;
-                int products = 0, contracts = 0;
-                for (int p = 0; p < f.Products.Count; p++)
-                {
-                    products += f.Products[p].Place == m.Place && f.Products[p].Stage < 2 ? 1 : 0;
-                }
-                for (int c = 0; c < f.Contracts.Count; c++)
-                {
-                    contracts += f.Contracts[c].Place == m.Place && f.Contracts[c].Stage == (int)WorkStage.Active ? 1 : 0;
-                }
                 TableRow row = Row(FirmRow + m.Place);
-                row.Set(0, m.Name);
-                row.Set(1, TechText.FirmName(m.K));
-                row.Set(2, firm.People.ToString(), firm.People);
-                row.Set(3, firm.Crew.Engineering.ToString(), firm.Crew.Engineering);
-                row.Set(4, products.ToString(), products);
-                row.Set(5, contracts.ToString(), contracts);
-                Cents(row, 6, m.Revenue30);
-                Cents(row, 7, Level(FirmsRules.Arr(f, m.Place) / 12));
-                row.Set(8, TechText.Mille(m.Reputation), m.Reputation, m.Reputation < 350 ? TableRow.Red : TableRow.Plain);
+                FirmOverview.Cells(row, world, list, m.Place, m.Name, TechText.FirmName(m.K), firm.People);
+                Cents(row, 8, m.Revenue30);
                 picked = m.Place == id || m.Place == newFor ? firm : picked;
             }
             if (_rows.Count == 0)
@@ -66,7 +52,7 @@ namespace RealLifeOverhaul.Tech
             }
             else if (picked != null)
             {
-                WriteFirm(box, f, picked, day);
+                WriteFirmPage(box, f, picked, day);
             }
             else
             {
@@ -211,7 +197,8 @@ namespace RealLifeOverhaul.Tech
 
         // Who worked yesterday on a kind of contract (-1: any of the firm's work) and for how long, or why nobody did; a line
         // more when something is in the way from now on. Returns what is in the way now, else what was yesterday.
-        private Idle WorkLines(InfoBox box, FirmPlace firm, int kind, bool contract)
+        // With a list given, the people and their hours go into it instead, nothing is written, and it returns why nobody worked yesterday (TechApp.Work).
+        private Idle WorkLines(InfoBox box, FirmPlace firm, int kind, bool contract, List<KeyValuePair<string, int>> into = null)
         {
             FirmFacts facts = _director.FactsOf(firm, kind);
             IReadOnlyList<Person> people = _director.People;
@@ -221,6 +208,7 @@ namespace RealLifeOverhaul.Tech
             if (own > 0)
             {
                 hours += own;   // the owner at a desk of theirs, first
+                into?.Add(new KeyValuePair<string, int>(TechText.T("reallife_tech_work_you"), own));
                 who.Append(TechText.T("reallife_tech_work_person", "name", TechText.T("reallife_tech_work_you"), "hours", own.ToString()));
                 shown++;
             }
@@ -233,6 +221,7 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 hours += h;
+                into?.Add(new KeyValuePair<string, int>(person.Name, h));
                 if (shown < 4)
                 {
                     who.Append(shown > 0 ? ", " : string.Empty).Append(TechText.T("reallife_tech_work_person", "name", person.Name, "hours", h.ToString()));
@@ -242,6 +231,10 @@ namespace RealLifeOverhaul.Tech
                 {
                     more++;
                 }
+            }
+            if (into != null)
+            {
+                return hours > 0 ? Idle.None : FirmsRules.Why(facts, true);
             }
             Idle now = FirmsRules.Why(facts, false);
             if (hours > 0)
@@ -431,6 +424,7 @@ namespace RealLifeOverhaul.Tech
                     {
                         _tab = TechDirector.TabProducts;
                         _picked = ProductRow + made.Id;
+                        _page = 0;
                         _newName = null;
                         _newTurn = 0;
                     }
@@ -461,24 +455,15 @@ namespace RealLifeOverhaul.Tech
         {
             Product picked = null;
             string id = Picked(_picked, ProductRow), newFor = Picked(_picked, NewProductRow);
+            TodoList list = _director.Todo();
+            TodoWorld world = _director.TodoSeen();   // each firm's forecast, worked out once
             for (int i = 0; i < f.Products.Count; i++)
             {
                 Product p = f.Products[i];
                 FirmPlace firm = _director.FirmOf(p.Place);
                 TableRow row = Row(ProductRow + p.Id);
-                row.Set(0, p.Name);
-                row.Set(1, firm != null ? firm.File.Name : "-");
-                row.Set(2, TechText.ProductName(p.K) + (p.K == ProductKind.Saas || p.K == ProductKind.Model ? ", " + TechText.SegmentName(p.S) : string.Empty));
-                row.Set(3, State(p, day), FirmsRules.CanLaunch(p) || SegmentRules.Moving(p, day) ? TableRow.Green : TableRow.Plain);
-                row.Set(4, p.K == ProductKind.Game ? TechText.Mille((int)System.Math.Min(1000L, (long)p.Progress * 1000 / FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)]))
-                    : TechText.T("reallife_tech_row_features", "ours", p.Features.ToString(), "theirs", p.RivalFeatures.ToString()), p.Features,
-                        p.Features < p.RivalFeatures ? TableRow.Yellow : TableRow.Plain);
-                row.Set(5, TechText.Whole(p.Users), p.Users);
-                Cents(row, 6, Level(_director.MonthOf(p)));
-                int studio = p.K == ProductKind.Game ? _director.StudioQualityOf(p.Id) : -1;
-                int q = studio >= 0 ? studio * 10 : FirmsRules.Quality(p);   // a studio game's quality is its parts', 0 to 100
-                row.Set(7, TechText.Mille(q), q, q < 600 ? TableRow.Red : TableRow.Plain);
-                row.Set(8, p.Bugs.ToString(), p.Bugs);
+                ProductPage.Cells(row, world, list, world.At(p.Place), p, firm != null ? firm.File.Name : "-");   // kind, features, quality and bugs are on its page
+                Cents(row, 7, Level(_director.MonthOf(p)));
                 row.Kind = p.Stage == 0 ? TechColumns.Building : p.Stage == 1 ? TechColumns.OnSale : TechColumns.Withdrawn;
                 picked = id == p.Id.ToString() ? p : picked;
             }
@@ -489,7 +474,7 @@ namespace RealLifeOverhaul.Tech
             }
             else if (picked != null)
             {
-                WriteProduct(box, f, picked, day);
+                WriteItem(box, f, picked, day);   // its first page (TechApp.Work); WriteProduct is the second
             }
             else
             {
@@ -747,6 +732,8 @@ namespace RealLifeOverhaul.Tech
         {
             Contract picked = null;
             string id = Picked(_picked, ContractRow);
+            TodoList list = _director.Todo();
+            TodoWorld world = _director.TodoSeen();   // each firm's forecast, worked out once
             for (int i = 0; i < f.Contracts.Count; i++)
             {
                 Contract w = f.Contracts[i];
@@ -754,22 +741,15 @@ namespace RealLifeOverhaul.Tech
                 TableRow row = Row(ContractRow + w.Id);
                 bool waiting = w.Stage == (int)WorkStage.Offered || w.Stage == (int)WorkStage.Tender || w.Stage == (int)WorkStage.Bid;
                 row.Pinned = w.Stage == (int)WorkStage.Offered || w.Stage == (int)WorkStage.Tender;
-                row.Set(0, w.Client);
-                row.Set(1, ClientWords.WorkTag(w));   // the kind of client after the work, for a department, an individual or a company
-                row.Set(2, firm != null ? firm.File.Name : "-");
-                Cents(row, 3, Level(w.Stage == (int)WorkStage.Bid ? w.Bid : w.Value));
-                int progress = w.Monthly ? -1 : w.Points > 0 ? w.Done * 1000 / w.Points : 0;
-                row.Set(4, progress < 0 ? "-" : TechText.Mille(progress), progress);
-                row.Set(5, w.Monthly ? "-" : waiting ? TechText.T("reallife_hire_row_day", "day", w.End.ToString()) : w.Due.ToString(), w.Monthly ? 0 : waiting ? w.End : w.Due,
-                    w.Stage == (int)WorkStage.Active && !w.Monthly && day > w.Due ? TableRow.Red : TableRow.Plain);
-                row.Set(6, w.Stage == (int)WorkStage.Active ? TechText.Mille(w.Satisfaction) : "-", w.Satisfaction);
-                row.Set(7, TechText.StageName(w.At), waiting ? TableRow.Yellow : TableRow.Plain);
+                string work = ClientWords.WorkTag(w);   // the kind of client after the work, for a department, an individual or a company
+                WorkPage.Cells(row, world, list, world.At(w.Place), w, work, firm != null ? firm.File.Name : "-");
+                Cents(row, 7, Level(w.Stage == (int)WorkStage.Bid ? w.Bid : w.Value));
                 row.Kind = waiting ? TechColumns.Waiting : w.Stage == (int)WorkStage.Active ? TechColumns.UnderWay : TechColumns.Finished;
                 picked = id == w.Id.ToString() ? w : picked;
             }
             if (picked != null)
             {
-                WriteContract(box, f, picked, day);
+                WriteWork(box, f, picked, day);   // its first page (TechApp.Work); WriteContract is the second
             }
             else
             {
@@ -787,7 +767,6 @@ namespace RealLifeOverhaul.Tech
         private void WriteContract(InfoBox box, FirmsFile f, Contract w, int day)
         {
             FirmPlace firm = _director.FirmOf(w.Place);
-            int id = w.Id;
             Idle idle = Idle.None;
             box.Title(w.Client);
             box.Subtitle(ClientWords.WorkTag(w));
@@ -846,25 +825,51 @@ namespace RealLifeOverhaul.Tech
                     box.Line(ClientWords.Say(_dealLines[i], Prices.Level), _dealLines[i].Warn ? CellTone.Yellow : CellTone.Plain);
                 }
             }
+            string bidPlace = BidChoice(box, w, out int bidShare);
+            WriteContractEnd(box, w, firm, idle, bidPlace, bidShare);
+        }
+
+        // The firms that take a tender's kind of work, with the one chosen to bid; null with none.
+        private FirmPlace Takers(Contract w)
+        {
+            _takers.Clear();
+            IReadOnlyList<FirmPlace> firms = _director.FirmPlaces;
+            for (int i = 0; i < firms.Count; i++)
+            {
+                if (FirmsRules.Takes(firms[i].File.K, w.K))
+                {
+                    _takers.Add(firms[i]);
+                }
+            }
+            if (_bidFor != w.Id && _takers.Count > 0)
+            {
+                TodoPlace bidder = TodoWork.Bidder(_director.TodoSeen(), w);   // not chosen yet: the firm the to do list speaks of
+                for (int i = 0; bidder != null && i < _takers.Count; i++)
+                {
+                    _bidFirm = _takers[i].File.Place == bidder.Place ? i : _bidFirm;
+                }
+            }
+            _bidFirm = Mathf.Clamp(_bidFirm, 0, Mathf.Max(0, _takers.Count - 1));
+            return _takers.Count > 0 ? _takers[_bidFirm] : null;
+        }
+
+        // A tender's choices, for both of its pages: which firm bids and how much. Returns the firm's place, null when none can or there is nothing to bid for.
+        private string BidChoice(InfoBox box, Contract w, out int bidShare)
+        {
             string bidPlace = null;
-            int bidShare = 0;
+            bidShare = 0;
             if (w.At == WorkStage.Tender)
             {
-                _takers.Clear();
-                IReadOnlyList<FirmPlace> firms = _director.FirmPlaces;
-                for (int i = 0; i < firms.Count; i++)
-                {
-                    if (FirmsRules.Takes(firms[i].File.K, w.K))
-                    {
-                        _takers.Add(firms[i]);
-                    }
-                }
+                Takers(w);
                 if (_takers.Count > 0 && box.HasSelector)
                 {
-                    _bidFirm = Mathf.Clamp(_bidFirm, 0, _takers.Count - 1);
                     if (_takers.Count > 1)
                     {
-                        box.Selector(_takers.Count, _bidFirm, i => _takers[i].File.Name, i => Set(() => _bidFirm = i));
+                        box.Selector(_takers.Count, _bidFirm, i => _takers[i].File.Name, i => Set(() =>
+                        {
+                            _bidFirm = i;
+                            _bidFor = w.Id;
+                        }));
                     }
                     box.Selector(Bids.Length, _bid, i => TechText.Fill("reallife_tech_contract_bid", "amount", TechText.Cents(Level(FirmsRules.BidAt(w, Bids[i]))), "share", TechText.Mille(Bids[i])),
                         i => Set(() => _bid = i));
@@ -876,6 +881,13 @@ namespace RealLifeOverhaul.Tech
                     box.Line(TechText.T("reallife_tech_contract_no_taker"));
                 }
             }
+            return bidPlace;
+        }
+
+        // The buttons of the contract's whole page and what closes it.
+        private void WriteContractEnd(InfoBox box, Contract w, FirmPlace firm, Idle idle, string bidPlace, int bidShare)
+        {
+            int id = w.Id;
             Transform buttons = box.ButtonRow();
             switch (w.At)
             {

@@ -41,39 +41,41 @@ namespace RealLifeOverhaul.Tech
             _seatPage++;   // the shifts and desks of a business are read again, the first time a row of it asks, for each page
             Person picked = null;
             string id = Picked(_picked, TeamRow);
-            int waiting = 0, leaving = 0, morale = 0;
+            int leaving = 0, morale = 0;
             TableFilter byState = RolesColumns.Team.Filters[1];
             string business = businesses.ChosenName;
             _raiseIds.Clear();
-            for (int i = 0; i < people.Count; i++)
+            TeamOrder(people);   // who waits for an answer first, the earliest day on top (Overview.cs)
+            for (int n = 0; n < people.Count; n++)
             {
-                Person person = people[i];
+                Person person = people[_teamOrder[n]];
                 Profile p = person.File;
                 TableRow row = Row(TeamRow + p.Id);
                 row.Set(0, person.Name);
                 row.Set(1, TechText.Role(p.Role));
                 row.Set(2, TechText.Level(p.Level), p.Level);
                 row.Set(3, TechText.Percent(person.MainPoints), person.MainPoints);
-                row.Set(4, TechText.Fill("reallife_roles_row_specialisms", "a", TechText.Score(p.A), "b", TechText.Score(p.B)), (p.A + p.B) / 2000.0);
+                row.Set(4, person.Business.Length > 0 ? person.Business : TechText.T("reallife_roles_row_unassigned"));
                 row.Set(5, TechText.Mille(p.Morale), p.Morale, p.Morale < 400 ? TableRow.Red : p.Morale < 550 ? TableRow.Yellow : TableRow.Plain);
-                row.Set(6, TechText.Mille(p.Burnout), p.Burnout, p.Burnout >= TalentCatalogue.BurnoutSick ? TableRow.Red : p.Burnout >= 500 ? TableRow.Yellow : TableRow.Plain);
-                row.Set(7, person.Business.Length > 0 ? person.Business : TechText.T("reallife_roles_row_unassigned"));
-                bool waits = p.RaiseAsk > 0 || TalentRules.OfferOpen(p, day) || TalentRules.CanPromote(p, day, year, person.MainPoints);
+                bool waits = _teamWaits.DayOf(p.Id) >= 0;   // an offer, a raise, no desk or shift, as Waiting for you counts it; a promotion is no answer owed
                 Seat seat = SeatOf(person);
-                row.Set(8, State(person, day, year, seat), waits || p.NoticeEnd > 0 || seat != Seat.Fine ? TableRow.Yellow : TableRow.Plain);
+                bool worn = FirmManagerRules.WearingThin(p.Burnout, FirmManagerCatalogue.SeesThroughAt);   // as the to do list judges it
+                row.Set(6, State(person, day, year, seat), waits || p.NoticeEnd > 0 || seat != Seat.Fine || worn ? TableRow.Yellow : TableRow.Plain);
                 row.Kind = KindOf(businesses, person.Business);
                 row.Kind2 = waits ? RolesColumns.Waiting : p.NoticeEnd > 0 ? RolesColumns.Leaving : p.OnCourse(day) ? RolesColumns.Learning : RolesColumns.Settled;
-                if ((business == null || person.Business == business) && (byState.Chosen < 0 || row.Kind2 == byState.Chosen))
+                bool shown = (business == null || person.Business == business) && (byState.Chosen < 0 || row.Kind2 == byState.Chosen);
+                row.Pinned = waits && shown;   // on top whatever the order; one the filters leave out stays out
+                if (shown)
                 {
                     _raiseIds.Add(p.Id);   // shown under the table's two filters: the people a raise for everyone reaches
                 }
-                waiting += waits ? 1 : 0;
                 leaving += p.NoticeEnd > 0 ? 1 : 0;
                 morale += p.Morale;
                 picked = p.Id == id ? person : picked;
             }
             _scopeBusiness = business;
             _narrowed = _raiseIds.Count != people.Count;
+            KeepOrdered();   // Overview.cs
             if (_rows.Count == 0)
             {
                 Say(TechText.T("reallife_roles_row_no_team"));
@@ -89,16 +91,11 @@ namespace RealLifeOverhaul.Tech
                 return RolesColumns.Team;
             }
             _picked = null;
-            box.Title(TechText.T("reallife_roles_team_title"));
-            box.Section("reallife_ibox_sec_now");
-            box.Row("reallife_roles_sum_waiting", waiting.ToString());
-            box.Row("reallife_roles_sum_people", people.Count.ToString());
-            box.Row("reallife_roles_sum_leaving", leaving.ToString());
-            box.Row("reallife_roles_sum_morale", people.Count > 0 ? TechText.Mille(morale / people.Count) : "-");
-            box.Note(TechText.T("reallife_roles_team_about"));
-            WriteRaiseAll(box);
-            WriteMoveRoles(box);   // roles changed together (Moves.cs)
-            WriteManagers(box);    // the firms' named managers
+            if (WriteTeamPage(box))
+            {
+                return RolesColumns.Team;   // pay, roles changed together or the managers, each a page of its own (Overview.cs)
+            }
+            WriteOverview(box, people.Count, leaving, morale);   // missing now, waiting for you, the team
             Meta.Guide.Point(box, PeopleGuide);
             return RolesColumns.Team;
         }
@@ -200,7 +197,7 @@ namespace RealLifeOverhaul.Tech
             Profile p = person.File;
             if (TalentRules.OfferOpen(p, day))
             {
-                return TechText.T("reallife_roles_state_offer");
+                return TechText.T("reallife_roles_state_offer_day", "day", p.PoachDay.ToString());
             }
             if (p.NoticeEnd > 0)
             {
@@ -208,7 +205,9 @@ namespace RealLifeOverhaul.Tech
             }
             if (p.RaiseAsk > 0)
             {
-                return TechText.T("reallife_roles_state_asks", "percent", TechText.Bp(p.RaiseAsk));
+                int by = RolesOverview.WaitDay(p, day, false);   // the day the to do list gives it
+                return by != RolesOverview.NoDay ? TechText.Fill("reallife_roles_state_asks_day", "percent", TechText.Bp(p.RaiseAsk), "day", by.ToString())
+                    : TechText.T("reallife_roles_state_asks", "percent", TechText.Bp(p.RaiseAsk));
             }
             if (TalentRules.CanPromote(p, day, year, person.MainPoints))
             {
@@ -225,6 +224,10 @@ namespace RealLifeOverhaul.Tech
             if (seat != Seat.Fine)
             {
                 return TechText.T(seat == Seat.NoDesk ? "reallife_roles_state_no_desk" : "reallife_roles_state_no_shift");
+            }
+            if (FirmManagerRules.WearingThin(p.Burnout, FirmManagerCatalogue.SeesThroughAt))
+            {
+                return TechText.T("reallife_roles_state_burnout");
             }
             return TechText.T("reallife_roles_state_fine");
         }
@@ -261,21 +264,24 @@ namespace RealLifeOverhaul.Tech
             return read.Desks.For(person.Game) > 0 ? Seat.NoShift : Seat.NoDesk;
         }
 
+        /// <summary>The same for the Tech app's to do list; <paramref name="anew"/> reads the shifts and desks of each business again, the first time it is asked for.</summary>
+        internal void SeatFlags(Person person, bool anew, out bool noDesk, out bool noShift)
+        {
+            _seatPage += anew ? 1 : 0;
+            Seat seat = SeatOf(person);
+            noDesk = seat == Seat.NoDesk;
+            noShift = seat == Seat.NoShift;
+        }
+
         private void WriteFile(InfoBox box, Person person, int day, int year)
         {
             Profile p = person.File;
             RoleDef r = p.Def;
             box.Title(person.Name);
             bool offer = TalentRules.OfferOpen(p, day);
-            if (offer)
-            {
-                box.Line(TechText.Fill("reallife_roles_file_offer", "rival", p.PoachBy, "percent", TechText.Bp(p.PoachBp), "day", p.PoachDay.ToString()));
-            }
-            else if (p.RaiseAsk > 0)
-            {
-                box.Line(TechText.Fill("reallife_roles_file_asks", "percent", TechText.Bp(p.RaiseAsk), "day", p.AskEnd.ToString()));
-            }
-            else if (p.NoticeEnd > 0)
+            WriteWaits(box, person, day, offer);   // a rival's offer or a raise asked, with its buttons, in a card of its own (Overview.cs)
+            box.Section("reallife_roles_file_sec_work");
+            if (!offer && p.RaiseAsk <= 0 && p.NoticeEnd > 0)
             {
                 box.Line(TechText.T(LeaveKey(p), "day", p.NoticeEnd.ToString()));
             }
@@ -288,9 +294,11 @@ namespace RealLifeOverhaul.Tech
             }
             Feed feed = StudioFeeds.Of(r);   // what the role does for a game: the production card's own sort of roles
             box.Line(TechText.Fill(StudioFeeds.RoleKey(feed), "parts", PartsLine(feed), "role", TechText.Role(p.Role)));
+            box.Section("reallife_roles_file_sec_skills");
             box.Line(TechText.Fill("reallife_roles_file_skills", "a", TechText.Skill(r.SkillA), "a_score", TechText.Score(p.A), "b", TechText.Skill(r.SkillB), "b_score", TechText.Score(p.B)));
             box.Line(TechText.Fill("reallife_roles_file_background", "years", TechText.Years(p.YearsDays + (day - p.Joined) * 365 / System.Math.Max(60, year)), "school", TechText.School(p.School),
                 "certs", TechText.Certs(p)));
+            box.Section("reallife_roles_file_sec_pay");
             box.Line(TechText.Fill("reallife_roles_file_feel", "morale", TechText.Mille(p.Morale), "burnout", TechText.Mille(p.Burnout), "work", TechText.Work(p.Work)));
             // The game's payroll is charged at the city's prices, so both figures are named at them; the mod's own payroll is charged as written.
             int paid = person.Game != null ? TalentGame.PaidCents(person.Game) : p.GameWage;
@@ -299,22 +307,6 @@ namespace RealLifeOverhaul.Tech
             box.Line(p.Rating > 0
                 ? TechText.Fill("reallife_roles_file_review", "rating", p.Rating.ToString(), "day", p.ReviewDay.ToString())
                 : TechText.T("reallife_roles_file_review_none", "day", p.ReviewDay.ToString()));
-            string key = p.Id;
-            if (offer || p.RaiseAsk > 0)
-            {
-                Transform answer = box.ButtonRow();
-                if (offer)
-                {
-                    InfoBox.Button(answer, InfoBox.Positive, "reallife_roles_button_match", () => Do(() => _director.AnswerRival(key, true)));
-                    InfoBox.Button(answer, InfoBox.Negative, "reallife_roles_button_let_them", () => Do(() => _director.AnswerRival(key, false)));
-                }
-                else
-                {
-                    int ask = p.RaiseAsk;
-                    InfoBox.Button(answer, InfoBox.Positive, "reallife_roles_button_give", () => Do(() => _director.GiveRise(key, ask)));
-                    InfoBox.Button(answer, InfoBox.Negative, "reallife_roles_button_refuse", () => Do(() => _director.RefuseRise(key)));
-                }
-            }
             Transform more = box.ButtonRow();
             InfoBox.Button(more, InfoBox.Positive, "reallife_roles_button_career", () => Page(PageCareer));
             InfoBox.Button(more, InfoBox.Additional, "reallife_roles_button_contract", () => Page(PageContract));

@@ -9,7 +9,8 @@ namespace RealLifeOverhaul.Tech
     public sealed partial class RolesApp
     {
         public const string ApplicantRow = "app:";
-        private const string AdRow = "ad:", NewAdRow = "newad", FamilyRow = "fam:", SearchRow = "srch:", NewSearchRow = "newsearch";
+        internal const string NewAdRow = "newad";
+        private const string AdRow = "ad:", FamilyRow = "fam:", SearchRow = "srch:", NewSearchRow = "newsearch";
 
         private static readonly int[] PayBands = { 900, 1000, 1100, 1200, 1350 };   // thousandths of the going rate an ad's top pay can be set at
         private static readonly int[] OfferBands = { 900, 950, 1000, 1050, 1100, 1200 };
@@ -93,6 +94,14 @@ namespace RealLifeOverhaul.Tech
         private void WriteNewAd(InfoBox box, int day, int open)
         {
             TalentGame.Businesses(_places);
+            for (int i = 0; _adWanted != null && i < _places.Count; i++)
+            {
+                if (TalentGame.Place(_places[i]) == _adWanted)
+                {
+                    _adPlace = i;   // the shortage's firm, once: the player may choose another
+                }
+            }
+            _adWanted = null;
             box.Title(TechText.T("reallife_hire_new_title"));
             if (_places.Count == 0)
             {
@@ -101,6 +110,10 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             _adPlace = Mathf.Clamp(_adPlace, 0, _places.Count - 1);
+            if (_adReason != null && _adRole == _adForRole && TalentGame.Place(_places[_adPlace]) == _adFor)
+            {
+                box.Line(_adReason);   // why: the shortage it was opened for, while its place and role are chosen
+            }
             RoleDef r = TalentCatalogue.Role(_adRole);
             _adLevel = TalentCatalogue.Clamp(_adLevel, r.LeastLevel, r.MostLevel);
             int going = _director.GoingFor(r.Id, _adLevel);
@@ -147,6 +160,7 @@ namespace RealLifeOverhaul.Tech
                     if (_director.PostAd(place, role, level, least, most, skill, work, days, boost))
                     {
                         _picked = null;
+                        _adReason = null;
                     }
                 }));
             }

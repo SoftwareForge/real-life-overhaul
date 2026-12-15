@@ -596,7 +596,8 @@ internal static partial class Program
         string director = ModSource(@"Tech\TechDirector.Manager.cs"), moves = ModSource(@"Tech\TechDirector.RoleMoves.cs"), people = ModSource(@"Tech\TechDirector.People.cs");
         string roles = ModSource(@"Tech\TechDirector.Roles.cs"), assign = ModSource(@"Tech\TechDirector.Assign.cs"), main = ModSource(@"Tech\TechDirector.cs"), studio = ModSource(@"Tech\TechDirector.Studio.cs");
         string studioDesk = ModSource(@"Tech\TechDirector.StudioDesk.cs"), sectorDesk = ModSource(@"Tech\TechDirector.SectorDesk.cs"), tests = ModSource(@"Tech\TechDirector.ManagerTests.cs");
-        string team = ModSource(@"Tech\People\RolesApp.Team.cs"), oldMoves = ModSource(@"Tech\People\RolesApp.Moves.cs"), hiring = ModSource(@"Tech\People\RolesApp.Hiring.cs");
+        string team = ModSource(@"Tech\People\RolesApp.Team.cs") + ModSource(@"Tech\People\RolesApp.Overview.cs");
+        string oldMoves = ModSource(@"Tech\People\RolesApp.Moves.cs"), hiring = ModSource(@"Tech\People\RolesApp.Hiring.cs");
         string live = ModSource(@"Ui\Work\RolesLive.People.cs"), liveMoves = ModSource(@"Ui\Work\RolesLive.Moves.cs"), liveHead = ModSource(@"Ui\Work\RolesLive.cs"), liveNew = ModSource(@"Ui\Work\RolesLive.cs");
         string rules = ModSource(@"Tech\People\RoleMoveRules.cs") + ModSource(@"Tech\People\FirmManagerRules.cs") + ModSource(@"Tech\Studio\StudioFeeds.cs");
         string views = ModSource(@"Tech\Studio\StudioViews.cs"), crew = ModSource(@"Tech\Studio\StudioRules.cs");

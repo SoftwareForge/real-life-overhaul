@@ -71,6 +71,7 @@ namespace RealLifeOverhaul.Sessions
             Logger?.Info("Sessions check (desk): " + _here.Name + ": " + _desks + " computer workstation(s), " + _free + " nobody is rostered at; the owner's desk "
                          + (_desk != null ? "is the first of those by the layout's ids at " + _desk.transform.position.ToString("F1", CultureInfo.InvariantCulture) : "is missing")
                          + ": " + (_desk != null || _free == 0 ? "PASS" : "FAIL"));
+            FarCheck();
             DeskTold();
         }
 

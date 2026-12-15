@@ -208,6 +208,19 @@ namespace RealLifeOverhaul.Tech
         public static bool Match(int offerBp, int ceilingBp) => offerBp > 0 && offerBp <= ceilingBp;
 
         /// <summary>
+        /// Whether the manager of their firm answers this person's request for a raise on the next morning: the raises duty, somebody who can act in the post
+        /// (<paramref name="there"/>), never their own, no more than they agree alone, and no rise too lately. <paramref name="playerLimitBp"/> is the player's own limit.
+        /// </summary>
+        public static bool Agrees(ManagerPost post, bool there, Profile p, int playerLimitBp, int day) => Answers(post, there, p)
+            && p.RaiseAsk > 0 && p.RaiseAsk <= Ceiling(playerLimitBp) && TalentRules.CanRise(p, day);
+
+        /// <summary>The same for a rival's offer to them; <paramref name="gameOffer"/>: the game's own offer is open too, and then decides alone.</summary>
+        public static bool Matches(ManagerPost post, bool there, Profile p, bool gameOffer, int playerLimitBp, int day) => Answers(post, there, p)
+            && TalentRules.OfferOpen(p, day) && Match(p.PoachBp, OfferCeiling(playerLimitBp)) && !TalentRules.GivesWay(p, gameOffer);
+
+        private static bool Answers(ManagerPost post, bool there, Profile p) => post != null && there && post.Has(FirmManagerCatalogue.DutyRaises) && post.Id != p.Id;
+
+        /// <summary>
         /// The applicant a manager offers: of those whose ask is within the going rate's ceiling, the best by what they judge them by (the true skill from
         /// <see cref="FirmManagerCatalogue.SeesThroughAt"/> points of skill, else the skill a CV claims), the lower ask next, the id last. -1 for none.
         /// </summary>

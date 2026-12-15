@@ -268,7 +268,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     TellTech(NotificationType.Info, o.Hire ? "reallife_exit_note_hire" : "reallife_exit_note_offer",
                         Data("firm", firm.File.Name, "buyer", o.Name, "amount", TechText.Cents(Level(o.Price)), "day", o.Lapse.ToString(CultureInfo.InvariantCulture)),
-                            TabFunding, ExitRow + place);
+                            TabFunding, ExitRow + place, TodoKind.OfferToBuy);
                     Logger?.Info("Tech: " + o.Name + " offers " + TechText.Cents(Level(o.Price)) + (o.Hire ? " for the team of " : " for ") + firm.File.Name + " on day "
                         + day + " (growth " + growthBp
                                  + " bp a month, value " + TechText.Cents(Level(value)) + "), standing to day " + o.Lapse + ".");

@@ -7,34 +7,33 @@ namespace RealLifeOverhaul.Tech
     {
         public static readonly TableSpec Off = new TableSpec("Tech", "Off").Column("reallife_tech_col_firm", 600f, TableSort.None, flexible: true);
 
-        /// <summary>Firms: 0 firm, 1 kind, 2 people, 3 points a day, 4 products, 5 contracts, 6 takings over 30 days, 7 recurring a month, 8 reputation.</summary>
+        /// <summary>Firms: 0 firm, 1 kind, 2 state, 3 to do, 4 short of, 5 people, 6 contracts, 7 products, 8 takings over 30 days (FirmOverview.Cells, but the money).</summary>
         public static readonly TableSpec Firms = new TableSpec("Tech", "Firms")
-            .Column("reallife_tech_col_firm", 330f, TableSort.Text, flexible: true)
-            .Column("reallife_tech_col_kind", 280f, TableSort.Text)
-            .Column("reallife_tech_col_people", 150f, TableSort.Number)
-            .Column("reallife_tech_col_points", 180f, TableSort.Number)
-            .Column("reallife_tech_col_products", 160f, TableSort.Number)
+            .Column("reallife_tech_col_firm", 300f, TableSort.Text, flexible: true)
+            .Column("reallife_tech_col_kind", 260f, TableSort.Text)
+            .Column("reallife_tech_col_state", 220f, TableSort.Number)
+            .Column("reallife_tech_col_todo", 130f, TableSort.Number)
+            .Column("reallife_tech_col_short", 260f, TableSort.Text)
+            .Column("reallife_tech_col_people", 140f, TableSort.Number)
             .Column("reallife_tech_col_contracts", 170f, TableSort.Number)
-            .Column("reallife_tech_col_month", 230f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_recurring", 230f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_reputation", 190f, TableSort.Number, right: true)
+            .Column("reallife_tech_col_products", 160f, TableSort.Number)
+            .Column("reallife_tech_col_month", 230f, TableSort.Money, sums: true, right: true)
             .Empty("reallife_tech_empty_firms");
 
         // row kinds: where a product stands
         public const int Building = 0, OnSale = 1, Withdrawn = 2;
         private static readonly string[] ProductKinds = { "reallife_tech_kind_building", "reallife_tech_kind_on_sale", "reallife_tech_kind_withdrawn" };
 
-        /// <summary>Products: 0 product, 1 firm, 2 kind, 3 stage, 4 features against the rival's, 5 customers, 6 recurring a month, 7 quality, 8 bugs.</summary>
+        /// <summary>Products: 0 product, 1 firm, 2 stage, 3 next step, 4 expected, 5 needs, 6 customers, 7 a month (ProductPage.Cells, but the money).</summary>
         public static readonly TableSpec Products = new TableSpec("Tech", "Products")
-            .Column("reallife_tech_col_product", 300f, TableSort.Text, flexible: true)
-            .Column("reallife_tech_col_firm", 280f, TableSort.Text)
-            .Column("reallife_tech_col_kind", 260f, TableSort.Text)
-            .Column("reallife_tech_col_stage", 200f, TableSort.Text)
-            .Column("reallife_tech_col_features", 200f, TableSort.Number)
-            .Column("reallife_tech_col_customers", 200f, TableSort.Number)
-            .Column("reallife_tech_col_recurring", 220f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_quality", 160f, TableSort.Number)
-            .Column("reallife_tech_col_bugs", 140f, TableSort.Number, right: true)
+            .Column("reallife_tech_col_product", 290f, TableSort.Text, flexible: true)
+            .Column("reallife_tech_col_firm", 250f, TableSort.Text)
+            .Column("reallife_tech_col_stage", 220f, TableSort.Text)
+            .Column("reallife_tech_col_next_step", 240f, TableSort.Text)
+            .Column("reallife_tech_col_expected", 200f, TableSort.Number)
+            .Column("reallife_tech_col_needs", 260f, TableSort.Text)
+            .Column("reallife_tech_col_customers", 180f, TableSort.Number)
+            .Column("reallife_tech_over_month", 220f, TableSort.Money, sums: true, right: true)
             .Filter("reallife_tech_all_stages", ProductKinds)
             .Empty("reallife_tech_empty_products");
 
@@ -42,16 +41,16 @@ namespace RealLifeOverhaul.Tech
         public const int Waiting = 0, UnderWay = 1, Finished = 2;
         private static readonly string[] WorkKinds = { "reallife_tech_kind_waiting", "reallife_tech_kind_under_way", "reallife_tech_kind_finished" };
 
-        /// <summary>Contracts: 0 client, 1 work, 2 firm, 3 value, 4 progress, 5 due, 6 satisfaction, 7 stage.</summary>
+        /// <summary>Contracts: 0 client, 1 work, 2 firm, 3 progress or stage, 4 due or the last day to answer, 5 expected, 6 needs, 7 value (WorkPage.Cells, but the value).</summary>
         public static readonly TableSpec Contracts = new TableSpec("Tech", "Contracts")
             .Column("reallife_tech_col_client", 330f, TableSort.Text, flexible: true)
-            .Column("reallife_tech_col_work", 300f, TableSort.Text)
-            .Column("reallife_tech_col_firm", 260f, TableSort.Text)
-            .Column("reallife_tech_col_value", 230f, TableSort.Money, sums: true)
-            .Column("reallife_tech_col_progress", 180f, TableSort.Number)
+            .Column("reallife_tech_col_work", 280f, TableSort.Text)
+            .Column("reallife_tech_col_firm", 240f, TableSort.Text)
+            .Column("reallife_tech_col_progress", 190f, TableSort.Number)
             .Column("reallife_tech_col_due", 170f, TableSort.Number)
-            .Column("reallife_tech_col_satisfaction", 190f, TableSort.Number)
-            .Column("reallife_tech_col_stage", 230f, TableSort.Text, right: true)
+            .Column("reallife_tech_col_expected", 210f, TableSort.Number)
+            .Column("reallife_tech_col_needs", 260f, TableSort.Text)
+            .Column("reallife_tech_col_value", 210f, TableSort.Money, sums: true, right: true)
             .Filter("reallife_tech_all_contracts", WorkKinds)
             .Empty("reallife_tech_empty_contracts");
 

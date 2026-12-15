@@ -308,6 +308,7 @@ namespace RealLifeOverhaul.Tech
                     if (g != null && !g.BonusDone)
                     {
                         g.Bonus = StudioRules.Clamp(value, 0, StudioCatalogue.BonusPool.Length - 1);
+                        g.BonusAsked = true;
                     }
                     break;
                 case StudioAct.Leads:

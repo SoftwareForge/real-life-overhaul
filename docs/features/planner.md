@@ -55,6 +55,11 @@ Planner/
 
   To add one: a class in `Sources/` and one entry in `PlannerDirector._sources`; or, for a feature the Planner is not to know of, a class in the pairing's file in `Scripts/Wiring` given to `PlannerDirector.AddSource` (the Finance rows: `Wiring/EconomyLinks`).
 
+- **The tech firms' tasks.** `techfirms` (`Wiring/Wiring.TechPlanLinks.cs`, `Tech/Todo/TodoPlan.cs`): each task of the Tech app's To do list that has a day is an all-day entry under work on that day, its title the task's words and the firm's name where the Planner shows a place; a group is one entry. It runs only while the tech firms run.
+  The hourly look (no texts) reads the director's kept list (`TechDirector.TodoKept()`) and makes no build of its own; the Tech badge builds that list a second after each change of the firms and each morning, never per frame. The Planner page, its morning line and a due reminder want texts and take the fresh list (`TechDirector.Todo()`), built there only if something changed since; so the tasks also show with the RLO interface on, where no badge builds it.
+  It makes no reminder itself, and the player can set one on an entry as on any other. The entries have no press: a Planner entry has no action field and no Planner source can open an app from an entry, so nothing opens from them. The calendar has a tech source of its own, so the id is not in the calendar's list of the Planner's sources.
+  A late task shows on its own, past day (when the Planner looks that far back), not on today; a task with no day (ongoing, "when you like") is not shown. With the RLO interface (`Scripts/Ui`) on the tasks still show, though Tech has no To do tab there: they are real deadlines.
+
 - **Entries.** Who an entry is (`EntryId`: source, two numbers) must be the same every time it is collected, or its reminder is dropped as "gone".
   Texts are filled only when the list asks (`WantText`).
 - **Reminders.** One per entry: 15, 30 or 60 minutes before, at the time, 18:00 the day before, or when to leave (its hour less the way, kept with it).

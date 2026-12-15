@@ -140,7 +140,8 @@ namespace RealLifeOverhaul.Tech
                 }
                 if (SectorRules.SpikeDay(_sector, day) && HasCentres())
                 {
-                    TellTech(NotificationType.Warning, "reallife_tech_mkt_note_spike", Data("tariff", TechText.Mille(_sector.SpikeFactor), "day", TechText.Day(_sector.SpikeUntil)), TabInfra, null);
+                    TellTech(NotificationType.Warning, "reallife_tech_mkt_note_spike", Data("tariff", TechText.Mille(_sector.SpikeFactor), "day", TechText.Day(_sector.SpikeUntil)),
+                        TabInfra, null, TodoKind.SessionSpike);
                 }
             }
             SectorPulls(day, cycle);

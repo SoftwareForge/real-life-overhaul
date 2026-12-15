@@ -97,6 +97,73 @@ Only the player's own firms, products and professionals are touched. Every roll 
 
 A firm's page (the Tech app and the RLO interface draw the same sections, `SectorViews.Team`) puts a line under each team line saying what the role can give and how many people it takes (`TeamNeedRules`, game-free). Every figure a team gives grows by a curve that never quite reaches its top, so there is no head count for exactly 100%: the line gives the people for half and for nine tenths of the most, how many more than you have that is, and what one more person adds now. Support and testers have ceilings and are exact; builders have none and say what each adds. The way up (`TechPathViews`) explains each of its seven steps, lists what is met and what is not with the figures, and says what a finished step gave. Checks: `--techplan29`.
 
+## What needs you, and when it is done (the To do tab and the new pages)
+
+With **Living population** on and the RLO interface (`Scripts/Ui`) off, the Tech app answers three questions: what needs me, by when, and who can do it. With the RLO interface on, Tech works as it did before and none of this shows there (the Planner is the one exception, see `planner.md`). Nothing here changes a rule, a price, a date or a chance; it reads the state that is and adds three small conveniences: handing a meeting to a manager from Tech, a job ad filled in beforehand, and a notice that opens its task. The design is in `docs/superpowers/specs/2026-12-14-tech-overview-design.md`.
+
+```
+Tech/Todo/                      all game-free and compiled by EconomyCheck (--tech-todo) except the TechApp.* parts
+  the rules                       TodoList (a task, its urgency, its button), TodoRules (grouping, order, days, tab numbers), TodoLines (the words and buttons rows are written with),
+                                  TodoWorld (the firms as the collectors read them), TodoSources (runs the collectors, each guarded)
+  the collectors                  TodoWork (contracts), TodoProducts (products, games, the register), TodoPeople, TodoHiring, TodoMoney, TodoExits, TodoStartups, TodoInfra,
+                                  TodoMeetings (missing roles and the desk meetings nothing else took in; always last)
+  the forecast and the gaps       FirmWeek (the usual week), FirmForecast (the days ahead), TechShort (the roles a firm lacks), TeamGaps, FirmToday (where today's points go)
+  the pages                       OverPage (a first page as data), WorkPage (contract), ProductPage, FirmOverview, RolesOverview (Open Roles), TodoColumns (tabs, table, chip), TodoPlan (Planner)
+  drawing                         TechApp.Todo, TechApp.Work, TechApp.Firm; the director's parts are TechDirector.Todo, .TodoRead (fills the world), .TodoDo (the presses)
+```
+
+### The To do tab
+
+- **Where.** First in the row: To do, Firms, Products, Contracts, Startups, Funding, Infra. Opening Tech from the phone shows To do with nothing picked; opened for something (a notice, the calendar) it shows that. The old tabs keep their numbers; To do is number 6 and only stands first (`TodoTabs`). The label carries the count, "To do (5)", and the phone badge counts the same: the tasks that are late or costing and those you must decide. Tasks that are only "When you can", and what is under way, are not counted.
+- **A task** is one thing at a tech firm, startup or data centre that waits for the player: an offer, a late contract, a rival's offer to a professional, a raise asked, applicants, a term sheet, a desk meeting, a centre without power, and so on. Three urgencies: **Now** (late or costing), **To decide** (runs out on a day) and **When you can**. A fourth, **Under way** (a shortage you already acted on), stands last in grey. Order: urgency, then day, then firm. The filter is All / Now / To decide / When you can.
+- **Columns.** What, Firm, When ("2 days late" red, "Today" and "Tomorrow" orange, "In 5 days", "Ongoing", "When you like" grey), What to do, Who ("You, here", "You, at the desk", "You or Anna Reyes", "You, at the office", "You, in Contacts").
+- **With a task picked** the box shows a chip, three short cards (What it is, If you leave it, Who) and a green button that does the thing or leads to it ("Find 1 engineer", "Take it on", "Go to the desk"), a grey one that opens the thing itself, and a red one only where the answer is yes or no. A button does directly only what the page behind it would do without a question; where that page asks first or needs a choice, the button opens that page. With nothing picked: how many are late or costing, wait for you, and can wait; "Handled by your managers: 3"; and every firm with its state, pressing one opens its page. With no task: "Nothing needs you today."
+- **Groups.** Four or more tasks of one kind at one firm are one row ("5 ask for a raise") with the earliest day; its box lists up to six, its button opens the place where they are dealt with. A rival's offer to a person, the game's own offer to a person, and a late contract always keep their own row (`TodoRules.Never`); promotions, near burnout and applicants are one row a firm. A group row counts once in the tab and the badge.
+- **Managers.** What a manager at work takes over is not a row; it is part of "Handled by your managers". If that manager is off sick, on notice, gone or not at work, it is a row again and Who says why. Two managers exist and stay apart: sessions are taken by the manager of the Company app (`SessionBridges.ManagerAt`), raises and hiring by the manager named in Tech (`ManagerOf`). For a session it is only known that nobody is at work: "Your manager is not at work."
+- **One thing, one row.** Where a desk session and a state are about the same thing, only the state's row shows (offer and tender with the pitch, milestone, concept and playtest, board question, bake-off, offer to buy and roadshow, centre down with its review); the session is its grey button, or its green one where only the desk can do it. If nobody can work at a firm, that is one row above its late contracts, which name it. A late contract is not also "will be late".
+- **Notices.** A press on a Tech notice opens the task it is about (same thing, same firm), otherwise the page it opened before. A notice that names only a firm opens a task only if it names the kind of task as well (`TodoRules.Told`). The daily reminder of waiting sessions opens To do when the first waiting is at a tech firm. Open Roles' notices still open the person.
+- **Not tasks**, because they are news or a chance: price war, a bid or payment still awaited, salary that could be drawn, cloud or stock listing possible, no manager named, "more designers would help". They stay on their pages. Sessions at businesses that are not tech firms are not listed.
+- **Build.** Nothing per frame. The list is built when Tech is shown, when its data changes while shown, once an hour, and for the badge a second after a change (`TechDirector.Todo`); the director keeps it and the Planner and Open Roles read the kept one. Under 10 ms is the aim; with Developer diagnostics on a build logs `Tech to do check (day N): R rows over F firms in X ms, wanted under 10 ms: PASS` (or SLOW). A collector that fails drops its own rows, is logged once a session and never takes the app down.
+
+### The forecast
+
+`FirmForecast` walks the coming days of a firm in the order the real day uses: active contracts first in list order (`FirmsRules.Need` and `Give`, called on copies), the rest of the engineering to products by share. It gives each contract its finish day and each product the day of its next feature or launch, and looks 180 days ahead; beyond that, or with no progress, the page says "Not at this pace". An expected day is always "at today's pace".
+
+- **A usual week.** Yesterday's crew is nothing after a day off, so each firm remembers, for each of the seven weekdays, the engineering, design, web and testing points of the last such day and how many builders and designers it had then (`FirmWeek`). A coming weekday brings its remembered points scaled by the people there now over those there then; a weekday not yet seen brings the average of those seen, a weekend day not yet seen nothing. Until a working day has been seen the pages say "Known after the first working day" and nothing is called late or short ahead of time.
+- **What it leaves out:** chance (scope changes, sickness, outages), sprints, a big customer's diverted points (`BigDivertDays`), desk training runs, and that a model held back for safety checks still gets its share of the points.
+
+### Shortages
+
+A firm is short of N engineers (or designers) when N is the fewest more people, each bringing what one there brings on average (`TeamNeedRules.BuilderEach`), with whom every active project is done by its target.
+
+- **The target day** is the contract's due day, or the day it would be done with any number of people if that is later. A project already late gets a week from now to catch up. The day's own `Need` is not used: it asks for everything at once from a late contract and carries a fifth of margin.
+- **A contract is threatened** (and a task) when its forecast finish is after its target. One that is on time is "Covered", whatever others lack. Its page shows the expected day in any case.
+- At most 20 people are tried; beyond that the page says "20 or more". The client named as the reason is the first whose day is missed.
+- **Products** have no builder need, so none is invented: only nobody building is a shortage. Support and testers have a real need and are shown as have against need. A firm with nobody at all gets one "first hire" row.
+- **Under way.** Accepted hires who have not started take their number off the shortage ("Help starts on day 219"). With an open ad, a search for that kind of role or a manager looking, the row is Under way ("Ad runs until day 219, 4 applicants") and its button opens the applicants or the ad instead of a second one. When the ad ends with the shortage still there, the row is back. An SRE or security ad also counts for builders.
+- Contracts need branding designers (a branding project), engineers with web designers helping (a website), engineers otherwise.
+
+### The three first pages
+
+Contract, product and firm have one form: title, chip and subtitle, **Where it stands**, **What it needs**, what is behind it, buttons. The old page is behind a grey button with a Back button, so nothing is lost: **Details** for a contract and a firm, **Settings** for a product. A studio's game keeps its own page, and Startups, Funding, Infra, competitors, a new product and the whole studio page are as before. Page, list and tables read the same rows and numbers, so they cannot tell different stories.
+
+- **Contract** (`WorkPage`): a bar with percent and points, Due, Expected at today's pace, the client's satisfaction for a managed service; for an offer or tender, the last day to answer and whether the firm could take it; the points a day it gets against those that would be in time; who is short or "Covered"; who worked yesterday (up to four names). Giving a contract up is on Details.
+- **Product** (`ProductPage`): a bar to the next feature or the launch with the expected day, customers, money a month, quality and bugs; builders with their points a day, support and testers as bars; one line against the rivals (sector on); Launch or find people. Price, marketing, share, training, segment, rename, withdraw and the market in full are on Settings.
+- **Firm** (`FirmOverview`): up to five of its tasks (a press opens the task), the team with the points of a usual working day and "Short of 2", support and testers as bars, where today's points go (contracts, products, left over), and the line "Your people here work as one team. Contracts come first, products share the rest." Recurring money and reputation stand in a card of their own. Its green button is the most urgent step. Closing, rivals, a new product, the register and the points of each product are on Details.
+- **The tables.** Contracts: Client, Work, Firm, Progress, Due, Expected, Needs, Value. Products: Product, Firm, Stage, Next step, Expected, Needs, Customers, A month. Firms: Firm, Kind, State, To do, Short of, People, Contracts, Products, 30 days. Needs says "Covered" (green) or the worst gap. The firm's State is one rule for the table, the page and the To do overview: Needs you (red or orange), To do, Under way, and Fine only when it has no task. Short of reads the same gaps as the page bars. Satisfaction, kind, features, quality, bugs and points moved to the pages.
+
+### Known gaps
+
+- With desk sessions off, a studio's milestone and playtest have no row: their only action is at the desk. A tender none of the player's firms can take, and a game held back for a release day still to come, have none either.
+- A studio game that gets no points because contracts take them all is not flagged.
+- The tester row in the To do list asks only when there are none at all and four or more builders. The page, the Firms table's Short of and Open Roles' Missing now show any tester gap (rulings R, W and Z), so a firm can read Fine with an orange "1 tester" in Short of.
+- A group row counts once in the tab and the badge, however many it holds; Open Roles' Waiting for you counts people.
+- A late job due on a weekend can end the Monday after whatever the staff; the list says nothing, the page shows the expected day in orange.
+- The forecast leaves out what is named above. The deadline of the game's own complaint was not verified, so its row says no day.
+- Not run in the game by the build machine: how the tab, the pages and the columns fit (Portuguese and Chinese too) is for the first play session.
+
+Checks: EconomyCheck `--tech-todo` (`TechTodo*Checks.cs`): every kind of task at its border day, grouping and order, managers present, sick and absent, the forecast against the real day's rules run forward for several contracts in one pool and over a weekend, a late contract asking for a sensible number, hires and open ads changing a shortage, a save without the new fields, a firm with nobody, the pages against the list and the tables, the notices, Open Roles, the Planner source and the texts in three languages. In the game, with Developer diagnostics on, look for `Tech to do check`.
+
 ## Cost
 
 Nothing per frame. The markets run inside the firms' day: a pass over the eight markets and the rival products, and a product's day each (EconomyCheck: 48 products and the rivals under 0.5 ms a day; the save's line written and read in under 2 ms). The city is read once a game day. A page builds its screen when drawn.

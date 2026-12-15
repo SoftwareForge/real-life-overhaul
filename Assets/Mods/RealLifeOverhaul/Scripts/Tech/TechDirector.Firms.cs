@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Tech
         public int OwnMinutes;        // the owner's minutes at a desk here yesterday (OwnDeskRules), as the day's crew read them
         public int OwnPoints;         // ...the points they gave the crew, before its connection
         public int OwnRole = -1;      // ...and the role they worked as; -1 when they did not work here or could not count
+        public Crew Own;              // ...and their share of Crew's points, after its connection
         public int Contracted;        // the engineering points the client contracts took of its last day, before its products had theirs
     }
 
@@ -92,6 +93,7 @@ namespace RealLifeOverhaul.Tech
             }
             _firmsOn = false;
             _firms.Clear();
+            ForgetTodo();
             if (!unloading && _techApp != null)
             {
                 _techApp.Remove();
@@ -382,7 +384,27 @@ namespace RealLifeOverhaul.Tech
                 firm.Mbps = TechBridges.PlanMbpsAt(firm.Reg);
                 firm.Net = FirmsRules.Connection(firm.File.Kind, firm.Mbps);
                 FirmsRules.Connected(ref c, firm.Net);
+                FirmsRules.Connected(ref own, firm.Net);
                 firm.Crew = c;
+                firm.Own = own;
+            }
+        }
+
+        // Crews() counted the hours of the day before: each firm's usual week keeps them, with the builders and designers as the team lines count them
+        // (the ML people stand apart there, but their points are engineering: FirmsRules.Join).
+        private void KeepWeeks(int workedDay)
+        {
+            try
+            {
+                for (int i = 0; i < _firms.Count; i++)
+                {
+                    SectorTeam team = TeamAt(_firms[i].File.Place);
+                    _firms[i].File.Week.Saw(workedDay, _firms[i].Crew, team.Builders + team.Ml, team.Designers, _firms[i].Own);
+                }
+            }
+            catch (Exception e)
+            {
+                Logger?.Info("Tech: the usual week could not be kept (" + e.Message + ").");
             }
         }
 
@@ -397,6 +419,7 @@ namespace RealLifeOverhaul.Tech
             AssignDay(day);
             Crews();
             OwnShareChecked(day);
+            KeepWeeks(day - 1);
             _taken.Clear();
             _behind.Clear();
             int cycle = HiringGame.Cycle;

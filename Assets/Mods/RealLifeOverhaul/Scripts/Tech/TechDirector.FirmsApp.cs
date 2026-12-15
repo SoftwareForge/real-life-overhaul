@@ -48,7 +48,7 @@ namespace RealLifeOverhaul.Tech
             _techView = view;
             _firmPage = new StudioPageApp(this);   // a firm's whole page, opened from its page in this app
             _firmPage.Install();
-            PhoneApp.Wants[TechAppId] = RealLifeOverhaul.Ui.TechLive.WantFrom;   // a calendar entry opens the app on its tab and row
+            PhoneApp.Wants[TechAppId] = TechWanted;   // a calendar entry opens the app on its tab and row
             RealLifeOverhaul.Ui.UiShell.Face(_techApp, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick); the old pages stay the way back
             TechBadge();
         }
@@ -57,8 +57,9 @@ namespace RealLifeOverhaul.Tech
         {
             if (_techApp != null && _techView != null)
             {
-                RealLifeOverhaul.Ui.TechLive.Want(tab, pick);
-                _techView.Want(tab, pick);
+                bool todo = tab == TabTodo;   // the RLO interface has no such tab: its Firms tab stands for it
+                RealLifeOverhaul.Ui.TechLive.Want(todo ? TabFirms : tab, todo ? null : pick);
+                _techView.Want(todo && TechKit ? TabFirms : tab, todo && TechKit ? null : pick);
                 _techApp.Open();
             }
         }
@@ -74,6 +75,7 @@ namespace RealLifeOverhaul.Tech
                 ReadPeople(Save.Day);
                 ReadFirms(Save.Day);
                 Crews();
+                _todoOld = true;
                 TechBadge();
                 return true;
             }
@@ -108,7 +110,12 @@ namespace RealLifeOverhaul.Tech
         {
             if (_techApp != null)
             {
-                _techApp.SetBadge(_techApp.Showing ? 0 : TechWaiting());
+                bool list = !_techApp.Showing && !TechKit;
+                _badgeWaits = list && !TodoFresh();   // the list is built on the timer's next second (KeepTodoBadge), not in the middle of the day's work
+                if (!_badgeWaits)
+                {
+                    _techApp.SetBadge(_techApp.Showing ? 0 : list ? _todo.Badge : TechWaiting());
+                }
             }
         }
 
@@ -123,10 +130,13 @@ namespace RealLifeOverhaul.Tech
             TechBadge();
         }
 
-        /// <summary>A notification of the game's that opens the Tech app on a tab with a row picked.</summary>
-        internal void TellTech(NotificationType type, string key, Dictionary<string, string> data, int tab, string pick)
+        /// <summary>
+        /// A notification of the game's that opens the Tech app on a tab with a row picked, or on the to do list's task about it. Where the pick names only a firm, or nothing,
+        /// that takes the kind of task the notice announces (<paramref name="about"/>); without it the notice is plain news and opens the page.
+        /// </summary>
+        internal void TellTech(NotificationType type, string key, Dictionary<string, string> data, int tab, string pick, TodoKind? about = null)
         {
-            Notifications.Show(type, key, data, 10f, null, Guard.Wrap(() => OpenTech(tab, pick)), true, false);
+            Notifications.Show(type, key, data, 10f, null, Guard.Wrap(() => OpenTold(tab, pick, about)), true, false);
         }
 
         /// <summary>

@@ -133,6 +133,47 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
+        /// Every desk session due and not blocked at any of the player's businesses (Wiring/Wiring.SessionLinks), tech firms or not, into a list of the caller's;
+        /// false while sessions are off. Default: none.
+        /// </summary>
+        public static Func<List<SessionWait>, bool> SessionsWaiting;
+
+        /// <summary><see cref="SessionsWaiting"/> asked: false and an empty list with no answer, or if the sessions fault.</summary>
+        public static bool SessionsWaitingNow(List<SessionWait> into)
+        {
+            into.Clear();
+            try
+            {
+                if (SessionsWaiting != null && SessionsWaiting(into))
+                {
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                // the sessions' fault: none are listed, as with none
+            }
+            into.Clear();
+            return false;
+        }
+
+        /// <summary>A desk session (its id) at a business handed to the manager at work there for good; false, with nothing changed, if nobody there can take it. Default: none.</summary>
+        public static Func<string, string, bool> HandSession;
+
+        /// <summary><see cref="HandSession"/> asked: false with no answer, or if the sessions fault.</summary>
+        public static bool HandSessionNow(string place, string session)
+        {
+            try
+            {
+                return HandSession != null && HandSession(place, session);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
         /// The other tech firms' desk sessions put in or taken out as the sector starts and stops: the firms' kinds,
         /// and the data centres' while the player has one. Default: nothing.
         /// </summary>
@@ -587,6 +628,8 @@ namespace RealLifeOverhaul.Tech
             DeskRecord = null;
             Desks = null;
             SessionDesk = null;
+            SessionsWaiting = null;
+            HandSession = null;
             Prosecute = null;
             InvestorClaim = null;
             InvestorFraud = null;

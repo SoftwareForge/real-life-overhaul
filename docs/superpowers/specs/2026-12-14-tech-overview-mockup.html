@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Tech: Skizze</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1d232b;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#111519}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px;color:#dfe5ea}
+.bar b{margin-right:8px}
+.bar button{background:#313b47;color:#dfe5ea;border:0;border-radius:6px;padding:7px 13px;font:inherit;cursor:pointer}
+.bar button.on{background:#e9eef2;color:#111519}
+.hint{padding:0 18px 10px;color:#a9b5c0;max-width:1100px}
+.app{margin:0 18px 24px;background:#e3e8ec;border-radius:14px;padding:16px;min-height:690px;max-width:1500px}
+.head{font-size:21px;font-weight:700;margin:0 4px 12px}
+.cols{display:grid;grid-template-columns:minmax(330px,27%) 1fr;gap:16px}
+.box{background:#fff;border-radius:10px;padding:16px 16px 14px;min-height:620px;display:flex;flex-direction:column}
+.body{flex:1}
+.acc{width:46px;height:5px;border-radius:3px;background:#3d63a8;margin-bottom:8px}
+.t{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.t h1{font-size:20px;line-height:1.2;margin:0}
+.sub{color:#596975;margin:2px 0 10px}
+.chip{white-space:nowrap;border-radius:20px;padding:3px 10px;font-weight:600;font-size:12.5px}
+.red{color:#c9273c}.or{color:#b9630a}.gr{color:#3d7f40}.mu{color:#596975}
+.chip.red{background:#fbe0e4}.chip.or{background:#fdebd9}.chip.gr{background:#e2f1e2}.chip.mu{background:#e8ecef}
+.card{background:#f3f5f7;border-radius:8px;padding:10px 12px 11px;margin-bottom:9px}
+.card h2{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:#596975;margin:0 0 7px;border-bottom:1px solid #d5dce1;padding-bottom:5px}
+.r{display:flex;justify-content:space-between;gap:14px;margin:3px 0}
+.r span:first-child{color:#596975}.r span:last-child{text-align:right;font-weight:600}
+.trk{height:8px;border-radius:5px;background:#d5dce1;overflow:hidden;margin:3px 0 8px}
+.trk i{display:block;height:100%}
+.bgr{background:#5ea660}.bor{background:#f28d27}.brd{background:#ed4057}
+.ent{border-radius:6px;padding:6px 8px;margin:2px -4px;cursor:pointer}.ent:hover{background:#e3e9f3}
+.ent small{color:#596975;display:block}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btns button{flex:1;border:0;border-radius:7px;padding:10px 8px;font:inherit;font-weight:700;color:#fff;background:#59697a;cursor:pointer}
+.btns .p{background:#4f9a52}.btns .n{background:#d8384e}
+.note{color:#596975;font-size:13px;margin:6px 0 0}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tabs button{background:#cbd4db;border:0;border-radius:7px;padding:8px 15px;font:inherit;font-weight:600;color:#39444e;cursor:pointer}
+.tabs button.on{background:#fff;color:#111519}
+.badge{display:inline-block;background:#ed4057;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:5px}
+table{width:100%;border-collapse:separate;border-spacing:0 5px}
+th{text-align:left;font-size:12.5px;color:#596975;padding:2px 11px;font-weight:600}
+td{background:#f7f9fa;padding:10px 11px}
+td:first-child{border-radius:7px 0 0 7px;font-weight:600}td:last-child{border-radius:0 7px 7px 0}
+tr.c{cursor:pointer}tr.c:hover td{background:#eef2f6}tr.sel td{background:#bdc7cf}
+td .red,td .or,td .gr{font-weight:600}
+.filter{display:inline-block;background:#fff;border-radius:7px;padding:8px 14px;margin-left:auto;color:#39444e}
+</style></head><body>
+<div class="bar"><b>Skizze, anklickbar:</b>
+<button data-s="todo">1 Aufgaben</button><button data-s="contract">2 Vertrag</button><button data-s="product">3 Produkt</button><button data-s="firm">4 Firma</button><button data-s="roles">5 Open Roles</button></div>
+<div class="hint" id="hint"></div>
+<div class="app"><div class="head" id="head"></div><div class="cols"><div class="box" id="box"></div><div><div class="tabs" id="tabs"></div><div id="table"></div></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const title=(t,c,cl,s)=>`<div class="acc"></div><div class="t"><h1>${t}</h1>${c?`<span class="chip ${cl}">${c}</span>`:''}</div><div class="sub">${s||''}</div>`;
+const card=(h,b)=>`<div class="card"><h2>${h}</h2>${b}</div>`;
+const row=(a,b,c='')=>`<div class="r"><span>${a}</span><span class="${c}">${b}</span></div>`;
+const met=(a,b,p,c='gr')=>row(a,b,c=='gr'?'':c)+`<div class="trk"><i class="b${{gr:'gr',or:'or',red:'rd'}[c]}" style="width:${p}%"></i></div>`;
+const btns=b=>`<div class="btns">${b.map(x=>`<button class="${x[1]||''}" ${x[2]?`onclick="${x[2]}"`:''}>${x[0]}</button>`).join('')}</div>`;
+const box=(b,f)=>$('box').innerHTML=`<div class="body">${b}</div>${f||''}`;
+const TT=[['To do','todo',7],['Firms','firm'],['Products','product'],['Contracts','contract'],['Startups'],['Funding'],['Infra']];
+const RT=[['Team','roles'],['Jobs'],['Applicants'],['Market'],['Search']];
+let cur='todo',sel=null,more=false;
+const tasks=[
+ {w:'Contract late: Harlow & Sons',f:'Northside Web',d:'2 days late',dc:'red',h:'Hire 1 web developer',who:'You, here',c:['Now','red'],
+  about:'The website for Harlow & Sons was due on day 210. At the pace of the last days it will be done on day 220.',lose:'The price drops for every late day, and the client grows unhappy.',
+  whoL:[['Finishes it','Your web developers'],['Short of','1 web developer']],b:[['Find a web developer','p',"go('roles')"],['Open the contract','',"go('contract')"]]},
+ {w:'Weekly team meeting',f:'Northside Web',d:'Today',dc:'or',h:'45 min at your desk',who:'You, or Anna Reyes',c:['Due today','or'],
+  about:'The team meeting has been due since this morning. Held, it lifts the team\'s mood and work for 7 days.',lose:'Nothing is lost, the lift from the last meeting ends tonight.',
+  whoL:[['You','45 min at the desk, 12 Pier St'],['Anna Reyes','Manager, at work today until 18:00']],b:[['Go to the desk','p'],['Hand it to Anna','']]},
+ {w:'Rival offer for Tom Becker',f:'Brightside Apps',d:'Tomorrow',dc:'or',h:'Match it or let them go',who:'You, here',c:['Decide','or'],
+  about:'Voltaic offers Tom Becker, senior backend developer, 12% more.',lose:'Tom leaves on day 214. Brightside Apps then has 3 backend developers.',whoL:[['Decides','You']],b:[['Match it: +$640 a month','p'],['Let them go','n']]},
+ {w:'Offer: Greene & Co, security audit',f:'Northside Web',d:'In 2 days',dc:'',h:'Take it or decline',who:'You, here',c:['Decide','or'],
+  about:'$18,400 for 240 points of work, due 21 days after you take it.',lose:'The offer ends on day 214.',whoL:[['Would do it','Your engineers'],['Room for it','Yes, done by about day 226']],b:[['Take it on','p'],['Decline','n']]},
+ {w:'Product ready: Tally',f:'Brightside Apps',d:'When you like',dc:'mu',h:'Launch it',who:'You, here',c:['Ready','gr'],
+  about:'Tally has the features it needs and can go on sale.',lose:'It earns nothing until it is launched.',whoL:[['Decides','You']],b:[['Launch','p'],['Open the product','',"go('product')"]]},
+ {w:'Support short: Pulse',f:'Brightside Apps',d:'Ongoing',dc:'or',h:'Hire 3 for support',who:'You, in Open Roles',c:['Costs you','or'],
+  about:'Pulse\'s customers need 7 support people, you have 4.',lose:'More customers leave each day than they need to.',whoL:[['Have','4 support'],['Needed','7 support']],b:[['Find support','p',"go('roles')"],['Open the product','',"go('product')"]]},
+ {w:'No desk: Mia Chen',f:'Northside Web',d:'Ongoing',dc:'or',h:'Buy a workstation',who:'You, at the office',c:['Costs you','or'],
+  about:'Mia Chen has no computer workstation and works on nothing.',lose:'You pay the wage for no work.',whoL:[['Where','12 Pier St']],b:[['Show the office','p'],['Open Mia\'s file','',"go('roles')"]]}];
+function tabs(a,on){$('tabs').innerHTML=a.map(t=>`<button class="${t[1]==on?'on':''}" ${t[1]?`onclick="go('${t[1]}')"`:''}>${t[0]}${t[2]?`<span class="badge">${t[2]}</span>`:''}</button>`).join('')}
+function table(h,r){$('table').innerHTML=`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.join('')}</table>`}
+const tr=(c,o)=>`<tr class="${o.on?'c':''} ${o.s?'sel':''}" ${o.on?`onclick="${o.on}"`:''}>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+const sp=(t,c)=>`<span class="${c}">${t}</span>`;
+function pick(i){sel=sel===i?null:i;draw()}
+function go(s){cur=s;sel=null;more=false;draw()}
+function draw(){
+ document.querySelectorAll('.bar button').forEach(b=>b.className=b.dataset.s==cur?'on':'');
+ $('head').textContent=cur=='roles'?'Open Roles: 100 professionals':'Tech: firms 3, products 3';
+ ({todo,contract,product,firm,roles})[cur]();
+}
+function todo(){
+ $('hint').textContent='Tech öffnet sich künftig hier. Eine Zeile je Aufgabe, das Dringendste oben. Klick auf eine Zeile: links steht, worum es geht, was passiert, wenn du nichts tust, wer es machen kann, und der Knopf dafür.';
+ tabs(TT,'todo');
+ table(['What','Firm','When','What to do','Who'],tasks.map((t,i)=>tr([t.w,t.f,sp(t.d,t.dc),t.h,t.who],{on:`pick(${i})`,s:sel===i})));
+ if(sel===null)box(title('What needs you','7 open','or','Day 212')+
+  card('Now',row('Late or costing money','3','red')+row('Waiting for your decision','2')+row('Meetings due','1')+row('Ready when you are','1'))+
+  card('Your firms',[['Northside Web','1 contract late, 1 person without a desk','Needs you','red'],['Brightside Apps','Support short, 1 product ready','Needs you','or'],['Corvid Security','Everything runs','Fine','gr']].map(f=>`<div class="ent" onclick="go('firm')"><div class="r"><span style="color:#111519;font-weight:600">${f[0]}</span><span class="${f[3]}">${f[2]}</span></div><small>${f[1]}</small></div>`).join(''))+
+  `<p class="note">Pick a line to see what it is about and to do it.</p>`);
+ else{const t=tasks[sel];box(title(t.w,t.c[0],t.c[1],t.f)+card('What it is',t.about)+card('If you leave it',t.lose)+card('Who',t.whoL.map(x=>row(x[0],x[1])).join('')),btns(t.b))}
+}
+function contract(){
+ $('hint').textContent='Jede Detailseite ist gleich aufgebaut: Stand, Termin, was es braucht und bekommt, wer daran arbeitet, ein Hauptknopf. Alles Übrige liegt hinter „Details“.';
+ tabs(TT,'contract');
+ table(['Client','Work','Firm','Done','Due','Expected','Needs','Value'],[
+  tr(['Harlow & Sons','Website build','Northside Web','62%',sp('Day 210','red'),sp('Day 220','red'),sp('1 web developer','red'),'$12,600'],{s:1}),
+  tr(['City Parks Dept','Systems integration','Corvid Security','35%','Day 231','Day 224',sp('Covered','gr'),'$41,000'],{}),
+  tr(['Lund Dental','Managed IT service','Corvid Security','-','Monthly','-',sp('Covered','gr'),'$3,200 a month'],{}),
+  tr(['Greene & Co','Security audit','Northside Web','-',sp('Answer by day 214','or'),'-','-','$18,400'],{})]);
+ if(more)box(title('Harlow & Sons','Late','red','Website build, Northside Web')+card('The client\'s words','“We need a site our regulars can order from, nothing fancy.”')+card('Terms',row('Price','$12,600')+row('Paid up front','30%')+row('Late','2% less for every day'))+card('What they ask','They want to approve the design first. One round of changes is agreed.'),btns([['Back','','more=false;draw()'],['Give it up','n']]));
+ else box(title('Harlow & Sons','Late','red','Website build, Northside Web')+
+  card('Where it stands',met('Done','62%, 149 of 240 points',62,'or')+row('Due','Day 210, 2 days ago','red')+row('Expected','Day 220','red')+row('Client','Satisfied 54%'))+
+  card('What it needs a day',met('Web work','9 of 14 points',64,'red')+`<div class="red" style="font-weight:600">Short of 1 web developer</div>`)+
+  card('Who worked on it yesterday',row('Ines Duarte','8 h')+row('Paul Okafor','6 h')),
+  btns([['Find a web developer','p',"go('roles')"],['Details','','more=true;draw()']]));
+}
+function product(){
+ $('hint').textContent='Beim Produkt dasselbe. Preis, Werbung und Anteil an der Arbeit stehen unter „Settings“, damit die erste Seite ruhig bleibt.';
+ tabs(TT,'product');
+ table(['Product','Firm','Stage','Next step','Expected','Needs','Customers','A month'],[
+  tr(['Pulse','Brightside Apps','On sale','Feature 15','Day 218',sp('3 support','or'),'1,240','$22,300'],{s:1}),
+  tr(['Tally','Brightside Apps',sp('Ready','gr'),'Launch it','Now',sp('Covered','gr'),'-','-'],{}),
+  tr(['Corvid Guard','Corvid Security','Building','Feature 3 of 6','Day 229',sp('2 testers','or'),'-','-'],{})]);
+ if(more)box(title('Pulse','On sale','gr','Settings')+card('Price',row('Tier','Standard, $18 a month'))+card('Marketing',row('Level','Steady, $400 a day'))+card('Share of the firm\'s work',row('Pulse','60%')+row('Tally','40%'))+`<p class="note">All of a firm's people work as one team: contracts are served first, products share the rest.</p>`,btns([['Back','','more=false;draw()'],['Withdraw','n']]));
+ else box(title('Pulse','On sale','gr','Web app for small business, Brightside Apps')+
+  card('Where it stands',met('Next feature','70%, about day 218',70)+row('Customers','1,240, 12 more than yesterday')+row('A month','$22,300')+row('Quality','81%, 14 bugs'))+
+  card('What it needs',met('Builders','26 points a day',80)+met('Support','4 of 7 people',57,'or')+met('Testers','3 of 3 people',100)+`<div class="or" style="font-weight:600">Short of 3 support people: customers leave faster</div>`)+
+  card('Against the market',row('Features','14, rivals have 12 on average')),
+  btns([['Find support','p',"go('roles')"],['Settings','','more=true;draw()']]));
+}
+function firm(){
+ $('hint').textContent='Die Firma: oben ihre Aufgaben, darunter das Team als Balken je Rolle und wohin die Arbeit heute geht.';
+ tabs(TT,'firm');
+ table(['Firm','Kind','State','Open tasks','Short of','People','Contracts','Products','30 days'],[
+  tr(['Northside Web','Web agency',sp('1 late','red'),'4',sp('1 web developer','red'),'28','6','0','$84,100'],{s:1}),
+  tr(['Brightside Apps','Software firm',sp('Support short','or'),'3',sp('3 support','or'),'41','0','2','$61,700'],{}),
+  tr(['Corvid Security','Security firm',sp('Fine','gr'),'0',sp('2 testers','or'),'31','9','1','$120,400'],{})]);
+ box(title('Northside Web','1 late','red','Web agency, 12 Pier St')+
+  card('To do here',[0,1,3,6].map(i=>`<div class="ent" onclick="cur='todo';sel=${i};draw()"><div class="r"><span style="color:#111519;font-weight:600">${tasks[i].w}</span><span class="${tasks[i].dc}">${tasks[i].d}</span></div></div>`).join(''))+
+  card('Team, work asked for today',met('Web developers','9 of 14 points',64,'red')+met('Designers','18 of 12 points',100)+met('Engineers','40 of 31 points',100))+
+  card('Where today\'s work goes',row('Contracts','52 points, 6 contracts')+row('Products','none'))+
+  `<p class="note">All your people here work as one team. Nobody has to be put on a project.</p>`,
+  btns([['Find a web developer','p',"go('roles')"],['Details',''],['Schedule','']]));
+}
+function roles(){
+ $('hint').textContent='Open Roles beginnt mit dem, was fehlt und was auf dich wartet. Ein Klick auf eine fehlende Rolle führt direkt zu Stellenanzeige und Markt mit dieser Rolle. Gehaltsrunden, Rollenwechsel und Manager bekommen eigene Seiten statt alle untereinander zu stehen.';
+ tabs(RT,'roles');
+ table(['Name','Role','Level','Business','Mood','State'],[
+  tr(['Tom Becker','Backend developer','Senior','Brightside Apps','61%',sp('Rival offer, answer by tomorrow','red')],{}),
+  tr(['Mia Chen','Web developer','Junior','Northside Web','58%',sp('No desk','or')],{}),
+  tr(['Ines Duarte','Web developer','Senior','Northside Web','74%',sp('Asks for 6% more','or')],{}),
+  tr(['Paul Okafor','Web developer','Middle','Northside Web','70%','Settled'],{}),
+  tr(['Lena Fischer','Security analyst','Senior','Corvid Security','82%','On a course until day 219'],{})]);
+ box(title('Your team','100 people','mu','3 tech firms')+
+  card('Missing now',[['1 web developer','Northside Web, for Harlow & Sons','red'],['3 support','Brightside Apps, for Pulse','or'],['2 testers','Corvid Security, for Corvid Guard','or']].map(x=>`<div class="ent"><div class="r"><span class="${x[2]}" style="font-weight:700;color:">${x[0]}</span><span style="color:#3d63a8">Find</span></div><small>${x[1]}</small></div>`).join(''))+
+  card('Waiting for you',row('Rival offers','1','red')+row('Asking for a raise','1','or')+row('Without a desk or shift','1','or')+row('Applicants to see','4'))+
+  card('The team',row('Average mood','71%')+row('Leaving','0')),
+  btns([['Pay','' ],['Change roles',''],['Managers','']]));
+}
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+draw();
+</script></body></html>

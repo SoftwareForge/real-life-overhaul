@@ -37,7 +37,8 @@ namespace RealLifeOverhaul.Tech
                 }
                 e.Offers.Add(o);
                 TellTech(NotificationType.Info, "reallife_exit_note_offer",
-                    Data("firm", firm.File.Name, "buyer", o.Name, "amount", TechText.Cents(Level(o.Price)), "day", o.Lapse.ToString(CultureInfo.InvariantCulture)), TabFunding, ExitRow + place);
+                    Data("firm", firm.File.Name, "buyer", o.Name, "amount", TechText.Cents(Level(o.Price)), "day", o.Lapse.ToString(CultureInfo.InvariantCulture)),
+                    TabFunding, ExitRow + place, TodoKind.OfferToBuy);
                 ChangedTech();
                 return;
             }

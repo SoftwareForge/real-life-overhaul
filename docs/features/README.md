@@ -59,7 +59,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Jobs](jobs.md): gigs from the Gig Line and the help-wanted boards.
 - [Taxi and delivery shifts](side-jobs.md): metered fares and timed delivery runs in the player's own car, signed on for at the cab office's and the parcel depot's desks.
 - [Careers](careers.md): the employers' ranks, and education and the professions.
-- [Hiring professionals](tech-hiring.md): the jobs board, applicants and offers in Open Roles, a search firm's search for senior people and for a data centre's crew, and paying to bring a hire's start forward: a search rushed, a notice bought out.
+- [Hiring professionals](tech-hiring.md): the jobs board, applicants and offers in Open Roles, a search firm's search for senior people and for a data centre's crew, and paying to bring a hire's start forward: a search rushed, a notice bought out. Open Roles opens on who is missing and who waits, and a job ad opened from a shortage says why.
 - [Building trades](trades.md): the trades at the city's works sites, each with a game of its own, the architects' practice on a floor (the floor plan, the facade and the frame), the trades' courses and three ladders.
 - [Legal hustles](hustles.md): the Marketplace, used goods and cars to fix up and sell on, and freelance visits for clients.
 
@@ -75,7 +75,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Running a business](economy-company.md).
 - [Selling a business](economy-sale.md): its value and quality, named buyers with the game's rivals among them, and the rivals' own sales.
 - [The game studio](game-studio.md): games from a concept pitched at your desk to a life after launch, sold to a real audience with no cap, against rival studios.
-- [The tech firms' markets](tech-firms.md): software, AI, consultancy, security, web, design and data centres in markets sized from the city, against rivals by the same rules, with desk sessions for each kind.
+- [The tech firms' markets](tech-firms.md): software, AI, consultancy, security, web, design and data centres in markets sized from the city, against rivals by the same rules, with desk sessions for each kind, and in the Tech app a To do list of what needs you over all of them, with a forecast of when contracts and products are done and first pages for a contract, a product and a firm.
 - [Parties and company events](parties.md): host the people you know at home or in the city, hold a lunch, an evening out or a team day for a business's staff, and be asked to a friend's party, with gains capped by the week and the month, and rival shops holding theirs by the same rule.
 - [Delivery trips and food spoilage](delivery-trips.md): logistics routes run as delivery trips with departure times, vehicles, drivers, drive time and fuel, and fresh food spoils by its kind, longer in a fridge or a freezer.
 - [Suppliers and contracts](suppliers.md): a choice of suppliers that are firms of the city, fixed price contracts under take or pay, late or short deliveries with a remedy, and the rivals buying by the same rules.

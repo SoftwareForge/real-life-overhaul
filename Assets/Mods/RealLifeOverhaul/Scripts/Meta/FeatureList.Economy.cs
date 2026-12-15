@@ -372,6 +372,7 @@ namespace RealLifeOverhaul.Meta
             Tech.TechGuide.AddPeopleFacts(Features.Add("tech_people", "reallife_meta_title_tech_people")
                 .Group("reallife_talent_header")
                 .About("reallife_guide_tech_people_about").Help("reallife_guide_tech_people")
+                .HelpLine("talent_poach_premium", "reallife_guide_tech_roles")   // Open Roles' overview and its Pay, Change roles and Managers pages
                 .Owns(Settings.TechPeopleId, Settings.TechSeatHiresId, Settings.TechManagerId)
                 .Test("reallife_talent_test_review", "reallife_talent_test_offer", "reallife_talent_test_course", "reallife_names_test", "reallife_hire_test_seat", "reallife_tech_mgr_test")
                 .Data(Tech.TalentStore.Key, Tech.TechNews.Key)
@@ -387,6 +388,7 @@ namespace RealLifeOverhaul.Meta
                 .ResetData(() => Tech.TechDirector.Instance?.Forget()));
             Tech.TechGuide.AddSectorFacts(Features.Add("tech_sector", "reallife_meta_title_tech_sector")
                 .About("reallife_guide_tech_sector_about").Help("reallife_guide_tech_sector")
+                .HelpLine("tech_points", "reallife_guide_tech_pages").HelpLine("tech_points", "reallife_guide_tech_todo")   // the To do tab, then the first pages (each goes right after step 9)
                 .Owns(Settings.TechSectorId, Settings.TechOfferNotesId, Settings.TechInfraOfferId)
                 .Owns(Settings.TechDealKindsId).Test("reallife_deal_test_kinds")
                 .Test("reallife_tech_test_offer", "reallife_tech_test_tender", "reallife_tech_test_outage", "reallife_tech_test_breach", "reallife_infra_test_down",
