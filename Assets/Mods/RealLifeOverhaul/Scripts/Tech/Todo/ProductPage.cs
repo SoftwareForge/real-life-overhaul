@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Tech
             }
             Needs(page.Card(Over + "needs"), w, s, m);
             Market(page, w, m);
-            page.Main = Main(list, s, m, pick);
+            page.Main = Main(w, list, s, m, pick);
             return page;
         }
 
@@ -241,8 +241,9 @@ namespace RealLifeOverhaul.Tech
             card.Row(Tech + "col_features", Line("rivals", "ours", ours, "theirs", TodoLines.Number(average)), m.Features < average ? CellTone.Orange : CellTone.Plain);
         }
 
-        // Launch where it can be, as its page always did without a question; else the firm's reason nobody works, or the first shortage's row.
-        private static TodoPress Main(TodoList list, Seen s, Product m, string pick)
+        // Launch where it can be, as its page always did without a question; else the firm's reason nobody works; else an ad for the first shortage nobody answers,
+        // for as many as the page says; else the row of help under way.
+        private static TodoPress Main(TodoWorld w, TodoList list, Seen s, Product m, string pick)
         {
             TodoPlace p = s.Firm;
             if (FirmsRules.CanLaunch(m))
@@ -253,7 +254,11 @@ namespace RealLifeOverhaul.Tech
             TodoPress press = p.Idle != Idle.None ? OverPage.Press(list.Find(TodoRules.Id(TodoKind.NobodyCanWork, p.Place))) : null;
             for (int i = 0; press == null && i < s.Gaps.Count; i++)
             {
-                press = s.Gaps[i].State != Need.Fine ? OverPage.Press(s.Gaps[i].Task) : null;
+                press = s.Gaps[i].State == Need.Short ? TodoLines.Find(w.Format, p, s.Gaps[i].Role, s.Gaps[i].Count) : null;
+            }
+            for (int i = 0; press == null && i < s.Gaps.Count; i++)
+            {
+                press = s.Gaps[i].State == Need.UnderWay ? OverPage.Press(s.Gaps[i].Task) : null;
             }
             return press;
         }
@@ -381,7 +386,7 @@ namespace RealLifeOverhaul.Tech
             int day = m.Stage == 0 ? s.Ahead.Launch : s.Ahead.Next;
             s.Day = m.Stage == 1 && s.Ahead.Finished ? Built : p.Idle != Idle.None ? Never : !p.Forecast.Known ? Unknown : day >= 0 ? day : Never;
             SectorTeam team = p.Firm.Team;
-            if (m.Stage == 1 && p.Firm.SupportNeeded > 0)
+            if (p.Firm.SupportNeeded > 0)   // the firm's support, on every live product
             {
                 s.Gaps.Add(Resolve(w, list, p, new Gap { Role = ShortRole.Support, Have = team.Support, Want = p.Firm.SupportNeeded }));
             }
@@ -391,12 +396,13 @@ namespace RealLifeOverhaul.Tech
                 s.Gaps.Add(builders);
             }
             Crew crew = p.Ask != null ? p.Ask.Crew : p.Crew;   // a whole working day each, not yesterday's hours
-            if (w.Sector != null && crew.Engineering > 0)
+            RoleShort none = w.Sector != null ? TodoLines.ShortOf(p, ShortRole.Testers) : null;   // the list's row: no tester at all
+            if (w.Sector != null && (crew.Engineering > 0 || none != null))
             {
                 TesterNeed n = TeamNeedRules.Testers(crew, team, p.Firm.Focus);
-                if (n.Points > 0)
+                if (n.Points > 0 || none != null)
                 {
-                    s.Gaps.Add(Resolve(w, list, p, new Gap { Role = ShortRole.Testers, Have = n.Have, Want = n.People }));
+                    s.Gaps.Add(Resolve(w, list, p, new Gap { Role = ShortRole.Testers, Have = n.Have, Want = none != null ? Math.Max(n.People, n.Have + 1) : n.People }));
                 }
             }
             return s;
@@ -420,7 +426,8 @@ namespace RealLifeOverhaul.Tech
             return starting > 0 ? new Gap { Role = ShortRole.Builders, Starts = day, State = Need.UnderWay } : null;
         }
 
-        // Support or testers: fine at what is needed; else the list's row, or the hires still to start, or short by the numbers alone (testers the list asks for only at none).
+        // Support or testers: fine at what is needed; else the list's row with its count, or the hires still to start, or short by the numbers alone (testers the list
+        // asks for only at none).
         private static Gap Resolve(TodoWorld w, TodoList list, TodoPlace p, Gap g)
         {
             if (g.Have >= g.Want)
@@ -431,7 +438,7 @@ namespace RealLifeOverhaul.Tech
             int starting = TechShort.Starters(w.Hiring, p.Place, g.Role, w.Day, out int day);
             g.Starts = starting > 0 ? day : 0;
             g.Task = r != null ? TaskOf(w, list, p, r) : null;
-            g.Count = r != null && g.Role == ShortRole.Support ? r.Count : (int)Math.Max(0L, g.Want - g.Have - starting);
+            g.Count = r != null ? r.Count : (int)Math.Max(0L, g.Want - g.Have - starting);
             g.State = g.Task != null ? (g.Task.Urgency == TodoUrgency.UnderWay ? Need.UnderWay : Need.Short) : g.Count > 0 ? Need.Short : Need.UnderWay;
             return g;
         }

@@ -121,7 +121,7 @@ namespace RealLifeOverhaul.Tech
             p.OwnIdle = TodoPlace.OwnerIdle(facts);
             p.OwnIdleWords = p.OwnIdle != Idle.None ? TechText.IdleLine(p.OwnIdle, facts, false) : null;
             ReadTodoManager(p);
-            TechShort.Of(s, _sectorOn, p.Forecast, Hiring, p.Post, p.Post != null && p.ManagerAway == null, day, p.Short);
+            TechShort.Of(s, _sectorOn, p.Forecast, Hiring, p.Post, p.Post != null && p.ManagerAway == null, day, p.Short, p.Ask.Crew);
             p.DeskManager = SessionBridges.ManagerAt(place, out string desk, out _) ? desk : null;
             p.Bake = BakeFor(place);
             Cap cap = _ventureOn ? _venture.CapOf(place) : null;

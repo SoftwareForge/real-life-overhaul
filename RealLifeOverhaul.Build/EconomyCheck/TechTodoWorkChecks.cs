@@ -65,7 +65,7 @@ internal static partial class Program
             };
             p.Forecast = FirmForecast.Run(p.Ask);
             p.Short.Clear();
-            TechShort.Of(p.Firm, w.Sector != null, p.Forecast, w.Hiring, p.Post, p.ManagerAway == null, w.Day, p.Short);
+            TechShort.Of(p.Firm, w.Sector != null, p.Forecast, w.Hiring, p.Post, p.ManagerAway == null, w.Day, p.Short, p.Ask.Crew);
         }
     }
 

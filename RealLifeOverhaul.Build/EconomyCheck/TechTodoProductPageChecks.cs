@@ -23,6 +23,7 @@ internal static partial class Program
         ProdPageIdle();
         ProdPageTesters();
         ProdPageMarket();
+        ProdPageAgree();     // TechTodoProductAgreeChecks.cs
         ProdPageColumns();   // TechTodoProductTableChecks.cs
         ProdPageCells();
         ProdPageSources();
@@ -108,7 +109,8 @@ internal static partial class Program
             && OverSays(OverPartOf(p, ProdNeeds, ProdKey + "support_why"), CellTone.Red, ProdKey + "support_why", "reallife_todo_role_support_many")
             && OverPartOf(p, ProdNeeds, ProdKey + "shared") != null && OverPartOf(p, ProdNeeds, OverKey + "covered") == null,
             "product page on sale: support as have of need in red, what the shortage does, for the whole firm (" + OverTold(p) + ")");
-        Check(t != null && p.Main == t.Main && p.Main?.Act == TodoAct.NewAd && p.Main?.Arg == TalentCatalogue.CustomerSuccess, "product page on sale: the green button is the support task's");
+        Check(t != null && ProdSameButton(p.Main, t.Main) && p.Main?.Act == TodoAct.NewAd && p.Main?.Arg == TalentCatalogue.CustomerSuccess,
+            "product page on sale: the green button finds the support the task asks for");
         Check(p.Cards.Find(c => c.TitleKey == ProdKey + "market") == null && OverPartOf(p, ProdNeeds, ProdKey + "testers") == null,
             "product page on sale: with the sector off no market card and no testers");
         // an ad for support makes it under way: the task's words in grey, and its button
@@ -217,7 +219,7 @@ internal static partial class Program
         OverPage p = ProdOf(w);
         TechTask t = TodoFind(_overList, TodoKind.RoleLacking, "Builders");
         Check(t != null && OverSays(OverPartOf(p, ProdNeeds, ProdKey + "builders"), CellTone.Orange, ProdKey + "per_day", "0")
-            && OverSays(OverPartOf(p, ProdNeeds, ProdKey + "nobody"), CellTone.Orange, ProdKey + "nobody") && p.Main == t.Main && p.Main?.Act == TodoAct.NewAd
+            && OverSays(OverPartOf(p, ProdNeeds, ProdKey + "nobody"), CellTone.Orange, ProdKey + "nobody") && ProdSameButton(p.Main, t.Main) && p.Main?.Act == TodoAct.NewAd
             && OverSays(OverPartOf(p, ProdStands, OverExpected), CellTone.Orange, OverKey + "never"), "product page nobody: nobody builds it, and the task's ad (" + OverTold(p) + ")");
         w.Hiring.Ads.Add(TodoShortJob(1, TalentCatalogue.SoftwareEngineer, 205, 219));
         p = ProdOf(w);
@@ -267,12 +269,13 @@ internal static partial class Program
         TechTask t = TodoFind(_overList, TodoKind.RoleLacking, "Testers");
         OverPart bar = OverPartOf(p, ProdNeeds, ProdKey + "testers");
         Check(n.Points > 0 && n.People > 1 && t != null && bar?.Kind == OverKind.Bar && bar?.Share == 0 && OverSays(bar, CellTone.Orange, ProdKey + "people_of", "0", n.People.ToString())
-            && OverSays(OverPartOf(p, ProdNeeds, ProdKey + "testers_why"), CellTone.Orange, ProdKey + "testers_why") && p.Main == t.Main && p.Main?.Arg == TalentCatalogue.QaTester,
+            && OverSays(OverPartOf(p, ProdNeeds, ProdKey + "testers_why"), CellTone.Orange, ProdKey + "testers_why") && ProdSameButton(p.Main, t.Main) && p.Main?.Arg == TalentCatalogue.QaTester,
             "product page testers: none of so many, with the list's ad (" + OverTold(p) + ")");
         f.Firm.Team.Testers = 1;
         p = ProdOf(w);
         Check(TodoFind(_overList, TodoKind.RoleLacking, "Testers") == null && OverPartOf(p, ProdNeeds, ProdKey + "testers")?.Tone == CellTone.Orange
-            && OverPartOf(p, ProdNeeds, ProdKey + "testers_why") != null && p.Main == null, "product page testers: short by the numbers, without a row and so without a button");
+            && OverPartOf(p, ProdNeeds, ProdKey + "testers_why") != null && p.Main?.Act == TodoAct.NewAd && p.Main?.Arg == TalentCatalogue.QaTester,
+            "product page testers: short by the numbers without a row of the list, and the page's own ad (" + OverTold(p) + ")");
         f.Firm.Team.Testers = 50;
         f.Firm.Crew.Testing = 50 * FirmsCatalogue.PointsPerDay;
         p = ProdOf(w);

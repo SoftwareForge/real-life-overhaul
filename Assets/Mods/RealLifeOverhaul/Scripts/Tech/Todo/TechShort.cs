@@ -51,9 +51,10 @@ namespace RealLifeOverhaul.Tech
         /// Adds a firm's missing roles to <paramref name="into"/> (it is not cleared): builders and designers, then support, and with the sector's rules on
         /// (<paramref name="sector"/>) reliability, security, testers and sellers. Reads of the firm: Place, Name, Kind, Team, Customers and SupportNeeded (the four
         /// others also by Team), and Crew; nothing else, so the caller may fill just those when the sector is off. With no firm (<paramref name="s"/> null) nothing is added.
-        /// A firm nobody works at, the owner neither, lacks its first person, known week or not, and no seller beside.
+        /// A firm nobody works at, the owner neither, lacks its first person, known week or not, and no seller beside. <paramref name="full"/> is the crew of a whole
+        /// working day each (the forecast's), which the testers' count reads; null reads the firm's Crew.
         /// </summary>
-        public static void Of(SectorPlace s, bool sector, Forecast f, HiringFile hiring, ManagerPost post, bool managerThere, int day, List<RoleShort> into)
+        public static void Of(SectorPlace s, bool sector, Forecast f, HiringFile hiring, ManagerPost post, bool managerThere, int day, List<RoleShort> into, Crew? full = null)
         {
             if (s == null || f == null)
             {
@@ -78,7 +79,7 @@ namespace RealLifeOverhaul.Tech
                 builders, hiring, post, managerThere, day);
             Put(into, new RoleShort { Role = ShortRole.Designers, Place = s.Place, Firm = s.Name, Contract = becauseDesign, Harm = becauseDesign != 0 && f.Of(becauseDesign).Late },
                 designers, hiring, post, managerThere, day);
-            Gaps(s, sector, !empty, hiring, post, managerThere, day, into);
+            Gaps(s, sector, !empty, full ?? s.Crew, hiring, post, managerThere, day, into);
         }
 
         // Somebody was at work on the last day, if only the owner.
@@ -125,7 +126,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // Support, and with the sector the tests of SectorViews.Gap, each on its own so that every gap shows, not only the first.
-        private static void Gaps(SectorPlace s, bool sector, bool sellers, HiringFile hiring, ManagerPost post, bool there, int day, List<RoleShort> into)
+        private static void Gaps(SectorPlace s, bool sector, bool sellers, in Crew crew, HiringFile hiring, ManagerPost post, bool there, int day, List<RoleShort> into)
         {
             string place = s.Place, firm = s.Name;
             SectorTeam t = s.Team;
@@ -148,7 +149,8 @@ namespace RealLifeOverhaul.Tech
             }
             if (t.Builders >= 4 && t.Testers == 0 && FirmsCatalogue.MakesProducts[kind] != 0)
             {
-                Put(into, new RoleShort { Role = ShortRole.Testers, Place = place, Firm = firm }, 1, hiring, post, there, day);
+                int testers = (int)Math.Max(1L, TeamNeedRules.Testers(crew, t, s.Focus).More);   // as many as the product pages ask for, at least one
+                Put(into, new RoleShort { Role = ShortRole.Testers, Place = place, Firm = firm }, testers, hiring, post, there, day);
             }
             if (sellers && t.Sellers == 0 && (FirmsCatalogue.TakesWork[kind] != 0 || kind == (int)FirmKind.Software))
             {
