@@ -455,7 +455,8 @@ internal static partial class Program
             missing = at < 0 ? lines[i] : missing;
         }
         Check(at > 0, "todo day source: the firms' day still gives contracts and products their points as the forecast does, in that order (first not found: " + missing + ")");
-        Check(sector.Contains("FirmsRules.Build(file, p, building, give, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c),"), "todo day source: so does the sector's product day");
+        Check(sector.Contains("FirmsRules.Build(file, p, building, give, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c) + p.Edge.Pace,")
+              && ModSource(@"Tech\Todo\FirmForecast.cs").Contains("SectorRules.ProductBoost(c) + p.Edge.Pace)"), "todo day source: so does the sector's product day, with the lab's pace in the forecast too");
         int firms = all.IndexOf("FirmsDay(Save.Day);", StringComparison.Ordinal);
         Check(firms > 0 && all.IndexOf("InfraDay(Save.Day);", StringComparison.Ordinal) > firms, "todo day source: the models are trained after the firms' day");
     }

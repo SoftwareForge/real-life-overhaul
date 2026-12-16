@@ -45,6 +45,12 @@ internal static partial class Program
             "the mod's apps go on the phone one a frame, never all of them in the frame it can first take them (77 ms in the beta 6 log)"),
         ("Core/GameUi/PhoneApps.cs", "Install", new[] { "app.Queue(menu)", "OnPhone(phone, menu, def.Id)" }, new[] { "Put()", "GetComponentsInChildren", "Instantiate(" },
             "an install joins the line; its buttons are made when its turn comes, and the phones are searched for names once"),
+        ("Ui/Settings/GuideScreen.cs", "Look", new[] { "WorkSlice.Of(GuideSearch.SliceMs, 1)", "_search.Step(ref slice)" }, new[] { "WorkSlice.Whole", "Hit(" },
+            "the Guide's search goes through its pages a slice a frame: after any app was opened each is filled again, 150 pages with 3,800 facts"),
+        ("Ui/Settings/GuideScreen.cs", "Ensure", new[] { "_search.Begin(" }, new[] { "Hit(", "BodyOf(", "Step(" },
+            "the layout of a letter typed only begins the search, never asks the pages itself"),
+        ("Meta/Guide.cs", "Fact", new[] { "Named().TryGetValue(name" }, new[] { "Features.All", "Keys.PrefsId(" },
+            "a fact is found by its name in one look-up, never by asking the keys and then feature after feature"),
         ("DistrictSave/DistrictSaveCodec.cs", "Write", new[] { "SerializationPolicy = Policy;" }, new[] { "new SaveGameSerializationPolicy" },
             "one serialization policy for the session, as the game keeps: a new one at every save makes Odin build every formatter again"),
         // The city side's own spikes (the own-spike scan, 28 Oct 2026; perf/city-spikes).
@@ -142,7 +148,25 @@ internal static partial class Program
         ("Jobs/Kinds/LeadJob.cs", "PutStaff", new[] { "Ctx.Cast.ReadyAs(seed, female, false)" }, new string[0],
             "each of a lead's team is put out only when their look is on the shelf or may be built: the two were two mesh merges in the shift's first frame"),
         ("Jobs/Kinds/LeadJob.cs", "NextStaff", new[] { "PutStaff(i);" }, new string[0],
-            "whoever of the team waited for their look is put out on a later tick")
+            "whoever of the team waited for their look is put out on a later tick"),
+        // The pedestrian signals (15 Dec 2026): some 900 small objects with Uptown's, and what each shows looked up, once a city.
+        ("Traffic/Signals/PedSignals.cs", "Piece", new[] { "loading ? WorkSlice.Whole : WorkSlice.Of(SliceMs, 1)", "Spread();", "ScenePrewarm.NextFrame();" }, new string[0],
+            "the figures are put on the signal poles whole only behind the loading screen; behind a door's black screen a slice of a millisecond a frame, the rest in the frames after"),
+        ("Traffic/Signals/PedSignals.cs", "Step", new[] { "WorkSlice.Of(SliceMs, 1)" }, new[] { "WorkSlice.Whole" },
+            "switched on in play, the figures go up a pole at a time in a slice of a millisecond a frame"),
+        ("Character/PersonDoubles.cs", "Tick", new[] { "!UI.UiFader.isFading", "!SceneFinds.Covered" }, new[] { "Step(", "Hidden" },
+            "a detailed body is copied and dressed behind a black screen at full strength, never in play, in a fade or behind a pause's menu: each takes tens of milliseconds"),
+        ("Character/PersonDoubles.cs", "Covered", new[] { "_spread.TotalMs >= PersonDoubleRules.MostBlackMs", "Step(PersonDoubleRules.MostBlackMs);" }, new[] { "while (", "for (" },
+            "one of them a frame, and a quarter of a second of them behind one black screen at most"),
+        // What the engine does at a mesh's first draw (its skinning buffers, a shader nothing has used yet), and as a few hundred objects are switched on.
+        ("Character/PersonDoubles.cs", "Tick", new[] { "TakeBack();", "FirstDraws();" }, new string[0],
+            "a detailed body is drawn for the first time behind the screen it was dressed behind, and taken back as the next frame begins: else it is in play, as they come near"),
+        ("Character/PersonDoubles.cs", "FirstDraws", new[] { "PersonDoubleRules.FirstDue(Undrawn(), _tries)", "!SceneFinds.Black" }, new[] { "Step(", "Dress" },
+            "a first draw belongs on a frame that is black, and is tried on a few of them at most"),
+        ("Character/PersonDouble.cs", "Follow", new[] { "PersonDoubleRules.Shown(" }, new[] { "SetActive(" },
+            "a detailed body is a few hundred objects: it stays switched on from its dressing, and only its parts' flags change in play"),
+        ("Character/PersonDouble.cs", "PutAway", new[] { "Draw(false);" }, new[] { "SetActive(" },
+            "a detailed body is a few hundred objects: switched off as its person is hidden, it would be switched on again in play whenever the player turns back")
     };
 
     private static void SpreadChecks()
@@ -190,6 +214,41 @@ internal static partial class Program
                 {
                     Hit(rule, rel, line, where + " holds \"" + word + "\", which does the work whole in one frame: " + why);
                 }
+            }
+        }
+    }
+    // RLO-PERF-026: a camera drawn by hand (Camera.Render), the file it is in, and the coroutine that waits for the frame's end right before it. In the middle of a
+    // frame the engine still holds animation graphs already thrown away, whose lists are freed: posed with one, a person who came into the camera's view damaged
+    // the engine's memory, and the game closed (1.0.50, Dec 2026).
+    private static readonly (string File, string Coroutine, string Draws)[] HandRenders =
+    {
+        ("Social/Flare/FlareCityCamera.cs", "Take", "RenderOne(target)"),
+        ("Economy/Dealer/Floor/ShowroomPhotos.cs", "Photo", "Take(controller)")
+    };
+
+    private static void HandRenderChecks()
+    {
+        const string rule = "RLO-PERF-026";
+        foreach (SourceFile f in Scripts)
+        {
+            Match drawn = Regex.Match(f.CodeText, @"[Cc]am(era)?\.Render\s*\(\s*\)");
+            if (!drawn.Success)
+            {
+                continue;
+            }
+            Examine(rule, f.Rel);
+            (string file, string coroutine, string draws) = Array.Find(HandRenders, h => ScriptsDir + "/" + h.File == f.Rel);
+            if (file == null)
+            {
+                Hit(rule, f.Rel, f.LineAt(drawn.Index), "a camera is drawn by hand here: do it in a coroutine after FrameEnd.Wait, and list it (StandardCheck/SpreadChecks.cs, HandRenders)");
+                continue;
+            }
+            Match m = Regex.Match(f.CodeText, @"IEnumerator\s+" + coroutine + @"\s*\([^;{}]*\)\s*\{");
+            string body = m.Success && f.Block(m.Index, out int open, out int close) ? f.CodeText.Substring(open + 1, close - open - 1) : string.Empty;
+            int wait = body.IndexOf("yield return FrameEnd.Wait;", StringComparison.Ordinal), draw = body.IndexOf(draws, StringComparison.Ordinal);
+            if (wait < 0 || draw < wait || body.IndexOf("yield return", wait + 10, draw - wait - 10, StringComparison.Ordinal) >= 0)
+            {
+                Hit(rule, f.Rel, f.LineAt(drawn.Index), coroutine + " no longer waits for the frame's end right before it draws the camera by hand");
             }
         }
     }

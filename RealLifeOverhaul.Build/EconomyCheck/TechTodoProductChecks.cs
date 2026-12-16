@@ -126,7 +126,7 @@ internal static partial class Program
         {
             w.Firms.Products.Add(new Product { Id = i + 1, Place = "elsewhere", Stage = 1 });
         }
-        Check(TodoBuild(w).Tasks.Count == 0, "todo no product: none when the player can start no more");
+        Check(TodoFind(TodoBuild(w), TodoKind.NoProduct) != null, "todo no product: still asked with many products at the other firms, as the limit is each firm's own");
     }
 
     private static void TodoRegister()

@@ -307,7 +307,7 @@ same layout (`AppShell.RowLayout`, `AppShell.Width`) so that cells stand under t
   game's `common_today`, `common_tomorrow`, `common_setdestination`, `common_cancel`, `common_close`,
   `common_confirm`, `menu_save`, `filebrowser_delete`, `bizman_status`, `bizman_menu_settings` are reused, so those
   words follow the game's language.
-- Times: `hour.GetFormattedTime(minute)` (TimeHelper) follows the game's 12/24 hour option (`TimeHelper.use12h`).
+- Times: `hour.GetFormattedTime(minute)` (TimeHelper) follows the game's 12/24 hour option (`TimeHelper.use12h`). A time the code writes goes through `UiClock` (`Hour`, `At`, `AtMinute`; `Short` and `ShortSpan` for the rota's narrow columns: "9a-5p"), never by hand ("{hour}:00"). A placeholder holds the whole time. A time typed into a text ("between 9:00 and 17:00") is listed in `UiClockTextRules.Keys` and written on the 12 hour clock in the game's language tables by `Meta/ClockTextsGame` while the option is on; a text that is not a time of day (a ratio, a stopped clock) is in `LeftAlone`.
 - Money: `amount.ToCurrencyFormat()`.
 
 ## 4. Pictures
@@ -502,6 +502,9 @@ SubwayStations [CanvasGroup, CityMapSubwayStations, DraggableWindow]
   capitals by a tag, with a smaller line under it.
 - Rows are made once and used again (`Begin`, `Add`, `Open`). After a click the clicked button is unselected: the
   rows are used again for other places, and the interface's confirm key presses whatever is selected.
+- A filling keeps its rows' words only. Their objects (an `Instantiate` each) are made when the window first shows
+  them: 14 as it opens, more than its view holds, then three a frame by the window's own script until the filling has
+  all of its own. A list that the RLO interface draws makes none.
 - Cancel: the button, and the game's cancel key through a script on the window (`TravelListKeys`, order -31000),
   which resets the action so that the game's own handler (`CancelButtonHandler.HandleEscapeClick`, which would
   open the game's menu) does not see the press. Inferred, not proven: that the reset hides the press from a
@@ -997,11 +1000,13 @@ Proven: all of it, from the game's code. Not seen in a running game.
   `BizManBusiness.SetDestination` calls), then the list is taken, filled and opened (`Ventures/PitchMeeting`).
   `Toggle` does nothing but close the question box while `HudConfirm.isOpen`, so it is not called from a page that
   has one up.
-  A list that should stay beside a page of the menu instead (BizMan's Departures, `Economy/Logistics/TripsPage`) is moved
-  with `TravelList.MoveTo(uis.fullMenu.canvasGroup.transform)` just before `Open` (same scaler, order 3 over the HUD's 2,
-  last sibling so over the page) and back with `MoveTo(null)` in its closing callback (`GameUi/MenuStand`: `Stand` before `Open`,
-  `PutBack` from the closing; one for each owner, used by the Departures and the pricing strategy, section 40). It hides with the menu, so its owner
-  closes it once the page is off screen. Inferred: that the cancel key's reset keeps the menu's own Esc from also closing the menu.
+- **A list window over an app that stays open.** A button on one of the game's own pages (Departures on BizMan's
+  Logistics Managers page) keeps the menu up: `DeskList.Stand(uis.fullMenu.canvasGroup.transform)` puts the window on
+  the menu's canvas before it opens and `DeskList.Home()` takes it back when it closes. Opened on the HUD it would be on
+  screen to nobody and still take the clicks. The menu only switches its canvas off, so the window must close with it
+  (`GlobalEvents.onFullMenuToggle`), or it counts as open (`TravelList.AnyOpen`) without hearing the cancel key
+  (`Economy/Logistics/TripsPage`). The pricing strategy's list on the Pricing Managers page does the same through
+  `GameUi/MenuStand` (`Stand` before `Open`, `PutBack` from its closing, section 40).
 - **One button of a kind to a row.** `InfoBox.Button(row, kind, ...)` shows the row's own button of that kind: two
   calls with the same kind on one row are one button with the second's word and click. A second action of a kind
   is a second `ButtonRow()`. Lines added after a row come under it.

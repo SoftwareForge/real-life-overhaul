@@ -91,6 +91,10 @@ namespace RealLifeOverhaul.Tech
             {
                 box.Note(TechText.T("reallife_roles_waiting_none"));
             }
+            else
+            {
+                box.Note(TechText.T("reallife_roles_badge_about"));   // what the number on the phone's app is, and where each is answered
+            }
             box.Section("reallife_roles_sec_team");
             box.Row("reallife_roles_sum_people", people.ToString());
             box.Row("reallife_roles_sum_morale", people > 0 ? TechText.Mille(morale / people) : "-");

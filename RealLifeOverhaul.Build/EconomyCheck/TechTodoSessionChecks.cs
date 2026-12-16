@@ -20,11 +20,14 @@ internal static partial class Program
     // The hour's turn and the list ask the same questions in the same order, so the list never names a session the reminder would not count.
     private static void TodoSessionsList()
     {
-        string[] asked = { "SessionRules.Due(last, day, def.EveryDays) || SatAt(firm, def)", "Ask(firm, day, hour, false, null, 100)", "Blocked(def, ask) != null",
-            "SessionBridges.ManagerAt(firm.Place, " };
+        string[] asked = { "SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def)", "Ask(firm, day, hour, false, null, 100)", "Blocked(def, ask) != null",
+            "def.Offer", "SessionBridges.ManagerAt(firm.Place, " };
+        string[] reminds = { "Blocked(def, ask) != null", "def.Reminds" };
         string turn = MethodText(ModSource(@"Sessions\SessionDirector.Day.cs"), "private void HourTurn(int day, int hour)");
         string list = MethodText(ModSource(@"Sessions\SessionDirector.Waiting.cs"), "public bool Waiting(List<SessionWait> into)");
-        Check(InOrder(turn, asked) && InOrder(list, asked), "todo sessions list: due, sat at, blocked and the manager are asked as the hour's turn asks them, in its order");
+        Check(InOrder(turn, asked) && InOrder(list, "SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def)", "Blocked(def, ask) != null || def.Offer || !def.Reminds",
+            "SessionBridges.ManagerAt(firm.Place, ") && InOrder(turn, reminds),
+            "todo sessions list: due and quiet, sat at, blocked, an offer, not reminded and the manager are asked as the hour's turn asks them, in its order");
         Check(InOrder(list, "into.Clear();", "if (!Ready)", "return false;", "SessionGame.Firms(_waitFirms, _waitPool);", "SessionRegistry.For(firm.Type, _waitKinds);",
             "SessionWaitRules.Row(", "return true;"),
             "todo sessions list: nothing with sessions off; every firm of the player's with every kind held at its type, the founding steps among them");

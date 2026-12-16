@@ -386,7 +386,7 @@ namespace RealLifeOverhaul.Tech
                     int points = shares > 0 ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;
                     int testing = shares > 0 ? (int)((long)c.Testing * Math.Max(0, p.Share) / shares) : 0;
                     bool built = (_ask.Sector && SectorRules.MarketOf(p) >= 0
-                        ? FirmsRules.Build(_firm, p, c, points, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c))
+                        ? FirmsRules.Build(_firm, p, c, points, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c) + p.Edge.Pace)
                         : FirmsRules.Build(_firm, p, c, points, testing)) > 0;
                     if (InfraRules.Trains(p))
                     {

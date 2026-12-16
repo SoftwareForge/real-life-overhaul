@@ -250,6 +250,33 @@ namespace RealLifeOverhaul
             return speed > ToppleSpeed && upDot < ToppleUp;
         }
 
+        public const float LaunchRise = 8f;      // m/s gained upwards in one physics step: more than any crash or kerb explains (a launch to be logged)
+        public const float RestHeight = 0.05f;   // m: a bike left after a fall lies within this of the ground
+        public const float RestTilt = 20f;       // degrees: and is up within this of upright
+
+        public const float DepenetrationMost = 3f;   // m/s: the fastest a bike is pushed out of something it stands in (the engine's own is 10; the rider's ragdoll uses 3 as well)
+
+        /// <summary>
+        /// The depenetration speed (m/s) a bike runs at while the mod owns it: the game's own, never above <see cref="DepenetrationMost"/>, and a lower one
+        /// is kept as it is. A box that starts a step inside something is pushed out at up to the engine's 10 m/s, which is a launch.
+        /// </summary>
+        public static float Depenetration(float game)
+        {
+            return game > DepenetrationMost ? DepenetrationMost : game;
+        }
+
+        /// <summary>Whether a step's upward speed gain is beyond what a crash explains.</summary>
+        public static bool Launched(float rise)
+        {
+            return rise > LaunchRise;
+        }
+
+        /// <summary>Whether a bike got off stands as it should: on the ground (not over it, not in it) and not on end. False: settle it.</summary>
+        public static bool AtRest(float overGround, float tiltDegrees)
+        {
+            return overGround >= -RestHeight && overGround <= RestHeight && tiltDegrees <= RestTilt;
+        }
+
         public const float LeastInertia = 0.001f;   // kg m2: a component at or under this is the engine's lock on a frozen turn, not a body's own
 
         /// <summary>True for an inertia a body turns on: every component finite and over <see cref="LeastInertia"/>.</summary>

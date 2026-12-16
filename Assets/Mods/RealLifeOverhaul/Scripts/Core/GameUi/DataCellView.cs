@@ -89,7 +89,7 @@ namespace RealLifeOverhaul.GameUi
                 {
                     if (_cells[i] != null)
                     {
-                        string text = row.TextAt(i) ?? string.Empty;
+                        string text = RealNamesBook.Text(row.TextAt(i) ?? string.Empty);   // the player's names file's names (nothing when off)
                         _cells[i].text = text;
                         if (_tips[i] != null)
                         {

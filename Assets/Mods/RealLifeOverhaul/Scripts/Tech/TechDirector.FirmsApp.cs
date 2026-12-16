@@ -48,6 +48,7 @@ namespace RealLifeOverhaul.Tech
             _techView = view;
             _firmPage = new StudioPageApp(this);   // a firm's whole page, opened from its page in this app
             _firmPage.Install();
+            _techApp.SetWhy(TechWhyKeys, TechParts);
             PhoneApp.Wants[TechAppId] = TechWanted;   // a calendar entry opens the app on its tab and row
             RealLifeOverhaul.Ui.UiShell.Face(_techApp, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick); the old pages stay the way back
             TechBadge();
@@ -72,9 +73,7 @@ namespace RealLifeOverhaul.Tech
             }
             try
             {
-                ReadPeople(Save.Day);
-                ReadFirms(Save.Day);
-                Crews();
+                ReadFirmsNow();
                 _todoOld = true;
                 TechBadge();
                 return true;
@@ -89,21 +88,31 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Offers and tenders waiting for an answer, and games ready to launch.</summary>
         internal int TechWaiting()
         {
-            int n = 0;
+            Array.Clear(_techParts, 0, _techParts.Length);
+            TechParts(_techParts);
+            return PhoneApp.Sum(_techParts);
+        }
+
+        private static readonly string[] TechWhyKeys = { "reallife_alert_tech_contracts", "reallife_alert_tech_products", "reallife_alert_tech_games" };
+        private readonly int[] _techParts = new int[3];
+
+        /// <summary>What the Tech badge is made of, for the badge and for the app button's tooltip: offers and tenders, products to launch, the studio's games.</summary>
+        private void TechParts(int[] n)
+        {
             if (!_firmsOn)
             {
-                return 0;
+                return;
             }
             for (int i = 0; i < _firmsFile.Contracts.Count; i++)
             {
-                n += _firmsFile.Contracts[i].Stage == (int)WorkStage.Offered || _firmsFile.Contracts[i].Stage == (int)WorkStage.Tender ? 1 : 0;
+                n[0] += _firmsFile.Contracts[i].Stage == (int)WorkStage.Offered || _firmsFile.Contracts[i].Stage == (int)WorkStage.Tender ? 1 : 0;
             }
             for (int i = 0; i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
-                n += FirmsRules.CanLaunch(p) && !(_studioOn && p.K == ProductKind.Game) ? 1 : 0;   // the studio counts its own games below
+                n[1] += FirmsRules.CanLaunch(p) && !(_studioOn && p.K == ProductKind.Game) ? 1 : 0;   // the studio counts its own games below
             }
-            return n + StudioWaiting();
+            n[2] = StudioWaiting();
         }
 
         private void TechBadge()
@@ -141,9 +150,10 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// A product started at a firm, called what the player typed (cleaned; <paramref name="typed"/>) while no other product or
-        /// rival bears it, else the name its page offered (<see cref="SuggestTitle"/> at the same <paramref name="turn"/>).
+        /// rival bears it, else the name its page offered (<see cref="SuggestTitle"/> at the same <paramref name="turn"/>). With <paramref name="seek"/> (the page's "Look for a partner"
+        /// answered yes) the partner that fits it best and can be asked is asked to the table, after the product exists (<see cref="PartnerSeek"/>).
         /// </summary>
-        internal Product NewProduct(string place, ProductKind kind, Segment segment, int scope, string typed = null, int turn = 0)
+        internal Product NewProduct(string place, ProductKind kind, Segment segment, int scope, string typed = null, int turn = 0, bool seek = false)
         {
             FirmPlace firm = FirmOf(place);
             if (firm == null || !FirmsRules.Makes(firm.File.K, kind) || FirmsRules.Room(_firmsFile, place, _sectorOn) != FirmsRules.RoomYes || Save == null)
@@ -165,6 +175,10 @@ namespace RealLifeOverhaul.Tech
             p.Launched = Save.Day;
             _firmsFile.Products.Add(p);
             ChangedTech();
+            if (seek && PartnerSeekOffered(kind))
+            {
+                PartnerSeek(p);
+            }
             return p;
         }
 

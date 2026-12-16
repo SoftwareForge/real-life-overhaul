@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Tech
                     {
                         return "reallife_studio_session_no_draft";
                     }
-                    return FirmsRules.Room(_firmsFile, place) != FirmsRules.RoomYes ? "reallife_studio_session_full" : null;
+                    return FirmsRules.Room(_firmsFile, place, _sectorOn) != FirmsRules.RoomYes ? "reallife_studio_session_full" : null;
                 case StudioRules.SessionMilestone:
                     return MilestoneGame(place) == null ? "reallife_studio_session_no_milestone" : null;
                 case StudioRules.SessionPlaytest:
@@ -126,6 +126,10 @@ namespace RealLifeOverhaul.Tech
                 case StudioRules.SessionPitch:
                     GameDraft d = _studio.DraftAt(place);
                     bool big = d != null && StudioRules.ScopeOf(StudioRules.BudgetAt(d.Budget)) == (int)Scope.Big;
+                    if (step == 3)
+                    {
+                        return StudioNeedsVendors(d, place) ? 1 : 0;
+                    }
                     return step == 0 ? StudioRules.AsPlanned : step == 1 ? (big ? StudioRules.Publisher : StudioRules.SelfPublish) : StudioRules.NoDrm;   // a big game's risk shared
                 case StudioRules.SessionMilestone:
                     GameDev m = MilestoneGame(place);
@@ -137,6 +141,25 @@ namespace RealLifeOverhaul.Tech
                     GameDev l = LiveGame(place);
                     return l != null ? StudioRules.PickPostLaunch(l, step, Save.Day) : 0;
             }
+        }
+
+        /// <summary>A manager outsources when the scope has work to buy and the studio's points a day could not build its own part inside the scope's ordinary days.
+        /// A big team keeps its work, a small one buys.</summary>
+        private bool StudioNeedsVendors(GameDraft d, string place)
+        {
+            if (d == null)
+            {
+                return false;
+            }
+            long budget = StudioRules.BudgetAt(d.Budget);
+            int scope = StudioRules.ScopeOf(budget);
+            if (StudioRules.OutsourceOf(scope) <= 0)
+            {
+                return false;
+            }
+            StudioEngine e = _studio.EngineAt(place);
+            long mine = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && e != null && e.Ready, ResearchWorkCut(place));
+            return StudioRules.DaysLeft(mine, StudioPace.Points(StudioPointsAt(place), GamePace)) > ScaleCatalogue.DevDays[scope];
         }
 
         /// <summary>
@@ -198,7 +221,7 @@ namespace RealLifeOverhaul.Tech
             p.Launched = day;
             _firmsFile.Products.Add(p);
             StudioEngine e = _studio.EngineAt(place);
-            GameDev g = StudioRules.Greenlight(d, p.Id, choices, e != null && e.Ready, day);
+            GameDev g = StudioRules.Greenlight(d, p.Id, choices, e != null && e.Ready, day, ResearchWorkCut(place));
             _studio.Games.Add(g);
             _studio.Drafts.Remove(d);
             int level = Prices.Level;
@@ -447,7 +470,8 @@ namespace RealLifeOverhaul.Tech
             s.People = firm.People;
             StudioEngine e = _studioOn ? _studio.EngineAt(s.Place) : null;
             s.OwnEngine = e != null && e.Ready;
-            s.Room = _firmsFile != null && FirmsRules.Room(_firmsFile, s.Place) == FirmsRules.RoomYes;
+            s.WorkCut = ResearchWorkCut(s.Place);
+            s.Room = _firmsFile != null && FirmsRules.Room(_firmsFile, s.Place, _sectorOn) == FirmsRules.RoomYes;
             s.Reputation = firm.File.Reputation;
             s.Desks = TechBridges.DesksNow();
             s.Tickets = StudioTicketsAt(s.Place);
@@ -479,7 +503,7 @@ namespace RealLifeOverhaul.Tech
         private void GreenlightHere(string place)
         {
             FirmPlace firm = FirmOf(place);
-            if (firm == null || TechBridges.DesksNow() || FirmsRules.Room(_firmsFile, place) != FirmsRules.RoomYes)
+            if (firm == null || TechBridges.DesksNow() || FirmsRules.Room(_firmsFile, place, _sectorOn) != FirmsRules.RoomYes)
             {
                 return;
             }
@@ -492,8 +516,17 @@ namespace RealLifeOverhaul.Tech
         internal StudioScreen StudioGameScreen(Product p, int beatPick, int projectPick, IStudioFormat fmt)
         {
             GameDev g = _studioOn && p != null ? _studio.GameOf(p.Id) : null;
-            return g == null || Save == null ? null
-                : StudioViews.Game(_studio, g, p.Name, StudioPlaceOf(FirmOf(p.Place)), StudioShareOf(p), p.Share, Save.Day, GameCalendar.DaysPerYear, beatPick, projectPick, fmt);
+            if (g == null || Save == null)
+            {
+                return null;
+            }
+            StudioScreen screen = StudioViews.Game(_studio, g, p.Name, StudioPlaceOf(FirmOf(p.Place)), StudioShareOf(p), p.Share, Save.Day, GameCalendar.DaysPerYear, beatPick, projectPick, fmt);
+            ViewLine research = _researchOn && screen != null ? ResearchViews.Product(p.Edge, fmt, 5, true) : null;   // what the studio's lab gives this game, said where the game is
+            if (research != null)
+            {
+                screen.Section("reallife_ui_tech_sec_research").Lines.Add(research);
+            }
+            return screen;
         }
 
         internal StudioScreen StudioFirmScreen(FirmPlace firm, IStudioFormat fmt)

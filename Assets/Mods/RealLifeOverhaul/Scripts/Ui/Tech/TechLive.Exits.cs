@@ -9,6 +9,8 @@ namespace RealLifeOverhaul.Ui
     {
         private const int PageExits = TechView.PageExits;
         private static int _counterStep = 1, _bankStep, _approachStep;
+        private static int _reviewOffer;   // the offer whose lawyer's reading is open on the page (0 none)
+        private static readonly ReviewCache ReviewRead = new ReviewCache();
         private static int _termKind, _termStep, _termTarget, _termMeasure;   // the terms picked for an offer: how to be paid, its size, an earn-out's target and what it counts
 
         /// <summary>The whole keys of the ways to counter an offer and to hold the roadshow, so the text checks can find each one.</summary>
@@ -79,6 +81,7 @@ namespace RealLifeOverhaul.Ui
                         // The player gave their word at a desk inside the firm, on the terms they chose there: the sale completes on them when they step outside, until then they may call it off.
                         card.Say(TechText.Fill("reallife_exit_agreed_line", "buyer", o.Name, "amount", Cents(_d.Level(e.Agreed.Price)), "firm", firm.File.Name,
                             "day", e.Agreed.Lapse.ToString(Inv), "terms", SaleTermText.Words(e.Agreed.Terms)), UiRole.OkText);
+                        Lawyer(card, firm, o, e.Agreed.Terms);
                         card.Button(TechText.T("reallife_exit_button_call_off"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitCallOff(place)));
                         continue;
                     }
@@ -86,6 +89,7 @@ namespace RealLifeOverhaul.Ui
                     {
                         card.Say(line, plan.Ok ? UiRole.None : UiRole.WarnText);   // every figure of the terms, before the game's box
                     }
+                    Lawyer(card, firm, o, choice);
                     string title = TechText.Fill("reallife_exit_confirm_accept_title", "firm", firm.File.Name);
                     string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_d, firm.File.Name, o, plan, r, _day)
                         : TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm.File.Name, "buyer", o.Name, "amount", Cents(_d.Level(o.Price)));
@@ -103,6 +107,35 @@ namespace RealLifeOverhaul.Ui
                     card.Button(TechText.T("reallife_exit_button_counter"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitCounter(place, offer, at)));
                 }
                 return card.Build();
+            }
+
+            // The lawyer's reading of an offer: a button that opens it under the offer's lines, and its three matters when open. Read on the click and kept (ReviewCache), never per frame.
+            private void Lawyer(TechCard card, FirmPlace firm, ExitOffer o, TermChoice choice)
+            {
+                int id = o.Id;
+                bool open = _reviewOffer == id;
+                card.Button(TechText.T(open ? "reallife_exit_button_lawyer_off" : "reallife_exit_button_lawyer"), UiButtonKind.Secondary, UiAction.Count,
+                    Do(() =>
+                    {
+                        _reviewOffer = open ? 0 : id;
+                        ReviewRead.Clear();   // each opening reads the sale again
+                    }));
+                if (!open)
+                {
+                    return;
+                }
+                List<ReviewShown> lines = ReviewRead.Get(_d, firm, o, choice, _day);
+                card.Section(TechText.T("reallife_ui_tech_exit_lawyer"));
+                int topic = -1;
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    if (lines[i].Topic != topic)
+                    {
+                        topic = lines[i].Topic;
+                        card.Say(TechText.T(SaleReviewText.HeadKeys[topic]));
+                    }
+                    card.Say(lines[i].Words, lines[i].Warn ? UiRole.WarnText : UiRole.None);
+                }
             }
 
             // The terms to be paid on: how, and how much of each. Shares only when the buyer is a listed company whose stock can be bought. The steppers are the page's, never per frame.
@@ -204,14 +237,23 @@ namespace RealLifeOverhaul.Ui
                     }
                     else
                     {
-                        IReadOnlyList<string> banks = _d.ExitBanks();
-                        _bankStep = Math.Max(0, Math.Min(banks.Count - 1, _bankStep));
-                        int at = _bankStep, n = banks.Count;
                         card.Say(TechText.T("reallife_exit_market_start"));
-                        long fee = ExitRules.Retainer(_d.ListValueOf(firm));
-                        card.Step(TechText.T("reallife_ui_tech_exit_bank"), TechText.Fill("reallife_exit_bank_line", "bank", banks[at], "fee", Cents(_d.Level(fee))), null, n > 1, n > 1,
-                            Go(v => _bankStep = (at + n - 1) % n), Go(v => _bankStep = (at + 1) % n));
-                        card.Button(TechText.T("reallife_exit_button_bankers"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitBankers(place, at)));
+                        if (PaperDesk.AtDesk)
+                        {
+                            // the bankers are engaged at the Exchange House's desk, where the stock market's banks are listed with their retainers
+                            card.Say(PaperDeskUi.Where());
+                            card.Button(TechText.T(PaperDesk.GoKey), UiButtonKind.Secondary, UiAction.Count, Do(() => PaperDeskUi.Go()));
+                        }
+                        else
+                        {
+                            IReadOnlyList<string> banks = _d.ExitBanks();
+                            _bankStep = Math.Max(0, Math.Min(banks.Count - 1, _bankStep));
+                            int at = _bankStep, n = banks.Count;
+                            long fee = ExitRules.Retainer(_d.ListValueOf(firm));
+                            card.Step(TechText.T("reallife_ui_tech_exit_bank"), TechText.Fill("reallife_exit_bank_line", "bank", banks[at], "fee", Cents(_d.Level(fee))), null, n > 1, n > 1,
+                                Go(v => _bankStep = (at + n - 1) % n), Go(v => _bankStep = (at + 1) % n));
+                            card.Button(TechText.T("reallife_exit_button_bankers"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitBankers(place, at)));
+                        }
                     }
                 }
                 else if (e.Stage == ListStage.Bankers)

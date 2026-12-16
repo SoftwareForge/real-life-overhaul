@@ -130,7 +130,7 @@ namespace RealLifeOverhaul.Tech
             {
                 into.Handled++;
             }
-            else if (s != null || !w.Desks && FirmsRules.Room(w.Firms, p.Place) == FirmsRules.RoomYes)
+            else if (s != null || !w.Desks && FirmsRules.Room(w.Firms, p.Place, w.Sector != null) == FirmsRules.RoomYes)
             {
                 TechTask t = TodoLines.Row(TodoKind.ConceptWaits, TodoUrgency.Later, p, null, TodoRules.TabProducts, TodoRules.NewProductPick + p.Place);
                 TodoLines.What(t, "what_concept");

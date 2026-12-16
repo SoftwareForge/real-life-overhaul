@@ -12,7 +12,8 @@ namespace RealLifeOverhaul
     /// <summary>
     /// Bicycles and motorbikes. Each is the game's own electric scooter, made, ridden and saved as the game does one, and
     /// dressed by <see cref="BikeMount"/>; which ones is a line in modData. Without the mod they are scooters again. A
-    /// reference comparison a frame, the place panel four times a second, the walk over the scooters once a second.
+    /// reference comparison a frame, the place panel four times a second, the walk over the scooters once a second. While a
+    /// ridden bike's bars box waits for a clear place, one box query (nothing allocated) four times a second; none otherwise.
     /// </summary>
     public sealed partial class TwoWheelers
     {
@@ -40,6 +41,7 @@ namespace RealLifeOverhaul
         private readonly Action<int> _onPick;
         private readonly Action _onListClosed;
         private BikePlace _panelPlace;
+        private bool _ordering;   // a work order's pages are taking this list's window: the list is not being left (TwoWheelers.Shop)
         private string _listClosing;
 
         // the game's panel at a dock, a rack or a stand
@@ -120,6 +122,7 @@ namespace RealLifeOverhaul
                 _selected = selected;
                 if (_riding != null)
                 {
+                    Settle(_riding);   // before the exit's hold keeps it where it is
                     _riding.Dismounted();
                     Unpin(_riding, gm, "left");   // every way off (the game's own, a fall, the dock's return) comes through here
                 }
@@ -130,6 +133,7 @@ namespace RealLifeOverhaul
                     _riding.Effort = 1f;
                     _riding.Mounted(gm.playerController);
                     Unpin(_riding, gm, "got on");
+                    _riding.BarsWhenClear();   // after the clear-place move: the bars box goes on where nothing solid is
                 }
                 _names.Ride(_riding);
                 return;
@@ -189,6 +193,39 @@ namespace RealLifeOverhaul
             Physics.SyncTransforms();
             scooter.SavePosition();
             scooter.UpdateNavMeshTargets();
+        }
+
+        // A bike got off (a fall, a jump, any way off) is put down on the ground, upright, heading kept, before it is held: else it stays where it was.
+        private static void Settle(BikeMount mount)
+        {
+            try
+            {
+                ScooterController scooter = mount.Scooter;
+                if (scooter == null || mount.Record == null || GarageState.Bike(mount.Record.Id) != mount.Record || !GoingPublic.MineVehicle(scooter))
+                {
+                    return;
+                }
+                Vector3 at = mount.transform.position;
+                if (!BikePlaces.StandHeight(at, out float ground, out _))
+                {
+                    return;
+                }
+                float tilt = Vector3.Angle(mount.transform.up, Vector3.up);
+                if (BikeRules.AtRest(at.y - ground, tilt))
+                {
+                    return;
+                }
+                Vector3 spot = new Vector3(at.x, ground + 0.02f, at.z);
+                float heading = Quaternion.LookRotation(Vector3.ProjectOnPlane(mount.transform.forward, Vector3.up).sqrMagnitude > 0.01f
+                    ? Vector3.ProjectOnPlane(mount.transform.forward, Vector3.up) : Vector3.forward).eulerAngles.y;
+                Place(scooter, spot, Quaternion.Euler(0f, heading, 0f));
+                Logger?.Info("Two-wheelers: got off at " + (at.y - ground).ToString("F2", CultureInfo.InvariantCulture) + " m over the ground, tilted "
+                             + tilt.ToString("F0", CultureInfo.InvariantCulture) + " degrees; put down on the ground.");
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the bike could not be put down. " + e.Message);
+            }
         }
 
         // As high as it stood over the ground (at rest it does not settle), or just off it if it was lying down.
@@ -347,6 +384,10 @@ namespace RealLifeOverhaul
                 Point(gm);
             }
             _names.Quick();
+            if (_riding != null)   // (a Unity null check: a destroyed scooter is not asked)
+            {
+                _riding.BarsWhenClear();   // a bars box left off for standing in something goes on once it is clear; it catches its own faults
+            }
             if (!_places.Found || gm.playerController == null)
             {
                 return;
@@ -678,11 +719,18 @@ namespace RealLifeOverhaul
             HideUi();
             _watch = null;
             _watchAt = 0f;
-            if (_riding != null)
+            try
             {
-                _riding.Dismounted();
-                _riding = null;
+                if (_riding != null)
+                {
+                    _riding.Dismounted();
+                }
             }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the rider could not be let go of on the way out. " + e.Message);   // the rest is still let go of
+            }
+            _riding = null;
             _names.Dispose();
             _places.Dispose();
             BikeBody.Dispose();

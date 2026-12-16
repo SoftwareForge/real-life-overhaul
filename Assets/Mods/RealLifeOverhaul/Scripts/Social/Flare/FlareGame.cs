@@ -119,12 +119,6 @@ namespace RealLifeOverhaul.Flare
         /// <summary>A post about the player's own run for office: what it is worth to the campaign, thousandths of a point. Default: nothing.</summary>
         public static Action<int> Campaign;
 
-        /// <summary>The degree the player graduated with today at the university's ceremony, in words, or null. Default: never.</summary>
-        public static Func<string> Graduated;
-
-        /// <summary>The diploma or certificate the player finished today, in words, or null. Default: never.</summary>
-        public static Func<string> Diploma;
-
         public static void Reset()
         {
             People = null;
@@ -160,9 +154,8 @@ namespace RealLifeOverhaul.Flare
             Headlines = null;
             Issue = null;
             Campaign = null;
-            Graduated = null;
-            Diploma = null;
             ResetLive();
+            ResetGive();
         }
 
         internal static T Ask<T>(Func<T> bridge, T otherwise)
@@ -197,6 +190,37 @@ namespace RealLifeOverhaul.Flare
         public static int PlayerHappiness() => Mathf.Clamp(Mathf.RoundToInt(HappinessHelper.Happiness), 0, 100);
 
         private static readonly List<BuildingRegistration> Regs = new List<BuildingRegistration>(16);
+
+        public const string GiveawayKey = "reallife_transaction_wealth_giveaway";   // a giveaway's prizes, taken from the player's own account when the post goes up
+
+        /// <summary>The player's cash in whole money, never under nothing.</summary>
+        public static long Cash => SaveGameManager.Current != null ? (long)Math.Floor(Mathf.Max(0f, Mathf.Min(SaveGameManager.Current.Money, 1e12f))) : 0L;
+
+        /// <summary>The cash that may be given away: over what the investors of the player's firms are owed (Tech's firm account counts it as misuse otherwise).</summary>
+        public static long Spare => Math.Max(0L, Cash - Math.Max(0L, FlareBridges.Ask(FlareBridges.Reserved, 0L)));
+
+        /// <summary>A giveaway's pool out of the player's cash, whole money, through the mod's one money call; false, nothing taken, if the spare cash does not cover it.</summary>
+        public static bool PayGiveaway(long amount)
+        {
+            if (amount <= 0)
+            {
+                return true;
+            }
+            if (amount > Spare || amount > int.MaxValue / 2)
+            {
+                return false;
+            }
+            return BizBooks.Book(-(float)amount, new TransactionInfo(GiveawayKey), null, null, force: false, showNotification: false);
+        }
+
+        /// <summary>A giveaway's pool put back: the post did not go up after the pool was taken.</summary>
+        public static void RefundGiveaway(long amount)
+        {
+            if (amount > 0)
+            {
+                BizBooks.Book((float)amount, new TransactionInfo(GiveawayKey), null, null, force: true, showNotification: false);
+            }
+        }
 
         public static int Day => SaveGameManager.Current != null ? SaveGameManager.Current.Day : 0;
         public static int Hour => SaveGameManager.Current != null ? SaveGameManager.Current.Hour : 0;
@@ -244,6 +268,32 @@ namespace RealLifeOverhaul.Flare
             return reg != null && BusinessHelper.IsBusinessOpen(reg);
         }
 
+        /// <summary>
+        /// The game's own diplomas the player has finished, as a mask (bit 1 &lt;&lt; DiplomaName, 1 to 7): the food safety course, auto mechanic, Basic Management,
+        /// market demands, headquarters, office businesses and product manufacturing, which the game's study activity marks done (StudyActivity). Seven comparisons
+        /// once an hour; 0 with no save.
+        /// </summary>
+        public static int DiplomasDone()
+        {
+            GameInstance save = SaveGameManager.Current;
+            int mask = 0;
+            for (int i = 0; save != null && save.PlayerDiplomas != null && i < save.PlayerDiplomas.Count; i++)
+            {
+                Diploma d = save.PlayerDiplomas[i];
+                if (d != null && d.completed && (int)d.name >= 1 && (int)d.name <= 7)
+                {
+                    mask |= 1 << (int)d.name;
+                }
+            }
+            return mask;
+        }
+
+        /// <summary>The game's own name of one of its diplomas (bit 1 to 7 of <see cref="DiplomasDone"/>), in the player's language.</summary>
+        public static string DiplomaWords(int bit)
+        {
+            return ((DiplomaName)bit).GetLocalization();
+        }
+
         /// <summary>The game's minute now, as a transaction's own time reads (<see cref="BigAmbitions.DayNightCycle.Timestamp.GetTotalMinutes"/>); 0 with no save.</summary>
         public static float MinuteNow()
         {
@@ -266,7 +316,9 @@ namespace RealLifeOverhaul.Flare
             }
             foreach (Transaction t in save.Transactions)
             {
-                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought" || !FlareRules.OwnCarBuy(t.amount, t.address != null))
+                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought" || !FlareRules.OwnCarBuy(t.amount, t.address != null)
+                    || (t.transactionData != null && (t.transactionData.ContainsKey(RealLifeOverhaul.Hustles.HustleGame.ResaleKey)
+                        || t.transactionData.ContainsKey(RealLifeOverhaul.Hustles.HustleGame.ResaleKeyBefore))))
                 {
                     continue;
                 }

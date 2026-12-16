@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.Construction
                 long each = Director.SitePrice(r.First.Id, 1);
                 row.Set(3, each > 0 ? ConstructionText.T("reallife_bld_value_a_space", "amount", ConstructionText.Money(each)) : "-", each);
                 row.Set(4, ConstructionText.T(GoingPublic.InSession ? "reallife_bld_land_state_session" : "reallife_bld_land_state_sale"));
+                SqmCell(row, each, r.First.Width * r.First.Depth);
                 if (row.Id == selected)
                 {
                     pickedRun = r;
@@ -205,6 +206,7 @@ namespace RealLifeOverhaul.Construction
             box.RowPair("reallife_bld_row_spaces", ConstructionText.T("reallife_bld_value_spaces", "count", run.Spaces.ToString(), "width", run.Width.ToString(), "depth",
                 first.Depth.ToString()), "reallife_bld_row_traffic", ConstructionText.N(first.Traffic));
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(Director.ClassZones(first.Class)));
+            ZoneRow(box, first.Id);   // a run lies along one side of one block, so its first space names the zone of all of them
             box.Note(ConstructionText.T("reallife_bld_land_run_note"));
             CityOfferBox(box, first.Id);   // ConstructionLive.Auction.cs: the auction it is up at, or an offer under its list price
             // How many of its spaces side by side to buy, from its first: one site, one building that fills it.
@@ -227,10 +229,31 @@ namespace RealLifeOverhaul.Construction
             else
             {
                 KitBox.Button(buttons, KitBox.Positive, "reallife_bld_button_buy_site", () =>
-                    Confirm("reallife_bld_confirm_site", "reallife_bld_confirm_site_body", Director.LotWords(id), price, () => Director.BuySite(id, spaces), false));
+                    Confirm("reallife_bld_confirm_site", "reallife_bld_confirm_site_body", Director.LotWords(id), price, () => Bought(id, Director.BuySite(id, spaces)), false));
             }
             KitBox.Button(buttons, KitBox.Additional, "reallife_bld_back", () => Back());
             Guide(box);
+        }
+
+        // Land just bought stays in front on its own page, where it is planned on, joined and sold: the row it was bought from is gone, and the app fell back to the
+        // whole list, its new site somewhere down it. A purchase that was refused leaves the page as it is.
+        private string Bought(string lotId, string answer)
+        {
+            if (Director.State.Lot(lotId) != null)
+            {
+                Jump(ConstructionDirector.TabLand, "own:" + lotId);
+            }
+            return answer;
+        }
+
+        // The lot's height zone (Uptown's HeightRules: "Low rise block, up to 5 storeys") as a row, where its block has one.
+        private static void ZoneRow(KitBox box, string lotId)
+        {
+            string zone = ConstructionDirector.ZoneWords(lotId);
+            if (zone != null)
+            {
+                box.Row("reallife_bld_row_zone", zone);
+            }
         }
 
         private void WriteLot(KitBox box, BuildState state, LotView lot)
@@ -250,7 +273,8 @@ namespace RealLifeOverhaul.Construction
             int zones = owned != null ? Director.ZonesNow(owned) : Director.ClassZones(lot.Class);
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(zones));
             box.Row("reallife_bld_row_usual", ConstructionText.T("reallife_bld_value_area", "area", ConstructionText.N(LandRules.UsualArea(lot.Width, lot.Depth, lot.Class))));
-            int rises = Math.Min(PlansRules.HeightLimit(lot.DistrictKey, true, ConstructionDirector.Permits()), Director.FloorsLicensed);
+            ZoneRow(box, lot.Id);
+            int rises = Math.Min(ConstructionDirector.StoreysOn(lot.Id), Director.FloorsLicensed);
             box.RowPair("reallife_ui_cons_row_floors", ConstructionText.T("reallife_ui_cons_floors_n", "count", rises.ToString()), "reallife_ui_cons_row_cash",
                 ConstructionText.Money((long)ConstructionGame.Cash));
             if (owned == null)
@@ -271,7 +295,7 @@ namespace RealLifeOverhaul.Construction
                 {
                     string id = lot.Id;
                     KitBox.Button(box.ButtonRow(), KitBox.Positive, "reallife_bld_button_buy_lot", () =>
-                        Confirm("reallife_bld_confirm_lot", "reallife_bld_confirm_lot_body", Director.LotWords(id), price, () => Director.BuyLot(id), false));
+                        Confirm("reallife_bld_confirm_lot", "reallife_bld_confirm_lot_body", Director.LotWords(id), price, () => Bought(id, Director.BuyLot(id)), false));
                 }
                 BackButton(box);
                 return;

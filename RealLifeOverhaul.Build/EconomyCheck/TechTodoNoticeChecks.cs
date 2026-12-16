@@ -100,9 +100,14 @@ internal static partial class Program
                 {
                     int at = code.LastIndexOf("string row = ", m.Index, StringComparison.Ordinal);
                     pick = at >= 0 ? code.Substring(at + 13, code.IndexOf(';', at) - at - 13) : pick;
+                    int also = at < 0 ? code.LastIndexOf(", row = ", m.Index, StringComparison.Ordinal) : -1;   // declared after another string
+                    pick = also >= 0 ? code.Substring(also + 8, code.IndexOf(';', also) - also - 8) : pick;
+                    // a deployment's failure is told with the row its caller gives: the deployment's own (TechDirector.Deploy.cs)
+                    pick = pick == "row" && file == "TechDirector.Deploy.Failure.cs" && ModSource(@"Tech\TechDirector.Deploy.cs").Contains("row = TechApp.UseRow + d.Id") ? "TechApp.UseRow + d.Id" : pick;
                 }
                 string row = Regex.Match(pick, @"\b(\w+)Row\b").Groups[1].Value;
-                bool firm = pick == "null" || row == "Firm" || row == "Cap" || row == "Exit", thing = row == "Contract" || row == "Product" || row == "Startup" || row == "Centre" || row == "Cloud";
+                bool firm = pick == "null" || row == "Firm" || row == "Cap" || row == "Exit", thing = row == "Contract" || row == "Product" || row == "Startup" || row == "Centre" || row == "Cloud"
+                    || row == "Use" || row == "Lab";   // a product at a client, a firm's lab: no task of the list, so their page opens
                 calls++;
                 Check(firm || thing, "todo notice: " + where + " opens a page the rows know (" + pick + ")");
                 bool named = NoticeTasks.TryGetValue(key, out TodoKind kind) && !thing;

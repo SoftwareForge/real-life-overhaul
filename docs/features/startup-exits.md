@@ -39,6 +39,8 @@ Every way the player is paid for a stake notes a capital gain on the day: a firm
 
 ## The way to the market
 
+With the Exchange House open (`PaperDesk.AtDesk`, [The Exchange House](exchange-house.md)) the bankers are engaged at its desk: a firm that can list is a line there that opens a page of the stock market's three largest banks, each with its retainer (`TechDirector.PaperOffers`, `PaperSign`, which asks the game's question and then does what *Engage the bankers* does, `ExitBankers`). On the firm's exits page, on both interfaces, the bank picker and that button give way to *Go to the Exchange House* and the line that says its address. The roadshow, the withdrawal and the whole company's listing stay where they are.
+
 "Ask for a listing" opens the firm's page of exits. Bankers (the stock market's three largest banks, the largest reaches furthest and keeps most), a retainer paid by the firm; a roadshow (desk session or page: wide, deep, quick) sets the demand from the market's mood, Selling, Relationships and the bank's reach and fixes the range and the pricing day; the pricing day draws the price inside the range (called off under 85 per cent of fair value); the public buys a fifth, the money after the bank's spread reaches the firm as money raised (the wallet must keep it), and the player's shares are locked up 180 days. The firm then becomes a stock (below); its public line stays in its cap table (`HolderKind.Public`). The whole company's own listing stays one button away. A firm whose investors' money is counted as taken, or with the board's question, demand or removal open, is not taken to the market: the bankers are not engaged and a book at its pricing day is called off, because the public is not sold shares of a firm that owes.
 
 ## Shares sold later
@@ -118,6 +120,18 @@ Tax. Each payment is one thing to the tax, once (`SaleTermRules.Taxing`): a stak
 The desk. The offer's session keeps accept, counter and decline as its first three choices and adds four after them: half in shares, a fifth kept, an earn-out at the middle target, a three year contract (`TechDirector.SessionTerms` gives each as the `TermChoice` the page builds). A sale agreed at the desk and completed later must call `TechDirector.ExitAccept(place, offerId, choice)` with the `TermChoice` {Kind, Step, Target, Measure} stored when it was agreed; the plan is worked out again at completion from the offer's price and the firm's figures then.
 
 Options, Tests: "Move my sale terms a year on" shifts every deal a year back and runs the day. Check `EconomyCheck --sale-terms`.
+
+## The lawyer's reading
+
+A lawyer reads an offer for a firm before it is signed, in three matters: the title (what stands in the way of the hand-over, from `ExitBridges.WhyNotHand`, and what the investors may claim, from the `SaleResult` of `TermPlanFor`, including money counted as taken from the firm, which was only told after the sale), who may sign (the day the offer lapses, or the agreed sale's own day; whether a startup buyer holds the cash for the price or a listed buyer's stock can be bought for a share deal; whether a contract as the boss can be made) and what leaving costs for the way of being paid (nothing for cash; the lock-up of shares; a slice's stake, years and cap; an earn-out's held back sum and prize; a contract's loss after year one and the year before its last, `SaleReviewRules.BossLoss`, its earn-out and its quarterly reading). Read only: it changes no money, saves nothing and offers no option, and it needs no fee. Rules, game-free: `Scripts/Tech/Venture/SaleReviewRules.cs` (the facts in by `in`, the lines out); the words `SaleReviewText.cs` (shared by both interfaces, with `ReviewCache`, which reads the facts once on the click and again only when the offer, the terms picked, the day or the Law bar change); the game's side `TechDirector.SaleReview.cs`.
+
+- **Law.** Under 40 (`TermsCatalogue.LawToRead`, the bar a funding round's terms use) the lawyer names each matter in words with no figure of money, and says what the bar is. At 40 and over the figures are there.
+- **At the desk.** The firm's desk offers a session "The lawyer reads the offer" while an offer stands and no contract holds the firm (the offer session's own wait, `ExitBlocked`): one step, three matters, 20 minutes a reading (as long as accepting, half a counter), the answer as a notice for the lead offer (on the terms agreed, else a plain sale for the title and the middle contract for the rest, with the earn-out's line added on "If you leave"). A reading at the desk grows the Law by `TermsCatalogue.GrowRead`, as a funding round's terms do.
+- **On the page.** Both interfaces' Exits page have a button "Have a lawyer read it" on each offer, also under an agreed sale, that shows the three headed matters for the terms picked. It teaches nothing.
+- **Going Public.** Nothing is sent and nothing machine local is read; in a guest's game a contract cannot be made and the lawyer says so.
+- **NPC parity.** None: it is advice and moves nothing in the world.
+
+Options, Tests: "My lawyer reads an offer for my first firm" shows each matter in a notice. Check `EconomyCheck --sale-review` (every case, a contract's loss, Law 39 against 40, determinism, the layering, the session's shape, the texts and the longest notice).
 
 ## Tests and checks
 

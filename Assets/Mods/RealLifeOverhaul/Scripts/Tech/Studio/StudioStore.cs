@@ -46,7 +46,8 @@ namespace RealLifeOverhaul.Tech
                     .Add(g.Reported).Add(g.Asks).Add(g.Project).Add(g.ProjectArg).Add(g.ProjectDone).Add(g.ProjectWork).Add(g.Updates).Add(g.AddOns).Add(g.AddOnSold)
                     .Add(g.AddOnWindow).Add(g.AddOnStart).Add(g.Localised).Add(g.DrmRemoved).Add(g.Advance).Add(g.Royalties).Add(g.Fans).Add(g.Burnt).Add(g.Award)
                     .Add(g.RoyaltyGross)
-                    .Add(g.Bonus).Add(g.Leads).Add(g.BonusDone).Add(g.LeadsPaid).Add(g.LastLeadsPay).Add(g.SalesLast).Add(SalesText(g)).Add(ReviewsText(g)).Add(g.Daily).Add(g.BonusAsked);
+                    .Add(g.Bonus).Add(g.Leads).Add(g.BonusDone).Add(g.LeadsPaid).Add(g.LastLeadsPay).Add(g.SalesLast)
+                    .Add(SalesText(g)).Add(ReviewsText(g)).Add(g.Daily).Add(g.BonusAsked).Add(g.Outsourced).Add(g.OutsourcedPaid);
             }
             w.Part('d');
             foreach (GameDraft d in f.Drafts)
@@ -284,6 +285,8 @@ namespace RealLifeOverhaul.Tech
                 ReadReviews(g, x.Text());
                 g.Daily = Math.Max(0L, x.Long());   // appended after them: a game of an older save says nothing of its month until its next day
                 g.BonusAsked = x.Bool();            // appended after it: an older save has asked nobody
+                g.Outsourced = StudioRules.Clamp(x.Int(), 0, 900);   // appended after that: a game of an older save has no vendors
+                g.OutsourcedPaid = Math.Max(0L, x.Long());
                 if (f.Games.Count < StudioCatalogue.GamesStored)
                 {
                     f.Games.Add(g);
@@ -298,7 +301,7 @@ namespace RealLifeOverhaul.Tech
                     Price = StudioRules.Clamp(x.Int(2), 0, StudioCatalogue.PriceSteps.Length - 1), Model = StudioRules.Clamp(x.Int(), 0, (int)GameModel.Count - 1),
                     Engine = StudioRules.Clamp(x.Int(), 0, (int)GameEngine.Count - 1), Sequel = x.Int(), Name = x.Text()
                 };
-                if (f.Drafts.Count < 32)
+                if (f.Drafts.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Drafts.Add(d);
                 }
@@ -318,7 +321,7 @@ namespace RealLifeOverhaul.Tech
             foreach (Fields x in r.Records('e'))
             {
                 var e = new StudioEngine { Place = x.Place(), Done = Math.Max(0L, x.Long()), Ready = x.Bool(), Building = x.Bool() };
-                if (f.Engines.Count < 32)
+                if (f.Engines.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Engines.Add(e);
                 }
@@ -327,7 +330,7 @@ namespace RealLifeOverhaul.Tech
             {
                 string place = x.Place();
                 int until = x.Int();
-                if (place.Length > 0 && !f.SnubUntil.ContainsKey(place) && f.SnubUntil.Count < 32)
+                if (place.Length > 0 && !f.SnubUntil.ContainsKey(place) && f.SnubUntil.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.SnubUntil.Add(place, until);
                 }

@@ -48,6 +48,10 @@ namespace RealLifeOverhaul.Tech
             _onRegChange = Guard.Wrap<Address>(OnRegistrationChange);
             _places = new PlaceDays(TechBridges.ComfortAt, TechBridges.TeamWeekAt, PullOfPlace);
             StartCoroutine(Guard.Routine(Tick()));
+            // Its first load after a save compiled behind the loading screen (Core/LoadWarm): 45 to 52 ms in play at a session's first (1.0.50, Dec 2026).
+            LoadWarm.Add("tech: its first load after the save compiled", new[] { typeof(TechNews) }, typeof(TechDirector), nameof(Slow), nameof(StartPeople), nameof(StartHiring),
+                nameof(StartFirms), nameof(StartStudio), nameof(StartSector), nameof(StartResearch), nameof(StartVenture), nameof(StartInfra), nameof(StartMoney), nameof(StartPartners),
+                nameof(StartDeploy), nameof(StartExits), nameof(StartGains), nameof(StartExitStock), nameof(StartFounding), nameof(StartRivalry));
         }
 
         private void OnDestroy()
@@ -156,6 +160,15 @@ namespace RealLifeOverhaul.Tech
             {
                 StopSector(true);
             }
+            bool research = Settings.TechResearch && _sectorOn;
+            if (research && !_researchOn)
+            {
+                StartResearch();
+            }
+            else if (!research && _researchOn)
+            {
+                StopResearch(true);
+            }
             bool startups = Settings.TechStartups && _firmsOn;
             if (startups && !_ventureOn)
             {
@@ -164,6 +177,28 @@ namespace RealLifeOverhaul.Tech
             else if (!startups && _ventureOn)
             {
                 StopVenture(true);
+            }
+            bool partners = Settings.TechPartners && _sectorOn;
+            if (partners && !_partnersOn)
+            {
+                StartPartners();
+            }
+            else if (!partners && _partnersOn)
+            {
+                StopPartners(true);
+            }
+            bool deploy = Settings.TechDeploy && _firmsOn;
+            if (deploy && !_deployOn)
+            {
+                StartDeploy();
+            }
+            else if (!deploy && _deployOn)
+            {
+                StopDeploy(true);
+            }
+            if (_crewsDue && _firmsOn)
+            {
+                Crews();   // the firms were just read from the save: a desk or a manager may ask for their crews before the Tech app opens or the next day comes
             }
             _interview?.Watch();
             _pitch?.Watch();
@@ -261,6 +296,11 @@ namespace RealLifeOverhaul.Tech
                     FirmsDay(Save.Day);
                     InfraDay(Save.Day);
                 }
+                if (_deployOn)
+                {
+                    using var deploy = HotSpots.Time(HotDayDeploy);   // the products at work for clients, after the firms' day
+                    DeployDay(Save.Day);
+                }
                 if (_ventureOn)
                 {
                     using var venture = HotSpots.Time(HotDayVenture);   // a sale's money is paid out to the player
@@ -312,6 +352,18 @@ namespace RealLifeOverhaul.Tech
                 if (_sectorOn)
                 {
                     WriteSector(Save.modData);
+                }
+                if (_partnersOn)
+                {
+                    WritePartners(Save.modData);
+                }
+                if (_deployOn)
+                {
+                    WriteDeploy(Save.modData);
+                }
+                if (_researchOn)
+                {
+                    WriteResearch(Save.modData);
                 }
                 if (_ventureOn)
                 {
@@ -420,6 +472,9 @@ namespace RealLifeOverhaul.Tech
             _firmsFile = null;
             _studio = null;
             _sector = null;
+            _partners = null;
+            _deploy = null;
+            _research = null;
             _venture = null;
             _infra = null;
             _news = new TechNews();

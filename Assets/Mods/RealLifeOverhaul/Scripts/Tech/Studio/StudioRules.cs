@@ -8,6 +8,7 @@ namespace RealLifeOverhaul.Tech
     {
         public int Engineering, Design, Product, Testing;   // the day's work points (output, hours, the office's spare time and connection, the week's meeting counted)
         public int CraftEngineering, CraftDesign, CraftProduct, CraftTesting;   // 0 to 100, weighed by each person's points
+        public int ExtraEngineering, ExtraDesign, ExtraProduct;   // thousandths of a point of craft more than the figures above, what a lab learned (ResearchRules.StudioCrewOf); 0 for a crew as it is
         public int Faults;                                   // thousandths: how often their work needs doing again (TalentRules.Faults)
         public int Support;                                  // support people at work (each answers StudioCatalogue.TicketsPerSupport tickets a day)
     }
@@ -79,7 +80,7 @@ namespace RealLifeOverhaul.Tech
         /// The work points a budget buys: its team share (after the scope's usual marketing and the launch) over a point's
         /// cost, by the ambition, less on the studio's own engine. A real team takes the time its points take.
         /// </summary>
-        public static long WorkFor(long budget, int ambition, bool ownEngine)
+        public static long WorkFor(long budget, int ambition, bool ownEngine, int workCut = 0)
         {
             int scope = ScopeOf(budget);
             long team = Math.Max(0L, budget) * (1000 - ScaleCatalogue.MarketingShare[scope] - StudioCatalogue.LaunchShare) / 1000;
@@ -89,7 +90,37 @@ namespace RealLifeOverhaul.Tech
             {
                 work = work * StudioCatalogue.OwnEngineWork / 1000;
             }
+            work = ResearchRules.CutWork(work, workCut);   // what the studio's lab has learned of building games (none with research off)
             return Math.Max(100L, work);
+        }
+
+        /// <summary>Thousandths of a scope's work that vendors build when the pitch outsources it (0 for an indie game); the scope is clamped.</summary>
+        public static int OutsourceOf(int scope) => StudioCatalogue.OutsourceShare[Clamp(scope, 0, StudioCatalogue.OutsourceShare.Length - 1)];
+
+        /// <summary>The studio's own part of work (the whole of it less the vendors' thousandths): what its people build and the game's days read.</summary>
+        public static long InHouse(long work, int outsourced) => work * (1000 - Clamp(outsourced, 0, 900)) / 1000;
+
+        /// <summary>
+        /// The pay of one building day's vendors, cents at the start's prices: the day's in-house points built (<paramref name="built"/>) carry the vendors' share
+        /// of the whole at the point's cost and the premium, so a game's days of it add up to <see cref="OutsourceTotal"/> within a cent a day. 0 for a game
+        /// that outsources nothing and for a day nobody builds. All whole numbers, one multiply a building game a day, nothing allocated.
+        /// </summary>
+        public static long OutsourceDay(GameDev g, long built)
+        {
+            int o = g == null ? 0 : Clamp(g.Outsourced, 0, 900);
+            if (o <= 0 || built <= 0)
+            {
+                return 0;
+            }
+            return built * o * StudioCatalogue.PointCents * (1000 + StudioCatalogue.OutsourcePremium) / ((1000 - o) * 1000L);
+        }
+
+        /// <summary>What the vendors of a game of a budget are paid in all, cents at the start's prices: the pages' "of the total" and the checks' sum.</summary>
+        public static long OutsourceTotal(long budget, int scope, bool ownEngine, int ambition, int workCut = 0)
+        {
+            int o = OutsourceOf(scope);
+            long inHouse = InHouse(WorkFor(budget, ambition, ownEngine, workCut), o);
+            return o <= 0 ? 0 : inHouse * o * StudioCatalogue.PointCents * (1000 + StudioCatalogue.OutsourcePremium) / ((1000 - o) * 1000L);
         }
 
         /// <summary>
@@ -288,7 +319,7 @@ namespace RealLifeOverhaul.Tech
             {
                 long e = eng * StudioCatalogue.EngineeringSplit[p] / 1000, d = des * StudioCatalogue.DesignSplit[p] / 1000, r = pro * StudioCatalogue.ProductSplit[p] / 1000;
                 long pts = e + d + r;
-                long craft = e * c.CraftEngineering + d * c.CraftDesign + r * c.CraftProduct;
+                long craft = (e * (c.CraftEngineering * 1000L + c.ExtraEngineering) + d * (c.CraftDesign * 1000L + c.ExtraDesign) + r * (c.CraftProduct * 1000L + c.ExtraProduct)) / 1000;
                 built += pts;
                 if (polish && p != (int)Part.Polish && pts > 0)
                 {
@@ -311,7 +342,8 @@ namespace RealLifeOverhaul.Tech
             built += polish ? test : 0;
             g.Done = Math.Min(Math.Max(g.Work, g.Done), g.Done + built);
             // new bugs hide in the work: half the rate a service's features take, carried in thousandths so a small team's few points count too
-            long bugs = built * Math.Max(30, c.Faults) + g.BugCarry;
+            // the vendors' share of the work hides its bugs too, so outsourcing buys days and costs no fewer bugs
+            long bugs = built * Math.Max(30, c.Faults) * 1000 / (1000 - Clamp(g.Outsourced, 0, 900)) + g.BugCarry;
             g.Hidden = (int)Math.Min(int.MaxValue, g.Hidden + bugs / 2000);
             g.BugCarry = bugs % 2000;
             return built;
@@ -436,7 +468,7 @@ namespace RealLifeOverhaul.Tech
         /// licensed engine's fee and the scope's work are set; a publisher advances part of the budget against royalties. The
         /// product's record is the caller's. Returns the game.
         /// </summary>
-        public static GameDev Greenlight(GameDraft d, int id, int[] choices, bool ownEngine, int day)
+        public static GameDev Greenlight(GameDraft d, int id, int[] choices, bool ownEngine, int day, int workCut = 0)
         {
             long budget = BudgetAt(d.Budget);
             int scope = ScopeOf(budget);
@@ -451,8 +483,9 @@ namespace RealLifeOverhaul.Tech
                 Started = day, LastNews = day
             };
             g.Price = PriceShown(model, d.Price, scope, platform) * 1000 / StudioCatalogue.PlatformPrice[platform];
-            g.Plan = WorkFor(budget, AsPlanned, own);
-            g.Work = WorkFor(budget, ambition, own);
+            g.Outsourced = Choice(choices, 3, 2, 0) == 1 ? OutsourceOf(scope) : 0;   // the pitch's fourth step; an older caller's three choices outsource nothing
+            g.Plan = Math.Max(100L, InHouse(WorkFor(budget, AsPlanned, own, workCut), g.Outsourced));   // the parts' plan and the progress fraction read the same share of it
+            g.Work = Math.Max(100L, InHouse(WorkFor(budget, ambition, own, workCut), g.Outsourced));   // kept as saved: a technology learned later never changes a game under way
             g.Published = Choice(choices, 1, 2, SelfPublish) == Publisher;
             g.Advance = g.Published ? budget * StudioCatalogue.AdvanceShare / 1000 : 0;
             g.Drm = Choice(choices, 2, 2, NoDrm) == WithDrm && (model == (int)GameModel.Premium || model == (int)GameModel.EarlyAccess);
@@ -605,6 +638,10 @@ namespace RealLifeOverhaul.Tech
             if (by == 0)
             {
                 return;
+            }
+            if (by > 0)
+            {
+                by = ResearchEffect.Scale(by, g.Edge.Hype);   // the community tools of the studio's lab: more of the excitement news brings
             }
             g.Hype = Clamp(g.Hype + by, 0, StudioCatalogue.HypeMost);
             g.LastNews = day;

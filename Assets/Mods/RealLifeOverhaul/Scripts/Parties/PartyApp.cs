@@ -101,6 +101,7 @@ namespace RealLifeOverhaul.Parties
             {
                 return null;
             }
+            _shell.List.gameObject.SetActive(false);   // the page is the panel at the left alone: MyEmployees' table and its column names have no place here
             UiClone.Key(_shell.TabLabels[0], "reallife_party_tab_diary");
             UiClone.Key(_shell.TabLabels[1], "reallife_party_tab_past");
             UiClone.Rewire(_shell.Tabs[0], () => UiClone.Safe(() => Show(0)));
@@ -149,8 +150,7 @@ namespace RealLifeOverhaul.Parties
                 }
                 shown++;
                 int id = p.Id;
-                box.Entry(p.Name, w.Cash(p.Paid), PartyText.Fill("reallife_party_row_party", "when", w.When(p.Day, p.Hour), "count", PartyText.Whole(p.Over ? p.Came : p.Coming),
-                    "state", PartyText.T(PartyKeys.State(p.State))));
+                box.Entry(p.Name, w.Cash(p.Paid), PartyText.Row(p, w.When(p.Day, p.Hour), PartyText.T(PartyKeys.State(p.State))));
                 if (p.State == PartyState.Planned && !w.Guest)
                 {
                     InfoBox.Button(box.ButtonRow(), InfoBox.Negative, "reallife_party_d_cancel", () => UiClone.Safe(() => { _director.CancelParty(id); Write(); }));

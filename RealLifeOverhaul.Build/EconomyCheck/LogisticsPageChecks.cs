@@ -31,22 +31,8 @@ internal static partial class Program
               && WhatsNewHas(en, "every stop of a route in BizMan has its Remove button again in the RLO interface")
               && WhatsNewHas(en, "the mouse wheel moved the list of goods at a supplier the wrong way in the RLO interface"),
             "trips page: What's new says the three fixes in English");
-        // The list stands on the HUD's canvas, which the full menu (where BizMan is) hides: it is put on the menu's canvas before it opens and back on the HUD's when it closes
-        // (GameUi/MenuStand, which the pricing strategy's list on the game's Pricing Managers page uses too).
-        string stand = ModSource(@"Core\GameUi\MenuStand.cs");
-        Check(DeparturesListShows(page, stand), "trips page: the departures list is put on the full menu's canvas before it opens, and back on the HUD's when it closes, and is closed with the page");
-        Check(!DeparturesListShows(page.Replace("Stood.Stand(list);", "list.ScrollToTop();"), stand), "trips page: a list opened without standing on the menu's canvas is found");
-        Check(!DeparturesListShows(page, stand.Replace("_stood.MoveTo(null);", "")), "trips page: a list that is not put back on the HUD's canvas when it closes is found");
-        Check(!DeparturesListShows(page.Replace("Stood.PutBack();", ""), stand), "trips page: a list whose closing does not ask for it to be put back is found");
-        Check(!DeparturesListShows(page, stand.Replace("uis.fullMenu.canvasGroup.transform", "null")), "trips page: a stand that never puts the list on the menu's canvas is found");
-        Check(!DeparturesListShows(page.Replace("(!show || Chosen().id != _route)", "(false)"), stand), "trips page: a list left open when BizMan's page goes away is found");
+        // The list's stand on the full menu's canvas (TripsPage.Stand) is checked in LogisticsPageSecond.
         LogisticsPageSecond();
-    }
-
-    private static bool DeparturesListShows(string page, string stand)
-    {
-        string keep = MemberText(page, "public static void Keep(");
-        return ListStandsOnMenu(page, stand) && keep.Contains("(!show || Chosen().id != _route)") && keep.Contains("Window.Close();");
     }
 
     // A list opened from a page of the full menu (the page's source, the list's part) stands on the menu's canvas through GameUi/MenuStand: stood just before it
@@ -87,6 +73,20 @@ internal static partial class Program
         Check(page.Contains("bool show = wanted && Chosen() != null && Placed();") && make != null && !make.Contains("Place(") && page.Contains("activeInHierarchy") && place.Contains("TripRules.DeparturesFit("),
             "departures button: it is placed when the page is on screen and its buttons are laid out, and again when they move, not once when the page is built");
         Check(!place.Contains("add.position.x") && !place.Contains("(show.position + add.position) / 2f"), "departures button: its place is not worked out from the two buttons' centres");
+        // The list window stands on the HUD, which the phone's full menu (where the game's page is) hides: it must be moved to the menu's canvas.
+        string fill = MemberText(page, "private static void Fill(int page)"), stand = MemberText(page, "private static void Stand()"), closed = MemberText(page, "private static void Closed()");
+        Check(fill != null && stand != null && closed != null && fill.IndexOf("Stand();", StringComparison.Ordinal) > 0
+              && fill.IndexOf("Stand();", StringComparison.Ordinal) < fill.IndexOf("list.Open(OnPick, OnClosed)", StringComparison.Ordinal)
+              && stand.Contains("uis.fullMenu.canvasGroup.transform") && stand.Contains("FullMenu.IsOpen") && closed.Contains("Window.Home()"),
+            "departures list: opened from the game's page (in the full menu, which hides the HUD) the window stands on the menu's canvas and goes back to the HUD on close");
+        // On the menu's canvas it goes with the menu: closed by the menu's own event, by a page that shows another route, and by a page that is given up.
+        string hear = MemberText(page, "private static void Hear(bool on)"), toggled = MemberText(page, "private static void MenuToggled(bool open)"), keep = MemberText(page, "public static void Keep(bool wanted)");
+        string remove = MemberText(page, "private static void Remove()"), end = MemberText(page, "public static void End()");
+        Check(stand.Contains("Hear(menu != null)") && closed.Contains("Hear(false)") && end.Contains("Hear(false)") && hear.Contains("GlobalEvents.onFullMenuToggle += _menuToggled")
+              && hear.Contains("GlobalEvents.onFullMenuToggle -= _menuToggled") && toggled.Contains("Window.Close()"),
+            "departures list: the window closes the moment the full menu does, and listens to it only while it stands on it");
+        Check(keep.Contains("Chosen().id != _route") && remove.Contains("Window.Close()"),
+            "departures list: the window closes when the page shows another route than the one it sets, and when the page is given up");
         // The kit's held entries.
         string chosen = MemberText(managers, "private LogisticsManagerPlan ChosenRoute()"), price = MemberText(managers, "private PricingManagerPlan ChosenPricePlan()");
         Check(managers.Contains("private ReorderableListItem PlanAt(int index) =>") && managers.Contains("_plans[index] != null") && chosen != null && chosen.Contains("PlanAt(chosen)") && price != null && price.Contains("PlanAt(chosen)"),

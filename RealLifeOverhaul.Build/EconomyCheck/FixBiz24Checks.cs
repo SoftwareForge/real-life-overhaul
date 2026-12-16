@@ -131,7 +131,7 @@ internal static partial class Program
         Check(LevelRules.LevelFor(1) == 0 && LevelRules.LevelFor(6) == 0 && LevelRules.LevelFor(7) == 1 && LevelRules.LevelFor(8) == 1 && LevelRules.LevelFor(9) == 2 && LevelRules.LevelFor(12) == 3
               && LevelRules.LevelFor(99) == LevelRules.Levels - 1,
             "biz24: the licence level a building's floors need is the lowest that covers them, the top for any taller");
-        for (int floors = 1; floors <= 12; floors++)
+        for (int floors = 1; floors <= LevelRules.MostFloors; floors++)
         {
             int level = LevelRules.LevelFor(floors);
             Check(LevelRules.Allows(level, floors) && (level == 0 || !LevelRules.Allows(level - 1, floors)), "biz24: " + floors + " floors: the level named covers them and the one under it does not");
@@ -149,7 +149,7 @@ internal static partial class Program
         string market = ScriptText(@"Construction\ConstructionDirector.Market.cs"), projects = ScriptText(@"Construction\ConstructionDirector.Projects.cs");
         Check(market.Contains("Math.Max(1, t.WinningDays) + SiteRules.DeliveryDays(p)") && projects.Contains("TenderRules.StandardDays(p.Hours) + 2 + SiteRules.DeliveryDays(p)"),
             "biz24: both places that set a job's due day add the materials' wait");
-        Check(market.Contains("floors > FloorsLicensed") && market.Contains("Licensed && TenderFloors(t) <= FloorsLicensed"),
+        Check(market.Contains("floors > FloorsLicensed") && market.Contains("Licensed && (TenderFloors(t) <= FloorsLicensed || TenderNeedsFirm(t, out _))"),
             "biz24: a bid above the licence is refused with the floors named, and a stored one is no bid when the tender is decided");
         Check(ScriptText(@"Construction\ConstructionDirector.Fit.cs").Contains("FloorsWords(key, p.Storeys)") && ScriptText(@"Construction\ConstructionApp.Tenders.cs").Contains("FloorsWords(")
               && ScriptText(@"Construction\Live\ConstructionLive.Tenders.cs").Contains("FloorsWords(") && ScriptText(@"Construction\Live\ConstructionLive.Redevelop.cs").Contains("BlockWords(p, block)")

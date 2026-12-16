@@ -35,7 +35,7 @@ internal static partial class Program
 
     // The plan laid out as a load lays it (FrontageRules.Plan on the real designs, the south row after it), the pieces made from the
     // declarations and the fillers; with <fixedUp> off, the pick and the layout of before 27 Oct 2026.
-    private static LookWorld UptownLookWorld(bool fixedUp)
+    private static LookWorld UptownLookWorld(bool fixedUp, bool zones = false)
     {
         List<FrontDesign> fixture = UptownPlaceFixture();
         if (fixture == null)
@@ -72,10 +72,10 @@ internal static partial class Program
                 Lots = new[] { new MadeLot(lot.X, lot.Z, lot.Facing, lot.Width, lot.Depth) }, Others = others, Design = BuildingsRules.LookOf(lot.Class)
             };
         }
-        FrontageRules.Plan(w.Plan, id => w.Specs.TryGetValue(id, out MadeSpec s) ? s : null, w.Designs, w.Fills, out _, fixedUp);
+        FrontageRules.Plan(w.Plan, id => w.Specs.TryGetValue(id, out MadeSpec s) ? s : null, w.Designs, w.Fills, out _, fixedUp, zones);
         if (fixedUp)
         {
-            w.South = SouthRules.Plan(w.Designs, w.Fills);
+            w.South = SouthRules.Plan(w.Designs, w.Fills, zones);
         }
         foreach (KeyValuePair<string, MadeSpec> s in w.Specs)
         {
@@ -531,7 +531,7 @@ internal static partial class Program
             "uptown look: the windows are laid at the load after the buildings and the fillers stand, a fault leaving the buildings as the game has them");
         Check(walls.Contains("Guard.Wrap<bool>(OnMap)") && walls.Contains("SceneFinds.InMemory<Material>") && walls.Contains("go.transform.SetParent(root, false)") && !walls.Contains("Update(") && !walls.Contains("LateUpdate("),
             "uptown look: the overlays are children of their building (they stand, hide and go with it), the materials found once behind the loading screen, the map's toggle through the guard, nothing a frame");
-        Check(frontage.Contains("SouthRules.Plan(designs, Fills)") && groundDirector.Contains("SouthRules.Hides(_rects)"),
+        Check(frontage.Contains("SouthRules.Plan(designs, Fills, zones)") && groundDirector.Contains("SouthRules.Hides(_rects)"),
             "uptown look: the south row is planned with the other fillers and the backdrop's boxes there are put away with the rest of the backdrop's");
         Check(guide.Contains("reallife_uptown_test_look") && guide.Contains("LifeDirector.TestLook") && test.Contains("Uptown check (look census)") && test.Contains("LookWhy") && test.Contains("NearMetres"),
             "uptown look: Options > Tests has the look census, its line is 'Uptown check (look census)' with the faults near the player named first, PASS when none");

@@ -155,7 +155,8 @@ Why: an arrow against its number tells the player two things at once. Checked by
 ### RLO-UI-012: One primary action, a calm screen
 
 **MUST.** Keep one primary action to a layer and at most 48 targets on a screen. Every list scrolls inside a fixed
-frame, and a screen never scrolls as a page.
+frame, and a screen never scrolls as a page. A card of facts whose lines outgrow its room scrolls them in a pane of its own
+under its title (`UiFactCard`, held by the scene: `UiPanes`) and never leaves one out (EconomyCheck, `no card of facts leaves a line out`).
 
 Why: management density without clutter. Checked by: EconomyCheck (`one primary action a layer, and no crowd`).
 
@@ -231,3 +232,11 @@ for its label and tools. Windows group their sections in it rather than draw a f
 
 Why: the owner: "Every single UI that is being built, must be the same". A piece built and checked once looks the same
 on every screen that uses it. Checked by: EconomyCheck (`ui sources`), review.
+
+### RLO-UI-019: A number on an app has its words
+
+**MUST** say what an app's number is made of wherever the app sets one: every folder with a call of `SetBadge` on an app also has a call of `SetWhy` on it. The game's tooltip on the app's button then lists each part of the number, read from the app's live state when the pointer rests on it, from the same counts that give the number.
+
+Why: a red number that does not say what it counts is a chore to read.
+
+Checked by: StandardCheck.

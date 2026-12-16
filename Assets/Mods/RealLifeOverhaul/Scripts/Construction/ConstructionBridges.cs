@@ -36,6 +36,14 @@ namespace RealLifeOverhaul.Construction
         public float Height;         // m: its body's height, the storeys the plans count
     }
 
+    /// <summary>A lot's height zone as the construction game reads it (Scripts/Uptown/HeightRules): none while Storeys is 0.</summary>
+    public struct ZoneView
+    {
+        public int Storeys;     // the storeys the construction game allows on the lot's block, before the permits policy
+        public float Cap;       // m: the height the looks of its block's buildings keep to
+        public string NameKey;  // the tier's name, a text key ("Low rise block")
+    }
+
     /// <summary>What a site of the city's programme is, for a tender: its kind, address, hours and place.</summary>
     public struct SiteFacts
     {
@@ -106,6 +114,15 @@ namespace RealLifeOverhaul.Construction
 
         /// <summary>Changes whenever a lot opens, closes or holds a building now. Default: never.</summary>
         public static Func<int> LotsStamp;
+
+        /// <summary>
+        /// The height zone of a lot's block (Uptown's HeightRules, with its option on): the storeys it allows, the metres its looks keep to and its name;
+        /// a zone of no storeys where the lot has none. Default: none.
+        /// </summary>
+        public static Func<string, ZoneView> LotZone;
+
+        /// <summary>The storeys a height tier allows (0 Low, 1 Mid), with the zones' option on; 0 with it off. Only for the council page's words. Default: 0.</summary>
+        public static Func<int, int> TierStoreys;
 
         /// <summary>True while the district is a district of the game's at this load. Default: no.</summary>
         public static Func<bool> DistrictLives;
@@ -227,6 +244,12 @@ namespace RealLifeOverhaul.Construction
 
         /// <summary>A building's footprint as the copy engine measures it, with its slack round it: m along its door's side and back from it. Default: not known.</summary>
         public static FootprintCall Footprint;
+
+        /// <summary>
+        /// How high the building at an address stands now, m over its ground, without what stands on its roof: any building's of the city, also one the copy engine never copies and with
+        /// the copies switched off. 0 while it cannot be read. Default: not known.
+        /// </summary>
+        public static Func<string, int, float> StandingHeight;
 
         public delegate bool FootprintCall(string street, int number, out float width, out float depth);
 
@@ -394,6 +417,12 @@ namespace RealLifeOverhaul.Construction
         /// </summary>
         public static Action<int, int, int> RivalNews;
 
+        /// <summary>
+        /// A rival builder the player has bought (its index among the city's contractors): the stock market takes the builder's listing off the market
+        /// at its last price when it has one of its own, the shares anyone holds paid in full. Default: nothing.
+        /// </summary>
+        public static Action<int> BuilderTaken;
+
         /// <summary>A hedge of a project's purchases to come as it would be bought now, its futures into the list. False while the exchange cannot hedge. Default: none.</summary>
         public static HedgePlanCall HedgePlan;
 
@@ -491,6 +520,8 @@ namespace RealLifeOverhaul.Construction
             People = null;
             Lots = null;
             LotsStamp = null;
+            LotZone = null;
+            TierStoreys = null;
             DistrictLives = null;
             CornerOffers = null;
             CornerName = null;
@@ -522,6 +553,7 @@ namespace RealLifeOverhaul.Construction
             RivalNearest = null;
             Designs = null;
             Footprint = null;
+            StandingHeight = null;
             StartPlot = null;
             StartLot = null;
             GroundGiven = null;
@@ -565,6 +597,7 @@ namespace RealLifeOverhaul.Construction
             WithdrawBrief = null;
             DesignOf = null;
             RivalNews = null;
+            BuilderTaken = null;
             HedgePlan = null;
             Hedge = null;
             Contract = null;

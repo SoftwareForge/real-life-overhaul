@@ -48,14 +48,14 @@ namespace RealLifeOverhaul.Sessions
                     SessionDef def = _waitKinds[k];
                     SessionRecord rec = _file.Find(firm.Place, def.Id);
                     int last = rec != null ? rec.Held : SessionRules.Never;
-                    if (!SessionRules.Due(last, day, def.EveryDays) || SatAt(firm, def))
+                    if (!SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def))
                     {
                         continue;
                     }
                     SessionAsk ask = Ask(firm, day, hour, false, null, 100);
-                    if (Blocked(def, ask) != null)
+                    if (Blocked(def, ask) != null || def.Offer || !def.Reminds)
                     {
-                        continue;
+                        continue;   // as the hour's turn: an offer waits to be taken up, and a feature that says where to go in its own words is not listed
                     }
                     bool there = SessionBridges.ManagerAt(firm.Place, out string manager, out _);
                     if (!counted)

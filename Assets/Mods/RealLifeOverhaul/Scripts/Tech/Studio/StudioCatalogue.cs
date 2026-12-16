@@ -148,6 +148,12 @@ namespace RealLifeOverhaul.Tech
         public const int PointCents = 3125;         // ...so a work point costs this many cents (a mid-level in good heart gives FirmsCatalogue.PointsPerDay)
         public const int LaunchShare = 50;          // thousandths of a budget kept for the launch: the build, the stores, the press kit
 
+        /// <summary>Thousandths of a game's work that vendors can build when the pitch outsources it, by scope (indie, mid, big).
+        /// Big games buy half or more of their art, cinematics, audio and testing.</summary>
+        public static readonly int[] OutsourceShare = { 0, 300, 600 };
+        public const int OutsourcePremium = 150;    // thousandths dearer than the studio's own work, the vendors' margin and the handover, so the choice costs something
+        public const int OutsourceMinutes = 10;     // desk minutes the pitch's fourth step takes when the player outsources
+
         /// <summary>The budgets the concept offers, cents: the slider's steps across the three scopes (ScaleRules.ScopeOf names each).</summary>
         public static readonly long[] Budgets =
         {
@@ -319,7 +325,7 @@ namespace RealLifeOverhaul.Tech
         public const int RivalStockPerPoint = 3;    // basis points a listed rival moves for each point of a release's score over or under 60
         public const int OwnStockPerPoint = 4;      // ...and the player's own listed company for each of theirs
 
-        public const int GamesStored = 64;          // the studio's games the save reads back: past every product the firms may hold (FirmsCatalogue.ProductsStored)
+        public const int GamesStored = FirmsCatalogue.ProductsRead;  // the studio's games the save reads back: every product the firms may hold (one source of truth)
         // (no bound on the professionals' genre experience: it follows the people part's files, which have none, and StudioRules.Prune lets go the experience of those who have gone)
     }
 }

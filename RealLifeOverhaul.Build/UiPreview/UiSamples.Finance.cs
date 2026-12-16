@@ -9,7 +9,8 @@ internal static partial class UiSamples
 {
     public static readonly string[] FinanceStates =
     {
-        "overview", "overview_new", "overview_long", "credit", "credit_new", "borrow", "borrow_card", "borrow_finance", "borrow_refused", "cash", "cash_new", "accounts", "accounts_card",
+        "overview", "overview_new", "overview_long", "overview_pocket",
+        "credit", "credit_new", "borrow", "borrow_card", "borrow_finance", "borrow_refused", "cash", "cash_new", "accounts", "accounts_card",
         "accounts_new", "rivals", "rivals_move", "rivals_cut", "rivals_blocked", "rivals_new", "rivals_tycoons", "standing", "standing_new"
     };
 
@@ -44,7 +45,7 @@ internal static partial class UiSamples
             : new FinanceScore { Value = 742, Min = 300, Max = 850, Threshold = 580, Grade = "Very good", Tone = UiRole.Ok, Lends = true, Halves = 8, HasChange = true, Change = 12, ChangeDays = 30,
                 Sentence = "Three banks lend at their best rates from 700. Paying the card down moves you towards Excellent. No bank lends under 580." };
         string tab = state.Split('_')[0];
-        if (tab == "overview") { Overview(f, w, fresh, state == "overview_long"); }
+        if (tab == "overview") { Overview(f, w, fresh, state == "overview_long", state == "overview_pocket"); }
         else if (tab == "credit") { Credit(f, w, fresh); }
         else if (tab == "borrow") { Borrow(f, w, state); }
         else if (tab == "cash") { Cash(f, w, fresh); }
@@ -82,11 +83,15 @@ internal static partial class UiSamples
         return d;
     }
 
-    private static void Overview(FinanceFacts f, UtilitiesWords w, bool fresh, bool longName)
+    private static void Overview(FinanceFacts f, UtilitiesWords w, bool fresh, bool longName, bool pocket = false)
     {
         FinanceOverviewFacts o = f.Overview;
         o.Player = longName ? "Alexandria Montgomery-Featherstonehaugh" : fresh ? "Maya Okafor" : "Maya Okafor";
         o.Cash = FM(fresh ? 24850f : 1204300f);
+        o.PocketOn = pocket;
+        o.PocketCash = pocket ? FM(135f) : null;
+        o.PocketFree = pocket ? FM(1204165f) : null;
+        o.PocketHeld = pocket ? FM(480000f) : null;
         o.Owed = FM(fresh ? 0f : 2343500f);
         o.Worth = FM(fresh ? 61200f : 1966000f);
         o.EconomyApp = true;
@@ -470,8 +475,10 @@ internal static partial class UiSamples
             FactValues = new[] { FM(tycoons ? 40000000 : fresh ? 27880000 : 31420000), fresh ? string.Empty : "+" + FM(640000), fresh ? "Starts later" : "+" + FM(7420000) + " over 7 days" },
             Rating = -1
         };
-        r.Labels = new[] { "Their holding", "Your shares in it" };
-        r.Values = new[] { fresh ? "Brooks Fresh Markets" : "Burger Barn (HSF)", "0 of 120,000" };
+        // The rows as the live page has them: the holding's line is longer than its column is wide beside its label.
+        r.Labels = tycoons ? new[] { "Your shares in Karen Aerospace & Motors", "Board seat", "Head office" } : new[] { "Their holding", "Your shares in it" };
+        r.Values = tycoons ? new[] { "144,574 of the most 144,574 one holder may have, at $28.33 a share", "You hold 10%. You can take a seat.", "32 Lake Street, Uptown" }
+            : new[] { fresh ? "Brooks Fresh Markets" : "Burger Barn (HSF)", "0 of 120,000" };
         r.MovesTitle = "Their latest moves";
         r.MovesNone = "No moves yet.";
         r.Moves = fresh ? new FinanceRivalMove[0] : new[]
@@ -500,8 +507,10 @@ internal static partial class UiSamples
         r.CanFollow = true;
         r.FollowLabel = "Follow " + name;
         r.CanHolding = !fresh;
-        r.HoldingLabel = "Open HSF in Stocks";
-        r.ListLabel = "The rich list in the paper";
+        r.HoldingLabel = "Their holding in Stocks";
+        r.CanHead = !fresh;
+        r.HeadLabel = "Show on map";
+        r.ListLabel = "The rich list in the City Ledger";
         var days = Days(289, 30);
         var rival = Walk(30, 24000000f, 250000f, 5);
         var you = Walk(30, 15000000f, 150000f, 1);

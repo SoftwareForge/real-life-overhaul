@@ -101,7 +101,7 @@ namespace RealLifeOverhaul.Tech
                 m.Prev60 = Math.Max(0, x.Long());   // the third month, appended last: a save from before it has none, and counts no growth until a month of it has gathered
                 m.Prev60Days = Math.Max(0, Math.Min(TechStatusRules.ThirdFromDays, x.Int()));
                 FirmWeek.Read(x.Text(), m.Week);   // the usual week, appended last: a save from before it has none, and no weekday is known
-                if (f.Firms.Count < 32)
+                if (f.Firms.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Firms.Add(m);
                 }
@@ -118,7 +118,7 @@ namespace RealLifeOverhaul.Tech
                     Moving = Math.Max(0, x.Int()), Owe = Math.Max(0, x.Int()),   // the re-launch's two, then the day it was withdrawn: an older record has none
                     Ended = Math.Max(0, x.Int())
                 };
-                if (f.Products.Count < FirmsCatalogue.ProductsStored * 4)   // every record up to a sane size: the withdrawn are trimmed below, so a live one late in the list is not lost
+                if (f.Products.Count < FirmsCatalogue.ProductsRead)   // every record up to a sane size: the withdrawn are trimmed below, so a live one late in the list is not lost
                 {
                     f.Products.Add(p);
                 }

@@ -22,19 +22,114 @@ namespace RealLifeOverhaul.Construction
         /// <summary>The refusal for a bid on a building taller than the licence covers.</summary>
         public const string TenderFloorsKey = "reallife_bld_answer_tender_floors";
 
-        /// <summary>The floors a won tender's building has once it is a project, 0 for the city's own works (they have no building to start): the one rule FromTender uses.</summary>
+        // The floors the design a won public or landmark tender is built to has, by tender: read once from the city's designs (they are the same on every look), 0 for a
+        // tender whose work wears none. Cleared at a load.
+        private readonly System.Collections.Generic.Dictionary<int, int> _wornFloors = new System.Collections.Generic.Dictionary<int, int>();
+
+        // The floors FromTender will give a won tender's project: the design it wears (Wear sets the floors from the design's height), read the way FromTender reads it.
+        // False when it wears none, or the designs cannot be read now (then the area's rule is all there is to go by, and FromTender wears none either).
+        private bool WornFloors(TenderFile t, out int floors)
+        {
+            floors = 0;
+            if (t == null || (t.Source != TenderSource.Public && t.Source != TenderSource.Landmark) || !Lot(t.Lot, out LotView lot))
+            {
+                return false;
+            }
+            if (_wornFloors.TryGetValue(t.Id, out floors))
+            {
+                return floors > 0;
+            }
+            DesignChoice design;
+            if (t.Source == TenderSource.Landmark)
+            {
+                if (!LandmarkDesign(t.Lot, out design))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                var dev = new DevFile { Lot = t.Lot };
+                if (!DevDesign(lot, BuildUse.Offices, dev))
+                {
+                    return false;
+                }
+                if (dev.Design == NoDesign)
+                {
+                    _wornFloors[t.Id] = 0;
+                    return false;
+                }
+                if (!DesignOf(lot, BuildUse.Offices, dev.Design, out design))
+                {
+                    return false;
+                }
+            }
+            floors = PlansRules.Storeys(design.Height);
+            _wornFloors[t.Id] = floors;
+            return true;
+        }
+
+        /// <summary>
+        /// The floors a won tender's building has once it is a project, 0 for the city's own works (they have no building to start): the one rule FromTender uses. A public
+        /// or landmark tender's project wears a design, and the floors are that design's (the area's rule only where none can be worn).
+        /// </summary>
         public int TenderFloors(TenderFile t)
         {
             if (t == null || t.Source == TenderSource.CityWorks)
             {
                 return 0;
             }
+            if (WornFloors(t, out int worn))
+            {
+                return worn;
+            }
             if (t.Source == TenderSource.Landmark && Lot(t.Lot, out LotView site))
             {
                 return Math.Max(1, Math.Min(BuildCatalogue.UptownHeightLimit, Math.Max(1, t.Area) / Math.Max(1, site.Width * site.Depth)));
             }
-            return Math.Max(1, t.Area / 300);
+            return t.Source == TenderSource.Client ? StandingFloors(t.Street, t.Number, t.Area) : AreaFloors(t.Area);   // a refit is works in a unit, whatever tower is over it
         }
+
+        // The area's rule: a floor for each 300 m2, never more than the top licence covers.
+        private static int AreaFloors(int area) => Math.Max(1, Math.Min(LevelRules.MostFloors, area / 300));
+
+        /// <summary>
+        /// The floors of the standing building a client has rebuilt: its own, counted from its height without what stands on its roof. The game gives a building of a few storeys the
+        /// floor area of a tower (278 of its 885 would be over twelve floors by area, one of them 463), so the area's rule, a floor for each 300 m2, is only for a building whose height
+        /// cannot be read now, and never gives more floors than the top licence covers.
+        /// </summary>
+        private int StandingFloors(string street, int number, int area)
+        {
+            int byArea = AreaFloors(area);
+            if (string.IsNullOrEmpty(street) || ConstructionBridges.StandingHeight == null || Down("StandingHeight"))
+            {
+                return byArea;
+            }
+            string place = ConstructionGame.Place(street, number);
+            if (_standingFloors.TryGetValue(place, out int known))
+            {
+                return known;
+            }
+            float height = 0f;
+            try
+            {
+                height = ConstructionBridges.StandingHeight(street, number);
+            }
+            catch (Exception e)
+            {
+                Faulty("StandingHeight", e);
+            }
+            if (!(height > 0f))
+            {
+                return byArea;   // not in the city now, or no box to read: asked again
+            }
+            int floors = Math.Min(LevelRules.MostFloors, PlansRules.Storeys(height));
+            _standingFloors[place] = floors;
+            return floors;
+        }
+
+        // The floors of the clients' buildings, by place, each measured once a session: the tenders' page asks for them again and again.
+        private readonly System.Collections.Generic.Dictionary<string, int> _standingFloors = new System.Collections.Generic.Dictionary<string, int>(8);
 
         /// <summary>The words a refusal for floors fills in: the building's floors, what the licence covers, and what the licence that covers them asks and the company has.</summary>
         private string[] FloorsPairs(int floors)
@@ -45,7 +140,8 @@ namespace RealLifeOverhaul.Construction
             {
                 "floors", floors.ToString(CultureInfo.InvariantCulture), "have", FloorsLicensed.ToString(CultureInfo.InvariantCulture),
                 "builds", LevelRules.BuildsFrom[level].ToString(CultureInfo.InvariantCulture), "done", f.Finished.ToString(CultureInfo.InvariantCulture),
-                "standing", LevelRules.StandingFrom[level].ToString(CultureInfo.InvariantCulture), "rep", f.Reputation.ToString(CultureInfo.InvariantCulture)
+                "standing", LevelRules.StandingFrom[level].ToString(CultureInfo.InvariantCulture), "rep", f.Reputation.ToString(CultureInfo.InvariantCulture),
+                "firm", FirmFor(floors) >= 0 ? BuilderName(FirmFor(floors)) : string.Empty
             };
         }
 
@@ -85,17 +181,19 @@ namespace RealLifeOverhaul.Construction
             {
                 worth += _state.Projects[i].Live ? _state.Projects[i].Spent : 0L;
             }
-            return worth;
+            return worth + FirmsWorth();   // the builders it has bought, at what was paid
         }
 
         // The day's pass: the licence level the builds and the standing have earned, and the month's asks.
-        private void KitDay(int day)
+        private void KitDay(int day, int before)
         {
             LevelDay();
             AsksDay(day);
             FinishDay(day);
             VarianceDayPass(day);
             AuctionDay(day);
+            AbsorbDay(day);      // the city's builders buying each other: the talks and the deals (ConstructionDirector.AbsorbNpc.cs)
+            FirmsKeepDay(day, before);   // a firm of the player's costs its keep at each week's end, for the days it was theirs (ConstructionDirector.Absorb.cs)
         }
 
         private void LevelDay()

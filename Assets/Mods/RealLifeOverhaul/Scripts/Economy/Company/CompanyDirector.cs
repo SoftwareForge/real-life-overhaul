@@ -485,6 +485,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick); the old pages stay the way back
             Badge();
         }
@@ -578,32 +579,46 @@ namespace RealLifeOverhaul.Economy
 
         public int Waiting()
         {
+            Array.Clear(_waitParts, 0, _waitParts.Length);
+            WaitingParts(_waitParts);
+            return PhoneApp.Sum(_waitParts);
+        }
+
+        private static readonly string[] WhyKeys =
+        {
+            "reallife_alert_company_staff", "reallife_alert_company_shops", "reallife_alert_company_claims", "reallife_alert_company_tax", "reallife_alert_company_licences"
+        };
+        private readonly int[] _waitParts = new int[5];
+
+        /// <summary>What the number is made of, for the badge and for the app button's tooltip: staff asks and poaching, shops' strikes and overtime, open claims,
+        /// a tax return, missing licences.</summary>
+        private void WaitingParts(int[] n)
+        {
             if (!_running || _state == null || Save == null)
             {
-                return 0;
+                return;
             }
-            int day = Save.Day, waiting = 0;
+            int day = Save.Day;
             if (On(CompanyPart.Staff))
             {
                 for (int i = 0; i < _state.Staff.Count; i++)
                 {
-                    waiting += (_state.Staff[i].AskDay > 0 ? 1 : 0) + (_state.Staff[i].PoachDay > 0 ? 1 : 0);
+                    n[0] += (_state.Staff[i].AskDay > 0 ? 1 : 0) + (_state.Staff[i].PoachDay > 0 ? 1 : 0);
                 }
                 for (int i = 0; i < _state.Shops.Count; i++)
                 {
-                    waiting += (_state.Shops[i].StrikeFrom > 0 ? 1 : 0) + (_state.Shops[i].OvertimeAsk > 0 ? 1 : 0);
+                    n[1] += (_state.Shops[i].StrikeFrom > 0 ? 1 : 0) + (_state.Shops[i].OvertimeAsk > 0 ? 1 : 0);
                 }
             }
             for (int i = 0; On(CompanyPart.Cover) && i < _state.Claims.Count; i++)
             {
-                waiting += _state.Claims[i].Stage == ClaimStage.Open ? 1 : 0;
+                n[2] += _state.Claims[i].Stage == ClaimStage.Open ? 1 : 0;
             }
-            waiting += On(CompanyPart.Tax) && _state.Tax.ReturnWaiting ? 1 : 0;
+            n[3] = On(CompanyPart.Tax) && _state.Tax.ReturnWaiting ? 1 : 0;
             for (int i = 0; On(CompanyPart.Licences) && i < _shops.Count; i++)
             {
-                waiting += LicenceRules.Missing(_shops[i].File, _shops[i].Needs, day) != 0 ? 1 : 0;
+                n[4] += LicenceRules.Missing(_shops[i].File, _shops[i].Needs, day) != 0 ? 1 : 0;
             }
-            return waiting;
         }
 
         private void BuildAlerts(int day)
@@ -626,7 +641,8 @@ namespace RealLifeOverhaul.Economy
             // A loss three days running by the game's own statements, whatever parts are on.
             for (int i = 0; i < _shops.Count; i++)
             {
-                if (LossRunRules.Shows(_shops[i].File.LossRun, _shops[i].HasBooks, _shops[i].Profit))
+                // a business the group's pool covers is not alarmed about
+                if (LossRunRules.Shows(_shops[i].File.LossRun, _shops[i].HasBooks, _shops[i].Profit) && !CompanyBridges.CoveredAt(_shops[i].File.Place))
                 {
                     Alert(1, PlaceNumber(_shops[i].File.Place), day, CompanyText.T("reallife_co_plan_loss_title", "business", _shops[i].Name),
                         CompanyText.T("reallife_co_plan_loss_what", "days", _shops[i].File.LossRun.ToString(), "amount", FinanceText.Money(-_shops[i].Profit)),
@@ -642,6 +658,13 @@ namespace RealLifeOverhaul.Economy
             {
                 _alerts.Add(new CompanyAlert { A = a, B = b, Day = day, Title = title, What = what, Money = money, IfMissed = ifMissed });
             }
+        }
+
+        /// <summary>True while a tax return of the player's is waiting past its last day: the holding company does not reward a player in trouble with the tax office.</summary>
+        public bool TaxLate()
+        {
+            GameInstance save = SaveGameManager.Current;
+            return _state != null && On(CompanyPart.Tax) && _state.Tax.ReturnWaiting && save != null && save.Day > _state.Tax.ReturnDue;
         }
 
         /// <summary>A number that is always the same for a place or an id: the second half of a Planner row's id.</summary>
