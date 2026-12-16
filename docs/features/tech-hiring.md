@@ -76,6 +76,10 @@ With the RLO interface off, the Team tab with nothing picked is an overview of t
 
 A press on a Missing now line, or the green button of a hiring task in Tech, opens Jobs on a new ad with the firm, the role and a middle level (`TechDirector.OpenAdFor`, `RolesApp.WantAd`) and says why at the top: "For Northside Web: 2 engineers short for Harlow & Sons." The reason goes away once the ad is posted, the tab changes or another place or role is chosen, and comes back when it is chosen again. Where help is already under way the press opens the applicants or the ads instead of a second ad. On the RLO interface the ad opens without role, level or reason filled in: `RolesLive` only gets the tab and the new ad row, and `Scripts/Ui` is not changed for this.
 
+## A lawyer's going rate
+
+A player's lawyers at a law firm lost satisfaction every day (16 Dec 2026). The going rate of a role with a game skill of its own is the game's wage for that skill times the role's pay (`TalentRules.Going`), and the lawyer's pay was 1.3, on top of a wage that is already a lawyer's. So every lawyer hired at the game's wage counted as over a fifth underpaid: morale headed for about 350 and pulled the game's satisfaction down by up to 4 points a day. The lawyer's pay is now 1.0, so the going rate is the game's lawyer wage, with the shortage and certificates on it as before. The other roles keep their pay. `EconomyCheck --tech-staff` (`LawyerRateChecks.cs`) holds it.
+
 ## Going Public
 
 The hiring is the player's own: nothing is sent, and a rush is the player's own money at the player's own business (headquarters is found through `GoingPublic.Mine`). Nothing in it differs between machines: the price is a fixed share of a fee, with no roll.

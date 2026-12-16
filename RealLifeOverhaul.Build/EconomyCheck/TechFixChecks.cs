@@ -14,6 +14,7 @@ internal static partial class Program
         TechPitchCounted();
         TechUtilitiesGuarded();
         TechInterviewEnds();
+        LawyerRate();   // LawyerRateChecks.cs
     }
 
     // Two targets missed with a majority on the board: it replaces the chief. With no room on the payroll it warns, and the next miss tries again.

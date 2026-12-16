@@ -129,7 +129,7 @@ namespace RealLifeOverhaul.Tech
             new RoleDef(24, "marketing_manager", Family.Commercial, string.Empty, Marketing, Analysis, 950, Junior, Principal, true, false),
             new RoleDef(25, "hr_manager", Family.Corporate, HrManager, Recruiting, Leadership, 900, Junior, Principal, false, false),
             new RoleDef(26, "recruiter", Family.Corporate, Headhunter, Recruiting, Relationships, 850, Junior, Staff, true, false),
-            new RoleDef(27, "lawyer", Family.Corporate, Lawyer, Law, Writing, 1300, Junior, Principal, false, false),
+            new RoleDef(27, "lawyer", Family.Corporate, Lawyer, Law, Writing, 1000, Junior, Principal, false, false),   // the game's lawyer wage is already a lawyer's: no premium on it
             new RoleDef(28, "accountant", Family.Corporate, string.Empty, Accounting, Analysis, 1000, Junior, Principal, true, false),
             new RoleDef(29, "financial_analyst", Family.Corporate, string.Empty, Analysis, Accounting, 1050, Junior, Principal, true, false),
             new RoleDef(30, "business_analyst", Family.Product, string.Empty, Analysis, ProductSense, 950, Junior, Staff, true, false),
