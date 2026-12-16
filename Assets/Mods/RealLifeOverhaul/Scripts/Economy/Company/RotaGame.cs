@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Economy
         public BuildingRegistration Reg;
         public string Place = string.Empty, Name = string.Empty;
         public RotaType Type;
+        public bool GameFirm;       // the game's web agency or graphic designer, worked by the tech sector: planned as Work, customers still come
         public int Staff;           // employees assigned there
         public int Roster;          // who they are (StaffSurvey.RosterAdd): changes with a hire, a firing or a transfer
         public int OpenHours;       // in the week
@@ -164,7 +165,8 @@ namespace RealLifeOverhaul.Economy
                 place.Reg = reg;
                 place.Place = CompanyGame.Place(reg);
                 place.Name = reg.BusinessName;
-                place.Type = TypeOf(reg);
+                place.GameFirm = GameFirm(reg);   // RotaGame.TechWork.cs
+                place.Type = place.GameFirm ? RotaType.Work : TypeOf(reg);
                 place.Shut = reg.temporarilyClosed;
                 Week(reg, out place.OpenHours, out place.GapHours);
                 into.Add(place);

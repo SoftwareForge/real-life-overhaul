@@ -130,7 +130,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 mp.Place = p;
                 mp.Shop = ShopAt(p.Place);
-                mp.Kind = p.Type == RotaType.Warehouse ? ManagedKind.Warehouse : p.Type == RotaType.Customers && mp.Shop != null ? ManagedKind.Shop : ManagedKind.Works;
+                mp.Kind = p.Type == RotaType.Warehouse ? ManagedKind.Warehouse : (p.Type == RotaType.Customers || p.GameFirm) && mp.Shop != null ? ManagedKind.Shop : ManagedKind.Works;
                 mp.District = ManagerGame.District(p.Reg);
                 mp.Area = AreaFor(p.Place, mp.District);
                 mp.Own = OwnOf(p.Place);

@@ -42133,5 +42133,6 @@
   "reallife_ui_parts_card_staff": "Staff on shift",
   "reallife_ui_parts_card_note": "A card with no head holds one block of its own: a figure, a note or a list.",
   "reallife_mgr_types_note": "Given at {count} of {all}",
-  "reallife_mgr_types_note_none": "No manager here yet"
+  "reallife_mgr_types_note_none": "No manager here yet",
+  "reallife_rota_tech_work": "Its people work the tech firm's contracts and products, so the rota covers every work station for the hours you keep. Walk-in customers still come."
 }
