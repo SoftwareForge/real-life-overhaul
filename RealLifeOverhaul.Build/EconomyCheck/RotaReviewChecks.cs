@@ -13,6 +13,7 @@ internal static partial class Program
         RotaReviewUndo();
         RotaReviewSmall();
         RotaHireModelChecks();   // RotaHireModelChecks.cs
+        RotaReviewFloorMeasure();
     }
 
     // The stamp says whether a sheet still stands. Satisfaction moves a little every game hour, so with it in the stamp a
@@ -151,5 +152,58 @@ internal static partial class Program
         s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
         cell = StaffSurveyCells.Hire(s, "{count} · {roles}", tags);
         Check(cell == "3 · Cashier, Cleaner (cleaning)", "rota review: a role with one hire that pays is shown plain (" + cell + ")");
+    }
+    // Let go judges the floor as the cleaning hire does, by what the open hours lack in all: a cleaner whose going leaves
+    // the floor lacking more is never named, though no more hours fall under 90 and the lowest stays where it was.
+    private static void RotaReviewFloorMeasure()
+    {
+        int lets = 0, worse = 0;
+        string first = string.Empty;
+        int[][] sets = { new[] { 92, 98 }, new[] { 85, 92, 98 }, new[] { 70, 95 }, new[] { 60, 80, 99 } };
+        foreach (int mood in new[] { 40, 80 })
+        foreach (float scale in new[] { 1.0f, 2.0f, 3.0f, 5.0f, 8.0f })
+        foreach (int[] skills in sets)
+        {
+            RotaCase a = RotaFloorMeasureCase(skills, mood, scale, -1);
+            RotaLadderResult la = RotaClimb(a);
+            if (la.LetCount == 0 || la.Lets[0].Worker < 3 || la.Rungs[la.Recommended].Kind == RotaRungKind.Hire)
+            {
+                continue;
+            }
+            int gone = la.Lets[0].Worker, before = a.Maker.CleanLeft(la.Rungs[1]);
+            RotaCase b = RotaFloorMeasureCase(skills, mood, scale, gone);
+            RotaLadderResult lb = RotaClimb(b);
+            int after = b.Maker.CleanLeft(lb.Rungs[1]);
+            lets++;
+            worse += after > before ? 1 : 0;
+            first = after > before && first.Length == 0 ? "mood " + mood + " scale " + scale + " skills " + string.Join("/", skills) + ": w" + gone + ", lacking " + before + " then " + after : first;
+        }
+        Console.WriteLine("  floor measure: " + lets + " cleaners named, " + worse + " leaving the floor lacking more" + (first.Length > 0 ? "; " + first : ""));
+        Check(worse == 0, "rota review: no cleaner is named to go whose going leaves the floor lacking more in all (" + worse + " of " + lets + "; " + first + ")");
+        Check(CompanyMethod(CompanySource("RotaLadder.LetGo.cs"), "private bool Unharmed(").Contains("CleanLeft(without) <= CleanLeft(before)"),
+            "rota review: Let go asks of the floor what the cleaning hire asks: no more lacking in all, where the floor is known");
+    }
+
+    // The dirt checks' shop with a floor; `gone` (if any) can stand nowhere and has no hours.
+    private static RotaCase RotaFloorMeasureCase(int[] skills, int mood, float scale, int gone)
+    {
+        RotaCase c = RotaDirtCase(skills);
+        RotaDirtFloor(c.Shop, scale);
+        for (int w = 3; w < 3 + skills.Length; w++)
+        {
+            c.Problem.Worker[w].Mood = mood;
+        }
+        if (gone >= 0)
+        {
+            for (int s = 0; s < c.Shop.Stations; s++)
+            {
+                c.Problem.Can[gone * c.Shop.Stations + s] = 0;
+            }
+            for (int i = 0; i < RotaCatalogue.Cells * c.Shop.Stations; i++)
+            {
+                c.Now.At[i] = c.Now.At[i] == gone ? (short)-1 : c.Now.At[i];
+            }
+        }
+        return c;
     }
 }

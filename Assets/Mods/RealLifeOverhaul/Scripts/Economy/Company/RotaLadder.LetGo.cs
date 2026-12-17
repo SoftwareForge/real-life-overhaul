@@ -219,6 +219,8 @@ namespace RealLifeOverhaul.Economy
         }
 
         // Nothing but the money changes hands: as many hours manned, the floor no dirtier, the guards' hours kept, nobody else left out.
+        // The floor by the cleaning hire's own measure as well (CleanLeft: what the open hours lack in all), so a cleaner advised for
+        // the dirt is never let go again for the same hours.
         private bool Unharmed(RotaRung without, RotaRung before)
         {
             int others = 0;
@@ -227,7 +229,8 @@ namespace RealLifeOverhaul.Economy
                 others += Away(before.Left[i].Worker) ? 0 : 1;
             }
             return (Gapless(without) || !Gapless(before)) && without.Out <= before.Out && without.Left.Count <= others && without.Sum.Manned >= before.Sum.Manned
-                   && without.CleanShort <= before.CleanShort && without.CleanLow >= Math.Min(RotaDirt.Least, before.CleanLow) && GuardGap(without) <= GuardGap(before);
+                   && without.CleanShort <= before.CleanShort && without.CleanLow >= Math.Min(RotaDirt.Least, before.CleanLow) && GuardGap(without) <= GuardGap(before)
+                   && (!KnowsDirt(_shop) || CleanLeft(without) <= CleanLeft(before));
         }
     }
 }
