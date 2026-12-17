@@ -278,7 +278,8 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// A number that changes when anything a sheet is worked out from does: customers, stations, prices, goods,
-        /// hours, shifts, and everybody assigned with wage, satisfaction, skills and demands. A few thousand additions.
+        /// hours, shifts, and everybody assigned with wage, skills and demands. A few thousand additions. Not satisfaction: it moves
+        /// every game hour, so a large business never finished and a confirmed fill was refused; the day in it reads it afresh.
         /// </summary>
         public static long Stamp(RotaPlace place, int extra)
         {
@@ -290,7 +291,6 @@ namespace RealLifeOverhaul.Economy
             h = RotaLedger.Mix(h, Settings.StaffAvailability ? 1 : 0);   // the set hours of part-timers are demands of the sheet
             h = RotaLedger.Mix(h, reg.businessTypeName);
             h = RotaLedger.Mix(h, reg.promotion != null ? reg.promotion.total : 0);
-            h = RotaLedger.Mix(h, reg.satisfaction != null ? reg.satisfaction.overall : 0);
             h = RotaLedger.Mix(h, reg.customerCapacity);
             h = RotaLedger.Mix(h, reg.temporarilyClosed ? 1 : 0);
             h = RotaLedger.Mix(h, reg.orderHistory != null ? reg.orderHistory.Count : 0);
@@ -320,6 +320,10 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; week != null && i < week.Count; i++)
             {
                 ScheduleDay day = week[i];
+                if (day == null)
+                {
+                    continue;
+                }
                 h = RotaLedger.Mix(h, day.isOpen ? 7 : 3);
                 for (int k = 0; day.openingHourSlots != null && k < day.openingHourSlots.Count; k++)
                 {
@@ -328,6 +332,10 @@ namespace RealLifeOverhaul.Economy
                 for (int k = 0; day.workShifts != null && k < day.workShifts.Count; k++)
                 {
                     WorkShift shift = day.workShifts[k];
+                    if (shift == null)
+                    {
+                        continue;
+                    }
                     h = RotaLedger.Mix(h, shift.startingHour * 32 + shift.endingHour);
                     h = RotaLedger.Mix(h, shift.employeeId);
                     h = RotaLedger.Mix(h, shift.itemInstanceId);
@@ -344,7 +352,6 @@ namespace RealLifeOverhaul.Economy
                 }
                 h = RotaLedger.Mix(h, e.id);
                 h = RotaLedger.Mix(h, Mathf.RoundToInt(e.hourlyWage * 100f));
-                h = RotaLedger.Mix(h, Mathf.RoundToInt(e.satisfaction));
                 for (int k = 0; e.demands != null && k < e.demands.Count; k++)
                 {
                     h = RotaLedger.Mix(h, e.demands[k]);
