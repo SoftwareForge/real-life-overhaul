@@ -114,7 +114,8 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < _rotaShort.Count; i++)
             {
                 RotaShortage s = _rotaShort[i];
-                words = RotaJoin(words, CompanyText.T("reallife_rota_brief_hire", "count", s.Hires.ToString(), "job", RotaGame.GroupSkill(sheet, s.Group),
+                words = RotaJoin(words, CompanyText.T(s.Part == s.Hires ? "reallife_rota_brief_hire_part" : "reallife_rota_brief_hire", "count", s.Hires.ToString(),
+                    "job", RotaGame.GroupSkill(sheet, s.Group),
                     "hours", s.HireHours.ToString()));
             }
             return open > 0 ? RotaJoin(words, CompanyText.T("reallife_rota_brief_open_all", "hours", open.ToString())) : words;

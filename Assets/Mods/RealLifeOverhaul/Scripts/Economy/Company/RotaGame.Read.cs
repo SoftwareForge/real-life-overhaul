@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Economy
             ReadWeek(sheet, reg);
             ReadSkillsAndDemands(sheet, reg, raise);
             PutPlan(sheet);
+            RotaHireModel.Learn(sheet.Shop, sheet.Problem);   // a hire as the player hires, under the plan's cap on hours
             RotaLedger.Bench(problem, sheet.Fixed);
             shop.FixedHours = hq;   // the game's schedule screen refuses to change a headquarters' hours (ScheduleHourToggle.OnPointerDown)
             ReadCustomers(sheet, reg, place.Type == RotaType.Customers, dayPromotion);
@@ -283,6 +284,7 @@ namespace RealLifeOverhaul.Economy
                 // The game's wage at today's prices, as the city's cost of living pays it, and any agreed raise on top.
                 problem.Worker[w].Wage = PaidWage.Cents(PaidWage.Base(e.hourlyWage), Prices.Level, raise != null ? raise(e.id) : 0);
                 problem.Worker[w].Fresh = Save != null && RotaHold.Fresh(e.dayHired, Save.Day);
+                problem.Worker[w].Joined = Save != null && e.dayHired > 0 && e.dayHired <= Save.Day ? Save.Day - e.dayHired : -1;
                 List<Skill> own = e.characterData.skills;
                 string main = own.Count > 0 && own[0] != null ? own[0].name : null;   // EmployeeInstance.GetPrimarySkill: the first
                 for (int s = 0; s < stations; s++)

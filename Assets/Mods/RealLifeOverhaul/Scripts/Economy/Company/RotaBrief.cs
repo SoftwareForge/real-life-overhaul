@@ -6,6 +6,7 @@ namespace RealLifeOverhaul.Economy
     public struct RotaShortage
     {
         public int Group, Hires, HireHours;
+        public int Part;    // of the hires, those part time for a small gap (RotaRung.HirePart)
     }
 
     /// <summary>
@@ -128,6 +129,7 @@ namespace RealLifeOverhaul.Economy
                         continue;
                     }
                     s.Hires++;
+                    s.Part += r.HirePart[k] > 0 ? 1 : 0;
                     int w = staff + k;
                     s.HireHours += w < r.Workers && w < r.HoursOf.Length ? r.HoursOf[w] : 0;
                 }
@@ -157,6 +159,7 @@ namespace RealLifeOverhaul.Economy
                     RotaShortage a = into[i], b = into[j];
                     a.Hires += b.Hires;
                     a.HireHours += b.HireHours;
+                    a.Part += b.Part;
                     into[i] = a;
                     into.RemoveAt(j);
                 }

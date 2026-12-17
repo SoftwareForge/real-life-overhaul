@@ -55,6 +55,7 @@ namespace RealLifeOverhaul.Economy
         // The rungs' end: picks whom to try a stand-in for and begins the first stand-in week, or goes on to the Let go phase.
         private void Replacing()
         {
+            _candAsk = null;   // somebody in place of somebody asks as the player hires
             RotaLadderResult r = _into;
             r.SwapCount = r.SwapTried = 0;
             _without = -1;

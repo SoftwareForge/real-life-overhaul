@@ -11,13 +11,15 @@ namespace RealLifeOverhaul.Economy
         public const string Dash = "–";    // nothing to show
         public const string Wait = "…";    // not worked out yet
         public const int NamesMost = 3;         // names listed in Surplus before "+N"
+        public const int PartTag = 4;           // in Hire's tags, the one for a role hired part time
 
         /// <summary>"2 · Cashier, Stocker"; "4+ · ..." when the ladder ran to its limit; a dash when no hire pays.</summary>
         public static string Hire(StaffSurvey s, string format) => Hire(s, format, null);
 
         /// <summary>
         /// The same with a role's reason where its hires do not pay in money (<see cref="StaffSurvey.HireFor"/>): <paramref name="tags"/>
-        /// by reason, each with {role} ("Cleaner (for cleaning)"); null or a null tag: the role alone.
+        /// by reason, each with {role} ("Cleaner (for cleaning)"); after them, at <see cref="PartTag"/>, a role whose hires are all
+        /// part time ("Cleaner, part time"), put in before the reason. Null or a null tag: the role alone.
         /// </summary>
         public static string Hire(StaffSurvey s, string format, string[] tags)
         {
@@ -30,8 +32,10 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < s.HireGroups.Length; i++)
             {
                 int why = i < s.HireFor.Length ? s.HireFor[i] : StaffSurvey.HirePays;
-                string tag = tags != null && why > 0 && why < tags.Length ? tags[why] : null;
-                roles.Append(i > 0 ? ", " : string.Empty).Append(tag != null ? tag.Replace("{role}", s.HireGroups[i]) : s.HireGroups[i]);
+                string tag = tags != null && why > 0 && why < PartTag && why < tags.Length ? tags[why] : null;
+                string part = tags != null && i < s.HirePart.Length && s.HirePart[i] && PartTag < tags.Length ? tags[PartTag] : null;
+                string role = part != null ? part.Replace("{role}", s.HireGroups[i]) : s.HireGroups[i];
+                roles.Append(i > 0 ? ", " : string.Empty).Append(tag != null ? tag.Replace("{role}", role) : role);
             }
             return format.Replace("{count}", count).Replace("{roles}", roles.ToString());
         }

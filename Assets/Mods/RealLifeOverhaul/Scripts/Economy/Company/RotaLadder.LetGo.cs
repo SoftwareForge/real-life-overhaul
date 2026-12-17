@@ -144,11 +144,12 @@ namespace RealLifeOverhaul.Economy
             LetMake();
         }
 
-        // Somebody whose hours cost at least what must be gained; never somebody the planner leaves alone, nor one of a group the plan hires for.
+        // Somebody whose hours cost at least what must be gained; never somebody the planner leaves alone, nor one of a group the plan hires
+        // somebody full for (that would be a swap; a part-time hire fills a gap and leaves the others to be judged as they are).
         private bool MayGo(int w)
         {
             int home = Home(_base, w);
-            return home >= 0 && !_gone[w] && !_base.Worker[w].Fresh && _letBase.HoursOf[w] > 0 && !Holds(w) && Array.IndexOf(_hired, home, 0, _hires) < 0
+            return home >= 0 && !_gone[w] && !_base.Worker[w].Fresh && _letBase.HoursOf[w] > 0 && !Holds(w) && !HiresFull(home)
                    && (long)_letBase.HoursOf[w] * _base.Worker[w].Wage + _letBase.DemandCost[w] >= LetLeast;
         }
 

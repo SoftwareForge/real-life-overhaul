@@ -48,6 +48,7 @@ namespace RealLifeOverhaul.Economy
         {
             _shop = shop;
             _base = problem;
+            _candAsk = null;
             _solver = solver;
             _advisor = advisor;
             _outlook = outlook;
@@ -439,10 +440,12 @@ namespace RealLifeOverhaul.Economy
             {
                 int group = v - real < hires ? _hired[v - real] : extra;
                 to.Worker[v].Wage = Going(_shop, group);
-                to.Worker[v].Demands = HireDemands;   // a full week and no more
+                // As the player hires, or part time for a small gap (RotaLadder.PartTime); else a full week and no more.
+                to.Worker[v].Demands = v - real < hires ? _hiredAsk[v - real] : _candAsk ?? RotaHireModel.Asks(_shop, group, HireDemands);
+                int skill = RotaHireModel.Skill(_shop, group);
                 for (int s = 0; s < stations; s++)
                 {
-                    to.Can[v * stations + s] = (byte)(_shop.Group[s] == group && !from.Whole[s] && !from.Keep[s] ? HireSkill : 0);
+                    to.Can[v * stations + s] = (byte)(_shop.Group[s] == group && !from.Whole[s] && !from.Keep[s] ? skill : 0);
                 }
             }
             if (_need.Length < stations)

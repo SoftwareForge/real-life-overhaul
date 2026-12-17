@@ -19,7 +19,8 @@ namespace RealLifeOverhaul.Economy
         private void RotaSurveyFormats()
         {
             _surveyHire = CompanyText.T("reallife_rota_sv_hire");
-            _surveyHireFor = new[] { null, CompanyText.T("reallife_rota_sv_hire_clean"), CompanyText.T("reallife_rota_sv_hire_guard"), CompanyText.T("reallife_rota_sv_hire_held") };
+            _surveyHireFor = new[] { null, CompanyText.T("reallife_rota_sv_hire_clean"), CompanyText.T("reallife_rota_sv_hire_guard"), CompanyText.T("reallife_rota_sv_hire_held"),
+                CompanyText.T("reallife_rota_sv_hire_part") };
             _surveyShort = CompanyText.T("reallife_rota_sv_short");
             _surveySurplus = CompanyText.T("reallife_rota_sv_surplus");
             _surveyReplace = CompanyText.T("reallife_rota_sv_replace");

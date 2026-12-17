@@ -62,7 +62,9 @@ namespace RealLifeOverhaul.Economy
 
         private void Hire()
         {
-            Run(_outlook.Best, CutBlocks, _mode, _tryGroups[_tryAt]);
+            int g = _tryGroups[_tryAt];
+            _candAsk = AskFor(g, _into.Rungs[_into.Count - 1], out _candPart);
+            Run(_outlook.Best, CutBlocks, _mode, g);
         }
 
         // Every group has been tried for the next person: the best of them is a rung if it adds enough.
@@ -109,6 +111,8 @@ namespace RealLifeOverhaul.Economy
             }
             RotaRung rung = r.Rungs[r.Count];
             CopyRung(chosen, rung);
+            _hiredAsk[_hires] = AskFor(group, before, out bool part);
+            _hiredPart[_hires] = part;
             _hired[_hires++] = group;
             rung.Kind = RotaRungKind.Hire;
             rung.ForGuard = guard;
@@ -118,6 +122,10 @@ namespace RealLifeOverhaul.Economy
             rung.Hires = _hires;
             rung.Staff = _base.Workers;
             Array.Copy(_hired, rung.Hire, HiresMost);
+            for (int k = 0; k < HiresMost; k++)
+            {
+                rung.HirePart[k] = k < _hires && _hiredPart[k] ? _hiredAsk[k][0].B : 0;
+            }
             rung.Gain = gain;
             // Paid once for everybody the plan takes on, against what they add together over the best week without them.
             long together = rung.Sum.Net - r.Rungs[1].Sum.Net;

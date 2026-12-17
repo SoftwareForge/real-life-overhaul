@@ -45,7 +45,7 @@ namespace RealLifeOverhaul.Economy
                     try
                     {
                         // A hire is paid as the station's profession in this business: a Graphic Designer at a designer's desk.
-                        shop.GroupGoing[g] = StaffRules.Going(Mathf.RoundToInt(EmployeeHelper.CalculateHourlyWageForSkill(sheet.StationSkill[s], RotaLadder.HireSkill) * 100f), market);
+                        shop.GroupGoing[g] = StaffRules.Going(Mathf.RoundToInt(EmployeeHelper.CalculateHourlyWageForSkill(sheet.StationSkill[s], RotaHireModel.Skill(shop, g)) * 100f), market);
                     }
                     catch (Exception)
                     {

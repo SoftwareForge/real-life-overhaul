@@ -80,6 +80,7 @@ namespace RealLifeOverhaul.Economy
         public int Wage;        // hundredths an hour, everything they are paid
         public int Mood = 100;  // satisfaction now, 0 to 100
         public bool Fresh;      // hired so lately that nobody names them to go (RotaHold.FreshDays)
+        public int Joined = -1; // days since they were taken on; -1: not known (RotaHireModel learns from the lately hired)
         public RotaDemand[] Demands = Empty;
 
         public static readonly RotaDemand[] Empty = new RotaDemand[0];

@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Economy
                     if (shop.GroupKind[shop.Group[s]] == RotaGroupKind.Cleaning)
                     {
                         into[cell] += shop.Taken[i] ? shop.CleanPerHour : w < 0 ? 0
-                            : w < _base.Workers ? shop.Dirt.Power(_base.Can[w * stations + s], _base.Worker[w].Mood) : shop.Dirt.Power(HireSkill, 100);
+                            : w < _base.Workers ? shop.Dirt.Power(_base.Can[w * stations + s], _base.Worker[w].Mood) : shop.Dirt.Power(RotaHireModel.Skill(shop, shop.Group[s]), 100);
                     }
                 }
             }

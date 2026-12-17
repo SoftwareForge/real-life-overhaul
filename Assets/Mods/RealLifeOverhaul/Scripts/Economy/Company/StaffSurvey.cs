@@ -13,6 +13,7 @@ namespace RealLifeOverhaul.Economy
         public const int GapPerMs = 50;     // ...and milliseconds of gap for each millisecond the last read of the game took
         private static readonly string[] NoNames = new string[0];
         private static readonly int[] NoFor = new int[0];
+        private static readonly bool[] NoPart = new bool[0];
         public const int HirePays = 0, HireClean = 1, HireGuard = 2, HireHeld = 3;   // why a hire is advised (RotaRung.ForClean, ForGuard, Held)
         private static readonly (string role, int count)[] NoShort = new (string role, int count)[0];
 
@@ -27,6 +28,7 @@ namespace RealLifeOverhaul.Economy
         public bool HireMore;           // the ladder stopped at its limit with hires: shown as "4+"
         public string[] HireGroups = NoNames;                   // the roles of those hires, each once
         public int[] HireFor = NoFor;                           // [role of HireGroups] why: HirePays, unless every hire of it is for cleaning, security or held
+        public bool[] HirePart = NoPart;                        // [role of HireGroups] every hire of it part time, for a small gap (RotaRung.HirePart)
         public (string role, int count)[] HireBy = NoShort;     // those hires counted by role, in the ladder's order
         public long AsItIs;             // what the week as it is comes to, hundredths
         public long BestGain;           // what the best week with the people there are adds to it, gaps it only fills apart; 0 without either
@@ -168,10 +170,17 @@ namespace RealLifeOverhaul.Economy
                 s.HireBy = by.ToArray();
                 s.HireGroups = new string[by.Count];
                 s.HireFor = new int[by.Count];
+                s.HirePart = new bool[by.Count];
                 for (int i = 0; i < by.Count; i++)
                 {
                     s.HireGroups[i] = by[i].role;
                     s.HireFor[i] = -1;
+                    s.HirePart[i] = true;
+                }
+                for (int k = 0; k < s.HireCount; k++)
+                {
+                    int g = Array.IndexOf(s.HireGroups, Role(groupNames, last.Hire[k]));
+                    s.HirePart[g] &= last.HirePart[k] > 0;
                 }
                 for (int i = 0; i < count; i++)
                 {

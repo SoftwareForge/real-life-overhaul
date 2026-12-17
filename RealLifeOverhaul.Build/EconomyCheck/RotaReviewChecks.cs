@@ -12,6 +12,7 @@ internal static partial class Program
         RotaReviewGaps();
         RotaReviewUndo();
         RotaReviewSmall();
+        RotaHireModelChecks();   // RotaHireModelChecks.cs
     }
 
     // The stamp says whether a sheet still stands. Satisfaction moves a little every game hour, so with it in the stamp a

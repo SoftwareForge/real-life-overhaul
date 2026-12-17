@@ -103,8 +103,8 @@ internal static partial class Program
             "station skill: nothing takes an item's first skill any more");
         Check(CompanyMethod(skills, "public static string GroupSkill(RotaSheet sheet, int group)").Contains("sheet.StationSkill[s]"),
             "station skill: a group is named by its stations' skill in this business (\"1 Graphic Designer short\", not \"1 Lawyer short\")");
-        Check(CompanyMethod(deep, "public static void ReadDeep(RotaSheet sheet, int market)").Contains("CalculateHourlyWageForSkill(sheet.StationSkill[s], RotaLadder.HireSkill)"),
-            "station skill: a hire's going wage is that of the station's skill");
+        Check(CompanyMethod(deep, "public static void ReadDeep(RotaSheet sheet, int market)").Contains("CalculateHourlyWageForSkill(sheet.StationSkill[s], RotaHireModel.Skill(shop, g))"),
+            "station skill: a hire's going wage is that of the station's skill, at the skill the player hires at");
         Check(CompanyMethod(skills, "private static int StationWage(RotaSheet sheet, int station)").Contains("CalculateHourlyWageForSkill(sheet.StationSkill[station], 50f)"),
             "station skill: a station nobody can stand at is priced at its skill's wage");
         Check(CompanyMethod(skills, "private static byte HowWell(EmployeeInstance e, string[] taken)").Contains("RotaSkillRules.Has(taken, skills[i].name)")

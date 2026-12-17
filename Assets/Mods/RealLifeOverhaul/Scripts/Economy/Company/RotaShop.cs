@@ -32,6 +32,8 @@ namespace RealLifeOverhaul.Economy
 
         // What the ladder of plans counts beside customers and wages; nothing where the game gives no figure.
         public int[] GroupGoing = new int[0];   // [group] hundredths an hour for somebody new; 0: the station's wage is taken
+        public byte[] GroupHireSkill = new byte[0];             // [group] how well somebody new does the job (RotaHireModel); 0: RotaLadder.HireSkill
+        public RotaDemand[][] GroupHireAsk = new RotaDemand[0][];   // [group] the hours a week somebody new asks (RotaHireModel); null: any up to a full week
         public int DirtPerCustomer;     // thousandths of a point of the game's mean dirt, a customer served
         public int CleanPerHour;        // thousandths of a point of it one cleaner's hour takes off
         public readonly RotaDirt Dirt = new RotaDirt();     // its floor spot by spot, as its customers dirty it; not known where the books say nothing
@@ -50,6 +52,8 @@ namespace RealLifeOverhaul.Economy
         {
             Version++;
             GroupGoing = RotaProblem.Room(GroupGoing, groups);
+            GroupHireSkill = RotaProblem.Room(GroupHireSkill, groups);
+            GroupHireAsk = RotaProblem.Room(GroupHireAsk, groups);
             DirtPerCustomer = CleanPerHour = TheftRate = TheftLimit = NightRisk = HireCost = HireHold = 0;
             Content = 75;
             CleanNow = 100;

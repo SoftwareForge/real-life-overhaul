@@ -78,6 +78,7 @@ namespace RealLifeOverhaul.Economy
         public int Kind, Source;        // Source: 0 as it is, 1 its hours with a new rota, 2 less the unmanned, 3 the hours advised, 4 more to fit everybody
         public int Hires;
         public readonly int[] Hire = new int[RotaLadder.HiresMost];     // the group each person to hire is for
+        public readonly int[] HirePart = new int[RotaLadder.HiresMost]; // the most hours a week each asks, part time for a small gap (RotaLadder.PartTime); 0: full
         public int Workers, Staff;      // in the rota, and of them the people there are now
         public readonly bool[] Open = new bool[RotaCatalogue.Cells];
         public readonly RotaPlan Plan = new RotaPlan();
@@ -173,7 +174,7 @@ namespace RealLifeOverhaul.Economy
         public const int CleanMost = 56;            // cleaning hours a week chosen one at a time by what each brings
         public const int ChangesMost = 28;
         public const int GroupsTried = 3;           // groups one more person is tried for, a rung
-        public const int HireSkill = 50;            // how well somebody new is taken to do the job: it decides who is preferred, no figure
+        public const int HireSkill = 50;            // how well somebody new is taken to do the job where nothing was learned (RotaHireModel)
 
         private const int Cells = RotaCatalogue.Cells, Hours = RotaCatalogue.Hours, Days = RotaCatalogue.Days;
 
@@ -531,6 +532,7 @@ namespace RealLifeOverhaul.Economy
             to.Hires = from.Hires;
             to.Staff = from.Staff;
             Array.Copy(from.Hire, to.Hire, from.Hire.Length);
+            Array.Copy(from.HirePart, to.HirePart, from.HirePart.Length);
             Array.Copy(from.Open, to.Open, Cells);
             CopyPlan(from.Plan, to.Plan);
             to.Sum = from.Sum;
