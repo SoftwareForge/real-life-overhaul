@@ -99,7 +99,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Delivery trips and food spoilage](delivery-trips.md): logistics routes run as delivery trips with departure times, vehicles, drivers, drive time and fuel, and fresh food spoils by its kind, longer in a fridge or a freezer.
 - [Morning deliveries kept whole](hour-watch.md): the game's 08:00 wholesale and import deliveries watched, what a stopped hour missed brought the same morning, orders stuck when a save loads given a new day without being brought or charged, and the pricing plans done first so one bad plan no longer ends the hour.
 - [Suppliers and contracts](suppliers.md): a choice of suppliers that are firms of the city, fixed price contracts under take or pay, late or short deliveries with a remedy, and the rivals buying by the same rules.
-- [The staff rota planner](economy-rota.md): its summary also says when a business has more customers than its stations serve, so ads add nothing then, and for an office the price that would earn most.
+- [The staff rota planner](economy-rota.md): its summary also says when a business has more customers than its stations serve, so ads add nothing then, and for an office the price that would earn most. A hire it advises is modelled as you hire (the skill and hours of your recent hires in the group), part time where the gap is small, so taking it on never makes somebody of the group surplus.
 - [The sales overview](economy-sales.md): the Company app's Sales tab, the week's need with a buffer, and the same need where the player orders.
 - [Managers for your empire](economy-managers.md).
 - [The company's hierarchy](economy-hierarchy.md): one policy over the managers, escalations up to you, regional managers and executives.
