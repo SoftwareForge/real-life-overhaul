@@ -93,7 +93,7 @@ namespace RealLifeOverhaul.Economy
         public readonly List<RotaChange> Changes = new List<RotaChange>(RotaLadder.ChangesMost);
         public readonly List<RotaLeft> Left = new List<RotaLeft>(4);
         public readonly RotaStockWeek Stock = new RotaStockWeek();
-        public int Out;                 // people at work outside the hours they ask for (only the week as it is can have any)
+        public int Out;                 // people at work outside the hours they ask for (the week as it is, or a plan's whole shifts)
         public int FitsFor = -1;        // the employee the hours were lengthened for (Source 4)
         public int[] Uncovered = new int[0];    // [group] paying station hours of the advised hours nobody stands at (best and hire rungs)
         public bool ForGuard;           // a hire advised for security every open hour though it adds less than a rung must
@@ -452,6 +452,13 @@ namespace RealLifeOverhaul.Economy
             }
             sum.Net = sum.Sales - sum.Wages - sum.Fees - sum.Theft - sum.Night - sum.Demands;
             into.Sum = sum;
+            // Whoever works outside the hours a week they ask for (as the week's own demands have it, a plan's cap in them): any week, not only the
+            // week as it is, since a plan with shift lengths lays whole shifts without the fit that keeps everybody in range.
+            into.Out = 0;
+            for (int w = 0; w < workers && w < into.HoursOf.Length; w++)
+            {
+                into.Out += RotaFit.Inside(problem.Worker[w], into.HoursOf[w]) ? 0 : 1;
+            }
         }
 
         // A problem made stricter for a plan keeps the same demands in the same order, so the game's own weights are read here.

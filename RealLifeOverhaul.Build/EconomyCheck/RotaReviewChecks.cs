@@ -8,6 +8,7 @@ internal static partial class Program
     {
         RotaReviewStamp();
         RotaReviewUnmet();
+        RotaReviewShiftRange();
     }
 
     // The stamp says whether a sheet still stands. Satisfaction moves a little every game hour, so with it in the stamp a
@@ -42,5 +43,42 @@ internal static partial class Program
         RotaRung now = l.Rungs[0];
         Check(now.DemandCost[0] > 0 && now.DemandCost[people - 1] == now.DemandCost[0],
             "rota review: what an unmet demand costs is counted for the last of thirty as for the first (" + RotaMoneyText(now.DemandCost[0]) + ", " + RotaMoneyText(now.DemandCost[people - 1]) + ")");
+    }
+
+    // Three cashiers who ask for 20 to 30 hours, one till open 9 to 5 every day, and a plan of 8 hour shifts: 56 hours in
+    // whole shifts of 8 cannot give all three their 20. A plan of whole shifts has no fit to keep them in range, so a week
+    // that leaves somebody under the hours they ask for is never one to write.
+    private static void RotaReviewShiftRange()
+    {
+        RotaCase c = RotaShopCase(1, 0, 3);
+        for (int cell = 0; cell < RotaCatalogue.Cells; cell++)
+        {
+            int h = cell % 24;
+            c.Shop.Wanting[cell] = c.Shop.Customers[cell] = h >= 9 && h < 17 ? 15 : 0;
+        }
+        RotaOpenHours(c, 0x7F, 9, 17);
+        for (int w = 0; w < 3; w++)
+        {
+            c.Problem.Can[w] = 50;
+            c.Problem.Worker[w].Wage = 1500;
+            c.Problem.Worker[w].Demands = new[] { RotaAsk(RotaDemandKind.Hours, RotaCatalogue.PriorityHigh, 20, 30) };
+        }
+        c.Problem.Shift = new RotaShiftRule { Least = 8, Most = 8 };
+        RotaLadderResult l = RotaClimb(c);
+        string text = "";
+        bool honest = true;
+        for (int i = 0; i < l.Count; i++)
+        {
+            RotaRung r = l.Rungs[i];
+            int outside = 0;
+            for (int w = 0; w < 3; w++)
+            {
+                outside += r.HoursOf[w] > 0 && (r.HoursOf[w] < 20 || r.HoursOf[w] > 30) ? 1 : 0;
+                text += (w == 0 ? "; rung " + i + ":" : ",") + r.HoursOf[w];
+            }
+            honest &= outside == 0 || (!r.Usable && !RotaLadder.Writable(r));
+        }
+        Console.WriteLine("  shift range: " + text + " left " + l.Rungs[1].Left.Count + " usable " + l.Rungs[1].Usable + " src " + l.Rungs[1].Source);
+        Check(honest, "rota review: a week of whole shifts that leaves somebody outside the hours they ask for is never one to write (" + text.TrimStart(';', ' ') + ")");
     }
 }

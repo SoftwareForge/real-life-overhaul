@@ -173,10 +173,6 @@ namespace RealLifeOverhaul.Economy
             first.Gain = first.OneOff = 0;
             first.WeeksBack = 0;
             first.Changes.Clear();
-            for (int w = 0; w < _base.Workers; w++)
-            {
-                first.Out += RotaFit.Inside(_base.Worker[w], first.HoursOf[w]) ? 0 : 1;
-            }
             Leftover(first, shop.Open);
             Array.Copy(shop.Open, first.Open, Cells);
             CopyPlan(_now, first.Plan);
