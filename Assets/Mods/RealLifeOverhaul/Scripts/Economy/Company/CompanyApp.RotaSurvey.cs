@@ -13,11 +13,13 @@ namespace RealLifeOverhaul.Economy
         private static readonly System.Func<long, string> RotaStatusMoney = RotaMoney;
 
         private string _surveyHire, _surveyShort, _surveySurplus, _surveyReplace;   // the cells' formats, looked up once a list
+        private string[] _surveyHireFor;   // by StaffSurvey.HireFor: a hire's reason where it does not pay in money
         private readonly StaffSurveyWords _statusWords = new StaffSurveyWords();
 
         private void RotaSurveyFormats()
         {
             _surveyHire = CompanyText.T("reallife_rota_sv_hire");
+            _surveyHireFor = new[] { null, CompanyText.T("reallife_rota_sv_hire_clean"), CompanyText.T("reallife_rota_sv_hire_guard"), CompanyText.T("reallife_rota_sv_hire_held") };
             _surveyShort = CompanyText.T("reallife_rota_sv_short");
             _surveySurplus = CompanyText.T("reallife_rota_sv_surplus");
             _surveyReplace = CompanyText.T("reallife_rota_sv_replace");
@@ -58,7 +60,7 @@ namespace RealLifeOverhaul.Economy
                 row.Set(RotaColAsOf, StaffSurveyCells.Wait, double.NaN);
                 return;
             }
-            row.Set(RotaColHire, StaffSurveyCells.Hire(s, _surveyHire), s.HireSort);
+            row.Set(RotaColHire, StaffSurveyCells.Hire(s, _surveyHire, _surveyHireFor), s.HireSort);
             row.Set(RotaColShort, StaffSurveyCells.Short(s, _surveyShort), s.ShortSort);
             row.Set(RotaColSurplus, StaffSurveyCells.Surplus(s, _surveySurplus), s.SurplusSort);
             row.Set(RotaColReplace, StaffSurveyCells.Replace(s, _surveyReplace, RotaStatusMoney), s.ReplaceSort);

@@ -13,14 +13,27 @@ namespace RealLifeOverhaul.Economy
         public const int NamesMost = 3;         // names listed in Surplus before "+N"
 
         /// <summary>"2 · Cashier, Stocker"; "4+ · ..." when the ladder ran to its limit; a dash when no hire pays.</summary>
-        public static string Hire(StaffSurvey s, string format)
+        public static string Hire(StaffSurvey s, string format) => Hire(s, format, null);
+
+        /// <summary>
+        /// The same with a role's reason where its hires do not pay in money (<see cref="StaffSurvey.HireFor"/>): <paramref name="tags"/>
+        /// by reason, each with {role} ("Cleaner (for cleaning)"); null or a null tag: the role alone.
+        /// </summary>
+        public static string Hire(StaffSurvey s, string format, string[] tags)
         {
             if (s == null || s.HireCount <= 0)
             {
                 return Dash;
             }
             string count = s.HireCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + (s.HireMore ? "+" : string.Empty);
-            return format.Replace("{count}", count).Replace("{roles}", string.Join(", ", s.HireGroups));
+            var roles = new StringBuilder();
+            for (int i = 0; i < s.HireGroups.Length; i++)
+            {
+                int why = i < s.HireFor.Length ? s.HireFor[i] : StaffSurvey.HirePays;
+                string tag = tags != null && why > 0 && why < tags.Length ? tags[why] : null;
+                roles.Append(i > 0 ? ", " : string.Empty).Append(tag != null ? tag.Replace("{role}", s.HireGroups[i]) : s.HireGroups[i]);
+            }
+            return format.Replace("{count}", count).Replace("{roles}", roles.ToString());
         }
 
         /// <summary>"3 Cashier, 1 Stocker"; a dash when no head is short.</summary>

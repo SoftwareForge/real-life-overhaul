@@ -12,6 +12,8 @@ namespace RealLifeOverhaul.Economy
         public const float GapLeast = 1f;   // real seconds between the last rota job and the next survey, at least...
         public const int GapPerMs = 50;     // ...and milliseconds of gap for each millisecond the last read of the game took
         private static readonly string[] NoNames = new string[0];
+        private static readonly int[] NoFor = new int[0];
+        public const int HirePays = 0, HireClean = 1, HireGuard = 2, HireHeld = 3;   // why a hire is advised (RotaRung.ForClean, ForGuard, Held)
         private static readonly (string role, int count)[] NoShort = new (string role, int count)[0];
 
         public string Place = string.Empty;
@@ -24,6 +26,7 @@ namespace RealLifeOverhaul.Economy
         public int HireCount;           // hire rungs of the ladder
         public bool HireMore;           // the ladder stopped at its limit with hires: shown as "4+"
         public string[] HireGroups = NoNames;                   // the roles of those hires, each once
+        public int[] HireFor = NoFor;                           // [role of HireGroups] why: HirePays, unless every hire of it is for cleaning, security or held
         public (string role, int count)[] HireBy = NoShort;     // those hires counted by role, in the ladder's order
         public long AsItIs;             // what the week as it is comes to, hundredths
         public long BestGain;           // what the best week with the people there are adds to it, gaps it only fills apart; 0 without either
@@ -164,9 +167,25 @@ namespace RealLifeOverhaul.Economy
                 }
                 s.HireBy = by.ToArray();
                 s.HireGroups = new string[by.Count];
+                s.HireFor = new int[by.Count];
                 for (int i = 0; i < by.Count; i++)
                 {
                     s.HireGroups[i] = by[i].role;
+                    s.HireFor[i] = -1;
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    RotaRung r = ladder.Rungs[i];
+                    int k = r.Hires - 1, g = r.Kind == RotaRungKind.Hire && k >= 0 && k < s.HireCount ? Array.IndexOf(s.HireGroups, Role(groupNames, last.Hire[k])) : -1;
+                    if (g >= 0)
+                    {
+                        int why = r.ForClean ? HireClean : r.ForGuard ? HireGuard : r.Held ? HireHeld : HirePays;
+                        s.HireFor[g] = s.HireFor[g] < 0 || s.HireFor[g] == why ? why : HirePays;   // one hire of the role that pays: it is shown plain
+                    }
+                }
+                for (int i = 0; i < by.Count; i++)
+                {
+                    s.HireFor[i] = Math.Max(s.HireFor[i], HirePays);
                 }
             }
             s.HireMore = s.HireCount > 0 && ladder.Stop == RotaEnd.Most;

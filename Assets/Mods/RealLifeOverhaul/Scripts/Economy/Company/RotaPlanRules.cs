@@ -289,15 +289,15 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < p.Blocks.Count; i++)
             {
                 RotaBlock b = p.Blocks[i];
+                if (end >= RotaCatalogue.Hours || i >= BlocksMost)
+                {
+                    p.Blocks.RemoveRange(i, p.Blocks.Count - i);   // nothing of the day left after the last, or one too many
+                    break;
+                }
                 b.From = CompanyCatalogue.Clamp(Math.Max(b.From, end), 0, RotaCatalogue.Hours - 1);
                 b.To = CompanyCatalogue.Clamp(b.To, b.From + 1, RotaCatalogue.Hours);
                 b.Crew = CompanyCatalogue.Clamp(b.Crew, 1, CrewMost);
                 end = b.To;
-                if (b.To <= b.From || i >= BlocksMost)
-                {
-                    p.Blocks.RemoveRange(i, p.Blocks.Count - i);
-                    break;
-                }
                 p.Blocks[i] = b;
             }
             p.Version++;

@@ -11,6 +11,7 @@ internal static partial class Program
         RotaReviewShiftRange();
         RotaReviewGaps();
         RotaReviewUndo();
+        RotaReviewSmall();
     }
 
     // The stamp says whether a sheet still stands. Satisfaction moves a little every game hour, so with it in the stamp a
@@ -118,5 +119,36 @@ internal static partial class Program
         Check(ManagerRules.InTime(ManagerTask.Rota, 10, 10 + ManagerCatalogue.RotaUndoDays) && !ManagerRules.InTime(ManagerTask.Rota, 10, 11 + ManagerCatalogue.RotaUndoDays)
               && ManagerCatalogue.RotaUndoDays < ManagerCatalogue.UndoDays,
             "rota review: a manager's rota can be undone for its week, not for a fortnight");
+    }
+
+    // Small faults: a floor block after one that ends at midnight, a logistics manager off sick, and hires that do not pay
+    // shown as worth it in the overview.
+    private static void RotaReviewSmall()
+    {
+        var p = new RotaPlanFile();
+        p.Blocks.Add(new RotaBlock { From = 18, To = 24, Crew = 2 });
+        p.Blocks.Add(new RotaBlock { From = 22, To = 23, Crew = 1 });
+        int before = RotaPlanRules.FloorHours(p);
+        RotaPlanRules.Tidy(p);
+        Check(p.Blocks.Count == 1 && p.Blocks[0].From == 18 && p.Blocks[0].To == 24 && RotaPlanRules.FloorHours(p) < before,
+            "rota review: a floor block that starts after one ending at midnight is dropped, not laid over the last hour (" + p.Blocks.Count + " kept)");
+        string ware = CompanyMethod(CompanySource("RotaGame.Ware.cs"), "private static bool AtWork(");
+        Check(ware.Contains("!manager.isBeingReplaced && !manager.isReplaced") && !ware.Contains("IsEmployeeAvailable"),
+            "rota review: a logistics manager off sick still runs the week's routes in the goods forecast; sickness lasts the day");
+
+        RotaLadderResult l = SurveyLadder(3, RotaEnd.TooLittle, 0, 2, 1);
+        l.Rungs[3].ForClean = true;
+        l.Rungs[4].Held = true;
+        StaffSurvey s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        string[] tags = { null, "{role} (cleaning)", "{role} (security)", "{role} (lately)" };
+        string cell = StaffSurveyCells.Hire(s, "{count} · {roles}", tags);
+        Check(cell == "3 · Cashier, Cleaner (cleaning), Stocker (lately)" && StaffSurveyCells.Hire(s, "{count} · {roles}") == "3 · Cashier, Cleaner, Stocker",
+            "rota review: the Hire (worth it) column says which hires are for cleaning, for security or advised lately (" + cell + ")");
+        l.Rungs[2].ForClean = true;
+        l.Rungs[4].Held = false;
+        l.Rungs[4].Hire[2] = 0;   // a second cashier, who pays: the role is shown plain
+        s = StaffSurvey.Summarize("p", 5, 0, l, null, SurveyRoles, new string[0], null);
+        cell = StaffSurveyCells.Hire(s, "{count} · {roles}", tags);
+        Check(cell == "3 · Cashier, Cleaner (cleaning)", "rota review: a role with one hire that pays is shown plain (" + cell + ")");
     }
 }

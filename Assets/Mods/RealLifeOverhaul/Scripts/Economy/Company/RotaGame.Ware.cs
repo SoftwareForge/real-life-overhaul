@@ -90,11 +90,12 @@ namespace RealLifeOverhaul.Economy
             stock.RestockCap[p] += RotaWarehouse.Share(cap, mine, all);
         }
 
-        // A route's manager is set and at work: the game runs its round (LogisticsManagerPlan.GetPlannedDeliveries).
+        // A route's manager is set and not being replaced: the game runs its round (LogisticsManagerPlan.GetPlannedDeliveries).
+        // A day off sick counts as at work, as for guards: sickness lasts the day, the forecast is for the week.
         private static bool AtWork(LogisticsManagerPlan plan)
         {
             EmployeeInstance manager = plan.assignedEmployeeId != null ? EmployeeHelper.GetEmployeeById(plan.assignedEmployeeId) : null;
-            return manager != null && manager.IsEmployeeAvailable();
+            return manager != null && !manager.isBeingReplaced && !manager.isReplaced;
         }
 
         // What comes into a warehouse of a product a week: its repeating contracts and imports and the supply contracts' next week (adds),
