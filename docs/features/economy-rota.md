@@ -111,7 +111,9 @@ BizMan's **Fill the gaps** (the kit) writes, of the planner's rota for the day s
 
   The game has no call that gives a headhunter's, a logistics manager's or a purchasing agent's plan back, so the planner never takes one.
 
-- **Put back**: the week kept (each day's switch, its opening hours, every shift) is restored where the person still works there and the station still stands; shifts of those left alone stay as they are today.
+- **Put back**: each write keeps the week just before it (each day's switch, its opening hours, every shift) and whom it took shifts from or gave shifts (`RotaUndo.Touched`), up to eight a business; put back steps back one write.
+  Only the shifts of those the write touched are taken and restored, where the person still works there and the station still stands; everybody else (left as they were, hired since, drivers) keeps today's shifts and is never sent idle by it.
+  Until 2026-12-17 put back took every shift of everybody there, and a fill over a manager's week kept no week of its own.
   As a fill changes no plan, that is everything a fill changed; the "idle" task of somebody who has a shift again is closed by the game.
   A fault in the middle of a write switches the planner off for the session and puts the week kept back at once, with the same notice, so nothing half written stays.
 - **Never from a stale reading**: what was worked out carries a stamp of everything it was worked out from (every assignable item by id and whether it lacks a requirement, prices, hours, shifts, everybody assigned with wage, skills and demands (not satisfaction, which moves every game hour: with it in the stamp a large business never finished and a confirmed fill was refused; the day in the stamp reads it afresh, since 2026-12-17), and the raises agreed in the Company app).

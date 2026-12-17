@@ -12,9 +12,12 @@ namespace RealLifeOverhaul.Economy
     {
         internal bool RotaHasUndo(string place) => RotaUndoAt(place) >= 0;
 
+        private const int RotaUndoDepth = 8;   // weeks kept to step back through, a business
+
+        // The newest week kept of a business; -1 for none.
         private int RotaUndoAt(string place)
         {
-            for (int i = 0; i < _rotaUndo.Count; i++)
+            for (int i = _rotaUndo.Count - 1; i >= 0; i--)
             {
                 if (_rotaUndo[i].Place == place)
                 {
@@ -22,6 +25,26 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             return -1;
+        }
+
+        /// <summary>Whether the newest week kept of a business is the one a manager's rota of that day wrote over.</summary>
+        internal bool RotaUndoMine(string place, int day)
+        {
+            int at = RotaUndoAt(place);
+            return at >= 0 && _rotaUndo[at].Manager && _rotaUndo[at].Day == day;
+        }
+
+        // Room for one more week of a business: past the depth its oldest goes.
+        private void RotaUndoTrim(string place)
+        {
+            int count = 0;
+            for (int i = _rotaUndo.Count - 1; i >= 0; i--)
+            {
+                if (_rotaUndo[i].Place == place && ++count >= RotaUndoDepth)
+                {
+                    _rotaUndo.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>Why a business's rota cannot be filled, as a text key that may take {stations} and {staff}; null if it can.</summary>
@@ -152,8 +175,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // In one frame, on a sheet just found true. The week as it was is kept first: the oldest, if filled twice, but for
-        // a manager's week the one just before it (their decision undoes that week). False with nothing written: never a
+        // In one frame, on a sheet just found true. The week as it was is kept first, each write its own, so put back steps
+        // back one write (a manager's decision undoes theirs while it is the last). False with nothing written: never a
         // rota with people in it who are not there.
         private bool RotaWrite(RotaJob job, RotaPlace at, RotaSheet sheet, RotaPlan plan, RotaRung rung)
         {
@@ -164,23 +187,16 @@ namespace RealLifeOverhaul.Economy
             }
             string place = job.Place, name = at.Name;   // the places are read again below, and their entries with them
             int kept = RotaUndoAt(place);
-            bool keep = job.Test || job.Kind == JobManager;   // a manager's week to put back stays when the app closes
-            if (kept >= 0 && job.Kind == JobManager)
-            {
-                _rotaUndo.RemoveAt(kept);
-                kept = -1;
-            }
-            if (kept < 0)
-            {
-                _rotaUndo.Add(RotaGame.Keep(at, keep));
-            }
-            else
-            {
-                _rotaUndo[kept].Kept |= keep;
-            }
+            // A manager's or a test's week stays when the app closes, and so does any written over one that stays.
+            bool keep = job.Test || job.Kind == JobManager || (kept >= 0 && _rotaUndo[kept].Kept);
+            RotaUndoTrim(place);
+            RotaUndo undo = RotaGame.Keep(at, keep);
+            undo.Manager = job.Kind == JobManager;
+            undo.Day = Save.Day;
+            _rotaUndo.Add(undo);
             double before = _rotaClock.Elapsed.TotalMilliseconds;
             _rotaWriting = place;
-            int shifts = RotaGame.Write(sheet, plan, useHours ? rung.Open : null);
+            int shifts = RotaGame.Write(sheet, plan, useHours ? rung.Open : null, undo.Touched);
             _rotaWriting = null;
             double wrote = _rotaClock.Elapsed.TotalMilliseconds - before;
             _rotaSheetGood = false;
@@ -218,7 +234,7 @@ namespace RealLifeOverhaul.Economy
             return true;
         }
 
-        /// <summary>"Put the old rota back": the week as it was before the first fill since the app was opened.</summary>
+        /// <summary>"Put the old rota back": the week as it was before the last write still kept.</summary>
         public void RotaBack(string place)
         {
             if (!RotaOn)

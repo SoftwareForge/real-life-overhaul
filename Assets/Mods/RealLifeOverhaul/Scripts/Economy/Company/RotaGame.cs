@@ -38,7 +38,10 @@ namespace RealLifeOverhaul.Economy
     internal sealed class RotaUndo
     {
         public string Place;
-        public bool Kept;           // made by a test tool: kept when the app closes
+        public bool Kept;           // made by a test tool or a manager: kept when the app closes
+        public bool Manager;        // a manager's week: their rota decision puts it back
+        public int Day;             // the game day it was kept
+        public readonly HashSet<string> Touched = new HashSet<string>();   // whom the write took shifts from or gave shifts: only theirs go back
         public readonly bool[] Open = new bool[RotaCatalogue.Days];
         public readonly List<OpeningHourSlot>[] Slots = new List<OpeningHourSlot>[RotaCatalogue.Days];
         public readonly List<WorkShift>[] Shifts = new List<WorkShift>[RotaCatalogue.Days];

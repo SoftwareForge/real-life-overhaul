@@ -101,6 +101,7 @@ namespace RealLifeOverhaul.Economy
 
         public const int UndoDays = 14;             // days a raise, an offer matched or a price can be undone
         public const int HireUndoDays = 3;          // days a hire can be undone
+        public const int RotaUndoDays = 6;          // days a manager's rota can be undone: its own week
         public const int HireWeekHours = 40;        // hours: a hire takes a week's pay out of the budget
         public const int PriceStep = 10;            // thousandths a price must move before it is changed
         public const int StockStep = 50;            // thousandths an order must move before it is changed
@@ -794,7 +795,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Whether a decision is still inside the days it can be undone in: a hire's few, the rest's fortnight.</summary>
         public static bool InTime(ManagerTask task, int made, int day)
         {
-            return day - made <= (task == ManagerTask.Hiring ? ManagerCatalogue.HireUndoDays : ManagerCatalogue.UndoDays);
+            return day - made <= (task == ManagerTask.Hiring ? ManagerCatalogue.HireUndoDays : task == ManagerTask.Rota ? ManagerCatalogue.RotaUndoDays : ManagerCatalogue.UndoDays);
         }
 
         /// <summary>Whether the delivery an order was set for has not come yet (the game delivers at 8 on its day).</summary>

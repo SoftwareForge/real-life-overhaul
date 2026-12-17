@@ -838,7 +838,15 @@ namespace RealLifeOverhaul.Economy
                     {
                         return NotNow(out why, "reallife_mgr_undo_rota_off");
                     }
-                    return RotaHasUndo(d.Place) ? UndoCan : Never(out why, "reallife_mgr_undo_rota_gone");
+                    if (!ManagerRules.InTime(ManagerTask.Rota, d.Day, day))
+                    {
+                        return Never(out why, "reallife_mgr_undo_late");
+                    }
+                    if (!RotaHasUndo(d.Place))
+                    {
+                        return Never(out why, "reallife_mgr_undo_rota_gone");
+                    }
+                    return RotaUndoMine(d.Place, d.Day) ? UndoCan : NotNow(out why, "reallife_mgr_undo_changed");   // a later write stands over it
                 }
                 case ManagerTask.Hiring:
                 {

@@ -10,6 +10,7 @@ internal static partial class Program
         RotaReviewUnmet();
         RotaReviewShiftRange();
         RotaReviewGaps();
+        RotaReviewUndo();
     }
 
     // The stamp says whether a sheet still stands. Satisfaction moves a little every game hour, so with it in the stamp a
@@ -90,5 +91,32 @@ internal static partial class Program
         string jobs = CompanySource("CompanyDirector.RotaJobs.cs");
         Check(jobs.Contains("sheet.Shown = _rotaMade == place.Place && _rotaMadeStamp == sheet.Stamp ? sheet.Now : sheet.Ladder.Fill;"),
             "rota review: Fill the gaps is handed the rota for the hours kept where nothing was just written, not nothing");
+    }
+
+    // Put back took every shift of everybody there, so somebody hired since, or left as they were, lost theirs and was
+    // sent idle. Each write now keeps its own week and who it touched; a manager's week can be undone for its week only,
+    // and only while no later write stands over it.
+    private static void RotaReviewUndo()
+    {
+        string write = CompanySource("RotaGame.Write.cs");
+        string back = CompanyMethod(write, "public static int PutBack(");
+        string written = CompanyMethod(write, "public static int Write(");
+        Check(back.Contains("Coded(shift, reg, undo.Touched)") && write.Contains("|| !touched.Contains(shift.employeeId)"),
+            "rota review: put back takes and gives back only the shifts of those the writes touched; anybody else keeps today's");
+        Check(written.Contains("touched?.Add(shift.employeeId);") && written.Contains("touched?.Add(sheet.Workers[shift.Worker].id);"),
+            "rota review: a write notes whom it took shifts from and whom it gave shifts, as it goes, so a fault half way still puts them back");
+        string fill = CompanySource("CompanyDirector.RotaFill.cs");
+        string wrote = CompanyMethod(fill, "private bool RotaWrite(");
+        Check(wrote.Contains("RotaGame.Write(sheet, plan, useHours ? rung.Open : null, undo.Touched)") && !wrote.Contains("_rotaUndo.RemoveAt(kept)")
+              && wrote.Contains("undo.Manager = job.Kind == JobManager;") && wrote.Contains("RotaUndoTrim(place);"),
+            "rota review: every write keeps the week just before it, the manager's as the player's, and put back steps back one write");
+        Check(CompanyMethod(fill, "private int RotaUndoAt(").Contains("for (int i = _rotaUndo.Count - 1; i >= 0; i--)"),
+            "rota review: put back finds the newest week kept of a business");
+        string undo = CompanyMethod(CompanySource("CompanyDirector.ManagerDecisions.cs"), "case ManagerTask.Rota:");
+        Check(undo.Contains("ManagerRules.InTime(ManagerTask.Rota, d.Day, day)") && undo.Contains("RotaUndoMine(d.Place, d.Day)"),
+            "rota review: a manager's rota is undone only in its week and only while it is the last one written there");
+        Check(ManagerRules.InTime(ManagerTask.Rota, 10, 10 + ManagerCatalogue.RotaUndoDays) && !ManagerRules.InTime(ManagerTask.Rota, 10, 11 + ManagerCatalogue.RotaUndoDays)
+              && ManagerCatalogue.RotaUndoDays < ManagerCatalogue.UndoDays,
+            "rota review: a manager's rota can be undone for its week, not for a fortnight");
     }
 }

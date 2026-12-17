@@ -45,8 +45,9 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Puts a kept week back: its hours, and every shift whose employee still works there at a station still
-        /// standing; those the planner never places keep today's shifts. Returns the shifts put back.
+        /// Puts a kept week back: its hours, and the shifts of those the write touched (<see cref="RotaUndo.Touched"/>)
+        /// where they still work there at a station still standing; everybody else keeps today's shifts (left as they
+        /// were, hired since, drivers). Returns the shifts put back.
         /// </summary>
         public static int PutBack(RotaPlace place, RotaUndo undo)
         {
@@ -68,7 +69,7 @@ namespace RealLifeOverhaul.Economy
                 for (int k = day.workShifts.Count - 1; k >= 0; k--)
                 {
                     WorkShift shift = day.workShifts[k];
-                    if (shift == null || !RotaLedger.Stays(Coded(shift, reg)))
+                    if (shift == null || !RotaLedger.Stays(Coded(shift, reg, undo.Touched)))
                     {
                         if (shift != null && !string.IsNullOrEmpty(shift.employeeId))
                         {
@@ -80,7 +81,7 @@ namespace RealLifeOverhaul.Economy
                 for (int k = 0; k < undo.Shifts[i].Count; k++)
                 {
                     WorkShift shift = undo.Shifts[i][k];
-                    if (shift != null && RotaLedger.Restores(Coded(shift, reg)))
+                    if (shift != null && RotaLedger.Restores(Coded(shift, reg, undo.Touched)))
                     {
                         day.AddWorkShift(shift.Clone());
                         back++;
@@ -94,11 +95,12 @@ namespace RealLifeOverhaul.Economy
             return back;
         }
 
-        // A shift in the ledger's terms without a sheet: still here, left alone or gone; its station there or gone.
-        private static RotaShift Coded(WorkShift shift, BuildingRegistration reg)
+        // A shift in the ledger's terms without a sheet: still here, left alone (nobody the write touched) or gone; its
+        // station there or gone.
+        private static RotaShift Coded(WorkShift shift, BuildingRegistration reg, HashSet<string> touched)
         {
             EmployeeInstance e = string.IsNullOrEmpty(shift.employeeId) ? null : EmployeeHelper.GetEmployeeById(shift.employeeId, false);
-            bool left = string.IsNullOrEmpty(shift.employeeId) || (e != null && e.HasSkill(Drivers[0]));
+            bool left = string.IsNullOrEmpty(shift.employeeId) || (e != null && e.HasSkill(Drivers[0])) || !touched.Contains(shift.employeeId);
             return new RotaShift
             {
                 From = shift.startingHour, To = shift.endingHour,
@@ -119,7 +121,7 @@ namespace RealLifeOverhaul.Economy
         /// out on purpose: OnCompleted's clearing of headquarters plans and of a purchasing agent's partnership, which
         /// the game has no call to give back, so nobody holding one is unassigned. Returns the shifts written.
         /// </summary>
-        public static int Write(RotaSheet sheet, RotaPlan plan, bool[] hours)
+        public static int Write(RotaSheet sheet, RotaPlan plan, bool[] hours, HashSet<string> touched)
         {
             BuildingRegistration reg = sheet.Reg;
             BizManSchedule.AbortAutoFillForBusiness(reg);
@@ -159,6 +161,7 @@ namespace RealLifeOverhaul.Economy
                     if (shift != null && RotaLedger.Removes(Coded(shift, reg, d), sheet.Fixed, sheet.Problem.Keep))   // a kind the plan does not fill keeps its shifts
                     {
                         Had.Add(shift.employeeId);
+                        touched?.Add(shift.employeeId);
                         day.workShifts.RemoveAt(k);
                     }
                 }
@@ -175,6 +178,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         continue;
                     }
+                    touched?.Add(sheet.Workers[shift.Worker].id);
                     day.AddWorkShift(new WorkShift
                     {
                         startingHour = shift.From, endingHour = shift.To, employeeId = sheet.Workers[shift.Worker].id,
