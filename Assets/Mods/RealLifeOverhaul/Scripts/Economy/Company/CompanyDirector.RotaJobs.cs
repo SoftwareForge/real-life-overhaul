@@ -202,7 +202,8 @@ namespace RealLifeOverhaul.Economy
                         return RotaAgain(job, place);   // the business changed while it was worked out
                     }
                     sheet.Late = !sheet.Permit && RotaLate(sheet.Shop.Open);
-                    sheet.Shown = _rotaMade == place.Place && _rotaMadeStamp == sheet.Stamp ? sheet.Now : null;
+                    // Just written: the week as it stands. Else the rota for the hours kept, as Fill the rota writes it (BizMan's Fill the gaps fills from it).
+                    sheet.Shown = _rotaMade == place.Place && _rotaMadeStamp == sheet.Stamp ? sheet.Now : sheet.Ladder.Fill;
                     _rotaSheetGood = true;
                     RotaCheck(place, sheet);
                     RotaPlansLog(place, sheet, false);

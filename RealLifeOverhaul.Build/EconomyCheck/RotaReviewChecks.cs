@@ -9,6 +9,7 @@ internal static partial class Program
         RotaReviewStamp();
         RotaReviewUnmet();
         RotaReviewShiftRange();
+        RotaReviewGaps();
     }
 
     // The stamp says whether a sheet still stands. Satisfaction moves a little every game hour, so with it in the stamp a
@@ -80,5 +81,14 @@ internal static partial class Program
         }
         Console.WriteLine("  shift range: " + text + " left " + l.Rungs[1].Left.Count + " usable " + l.Rungs[1].Usable + " src " + l.Rungs[1].Source);
         Check(honest, "rota review: a week of whole shifts that leaves somebody outside the hours they ask for is never one to write (" + text.TrimStart(';', ' ') + ")");
+    }
+
+    // BizMan's Fill the gaps fills from the plan the rota page speaks of. It was handed the week as it stands (just written)
+    // or nothing, so it never found an hour to fill: now the rota for the hours kept, as "Fill the rota" writes it.
+    private static void RotaReviewGaps()
+    {
+        string jobs = CompanySource("CompanyDirector.RotaJobs.cs");
+        Check(jobs.Contains("sheet.Shown = _rotaMade == place.Place && _rotaMadeStamp == sheet.Stamp ? sheet.Now : sheet.Ladder.Fill;"),
+            "rota review: Fill the gaps is handed the rota for the hours kept where nothing was just written, not nothing");
     }
 }

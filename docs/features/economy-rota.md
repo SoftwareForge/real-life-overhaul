@@ -100,6 +100,7 @@ Two starts are made and the better kept; the improving pass counts its moves aga
 ## What is written, and how it is undone
 
 Only on the player's button, after the game's own confirm dialogue where a rota is written over or hours change: `ScheduleDay.workShifts`, and with "Use these hours and fill the rota" `isOpen` and `openingHourSlots`.
+BizMan's **Fill the gaps** (the kit) writes, of the planner's rota for the day shown, the hours nobody works yet and leaves every shift placed as it is. It fills from `RotaSheet.Shown`: the week just written, else the rota for the hours kept (`Ladder.Fill`, what Fill the rota writes). Until 2026-12-17 it was handed the week as it stood or nothing, so it never found an hour to fill.
 `RotaLedger` decides, and is checked offline:
 
 - **Left alone**: every shift of somebody the planner did not read (a delivery driver), and everybody who is "fixed": whoever holds a headquarters desk, and whoever has a shift at a station that was not read (one that lacks a furniture requirement).

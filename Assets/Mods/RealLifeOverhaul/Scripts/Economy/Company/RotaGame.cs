@@ -56,7 +56,7 @@ namespace RealLifeOverhaul.Economy
         public readonly RotaOutlook Outlook = new RotaOutlook();
         public readonly RotaPlan Now = new RotaPlan();          // the rota it has, rated
         public readonly RotaLadderResult Ladder = new RotaLadderResult();
-        public RotaPlan Shown;                                  // the rota the page speaks of: the one just written, else the advised one
+        public RotaPlan Shown;                                  // the rota the page speaks of: the one just written, else the one for the hours kept (Ladder.Fill)
         public readonly List<ItemInstance> Stations = new List<ItemInstance>(16);
         public readonly List<string> StationSkill = new List<string>(16);       // [station] its profession in this business (RotaSkillRules.Pick)
         public readonly List<string[]> StationSkills = new List<string[]>(16);  // [station] the skills that count there (RotaSkillRules.Taken): who can stand there
