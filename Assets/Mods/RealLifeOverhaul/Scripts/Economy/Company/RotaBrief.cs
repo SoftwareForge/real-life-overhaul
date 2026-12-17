@@ -249,7 +249,8 @@ namespace RealLifeOverhaul.Economy
                     return (int)plan.Unmet[i].Reason;
                 }
             }
-            return -1;
+            // Past the list the page tells from: the plan's bits still know, and the reason is the general one.
+            return plan != null && w >= 0 && w < plan.UnmetMask.Length && plan.UnmetMask[w] != 0 ? (int)RotaReason.Stretched : -1;
         }
 
         /// <summary>The hours of a day somebody works in a rota, a bit an hour (bit h: the hour from h).</summary>

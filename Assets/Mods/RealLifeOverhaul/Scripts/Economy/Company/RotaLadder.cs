@@ -409,13 +409,17 @@ namespace RealLifeOverhaul.Economy
                 // The mod's break-ins come only to a shop shut at one in the morning (Crime/OffscreenCrimes).
                 sum.Night += shop.NightRisk > 0 && !open[d * Hours + 1] ? shop.NightRisk : 0;
             }
-            for (int i = 0; i < plan.Unmet.Count; i++)
+            // Every demand left unmet, from the plan's bits: its list holds only the first ReasonsMost, for the page's words.
+            for (int w = 0; w < workers && w < plan.UnmetMask.Length; w++)
             {
-                RotaUnmet unmet = plan.Unmet[i];
-                if (unmet.Worker >= 0 && unmet.Worker < workers && unmet.Demand >= 0 && unmet.Demand < Asked(problem, asked, unmet.Worker).Length)
+                RotaDemand[] mine = Asked(problem, asked, w);
+                for (int k = 0; plan.UnmetMask[w] != 0 && k < mine.Length && k < RotaCatalogue.DemandsMost; k++)
                 {
-                    _unmetWeight[unmet.Worker] += RotaCatalogue.Weight(Asked(problem, asked, unmet.Worker)[unmet.Demand].Priority);
-                    _unmetCount[unmet.Worker]++;
+                    if ((plan.UnmetMask[w] & (1 << k)) != 0)
+                    {
+                        _unmetWeight[w] += RotaCatalogue.Weight(mine[k].Priority);
+                        _unmetCount[w]++;
+                    }
                 }
             }
             for (int w = 0; w < workers; w++)
@@ -508,6 +512,7 @@ namespace RealLifeOverhaul.Economy
             to.Shifts = from.Shifts;
             to.Shortest = from.Shortest;
             to.Unmet.AddRange(from.Unmet);
+            RotaSolver.CopyMask(from, to);
             to.Gaps.AddRange(from.Gaps);
         }
 

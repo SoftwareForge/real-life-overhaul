@@ -333,6 +333,17 @@ namespace RealLifeOverhaul.Economy
             return a.Wage != b.Wage ? a.Wage < b.Wage : a.Shifts < b.Shifts;
         }
 
+        /// <summary>The bits of the demands left unmet, each person's, into another plan.</summary>
+        internal static void CopyMask(RotaPlan from, RotaPlan to)
+        {
+            if (to.UnmetMask.Length < from.UnmetMask.Length)
+            {
+                to.UnmetMask = new byte[from.UnmetMask.Length];
+            }
+            Array.Clear(to.UnmetMask, 0, to.UnmetMask.Length);
+            Array.Copy(from.UnmetMask, to.UnmetMask, from.UnmetMask.Length);
+        }
+
         private static void Copy(RotaPlan from, RotaPlan to)
         {
             Array.Copy(from.At, to.At, RotaCatalogue.Cells * from.Stations);
@@ -348,6 +359,7 @@ namespace RealLifeOverhaul.Economy
             to.Shortest = from.Shortest;
             to.Unmet.Clear();
             to.Unmet.AddRange(from.Unmet);
+            CopyMask(from, to);
             to.Gaps.Clear();
             to.Gaps.AddRange(from.Gaps);
         }

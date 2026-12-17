@@ -188,7 +188,8 @@ namespace RealLifeOverhaul.Economy
         public long Wage;                   // hundredths for the week
         public int Shifts;
         public int Shortest;                // hours of the shortest shift in the week; 0: none
-        public readonly List<RotaUnmet> Unmet = new List<RotaUnmet>(RotaCatalogue.ReasonsMost);
+        public readonly List<RotaUnmet> Unmet = new List<RotaUnmet>(RotaCatalogue.ReasonsMost);   // the first ReasonsMost, for the page's words
+        public byte[] UnmetMask = new byte[0];  // [worker] a bit for each of their demands left unmet, all of them (Unmet stops at ReasonsMost)
         public readonly List<RotaGap> Gaps = new List<RotaGap>(RotaCatalogue.ReasonsMost);
 
         public bool Full => CoveredHours == WantedHours;
@@ -209,6 +210,7 @@ namespace RealLifeOverhaul.Economy
             WantedValue = CoveredValue = WantedHours = CoveredHours = UnmetCount = UnmetWeight = Shifts = Shortest = 0;
             Wage = 0;
             Unmet.Clear();
+            System.Array.Clear(UnmetMask, 0, UnmetMask.Length);
             Gaps.Clear();
         }
     }

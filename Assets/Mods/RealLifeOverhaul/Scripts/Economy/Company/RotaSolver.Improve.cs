@@ -201,6 +201,11 @@ namespace RealLifeOverhaul.Economy
             RotaPlan plan = _plan;
             plan.WantedValue = plan.CoveredValue = plan.WantedHours = plan.CoveredHours = plan.UnmetCount = plan.UnmetWeight = plan.Shifts = plan.Shortest = 0;
             plan.Wage = 0;
+            if (plan.UnmetMask.Length < _w)
+            {
+                plan.UnmetMask = new byte[_w];
+            }
+            Array.Clear(plan.UnmetMask, 0, plan.UnmetMask.Length);
             for (int d = 0; d < Days; d++)
             {
                 for (int s = 0; s < _s; s++)
@@ -262,6 +267,7 @@ namespace RealLifeOverhaul.Economy
                         continue;
                     }
                     plan.UnmetCount++;
+                    plan.UnmetMask[w] |= (byte)(1 << i);
                     plan.UnmetWeight += RotaCatalogue.Weight(demands[i].Priority);
                     if (plan.Unmet.Count < RotaCatalogue.ReasonsMost)
                     {

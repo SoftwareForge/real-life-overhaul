@@ -396,6 +396,7 @@ So within a day a busier hour never has fewer people at the tills than a quieter
 
   The planner counts: hours to the resignation = satisfaction x 10 / (weights unmet - weights met); the sales the person's customers leave less their wages (or their wages, if more) for the 7 days the post is taken to stand empty, spread over the weeks to the resignation; and the worse work on the way (service is skill x satisfaction).
   **The 7 days are the planner's own figure**, not the game's.
+  Every unmet demand is counted, from a bit a demand that the rota's rating keeps for each person (`RotaPlan.UnmetMask`); the list of them the page tells from stops at 24, and until 2026-12-17 the cost was read from that list, so in a large business the people past it cost nothing and read "every demand met".
 
 - **Hiring.** Candidates come from the MyEmployees app and job boards (`UI.Smartphone.Apps.MyEmployees/JobBoardCandidateGenerator.cs:22`); a signing bonus is optional (`AI.Employees.SalaryNegotiation/CandidateSalaryNegotiation.cs:70` starts it at nothing).
   The planner counts no one-off cost for a hire.
