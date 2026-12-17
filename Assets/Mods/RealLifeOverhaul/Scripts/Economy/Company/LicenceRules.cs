@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Whether an inspection is asked for where a licence is missing; fixed by seed and day.</summary>
         public static bool Checked(int seed, int age, int shop)
         {
-            return CityModel.Draw(seed, PurposeCheck, age * CompanyCatalogue.ShopsMost + shop, 1000) < CompanyCatalogue.LicenceCheckChance;
+            return CityModel.Draw(seed, PurposeCheck, age * CompanyCatalogue.DrawSpan + shop, 1000) < CompanyCatalogue.LicenceCheckChance;
         }
 
         /// <summary>The licences a business needs, a bit each; signage for all.</summary>

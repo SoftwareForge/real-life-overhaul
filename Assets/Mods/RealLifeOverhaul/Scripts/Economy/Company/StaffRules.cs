@@ -592,7 +592,7 @@ namespace RealLifeOverhaul.Economy
         public static bool OvertimeOffered(ShopFile s, bool busy, int seed, int age, int shop, int day)
         {
             return busy && s.OvertimeAsk == 0 && s.OvertimeFrom == 0 && s.StrikeFrom == 0 && day >= s.OvertimeRest
-                   && CityModel.Draw(seed, PurposeOvertime, age * CompanyCatalogue.ShopsMost + shop, 1000) < CompanyCatalogue.OvertimeChance;
+                   && CityModel.Draw(seed, PurposeOvertime, age * CompanyCatalogue.DrawSpan + shop, 1000) < CompanyCatalogue.OvertimeChance;
         }
 
         public static int OvertimePay(StaffFile f)

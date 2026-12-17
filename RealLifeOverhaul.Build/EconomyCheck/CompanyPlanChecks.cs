@@ -258,7 +258,7 @@ internal static partial class Program
         Check(RotaPlanStore.Read("v=1^p:|1|2|1,1,0,0,0,0,0,,x^q:nothing^p:Main~1|1|2|1,1,0,0,0,40,1,,Standard", junk) && junk.Count == 1 && junk.ContainsKey("Main~1"),
             "plan save: a part that is not a business's is skipped, and the rest still loads");
         var many = new Dictionary<string, RotaPlanSet>();
-        for (int i = 0; i < 200; i++)
+        for (int i = 0; i < RotaPlanStore.PlacesMost + 20; i++)
         {
             many["P" + i] = PlanSet(new RotaPlanFile { Id = 1, Name = "S" });
         }

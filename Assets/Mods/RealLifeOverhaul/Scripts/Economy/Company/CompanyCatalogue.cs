@@ -77,8 +77,9 @@ namespace RealLifeOverhaul.Economy
             return level < Relaxed ? Relaxed : level > Hardcore ? Hardcore : level;
         }
 
-        public const int ShopsMost = 64;
-        public const int PlacesMost = 256;          // places a manager can be put over: one past ShopsMost has no books of its own
+        public const int ShopsMost = 256;           // places the books and the rota planner follow (were 64: Uptown's places, read last, were left out)
+        public const int PlacesMost = 256;          // places a manager can be put over
+        public const int DrawSpan = 64;             // a day's draws per shop (age * DrawSpan + shop): the 64 they were made with, so a save's draws stay as they were
         public const int StaffMost = 400;
         public const int ClaimsMost = 24;
         public const int ReportsKept = 8;

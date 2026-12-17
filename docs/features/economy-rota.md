@@ -442,6 +442,7 @@ The third assumed four people appeared at once; the ladder shows what each one a
 
 Nothing runs per frame, per second or per hour while nothing is asked.
 The list of places is read on the day event, when the app opens and after a rota is written: one walk over the save's buildings and one over its employees.
+It holds up to 256 places (`CompanyCatalogue.ShopsMost`); until 2026-12-17 it held 64, and the Uptown places, which the district save puts back at the end of the game's list, were left out without a word.
 
 A business is worked out when it is picked on the tab or a button is pressed, as a job: the game is read in one frame, then the arithmetic and the rota are made a few steps a frame, by a coroutine that exists only while a job runs: for 8 ms of each frame at most where the player waits for it (a business picked, Fill, Fill the hours), 2 ms for the overview's jobs in the background (`RotaQueue.SliceMs`, since 2026-12-15, owner). At 2 ms for all, the owner's log showed ladders of 3 to 6 s of work spread over 1,400 to 3,100 frames (GM Megaplex, Freshmart MH, Atlas Mart LH) with the processor nearly idle.
 

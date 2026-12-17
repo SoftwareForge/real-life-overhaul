@@ -246,12 +246,15 @@ internal static partial class Program
             "managers: places past the most the company follows are counted and the tab says so (were left out without a word)");
         // A car showroom founded after the company's first 64 places was never read, so it had no row, no open post and no manager to fill its standing order.
         string live = ModSource(@"Ui\Company\CompanyLive.Managers.cs");
-        Check(CompanyCatalogue.PlacesMost > CompanyCatalogue.ShopsMost && CompanyCatalogue.PlacesMost >= 4 * CompanyCatalogue.ShopsMost
+        Check(CompanyCatalogue.PlacesMost >= CompanyCatalogue.ShopsMost && CompanyCatalogue.ShopsMost >= 256
               && MemberText(managers, "internal void ManagerRead()").Contains("RotaGame.ReadPlaces(_mgrPlaces, _mgrPlacePool, CompanyCatalogue.PlacesMost)")
               && MemberText(managers, "internal void ManagerRead()").Contains("ManagerLeftOut = RotaGame.LeftOut")
               && MemberText(rota, "public static void ReadPlaces(List<RotaPlace> into, List<RotaPlace> pool)").Contains("CompanyCatalogue.ShopsMost")
               && ModSource(@"Economy\Company\CompanyDirector.Rota.cs").Contains("RotaGame.ReadPlaces(_rotaPlaces, _rotaPool);"),
-            "managers: the managers read the player's places up to PlacesMost, not the 64 the books follow, so a car showroom past them can have a manager (the rota planner keeps its 64)");
+            "managers: the managers, the books and the rota planner read the player's places up to 256, so a car showroom or an Uptown place read last is not left out (the books and the rota stopped at 64)");
+        Check(CompanyCatalogue.DrawSpan == 64 && ModSource(@"Economy\Company\LicenceRules.cs").Contains("age * CompanyCatalogue.DrawSpan + shop")
+              && ModSource(@"Economy\Company\StaffRules.cs").Contains("age * CompanyCatalogue.DrawSpan + shop"),
+            "company: a licence check's and an overtime offer's draws are made as with 64 places, so a save's days draw as they did before the books followed more");
         Check(MemberText(live, "private void BuildTree(").Contains("d.ManagerLeftOut > 0") && MemberText(live, "private void BuildTree(").Contains("reallife_mgr_left_out"),
             "managers: the Company app's tree on the kit says how many places are not listed, as the old directory does (was silent)");
         Check(MemberText(rota, "public static void ReadPlaces(List<RotaPlace> into, List<RotaPlace> pool, int most)").Contains("!GoingPublic.Mine(reg)") && !directory.Contains("BuildingRegistrations") && !directory.Contains("EmployeeInstances")
