@@ -96,6 +96,7 @@ namespace RealLifeOverhaul.GameUi
                     UnityEngine.Object.DestroyImmediate(root);
                     return null;
                 }
+                shell.TickAll = TableTickBox.TakeAllBox(source, root, headers);   // before the copy is trimmed (AppShell.Ticks.cs)
                 shell.Scroller = list.GetComponentInChildren<EnhancedScroller>(true);
                 // The card's body scrolls as the table does: its own scroll's step, movement and bar (the table's ScrollRect, copied).
                 ScrollRect style = shell.Scroller != null ? shell.Scroller.GetComponent<ScrollRect>() : null;
@@ -186,8 +187,10 @@ namespace RealLifeOverhaul.GameUi
                 shell.Scroller.padding = new RectOffset(0, 30, 0, 0);
 
                 shell.RowPrefab = UiClone.Asleep(rowSource, dormant, name + " Row");
+                TableTickBox.TakeRowBox(rowSource, shell.RowPrefab);
                 shell.ReadRowColours();
                 UiClone.StripGameScripts(shell.RowPrefab, script => Array.IndexOf(Harmless, script.GetType().Name) >= 0);
+                TableTickBox.KeepRowSize(shell.RowPrefab);
                 return shell;
             }
             catch (Exception e)

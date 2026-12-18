@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.GameUi
                 UiClone.Fallback("the game's employee row is not built as expected, so the " + app + " app is not added");
                 return false;
             }
-            UiClone.KeepOnly(t, "Background", "RaycastTarget", "EmployeeName");
+            UiClone.KeepOnly(t, "Background", "RaycastTarget", "EmployeeName", TableTickBox.RowName);
             first.name = "Cell0";
             for (int i = 1; i < cells; i++)
             {
