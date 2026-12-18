@@ -51,7 +51,7 @@ The core calls a part's day inside its own `try`: a fault there switches that pa
 
 ## Ticked rows on Staff and Cover (`CompanyApp.Marks`, `CompanyDirector.Marks`)
 
-Members of staff (Staff) and policies (Cover) can be ticked: by the square at a row's left, by Ctrl-click, by Shift-click for a range, or by Ctrl+A for all shown (the table's ticks, `GameUi` section 47). While any are ticked and no row is open, the box shows "N selected", what the bulk action would do, its button, "Tick all shown" and "Clear selection".
+Members of staff (Staff) and policies (Cover) can be ticked: by the game's own tick box at a row's left, by the box in the header for all shown, by Ctrl-click, by Shift-click for a range, or by Ctrl+A for all shown (the table's ticks, `GameUi` section 47). While any are ticked and no row is open, the box shows "N selected", what the bulk action would do, its button, "Tick all shown" and "Clear selection".
 - **Staff › Raise to going rate:** for each ticked person the single page would offer a raise to (`StaffRules.CanGive`: under the going rate, nothing waiting on their page, the rest since the last raise over), a raise to the going rate as Give raise gives it; nobody is paid less, and the rest are counted as left out.
 - **Cover › Take out cover:** the insurer is picked on the page (the same choice as a single policy's); every ticked policy not in force that the insurer will write is bought as Buy does it, the rest skipped.
 - One log line and one notification per bulk action, not one per row; the page then shows "x raised, y skipped" or "x taken out, y skipped" until the ticks change. The rows stay ticked, so another insurer can be tried on the rest.
