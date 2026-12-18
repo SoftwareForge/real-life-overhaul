@@ -8,7 +8,7 @@ namespace RealLifeOverhaul.GameUi
     {
         private Toggle _box;
         private HorizontalLayoutGroup _rowLayout;
-        private bool _boxLooked, _showingBox;
+        private bool _boxLooked;
 
         // False where the row has no game box (the square is used); else the room set, the box shown as on, set from the ticks.
         private bool ShowBox(bool on)
@@ -40,19 +40,13 @@ namespace RealLifeOverhaul.GameUi
             }
             if (on)
             {
-                _showingBox = true;
-                _box.isOn = _table.IsMarked(_row.Id);
-                _showingBox = false;
+                _box.SetIsOnWithoutNotify(_table.IsMarked(_row.Id));   // as the game sets its boxes: no click sound for the mod's own ticks
             }
             return true;
         }
 
         private void BoxClicked()
         {
-            if (_showingBox)
-            {
-                return;
-            }
             if (_table != null && _row != null)
             {
                 _table.MarkClicked(_row.Id);

@@ -37,6 +37,7 @@ internal static partial class Program
         Check(TicksBox(box), "the boxes stand outside the layout, over the row's click, rows keep their size, a missing box is one log line");
         Check(!TicksBox(box.Replace("SetAsLastSibling()", "")), "the box rule rejects a box under the row's click");
         Check(!TicksBox(box.Replace("ignoreLayout = true", "")), "the box rule rejects a box that moves the columns");
+        Check(!TicksBox(box.Replace("Vector2 size = rect.rect.size;", "")), "the box rule rejects a box measured against its new parent");
 
         string table = Read(scripts, "Core/GameUi/DataTable.cs");
         string tableMarks = Read(scripts, "Core/GameUi/DataTable.Marks.cs");
@@ -57,9 +58,11 @@ internal static partial class Program
         Check(After(Body(cell, "public void ShowMark()"), "if (ShowBox(on))", "if (!on && _mark == null)"),
             "a row with the game's box shows it, and every row of the table gets its left room, before the square is thought of");
         Check(TicksRow(cellBox), "the row's box shows the table's tick and answers only the player's click");
-        Check(!TicksRow(cellBox.Replace("if (_showingBox)", "if (false)")), "the row rule rejects a box that answers its own showing");
+        Check(!TicksRow(cellBox.Replace("_box.SetIsOnWithoutNotify(_table.IsMarked(_row.Id));", "_box.isOn = _table.IsMarked(_row.Id);")),
+            "the row rule rejects a box set with its listeners (the game's click sound on every tick the mod makes)");
         Check(TicksAll(ticks), "the all box is on only when every shown row is ticked; on ticks the shown rows, off clears the ticks");
         Check(!TicksAll(ticks.Replace("ClearMarks();", "")), "the all rule rejects an all box that does not clear");
+        Check(!TicksAll(ticks.Replace("all.SetIsOnWithoutNotify(", "all.isOn = (")), "the all rule rejects an all box set with its listeners");
     }
 
     private static bool After(string text, string first, string then)
@@ -70,14 +73,14 @@ internal static partial class Program
 
     private static bool TicksRow(string box)
     {
-        return box != null && After(box, "_showingBox = true;", "isOn = ") && After(box, "isOn = ", "_showingBox = false;") && box.Contains("if (_showingBox)")
+        return box != null && box.Contains("_box.SetIsOnWithoutNotify(_table.IsMarked(_row.Id));") && !box.Contains(".isOn = ")
                && box.Contains("_table.MarkClicked(_row.Id)");
     }
 
     private static bool TicksAll(string ticks)
     {
-        return ticks != null && ticks.Contains("TableTickRules.AllOn(_marks, _markRows)") && ticks.Contains("MarkShown();") && ticks.Contains("ClearMarks();")
-               && ticks.Contains("if (_showingAll)");
+        return ticks != null && ticks.Contains("all.SetIsOnWithoutNotify(TableTickRules.AllOn(_marks, _markRows));") && !ticks.Contains(".isOn = ")
+               && ticks.Contains("MarkShown();") && ticks.Contains("ClearMarks();");
     }
 
     private static bool TicksTaken(string make)
@@ -97,7 +100,7 @@ internal static partial class Program
 
     private static bool TicksBox(string box)
     {
-        return box != null && box.Contains("ignoreLayout = true") && box.Contains("SetAsLastSibling()") && box.Contains("\"{\\\"scaleOnHover\\\":false}\"")
+        return box != null && After(box, "Vector2 size = rect.rect.size;", "box.SetParent(parent, false);") && box.Contains("ignoreLayout = true") && box.Contains("SetAsLastSibling()") && box.Contains("\"{\\\"scaleOnHover\\\":false}\"")
                && box.Contains("UiClone.Fallback(");
     }
 }

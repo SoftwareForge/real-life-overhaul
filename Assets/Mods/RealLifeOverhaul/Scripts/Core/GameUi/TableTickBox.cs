@@ -91,12 +91,12 @@ namespace RealLifeOverhaul.GameUi
         // Outside the layout, centred in the left padding, above everything else of the parent, asleep until a table ticks.
         private static void Place(Transform box, Transform parent, string name)
         {
+            var rect = (RectTransform)box;
+            Vector2 size = rect.rect.size;   // as authored, measured in its own parent before it moves
             box.SetParent(parent, false);
             box.name = name;
             LayoutElement element = box.GetComponent<LayoutElement>() ?? box.gameObject.AddComponent<LayoutElement>();
             element.ignoreLayout = true;
-            var rect = (RectTransform)box;
-            Vector2 size = rect.rect.size;   // as authored, before the anchors change what sizeDelta means
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = size;

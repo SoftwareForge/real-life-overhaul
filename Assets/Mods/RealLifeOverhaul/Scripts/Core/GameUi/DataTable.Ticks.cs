@@ -9,7 +9,6 @@ namespace RealLifeOverhaul.GameUi
     /// </summary>
     public sealed partial class DataTable
     {
-        private bool _showingAll;   // the all box is being set from the ticks, not clicked
         private bool _allWired;
         private int _hasBoxes = -1;   // the rows carry the game's box (TableTickBox.RowName); -1 not looked yet
 
@@ -53,17 +52,11 @@ namespace RealLifeOverhaul.GameUi
             {
                 return;
             }
-            _showingAll = true;
-            all.isOn = TableTickRules.AllOn(_marks, _markRows);
-            _showingAll = false;
+            all.SetIsOnWithoutNotify(TableTickRules.AllOn(_marks, _markRows));   // as the game sets it: no click sound
         }
 
         private void AllClicked(bool on)
         {
-            if (_showingAll)
-            {
-                return;
-            }
             if (on)
             {
                 MarkShown();
