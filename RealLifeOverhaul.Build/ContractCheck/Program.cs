@@ -80,6 +80,7 @@ internal static partial class Program
         HeadquartersKeyChecks(scripts);   // Delete opens BizMan at the headquarters, on the tab last open there (HeadquartersKeyChecks.cs)
         TableKeysChecks(scripts);   // Up and Down step through the apps' tables (TableKeysChecks.cs)
         TableMarksChecks(scripts);  // rows ticked in the apps' tables, bulk actions on Staff and Cover (TableMarksChecks.cs)
+        TableTickChecks(scripts);   // the game's tick boxes (TableTickChecks.cs)
         PickedCountChecks(scripts); // the count of people picked in My Employees (PickedCountChecks.cs)
         CityReadyRules(scripts);   // a feature away in another city, the city table, the DLC rule in the sources (CityChecks.cs)
 
