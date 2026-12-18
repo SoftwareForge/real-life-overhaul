@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Economy
         // A candidate is kept if better, under the best week's source; one made in the other mode takes the mode with it.
         private void Keep(int source, bool other)
         {
+            RunnerSee(_cand, source);
             if (!Better(_cand, _best))
             {
                 return;
@@ -65,7 +66,7 @@ namespace RealLifeOverhaul.Economy
         // Before the best week becomes a rung: the next try of the round started. False when it is settled.
         private bool Settle()
         {
-            if (_best.Source == 0 || _settleRound >= SettleRounds)
+            if ((_best.Source == 0 && !RunnerTakes()) || _settleRound >= SettleRounds)
             {
                 return false;
             }
