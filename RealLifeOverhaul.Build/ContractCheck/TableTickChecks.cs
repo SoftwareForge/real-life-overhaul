@@ -37,6 +37,47 @@ internal static partial class Program
         Check(TicksBox(box), "the boxes stand outside the layout, over the row's click, rows keep their size, a missing box is one log line");
         Check(!TicksBox(box.Replace("SetAsLastSibling()", "")), "the box rule rejects a box under the row's click");
         Check(!TicksBox(box.Replace("ignoreLayout = true", "")), "the box rule rejects a box that moves the columns");
+
+        string table = Read(scripts, "Core/GameUi/DataTable.cs");
+        string tableMarks = Read(scripts, "Core/GameUi/DataTable.Marks.cs");
+        string ticks = Read(scripts, "Core/GameUi/DataTable.Ticks.cs");
+        string cell = Read(scripts, "Core/GameUi/DataCellView.cs");
+        string cellBox = Read(scripts, "Core/GameUi/DataCellView.Box.cs");
+        if (table == null || tableMarks == null || ticks == null || cell == null || cellBox == null)
+        {
+            Check(false, "the tick boxes' table sources are not where they were (Core/GameUi/DataTable*.cs, DataCellView*.cs)");
+            return;
+        }
+        Check(After(Body(table, "private void Shown(string selectedId, bool same)"), "PruneMarks();", "ShowTickBoxes();")
+              && After(Body(table, "private void Reshow(bool filter)"), "Fill();", "ShowTickBoxes();"),
+            "the boxes and the left room follow every table written or filtered");
+        string moved = Body(tableMarks, "private void MarksMoved()");
+        Check(After(moved, "ShowTickBoxes();", "MarksChanged?.Invoke();"), "the all box follows every tick");
+        Check(!After(moved?.Replace("ShowTickBoxes();", ""), "ShowTickBoxes();", "MarksChanged?.Invoke();"), "the tick rule rejects an all box that does not follow");
+        Check(After(Body(cell, "public void ShowMark()"), "if (ShowBox(on))", "if (!on && _mark == null)"),
+            "a row with the game's box shows it, and every row of the table gets its left room, before the square is thought of");
+        Check(TicksRow(cellBox), "the row's box shows the table's tick and answers only the player's click");
+        Check(!TicksRow(cellBox.Replace("if (_showingBox)", "if (false)")), "the row rule rejects a box that answers its own showing");
+        Check(TicksAll(ticks), "the all box is on only when every shown row is ticked; on ticks the shown rows, off clears the ticks");
+        Check(!TicksAll(ticks.Replace("ClearMarks();", "")), "the all rule rejects an all box that does not clear");
+    }
+
+    private static bool After(string text, string first, string then)
+    {
+        int a = text != null ? text.IndexOf(first, StringComparison.Ordinal) : -1;
+        return a >= 0 && text.IndexOf(then, a + first.Length, StringComparison.Ordinal) > a;
+    }
+
+    private static bool TicksRow(string box)
+    {
+        return box != null && After(box, "_showingBox = true;", "isOn = ") && After(box, "isOn = ", "_showingBox = false;") && box.Contains("if (_showingBox)")
+               && box.Contains("_table.MarkClicked(_row.Id)");
+    }
+
+    private static bool TicksAll(string ticks)
+    {
+        return ticks != null && ticks.Contains("TableTickRules.AllOn(_marks, _markRows)") && ticks.Contains("MarkShown();") && ticks.Contains("ClearMarks();")
+               && ticks.Contains("if (_showingAll)");
     }
 
     private static bool TicksTaken(string make)

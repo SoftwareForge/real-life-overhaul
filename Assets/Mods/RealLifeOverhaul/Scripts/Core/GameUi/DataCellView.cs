@@ -10,7 +10,7 @@ namespace RealLifeOverhaul.GameUi
     /// A row: the game's MyEmployees row made plain text cells (AppShell.PrepareRow), written from a TableRow; one row
     /// serves every tab, coloured in the game's own colours. Costs nothing a frame of its own.
     /// </summary>
-    public sealed class DataCellView : BaTableCellView<TableRow>
+    public sealed partial class DataCellView : BaTableCellView<TableRow>
     {
         private static readonly FeatureGuard FrameGuard = Guard.For(null, "DataCellView", typeof(DataCellView));   // the game's calls of it
 
@@ -164,6 +164,10 @@ namespace RealLifeOverhaul.GameUi
         public void ShowMark()
         {
             bool on = _table != null && _row != null && _table.CanMark(_row);
+            if (ShowBox(on))
+            {
+                return;   // the game's box (DataCellView.Box.cs)
+            }
             if (!on && _mark == null)
             {
                 return;

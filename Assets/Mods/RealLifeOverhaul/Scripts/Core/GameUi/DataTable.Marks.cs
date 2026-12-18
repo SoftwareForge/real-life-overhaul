@@ -202,6 +202,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 rows[i].ShowMark();
             }
+            ShowTickBoxes();
             MarksChanged?.Invoke();
         }
 
