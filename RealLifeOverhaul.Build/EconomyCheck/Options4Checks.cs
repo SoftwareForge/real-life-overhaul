@@ -468,7 +468,7 @@ internal static partial class Program
               && en["reallife_roles_confirm_raise_body"].Contains("{extra}") && en["reallife_roles_confirm_raise_title"].Contains("{count}") && en["reallife_roles_confirm_raise_title"].Contains("{percent}"),
             "options four: the page and the question both say the new monthly cost before anything is given");
         Check(en != null && en["reallife_guide_family"].Contains("<b>Mom gets in touch by herself</b>") && en["reallife_guide_careers_study"].Contains("<b>Skills fade without practice</b>")
-              && en["reallife_guide_economy_company"].Contains("<b>Match rivals' offers automatically</b>") && en["reallife_guide_tech_people"].Contains("<b>Raise everyone shown</b>")
+              && en["reallife_guide_economy_company"].Contains("<b>Match rivals' offers automatically</b>") && en["reallife_guide_tech_people"].Contains("tick people")
               && en["reallife_guide_licences"].Contains("two of your save's years"),
             "options four: the Guide's family, study, company, professionals and licences pages say each");
         Check(en != null && en["reallife_family_mom_contact_opt"] == "Mom gets in touch by herself" && en["reallife_study_opt_skill_fade"] == "Skills fade without practice"
