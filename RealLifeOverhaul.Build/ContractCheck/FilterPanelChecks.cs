@@ -54,6 +54,10 @@ internal static partial class Program
         Check(!PanelSafe(take.Replace("UiClone.Fallback(", "Skip(")), "the panel rule rejects a panel that fails silently");
         Check(!PanelSafe(take.Replace("BaseFilterToggle", "Toggle")), "the panel rule rejects switches that keep the game's script");
         Check(!PanelSafe(take.Replace("if (_missing)", "if (false)")), "the panel rule rejects a missing panel looked for and said again by every app");
+        Check(take.Contains("PanelName = \"RloFilterPanel\", ButtonName = \"RloFilterButton\""),
+            "the panel and its funnel are named as no part of the game's is, so a panel not taken leaves no dead funnel of the game's behind");
+        Check(take.Contains("label \" + (made._labelPath != null)") && take.Contains("switch \" + (made._togglePath != null)") && take.Contains("Scripts(prefab)"),
+            "a panel not taken says which part was not found and what the game's switch holds");
         Check(PanelShown(table, shows), "a table shows the panel only when it has one, and hides it otherwise");
         Check(!PanelShown(table, shows.Replace("spec.Panel != null", "true")), "the showing rule rejects a panel shown on every table");
         Check(!PanelShown(table.Replace("ShowPanel(", "Panel("), shows), "the showing rule rejects a table that never shows its panel");

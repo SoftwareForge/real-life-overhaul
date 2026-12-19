@@ -19,7 +19,7 @@ namespace RealLifeOverhaul.GameUi
     /// </summary>
     public sealed class TableFilterPanel
     {
-        public const string PanelName = "FilterPanel", ButtonName = "FilterButton";
+        public const string PanelName = "RloFilterPanel", ButtonName = "RloFilterButton";   // never a name of the game's: KeepOnly keeps only ours
 
         private GameObject _panel;
         private GameObject _button;
@@ -82,10 +82,17 @@ namespace RealLifeOverhaul.GameUi
                     _labelPath = PathIn(category.transform, label.transform),
                     _contentPath = PathIn(category.transform, content.transform)
                 };
-                if (made._labelPath == null || made._contentPath == null || !made.TakeSwitch(prefab))
+                bool switched = made.TakeSwitch(prefab);   // read whatever else is missing, so the line below names every part
+                if (made._labelPath == null || made._contentPath == null || !switched)
                 {
                     _missing = true;
-                    UiClone.Fallback("the game's filter categories or switches are not built as expected, so the tables keep their drop-downs");
+                    UiClone.Fallback("the game's filter categories or switches are not built as expected (label " + (made._labelPath != null) + ", content "
+                                     + (made._contentPath != null) + ", switch " + (made._togglePath != null) + ", switch label " + (made._switchLabelPath != null)
+                                     + "; the switch holds " + Scripts(prefab) + "), so the tables keep their drop-downs");
+                    if (Meta.Dev.Verbose)
+                    {
+                        AppShell.Logger?.Info("Game UI: the employee filter panel not taken: " + Describe(panel, 3));
+                    }
                     return null;
                 }
                 made.Trim(root, controller, rootCopy);
@@ -303,6 +310,21 @@ namespace RealLifeOverhaul.GameUi
         }
 
         // The first object from here up that is a button: the funnel the badge sits on.
+        // The scripts on a prefab and under it, each with the type it derives from: what a switch not taken is made of.
+        private static string Scripts(GameObject prefab)
+        {
+            var text = new StringBuilder();
+            foreach (MonoBehaviour m in prefab.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (m != null && text.Length < 400)
+                {
+                    text.Append(text.Length > 0 ? ", " : string.Empty).Append(m.name).Append(':').Append(m.GetType().Name);
+                    text.Append(m.GetType().BaseType != null ? "<" + m.GetType().BaseType.Name : string.Empty);
+                }
+            }
+            return text.Length > 0 ? text.ToString() : "no scripts";
+        }
+
         private static Transform ButtonAbove(Transform from)
         {
             for (Transform t = from; t != null; t = t.parent)

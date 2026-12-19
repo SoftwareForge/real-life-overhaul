@@ -27,10 +27,10 @@ namespace RealLifeOverhaul.Tech
             return WageRules.Rise(p.Wage, bp, TalentGame.GameRate(p.Def.GameSkill, p.Main / 1000));
         }
 
-        /// <summary>What a raise of <paramref name="bp"/> would do for these people (their file ids), read now; nothing is given.</summary>
         /// <summary>True if a rise of <paramref name="bp"/> would raise this person's pay (not at the cap): whom the bulk rise's question names.</summary>
         internal static bool RaiseReaches(Person person, int bp) => PaidAfter(person, bp) > PaidNow(person);
 
+        /// <summary>What a raise of <paramref name="bp"/> would do for these people (their file ids), read now; nothing is given.</summary>
         internal BulkRaiseRules.Plan PlanRaises(IList<string> ids, int bp)
         {
             var plan = new BulkRaiseRules.Plan();
