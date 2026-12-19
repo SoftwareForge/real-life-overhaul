@@ -39,10 +39,12 @@ internal static partial class Program
         Check(write.Contains("case PageCareer: WriteCareer(box, picked, day, year); break;") && write.Contains("case PageContract: WriteContract(box, picked, day, year); break;")
               && file.Contains("() => Page(PageCareer)") && file.Contains("() => Page(PageContract)") && file.Contains("\"common_close\", ClosePick"),
             "roles sources: a person's file still leads to their career and their contract");
-        Check(write.Contains("TableFilter businesses = RolesColumns.Team.Filters[0];") && write.Contains("TableFilter byState = RolesColumns.Team.Filters[1];")
-              && write.Contains("bool shown = (business == null || person.Business == business) && (byState.Chosen < 0 || row.Kind2 == byState.Chosen);")
-              && InOrder(write, "if (shown)", "_raiseIds.Add(p.Id);") && write.Contains("row.Pinned = waits && shown;") && write.Contains("KeepOrdered();"),
-            "roles sources: the raise and the move reach whom the two filters show, and only those shown are pinned");
+        string rows = ModSource(@"Tech\People\RolesApp.TeamRows.cs");
+        Check(write.Contains("TableSpec team = TeamSpec;") && write.Contains("TableFilter businesses = team.Filters[0];")
+              && write.Contains("TableFilter byState = team.FilterCount > 1 ? team.Filters[1] : null;")
+              && write.Contains("(team.Panel == null || team.Panel.Passes(row.Flags))") && InOrder(write, "if (shown)", "_raiseIds.Add(p.Id);")
+              && rows.Contains("row.Pinned = waits;") && write.Contains("KeepOrdered();"),
+            "roles sources: the move reaches whom the business filter and the filter panel show; who waits is pinned and filtered like the rest (TableSpec.PinsFollowFilters)");
         Check(InOrder(write, "TeamOrder(people);", "for (int n = 0; n < people.Count; n++)", "Person person = people[_teamOrder[n]];")
               && InOrder(write, "_picked = null;", "if (WriteTeamPage(box))", "WriteOverview(box, people.Count, leaving, morale);"),
             "roles sources: rows in the order of who waits, the overview with nothing picked");
@@ -75,14 +77,17 @@ internal static partial class Program
     private static void RolesColumnsKept()
     {
         var t = RealLifeOverhaul.Tech.RolesColumns.Team;
+        var old = RealLifeOverhaul.Tech.RolesColumns.TeamWithoutPanel;
         string keys = string.Empty;
         for (int i = 0; i < t.Count; i++)
         {
             keys += t.Columns[i].TitleKey.Replace("reallife_roles_col_", string.Empty) + ",";
         }
-        Check(keys == "name,role,level,skill,business,morale,state," && t.Columns[6].Right && t.FilterCount == 2 && t.Filters[0].AllKey == "reallife_tab_all_businesses"
-              && t.Filters[1].KindKeys.Length == 4 && RealLifeOverhaul.Tech.RolesColumns.Waiting == 0 && t.FirstColumn < 0,
-            "roles columns: name, role, level, skill, business, morale, state; both filters as before; rows in the order written (" + keys + ")");
+        Check(keys == "name,role_level,main,skill_a,skill_b,pay_going,morale,state," && t.Columns[7].Right && t.FilterCount == 1 && t.Filters[0].AllKey == "reallife_tab_all_businesses"
+              && t.Panel != null && t.Panel.Groups == 3 && t.Panel.SwitchesIn(0) == 8 && t.Panel.SwitchesIn(1) == 3 && t.Panel.SwitchesIn(2) == 3 && t.PinsFollowFilters
+              && old.FilterCount == 2 && old.Filters[1].KindKeys.Length == 4 && old.Panel == null && old.PinsFollowFilters && old.Count == t.Count
+              && RealLifeOverhaul.Tech.RolesColumns.Waiting == 0 && t.FirstColumn < 0,
+            "roles columns: name, role and level, main, both skills, pay against going, morale, state; the business filter and the panel (or the states' drop-down without it); rows in the order written (" + keys + ")");
     }
 
     private static void RolesTexts()
@@ -92,7 +97,8 @@ internal static partial class Program
         {
             return;
         }
-        string sources = ModSource(@"Tech\People\RolesApp.Overview.cs") + ModSource(@"Tech\People\RolesApp.Team.cs") + ModSource(@"Tech\Todo\RolesOverview.cs");
+        string sources = ModSource(@"Tech\People\RolesApp.Overview.cs") + ModSource(@"Tech\People\RolesApp.Team.cs") + ModSource(@"Tech\People\RolesApp.TeamRows.cs")
+                         + ModSource(@"Tech\Todo\RolesOverview.cs");
         foreach (string key in RolesNewKeys)
         {
             Check(sources.Contains("\"" + key + "\""), "roles texts: " + key + " is used");

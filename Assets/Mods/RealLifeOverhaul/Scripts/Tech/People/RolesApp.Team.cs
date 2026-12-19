@@ -36,13 +36,14 @@ namespace RealLifeOverhaul.Tech
         {
             IReadOnlyList<Person> people = _director.People;
             int year = GameCalendar.DaysPerYear;
-            TableFilter businesses = RolesColumns.Team.Filters[0];
+            TableSpec team = TeamSpec;   // with the game's filter panel, or the old drop-down of states (TeamRows.cs)
+            TableFilter businesses = team.Filters[0];
             businesses.Names.Clear();
             _seatPage++;   // the shifts and desks of a business are read again, the first time a row of it asks, for each page
             Person picked = null;
             string id = Picked(_picked, TeamRow);
             int leaving = 0, morale = 0;
-            TableFilter byState = RolesColumns.Team.Filters[1];
+            TableFilter byState = team.FilterCount > 1 ? team.Filters[1] : null;
             string business = businesses.ChosenName;
             _raiseIds.Clear();
             TeamOrder(people);   // who waits for an answer first, the earliest day on top (Overview.cs)
@@ -50,21 +51,10 @@ namespace RealLifeOverhaul.Tech
             {
                 Person person = people[_teamOrder[n]];
                 Profile p = person.File;
-                TableRow row = Row(TeamRow + p.Id);
-                row.Set(0, person.Name);
-                row.Set(1, TechText.Role(p.Role));
-                row.Set(2, TechText.Level(p.Level), p.Level);
-                row.Set(3, TechText.Percent(person.MainPoints), person.MainPoints);
-                row.Set(4, person.Business.Length > 0 ? person.Business : TechText.T("reallife_roles_row_unassigned"));
-                row.Set(5, TechText.Mille(p.Morale), p.Morale, p.Morale < 400 ? TableRow.Red : p.Morale < 550 ? TableRow.Yellow : TableRow.Plain);
                 bool waits = _teamWaits.DayOf(p.Id) >= 0;   // an offer, a raise, no desk or shift, as Waiting for you counts it; a promotion is no answer owed
-                Seat seat = SeatOf(person);
-                bool worn = FirmManagerRules.WearingThin(p.Burnout, FirmManagerCatalogue.SeesThroughAt);   // as the to do list judges it
-                row.Set(6, State(person, day, year, seat), waits || p.NoticeEnd > 0 || seat != Seat.Fine || worn ? TableRow.Yellow : TableRow.Plain);
-                row.Kind = KindOf(businesses, person.Business);
-                row.Kind2 = waits ? RolesColumns.Waiting : p.NoticeEnd > 0 ? RolesColumns.Leaving : p.OnCourse(day) ? RolesColumns.Learning : RolesColumns.Settled;
-                bool shown = (business == null || person.Business == business) && (byState.Chosen < 0 || row.Kind2 == byState.Chosen);
-                row.Pinned = waits && shown;   // on top whatever the order; one the filters leave out stays out
+                TableRow row = WriteTeamRow(person, businesses, day, year, waits);
+                bool shown = (business == null || person.Business == business) && (byState == null || byState.Chosen < 0 || row.Kind2 == byState.Chosen)
+                             && (team.Panel == null || team.Panel.Passes(row.Flags));
                 if (shown)
                 {
                     _raiseIds.Add(p.Id);   // shown under the table's two filters: the people a raise for everyone reaches
@@ -88,16 +78,16 @@ namespace RealLifeOverhaul.Tech
                     case PageContract: WriteContract(box, picked, day, year); break;
                     default: WriteFile(box, picked, day, year); break;
                 }
-                return RolesColumns.Team;
+                return team;
             }
             _picked = null;
             if (WriteTeamPage(box))
             {
-                return RolesColumns.Team;   // pay, roles changed together or the managers, each a page of its own (Overview.cs)
+                return team;   // pay, roles changed together or the managers, each a page of its own (Overview.cs)
             }
             WriteOverview(box, people.Count, leaving, morale);   // missing now, waiting for you, the team
             Meta.Guide.Point(box, PeopleGuide);
-            return RolesColumns.Team;
+            return team;
         }
 
         // A raise of a chosen share for everyone the table shows, with what it comes to a month before it is asked for, and the switch that matches rivals' offers by itself.
@@ -190,46 +180,6 @@ namespace RealLifeOverhaul.Tech
                 filter.Names.Add(name);
             }
             return kind;
-        }
-
-        private static string State(Person person, int day, int year, Seat seat)
-        {
-            Profile p = person.File;
-            if (TalentRules.OfferOpen(p, day))
-            {
-                return TechText.T("reallife_roles_state_offer_day", "day", p.PoachDay.ToString());
-            }
-            if (p.NoticeEnd > 0)
-            {
-                return TechText.T("reallife_roles_state_leaving", "day", p.NoticeEnd.ToString());
-            }
-            if (p.RaiseAsk > 0)
-            {
-                int by = RolesOverview.WaitDay(p, day, false);   // the day the to do list gives it
-                return by != RolesOverview.NoDay ? TechText.Fill("reallife_roles_state_asks_day", "percent", TechText.Bp(p.RaiseAsk), "day", by.ToString())
-                    : TechText.T("reallife_roles_state_asks", "percent", TechText.Bp(p.RaiseAsk));
-            }
-            if (TalentRules.CanPromote(p, day, year, person.MainPoints))
-            {
-                return TechText.T("reallife_roles_state_promote");
-            }
-            if (p.OnCourse(day))
-            {
-                return TechText.T(p.Exam >= 0 ? "reallife_roles_state_exam" : "reallife_roles_state_course");
-            }
-            if (p.Sick)
-            {
-                return TechText.T("reallife_roles_state_sick");
-            }
-            if (seat != Seat.Fine)
-            {
-                return TechText.T(seat == Seat.NoDesk ? "reallife_roles_state_no_desk" : "reallife_roles_state_no_shift");
-            }
-            if (FirmManagerRules.WearingThin(p.Burnout, FirmManagerCatalogue.SeesThroughAt))
-            {
-                return TechText.T("reallife_roles_state_burnout");
-            }
-            return TechText.T("reallife_roles_state_fine");
         }
 
         // Whether a professional of the game's has a desk to sit at and a shift at one: read from the business's items and schedule when a page is written.
