@@ -42,6 +42,10 @@ internal static partial class Program
         Check(!CompactWindow(list, trips.Replace("124f);", "124f) { OneLine = true };"), travel, compact, desk), "pricing page: a departures' window made compact too is found");
         Check(!CompactWindow(list, trips, travel.Replace("row.OneLine ? ", "true ? "), compact, desk), "pricing page: rows written on one line for every list are found");
         Check(!CompactWindow(list.Replace("f.ShopsLine(ShopNames)", "f.ShopsWords"), trips, travel, compact, desk), "pricing page: a shops' fact with every name is found");
+        // A long list makes its entries over the frames after Open (upstream 1.0.51) and the window is fitted before Open: from the entries' heights.
+        Check(FitsUnmadeRows(travel, compact), "pricing page: the window fits its height from its entries' own heights, not from their objects, made only once it opens");
+        Check(!FitsUnmadeRows(travel, compact.Replace("need += Tall(_rows[i]);", "need += ((RectTransform)_rows[i].Object.transform).sizeDelta.y;")),
+            "pricing page: a height read from entries not made yet is found");
         Check(NothingCut(list, travel, compact), "pricing page: the reset button has a short word, a fact takes its row's whole width and a button's word shrinks before it is cut");
         Check(!NothingCut(list.Replace("null, ResetWord,", "null, \"reallife_ui_bizops_reset_prices\","), travel, compact), "pricing page: the reset button with the long words is found");
         Check(!NothingCut(list, travel.Replace("Compact(row);", ""), compact), "pricing page: facts left as narrow as a row with a button are found");
@@ -94,6 +98,14 @@ internal static partial class Program
             && travel.Contains("(row.OneLine ? \"   <size=90%>\" : \"\\n<size=80%>\")") && travel.Contains("row.OneLine = OneLine;")
             && compact.Contains("public void InfoRoom(float height)") && compact.Contains("public void FitHeight(float least, float margin)")
             && desk.Contains("_list.OneLine = OneLine;") && desk.Contains("if (InfoHeight >= 0f)");
+    }
+
+    private static bool FitsUnmadeRows(string travel, string compact)
+    {
+        string fit = MemberText(compact, "public void FitHeight(");
+        return fit.Contains("need += Tall(_rows[i]);") && !fit.Contains(".Object")
+            && compact.Contains("private float Tall(Row row) => row.Height > 0f ? row.Height")
+            && travel.Contains("float high = row.Height > 0f ? row.Height : ((RectTransform)_template.transform).sizeDelta.y;");
     }
 
     // The owner: the reset button read "RESET TO YES..." and yesterday's takings were cut. A short word on the button, the facts as wide as their row.
