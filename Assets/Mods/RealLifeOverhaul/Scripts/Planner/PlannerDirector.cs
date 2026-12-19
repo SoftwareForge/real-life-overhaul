@@ -274,7 +274,7 @@ namespace RealLifeOverhaul.Planner
             {
                 Places();
             }
-            PlannerLogic.Arrange(List, Now(), wantText ? PlannerRules.DrivePerMinute : 0);
+            PlannerLogic.Arrange(List, Now(), wantText ? PlannerGame.DrivePace() : 0);
         }
 
         /// <summary>
@@ -462,7 +462,7 @@ namespace RealLifeOverhaul.Planner
                 {
                     // the way from where the player is now
                     key = late ? "reallife_planner_reminder_leave_late" : "reallife_planner_reminder_leave";
-                    data["way"] = PlannerText.Span(PlannerRules.TravelMinutes(metres, PlannerGame.ByCar() ? PlannerRules.DrivePerMinute : PlannerRules.WalkPerMinute));
+                    data["way"] = PlannerText.Span(PlannerRules.TravelMinutes(metres, PlannerGame.Pace()));
                 }
                 EntryId id = entry.Id;
                 Notifications.Show(late ? NotificationType.Warning : NotificationType.Info, key, data, 12f, null, Guard.Wrap(() => OpenAt(id)), true, false);
@@ -540,7 +540,7 @@ namespace RealLifeOverhaul.Planner
             int leave = -1;
             if (first != null && first.State == PlannerState.Upcoming && PlannerGame.MetresTo(first, out float metres) && metres > PlannerRules.HereMetres)
             {
-                leave = PlannerRules.LeaveBy(first, PlannerRules.TravelMinutes(metres, PlannerGame.ByCar() ? PlannerRules.DrivePerMinute : PlannerRules.WalkPerMinute));
+                leave = PlannerRules.LeaveBy(first, PlannerRules.TravelMinutes(metres, PlannerGame.Pace()));
             }
             bool leaveBy = leave > now && PlannerTime.DayOf(leave) == today;
             string key = PlannerRules.MorningKey(count, first != null, leaveBy);

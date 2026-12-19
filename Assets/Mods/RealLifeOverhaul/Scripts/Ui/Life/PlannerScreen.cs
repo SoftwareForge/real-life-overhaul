@@ -90,6 +90,10 @@ namespace RealLifeOverhaul.Ui
 
             public bool ByCar => PlannerGame.ByCar();
 
+            public int DrivePace => PlannerGame.DrivePace();
+
+            public int WalkPace => PlannerGame.WalkPace();
+
             public void Look(int fromDay, int toDay, List<PlannerEntry> into)
             {
                 if (_director == null)

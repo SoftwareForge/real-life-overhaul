@@ -27,12 +27,17 @@ namespace RealLifeOverhaul.Planner
     /// <summary>The Planner's sums, worked out when the app is opened or clicked, never per frame; no allocation.</summary>
     public static class PlannerRules
     {
-        // A route is a search spread over frames, too dear for every entry: the way is the straight line between the
-        // doors, made longer by the streets, at the cleaners' rounds' paces. A game minute is a second of play.
+        // A route is a search spread over frames, too dear for every entry: the way is the straight line between the doors
+        // (world units, metres), made longer by the streets. The paces are at the game's speed option at 100%, where a game
+        // minute is a second of play; Pace scales them to the option as it stands.
         public const int WalkPerMinute = 350;    // hundredths of a metre a game minute on foot
-        public const int DrivePerMinute = 800;   // hundredths of a metre a game minute by car or taxi, junctions included
+        // By car or taxi the game's own rule: 0.04 game minutes a metre of straight line (TaxiSystem and SkipBridgeHelper,
+        // MinutePerMeter), so 25 m of it, 32.5 m of street a game minute.
+        public const int DrivePerMinute = 3250;  // hundredths of a metre of street a game minute
         public const int StreetFactor = 130;     // per cent of the straight line
         public const int SetOffMinutes = 5;      // game minutes: out of the door and in at the other
+        public const int PrivateDriverRide = 85; // per cent of a taxi's minutes a private driver takes (PrivateDriverVehicle.GetTimeMultiplier)
+        public const float SlowestClock = 0.05f, FastestClock = 20f;   // the game-speed option's share held to these
         public const float HereMetres = 40f;     // metres: nearer is there already
 
         public const int WakeHour = 7;           // free time is counted from this hour...
@@ -142,6 +147,21 @@ namespace RealLifeOverhaul.Planner
             double way = (double)metres * StreetFactor;   // hundredths of a metre along the streets
             double minutes = Math.Ceiling(way / pace);
             return minutes > 100000 ? 100000 + SetOffMinutes : (int)minutes + SetOffMinutes;
+        }
+
+        /// <summary>
+        /// A pace at the game's clock: <paramref name="clock"/> is the game-speed option (1 at 100%, game minutes a second of
+        /// play), as the game multiplies a taxi's minutes by it; <paramref name="ridePercent"/> the share of the minutes the ride
+        /// takes (100, a private driver 85). A slower clock goes further in a game minute. Not a number: the pace as it is.
+        /// </summary>
+        public static int Pace(int pace, float clock, int ridePercent = 100)
+        {
+            if (pace <= 0 || float.IsNaN(clock) || ridePercent <= 0)
+            {
+                return pace;
+            }
+            double by = Math.Max(SlowestClock, Math.Min(FastestClock, clock)) * ridePercent / 100.0;
+            return (int)Math.Max(1.0, Math.Min(int.MaxValue, Math.Round(pace / by)));
         }
 
         /// <summary>The last moment to set off and be there when an entry begins, in game minutes.</summary>

@@ -29,11 +29,11 @@ internal static partial class Program
         var list = new PlannerList();
         list.Begin(1, 10, false);
         PlannerEntry lesson = At(list, "study", 1, 5, 540, 600, 0f, 0f);
-        PlannerEntry shift = At(list, "work", 2, 5, 660, 720, 1000f, 0f);      // an hour later, a kilometre away: 168 minutes by road
-        PlannerEntry next = At(list, "family", 3, 5, 900, 960, 1010f, 0f);     // three hours after the shift, ten metres from it
+        PlannerEntry shift = At(list, "work", 2, 5, 660, 720, 2000f, 0f);      // an hour later, two kilometres away: 85 minutes by road
+        PlannerEntry next = At(list, "family", 3, 5, 900, 960, 2010f, 0f);     // three hours after the shift, ten metres from it
         PlannerLogic.Arrange(list, PlannerTime.At(5, 6), drive);
         Check(lesson.Clash && shift.Clash && lesson.ClashReach && shift.ClashReach && lesson.ClashWith == shift && shift.ClashWith == lesson,
-            "reach: a kilometre in an hour cannot be made by road: both clash, each with the other, by the way");
+            "reach: two kilometres in an hour cannot be made by road: both clash, each with the other, by the way");
         Check(!next.Clash, "reach: the same building three hours later is no clash");
         Check(PlannerLogic.ClashPairs(list.Items, 5, drive) == 1 && PlannerLogic.ClashPairs(list.Items, 6, drive) == 0, "reach: the day's box counts one pair of clashes, the next day none");
         PlannerLogic.Arrange(list, PlannerTime.At(5, 6), 0);
@@ -47,7 +47,7 @@ internal static partial class Program
         shift.PlaceX = 30f;   // inside the same block: no way to go
         PlannerLogic.Arrange(list, PlannerTime.At(5, 6), drive);
         Check(!lesson.Clash, "reach: thirty metres away is the same place");
-        shift.PlaceX = 1000f;
+        shift.PlaceX = 2000f;
         shift.Attend = false;
         PlannerLogic.Arrange(list, PlannerTime.At(5, 6), drive);
         Check(!lesson.Clash && !shift.Clash, "reach: something the player need not attend clashes with nothing");
@@ -91,8 +91,9 @@ internal static partial class Program
             "travel: no way at all, or within forty metres, is no way");
         Check(PlannerRules.TravelMinutes(float.NaN, PlannerRules.WalkPerMinute) == 0 && PlannerRules.TravelMinutes(1000f, 0) == 0, "travel: no distance, or no pace, is nothing");
         Check(PlannerRules.TravelMinutes(1000f, PlannerRules.WalkPerMinute) == 377, "travel: a kilometre on foot is 1,300 m of street at 3.5 m a minute and 5 to set off: 377 minutes");
-        Check(PlannerRules.TravelMinutes(1000f, PlannerRules.DrivePerMinute) == 168, "travel: a kilometre by car is 163 minutes and 5 to set off: 168");
-        Check(PlannerRules.TravelMinutes(800f, PlannerRules.DrivePerMinute) == 135, "travel: a way of exact minutes is not rounded up again");
+        Check(PlannerRules.TravelMinutes(1000f, PlannerRules.DrivePerMinute) == 45, "travel: a kilometre by car is the game's 40 minutes (0.04 a metre) and 5 to set off: 45");
+        Check(PlannerRules.TravelMinutes(1000f, 2000) == 70, "travel: a kilometre at 20 m of street a minute is 65 minutes and 5: a pace other than the car's is honoured");
+        Check(PlannerRules.TravelMinutes(800f, PlannerRules.DrivePerMinute) == 37, "travel: a way of exact minutes (800 m, 32) is not rounded up again");
         Check(PlannerRules.TravelMinutes(1e9f, PlannerRules.WalkPerMinute) == 100000 + PlannerRules.SetOffMinutes, "travel: a way off the map is held, not overflowed");
         Check(Math.Abs(PlannerRules.Metres(0f, 0f, 300f, 400f) - 500f) < 0.001f, "travel: the straight line between two doors");
         var list = new PlannerList();

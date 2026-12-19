@@ -30,6 +30,8 @@ namespace RealLifeOverhaul.Ui
         void Locate(PlannerEntry entry);    // the guider's destination, the menu put away
         bool MetresTo(PlannerEntry entry, out float metres);
         bool ByCar { get; }
+        int DrivePace { get; }              // by car or taxi at the game's clock (PlannerRules.Pace)
+        int WalkPace { get; }               // on foot at the game's clock
         bool HerePlace(out string street, out int number, out string name);   // the building the player is in, if it has an address
         void Notice(string key);            // an error's words as a notification
         void Looked();                      // the player has seen the list: the badge goes
@@ -612,7 +614,7 @@ namespace RealLifeOverhaul.Ui
             {
                 m.NextMore = Fill(day == today ? "reallife_ui_life_next_more" : "reallife_ui_life_next_more_day", "count", (coming - next.Length).ToString());
             }
-            int clashes = PlannerLogic.ClashPairs(_items, day, PlannerRules.DrivePerMinute);
+            int clashes = PlannerLogic.ClashPairs(_items, day, _host.DrivePace);
             if (clashes > 0)
             {
                 m.ClashLine = clashes == 1 ? _t("reallife_ui_life_clash_one", "1 clash") : Fill("reallife_ui_life_clash_many", "count", clashes.ToString());
@@ -860,7 +862,7 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             bool car = _host.ByCar;
-            int drive = PlannerRules.TravelMinutes(metres, PlannerRules.DrivePerMinute), walk = PlannerRules.TravelMinutes(metres, PlannerRules.WalkPerMinute);
+            int drive = PlannerRules.TravelMinutes(metres, _host.DrivePace), walk = PlannerRules.TravelMinutes(metres, _host.WalkPace);
             int leave = PlannerRules.LeaveBy(e, car ? drive : walk);
             int now = _host.NowMinutes;
             m.Way = new[]
@@ -1346,7 +1348,7 @@ namespace RealLifeOverhaul.Ui
             int travel = 0;
             if (lead == ReminderLead.LeaveBy && _host.MetresTo(live, out float metres))
             {
-                travel = PlannerRules.TravelMinutes(metres, _host.ByCar ? PlannerRules.DrivePerMinute : PlannerRules.WalkPerMinute);
+                travel = PlannerRules.TravelMinutes(metres, _host.ByCar ? _host.DrivePace : _host.WalkPace);
             }
             if (!PlannerStore.SetReminder(id, live.Day, live.Deadline && live.End >= 0 ? live.End : live.Start, lead, now, travel))
             {

@@ -91,6 +91,50 @@ namespace RealLifeOverhaul.Planner
             }
         }
 
+        /// <summary>The pace by car or taxi at the game's clock, a private driver's ride if the player has one (hundredths of a metre of street a game minute).</summary>
+        public static int DrivePace()
+        {
+            return PlannerRules.Pace(PlannerRules.DrivePerMinute, Clock(), PrivateDriver() ? PlannerRules.PrivateDriverRide : 100);
+        }
+
+        /// <summary>The pace on foot at the game's clock.</summary>
+        public static int WalkPace()
+        {
+            return PlannerRules.Pace(PlannerRules.WalkPerMinute, Clock());
+        }
+
+        /// <summary>The player's own pace: by car if they have one (<see cref="ByCar"/>), on foot if not.</summary>
+        public static int Pace()
+        {
+            return ByCar() ? DrivePace() : WalkPace();
+        }
+
+        // the game-speed option, which the game's clock and its taxi's minutes are multiplied by (GameManager, TaxiSystem)
+        private static float Clock()
+        {
+            try
+            {
+                return PlayerPrefSettings.GameSpeed;
+            }
+            catch (Exception)
+            {
+                return 1f;   // no settings to read: the option's own default
+            }
+        }
+
+        // the save's contract key, as PrivateDriverHelpers.GetActiveContract reads it, without its first-call load of every contract
+        private static bool PrivateDriver()
+        {
+            try
+            {
+                return SaveGameManager.Current != null && !string.IsNullOrEmpty(SaveGameManager.Current.activePrivateDriverContract);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>At the wheel now, or with a car of their own in the city (in Going Public only the player's own).</summary>
         public static bool ByCar()
         {
