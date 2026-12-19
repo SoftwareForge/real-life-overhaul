@@ -1,0 +1,79 @@
+using RealLifeOverhaul.GameUi;
+
+// The game's filter panel in the table kit (Core/GameUi/FilterPanelRules, TableFilterPanel, AppShell.Panel, DataTable.Panel): the
+// rules on made-up switches, then the sources; each source rule is also run on a broken copy, which it must reject.
+internal static partial class Program
+{
+    private static void FilterPanelChecks(string scripts)
+    {
+        Section("the filter panel: the rules (Core/GameUi/FilterPanelRules)");
+        var spec = new FilterPanelSpec()
+            .Group("g1", ("a", 1UL), ("b", 2UL))
+            .Group("g2", ("c", 4UL));
+        Check(spec.Groups == 2 && spec.SwitchesIn(0) == 2 && spec.SwitchesIn(1) == 1 && spec.HeadingKey(1) == "g2" && spec.SwitchKey(0, 1) == "b" && spec.SwitchFlag(1, 0) == 4UL,
+            "panel: groups and switches are kept as named");
+        Check(spec.Passes(0UL) && spec.Passes(7UL) && spec.OnCount == 0, "panel: nothing on lets every row through");
+        spec.Set(0, 0, true);
+        Check(spec.Passes(1UL) && spec.Passes(3UL) && !spec.Passes(2UL) && !spec.Passes(0UL), "panel: one switch on lets through the rows that carry it");
+        spec.Set(0, 1, true);
+        Check(spec.Passes(1UL) && spec.Passes(2UL) && !spec.Passes(4UL), "panel: within a group one switch on is enough (or)");
+        spec.Set(0, 1, false);
+        spec.Set(1, 0, true);
+        Check(spec.Passes(5UL) && !spec.Passes(1UL) && !spec.Passes(4UL) && spec.OnCount == 2, "panel: across groups every group with a switch on must pass (and)");
+        spec.Set(1, 0, true);
+        Check(spec.OnCount == 2 && spec.IsOn(1, 0), "panel: a switch set on twice counts once");
+        spec.Clear();
+        Check(spec.OnCount == 0 && !spec.IsOn(0, 0) && spec.Passes(0UL), "panel: clearing turns every switch off");
+        spec.Set(5, 9, true);
+        Check(spec.OnCount == 0 && !spec.IsOn(5, 9) && spec.SwitchKey(5, 0) == null, "panel: a switch it does not have is no switch");
+        ulong[] rows = { 1UL, 3UL, 4UL };
+        Check(FilterPanelRules.Count(spec, rows, 0, 0) == 2 && FilterPanelRules.Count(spec, rows, 1, 0) == 1 && FilterPanelRules.Count(spec, rows, 0, 1) == 1
+              && FilterPanelRules.Count(spec, null, 0, 0) == 0, "panel: each switch counts the rows that carry it");
+
+        Section("the filter panel: the sources, in " + scripts);
+        string shell = Read(scripts, "Core/GameUi/AppShell.cs");
+        string take = Read(scripts, "Core/GameUi/TableFilterPanel.cs");
+        string table = Read(scripts, "Core/GameUi/DataTable.cs");
+        string shows = Read(scripts, "Core/GameUi/DataTable.Panel.cs");
+        if (shell == null || take == null || table == null || shows == null)
+        {
+            Check(false, "the filter panel's sources are not where they were (Core/GameUi/AppShell.cs, TableFilterPanel.cs, DataTable.cs, DataTable.Panel.cs)");
+            return;
+        }
+        Check(PanelTaken(shell), "the frame takes the game's filter panel before the copy loses the game's scripts, and keeps it through the trim");
+        Check(!PanelTaken(shell.Replace("shell.TakePanel(source, root);", "")), "the taking rule rejects a frame without the panel");
+        Check(!PanelTaken(shell.Replace("\"TopButtons\", TableFilterPanel.PanelName, TableFilterPanel.ButtonName", "\"TopButtons\"")),
+            "the taking rule rejects a panel trimmed away with the rest of MyEmployees");
+        Check(PanelSafe(take), "the panel's copy loses the game's switch script, and a panel built otherwise is said once and leaves the drop-downs");
+        Check(!PanelSafe(take.Replace("UiClone.Fallback(", "Skip(")), "the panel rule rejects a panel that fails silently");
+        Check(!PanelSafe(take.Replace("BaseFilterToggle", "Toggle")), "the panel rule rejects switches that keep the game's script");
+        Check(PanelShown(table, shows), "a table shows the panel only when it has one, and hides it otherwise");
+        Check(!PanelShown(table, shows.Replace("spec.Panel != null", "true")), "the showing rule rejects a panel shown on every table");
+        Check(!PanelShown(table.Replace("ShowPanel(", "Panel("), shows), "the showing rule rejects a table that never shows its panel");
+    }
+
+    private static bool PanelTaken(string shell)
+    {
+        string make = Body(shell, "public static AppShell Make(FullMenu menu, Transform dormant, string name)");
+        if (make == null)
+        {
+            return false;
+        }
+        int taken = make.IndexOf("shell.TakePanel(source, root);", System.StringComparison.Ordinal);
+        int stripped = make.IndexOf("UiClone.StripGameScripts(root,", System.StringComparison.Ordinal);
+        return taken >= 0 && stripped > taken && make.Contains("UiClone.KeepOnly(right, \"TableTabs\", \"EmployeesList\", \"TopButtons\", TableFilterPanel.PanelName, TableFilterPanel.ButtonName);");
+    }
+
+    private static bool PanelSafe(string take)
+    {
+        string body = Body(take, "internal static TableFilterPanel Take(GameObject myEmployees, GameObject rootCopy)");
+        return body != null && body.Contains("UiClone.Fallback(") && take.Contains("BaseFilterToggle") && take.Contains("DestroyImmediate(") && take.Contains("SetIsOnWithoutNotify(");
+    }
+
+    private static bool PanelShown(string table, string shows)
+    {
+        string shown = Body(table, "private void Shown(string selectedId, bool same)");
+        string panel = Body(shows, "private void ShowPanel(TableSpec spec)");
+        return shown != null && panel != null && shown.Contains("ShowPanel(") && panel.Contains("spec.Panel != null") && panel.Contains(".Hide()");
+    }
+}

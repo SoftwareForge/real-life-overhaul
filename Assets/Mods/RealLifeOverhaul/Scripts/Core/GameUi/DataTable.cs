@@ -150,6 +150,7 @@ namespace RealLifeOverhaul.GameUi
             Fill();
             PruneMarks();   // ticks of rows gone or no longer allowed (DataTable.Marks)
             ShowTickBoxes();   // DataTable.Ticks.cs
+            ShowPanel(_view.Model.Spec);   // the filter panel for a table that has one (DataTable.Panel.cs)
             Widths();
             SelectRow(null, selectedId);   // remembers who is selected; the row colours itself when the scroller makes it
             int jump = _jump ? Place(selectedId) : -1;

@@ -72,6 +72,8 @@ namespace RealLifeOverhaul.GameUi
         public bool WidthsReported;         // and its line of column widths (TableMeasure.Report)
         public bool Opens;                  // a row picked puts another table in its place: the arrow keys leave it to the mouse (DataTable.Step)
         public int Slot = -1;               // HotSpots slot of its sorts and filters (TableView); -1 until the first
+        public FilterPanelSpec Panel;       // the game's filter panel over it (TableFilterPanel); null for none
+        public bool PinsFollowFilters;      // pinned rows are filtered too (still first): a waiting person a filter leaves out is not shown
 
         public TableSpec(string app, string tab)
         {
