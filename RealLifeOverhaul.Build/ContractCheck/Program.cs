@@ -102,6 +102,7 @@ internal static partial class Program
             Languages(managed, root);
             CityGame(files, locale);   // the game's districts, DLCs and scenes against what the mod knows (CityChecks.cs)
             SavePlaces(files, scripts);   // every field of the save that can name a place, against what the district save handles (SavePlaceChecks.cs)
+            PlannerPaces(files);   // the Planner's pace by car or taxi against the game's own taxi rule (PlannerPaceChecks.cs)
         }
         Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
         return _failed == 0 ? 0 : 1;

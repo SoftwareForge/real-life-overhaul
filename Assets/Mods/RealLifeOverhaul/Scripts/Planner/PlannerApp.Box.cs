@@ -108,7 +108,7 @@ namespace RealLifeOverhaul.Planner
 
         private void DayClashes(InfoBox box, List<PlannerEntry> items, int day)
         {
-            int clashes = PlannerLogic.ClashPairs(items, day, PlannerRules.DrivePerMinute);
+            int clashes = PlannerLogic.ClashPairs(items, day, PlannerGame.DrivePace());
             box.Row("reallife_planner_glance_clashes", clashes.ToString(), clashes > 0 ? CellTone.Red : CellTone.Plain);
         }
 
@@ -261,7 +261,7 @@ namespace RealLifeOverhaul.Planner
                 return;
             }
             bool car = PlannerGame.ByCar();
-            int drive = PlannerRules.TravelMinutes(metres, PlannerRules.DrivePerMinute), walk = PlannerRules.TravelMinutes(metres, PlannerRules.WalkPerMinute);
+            int drive = PlannerRules.TravelMinutes(metres, PlannerGame.DrivePace()), walk = PlannerRules.TravelMinutes(metres, PlannerGame.WalkPace());
             int leave = PlannerRules.LeaveBy(e, car ? drive : walk);
             int now = PlannerDirector.Now();
             box.Row("reallife_planner_way_leave", leave <= now ? PlannerText.T("reallife_planner_way_now") : At(leave, e.Day, today), leave <= now ? CellTone.Red : CellTone.Plain);
@@ -282,7 +282,7 @@ namespace RealLifeOverhaul.Planner
                 return false;
             }
             here = !(metres > PlannerRules.HereMetres);
-            travel = PlannerRules.TravelMinutes(metres, PlannerGame.ByCar() ? PlannerRules.DrivePerMinute : PlannerRules.WalkPerMinute);
+            travel = PlannerRules.TravelMinutes(metres, PlannerGame.Pace());
             return true;
         }
 

@@ -68,7 +68,12 @@ Planner/
   It is taken out of the list before it is shown, checked against its source (gone, done, missed or over: not sent; moved later: moved with it), and one that went out more than half an hour after its moment (a time skip, a load) is marked late.
   One of the player's entries that repeats keeps its reminder on the entry, and the next time's is set when one goes.
 
-- **The way.** There is no route for every entry (a route is a search spread over frames): the way is the straight line from the player (indoors, the door they went in by) to the entry's door, made 30% longer by the streets, at 3.5 m a game minute on foot and 8 by car or taxi (the cleaners' figures), and 5 minutes to set off.
+- **The way.** There is no route for every entry (a route is a search spread over frames): the way is the straight line in metres (world units) from the player (indoors, the door they went in by) to the entry's door, and 5 minutes to set off.
+  On foot it is made 30% longer by the streets, at 3.5 m a game minute.
+  By car or taxi it is the game's own rule for a taxi ride and for a car sent over the bridge (`TaxiSystem` and `SkipBridgeHelper`, `MinutePerMeter`): 0.04 game minutes a metre of straight line, written as 32.5 m of street a game minute.
+  With a private driver's contract (`GameInstance.activePrivateDriverContract`) it is 85% of that, as `PrivateDriverVehicle.GetTimeMultiplier` makes a ride.
+  Both paces are for the game-speed option at 100%, where a game minute is a second of play; at another setting `PlannerGame` scales them as the game scales a taxi's minutes (`PlannerRules.Pace`).
+  So 686 m of straight line, Garment District to Hudson City University, is 28 minutes by car and 5 to set off: 33.
 
   The leave by time uses the player's own way (by car if they have a car of their own); a clash by the way uses car or taxi.
 
@@ -78,4 +83,6 @@ Planner/
 - **If the game changes.** Every object the app is made of is looked up by name; if one is missing, one line says which, the app is left off the phone (or the part is left out: a switch, a selector, an icon), and reminders already set still go out.
   Nothing is thrown into the game's interface.
 - **Checks.** `RealLifeOverhaul.Build/PlannerCheck` compiles `PlannerModel.cs`, `PlannerStore.cs` and `PlannerRules.cs` as they are and checks the calendar, order, clashes by overlap and by the way, states and the missed, the badge, reminders across a save and a time skip, when to leave, repeats over the week's end, deleting, the filter's groups, the Week tab's order, free time and money, round trips, old and damaged saves, and the new texts in every language: `dotnet build RealLifeOverhaul.Build/PlannerCheck -c Release`, then `dotnet RealLifeOverhaul.Build/PlannerCheck/bin/Release/net10.0/PlannerCheck.dll` ends with `ALL CHECKS PASSED`.
+  EconomyCheck (`PlannerTravelChecks.cs`) checks the way by car against the game's rule, the private driver and the game's clock, the entry's page through its host's paces, and that no screen passes the paces without the clock.
+  ContractCheck (`PlannerPaceChecks.cs`) reads `MinutePerMeter`, the private driver's multiplier and the call to the game-speed option from the game's code on disk and compares them with `PlannerRules`.
 - **Not run in the game.** The build machine cannot start the game: the first play session should follow the list in the pull request, with "Developer diagnostics" on.

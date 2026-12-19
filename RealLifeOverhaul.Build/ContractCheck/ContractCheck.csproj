@@ -70,6 +70,9 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Meta\FeatureCities.cs" Link="Mod\FeatureCities.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\DistrictSave\DistrictSaveRules.cs" Link="Mod\DistrictSaveRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\DistrictSave\DistrictPlaces.cs" Link="Mod\DistrictPlaces.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Planner\PlannerModel.cs" Link="Mod\PlannerModel.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Planner\PlannerStore.cs" Link="Mod\PlannerStore.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Planner\PlannerRules.cs" Link="Mod\PlannerRules.cs" />
   </ItemGroup>
 
   <ItemGroup>

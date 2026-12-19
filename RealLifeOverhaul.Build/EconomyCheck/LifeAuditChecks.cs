@@ -31,6 +31,7 @@ internal static partial class Program
     {
         public int Today = 40, MinuteNow = 8 * 60 + 45, Year = 360;
         public bool RemindersOn = true, Car = true, Imperial;
+        public int Drive = PlannerRules.DrivePerMinute, Walk = PlannerRules.WalkPerMinute;   // the paces at the game's clock
         public readonly List<PlanSpec> Specs = new List<PlanSpec>();
         public readonly List<CalSpec> CalSpecs = new List<CalSpec>();
         public readonly List<PlanSpec> Tomorrow = new List<PlanSpec>();
@@ -54,6 +55,8 @@ internal static partial class Program
         public int YearDays => Year;
         public bool Reminders => RemindersOn;
         public bool ByCar => Car;
+        public int DrivePace => Drive;
+        public int WalkPace => Walk;
 
         public void Look(int fromDay, int toDay, List<PlannerEntry> into)
         {
@@ -318,6 +321,7 @@ internal static partial class Program
         CalendarOpensToday();
         CalendarEveryTarget();
         LifeAuditReview();
+        PlannerTravel();   // the way by car at the game's own rule and clock (PlannerTravelChecks.cs)
     }
 
     // What the logic review found: a Calendar that opens on today every time, entries held across the director's reuse, a hidden kind, the
