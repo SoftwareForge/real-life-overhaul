@@ -58,6 +58,22 @@ namespace RealLifeOverhaul.Tech
         public readonly List<ViewLine> Lines = new List<ViewLine>(6);
         public readonly List<ViewChoice> Choices = new List<ViewChoice>(4);
 
+        /// <summary>Whether any line explains another: then every other line is a heading of its own (a role), with explanations or not.</summary>
+        public bool Grouped
+        {
+            get
+            {
+                for (int i = 0; i < Lines.Count; i++)
+                {
+                    if (Lines[i] != null && Lines[i].Under)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
         /// <summary>How many explanations (<see cref="ViewLine.Under"/>) follow line <paramref name="index"/> right after it.</summary>
         public int UnderAfter(int index)
         {

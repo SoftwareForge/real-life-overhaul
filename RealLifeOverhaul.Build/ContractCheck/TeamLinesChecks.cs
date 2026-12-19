@@ -42,6 +42,7 @@ internal static partial class Program
         Check(SectorGroups(sector), "the Tech firm page draws a line with the explanations under it together and each explanation once");
         Check(!SectorGroups(sector.Replace("i += under;", "")), "the firm page rule rejects explanations drawn twice");
         Check(!SectorGroups(sector.Replace("box.LineWith(", "box.Line(")), "the firm page rule rejects a team still written line by line");
+        Check(!SectorGroups(sector.Replace("if (under == 0 && !grouped)", "if (under == 0)")), "the firm page rule rejects a role without explanations drawn without its bold label");
     }
 
     private static bool BoxGroups(string group)
@@ -54,6 +55,6 @@ internal static partial class Program
     private static bool SectorGroups(string sector)
     {
         string draw = Body(sector, "private void DrawSection(InfoBox box, ViewSection section)");
-        return draw != null && draw.Contains("section.UnderAfter(i)") && draw.Contains("box.LineWith(") && draw.Contains("i += under;");
+        return draw != null && draw.Contains("section.UnderAfter(i)") && draw.Contains("box.LineWith(") && draw.Contains("i += under;") && draw.Contains("if (under == 0 && !grouped)");
     }
 }

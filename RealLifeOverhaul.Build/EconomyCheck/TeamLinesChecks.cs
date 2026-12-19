@@ -53,6 +53,26 @@ internal static partial class Program
         Check(made.UnderAfter(0) == 2 && made.UnderAfter(3) == 1 && made.UnderAfter(5) == 0 && made.UnderAfter(1) == 1 && made.UnderAfter(-1) == 0 && made.UnderAfter(6) == 0,
             "team lines: a line's explanations are the explanations right after it, none past the section's end");
 
+        var plain = new ViewSection();
+        plain.Lines.Add(new ViewLine { Key = "k" });
+        Check(made.Grouped && !plain.Grouped && !new ViewSection().Grouped, "team lines: a section with explanations is grouped, one without is not");
+        // The owner (19 Dec 2026): an AI lab with no engineering points that day has no testers' explanation; its testers' line is still a role of a grouped team.
+        var lab = new SectorPlace { Place = "p", Name = "Lab", Kind = (int)FirmKind.AiLab, Crew = Team(32) };
+        lab.Crew.Engineering = 0;
+        lab.Team = new SectorTeam { People = 18, Builders = 17, Testers = 1 };
+        ViewSection labTeam = null;
+        foreach (ViewSection sec in SectorViews.Firm(f, ff, lab, 10, fmt).Sections)
+        {
+            labTeam = sec.TitleKey == "reallife_tech_mkt_sec_team" ? sec : labTeam;
+        }
+        int testers = -1;
+        for (int i = 0; labTeam != null && i < labTeam.Lines.Count; i++)
+        {
+            testers = labTeam.Lines[i].Key == "reallife_tech_mkt_team_testers" ? i : testers;
+        }
+        Check(labTeam != null && labTeam.Grouped && testers >= 0 && labTeam.UnderAfter(testers) == 0,
+            "team lines: an AI lab with no engineering points has testers without an explanation in a grouped team, so their line is drawn as a role all the same");
+
         UiFactLine note = UiFactLine.Note("<b>One</b> more.");
         Check(note.Kind == UiFactKind.Sentence && note.Under && note.Value == "One more." && !UiFactLine.Say("x").Under,
             "team lines: the kit's explanation is a sentence marked to stand under the one before, without the old apps' marks");
@@ -65,6 +85,7 @@ internal static partial class Program
         Check(PageGroups(page), "team lines: the kit's firm page writes a role in the main text and its explanations under it, each once");
         Check(!PageGroups(page.Replace("card.Note(", "card.Say(")), "team lines: explanations written as plain sentences on the kit's page are found");
         Check(!PageGroups(page.Replace("i += under;", "")), "team lines: explanations written twice on the kit's page are found");
+        Check(!PageGroups(page.Replace("section.Grouped", "under > 0")), "team lines: a role without explanations left in the muted text on the kit's page is found");
     }
 
     private static bool KitIndents(string kit)
@@ -78,6 +99,6 @@ internal static partial class Program
         string card = MemberText(page, "private UiFactCardModel SectionCard(");   // a member of a nested class: up to its next member
         int end = card.IndexOf("\n            private ", 1, StringComparison.Ordinal);
         card = end > 0 ? card.Substring(0, end) : card;
-        return card.Contains("section.UnderAfter(i)") && card.Contains("card.Note(") && card.Contains("UiRole.Text") && card.Contains("i += under;");
+        return card.Contains("section.UnderAfter(i)") && card.Contains("card.Note(") && card.Contains("UiRole.Text") && card.Contains("i += under;") && card.Contains("section.Grouped");
     }
 }

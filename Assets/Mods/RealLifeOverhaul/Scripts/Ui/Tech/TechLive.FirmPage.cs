@@ -697,11 +697,12 @@ namespace RealLifeOverhaul.Ui
             private UiFactCardModel SectionCard(ViewSection section, string place, int id)
             {
                 var card = new TechCard(_runs, TechText.T(section.TitleKey));
+                bool grouped = section.Grouped;   // every role in the main text, with explanations or not
                 for (int i = 0; i < section.Lines.Count; i++)
                 {
                     int under = section.UnderAfter(i);   // a role's explanations: it in the main text, they indented under it
                     UiRole ink = Ink(section.Lines[i].Tone);
-                    card.Say(Words(section.Lines[i]), under > 0 && ink == UiRole.None ? UiRole.Text : ink);
+                    card.Say(Words(section.Lines[i]), grouped && ink == UiRole.None ? UiRole.Text : ink);
                     for (int k = 1; k <= under; k++)
                     {
                         card.Note(Words(section.Lines[i + k]), Ink(section.Lines[i + k].Tone));
