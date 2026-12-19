@@ -15,9 +15,9 @@ namespace RealLifeOverhaul.GameUi
     /// arrow's step is. The arrows stay the mod's (no wrap, grey at either end, SelectorRules): the game wires its own wrapping
     /// ones on every SetOptions and pick, so they are made the mod's again after each. Every call into the game's class is
     /// behind the guard; a drop-down that does not fit or throws is said once, and every selector after it has arrows only
-    /// (InfoBox.ArrowsOnly). Costs nothing a frame.
+    /// (InfoBox.ArrowsOnly). Costs nothing a frame; a pick reaches the page a frame later (SelectorDrop.Late).
     /// </summary>
-    public sealed class SelectorDrop : MonoBehaviour
+    public sealed partial class SelectorDrop : MonoBehaviour
     {
         /// <summary>The game's drop-down did not fit or threw: every selector has arrows only, for the session.</summary>
         internal static bool Off;
@@ -198,6 +198,7 @@ namespace RealLifeOverhaul.GameUi
         internal bool Set(int count, int at, Func<int, string> text, Action<int> changed)
         {
             Close();   // a row laid aside with its list left open behind a closed app
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
             SelectorRules.Options(count, text, _written);   // a page's words that throw leave the game's list as it was
             _count = count;
             _at = at;
@@ -233,6 +234,7 @@ namespace RealLifeOverhaul.GameUi
                 return false;
             }
             Arrows();
+            Told(started);
             return true;
         }
 
@@ -304,7 +306,7 @@ namespace RealLifeOverhaul.GameUi
             }
             _at = i;
             Grey();
-            _changed?.Invoke(i);
+            Later(i);   // SelectorDrop.Late: after the game's pick has returned
         }
 
         // The middle was clicked and the list is on: over the box's masks, whatever the canvas kept.

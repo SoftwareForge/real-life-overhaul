@@ -865,7 +865,7 @@ namespace RealLifeOverhaul.Ui
                 var now = new WorkSection { Part = WorkPart.Pairs, Title = w.T("reallife_work_now", "Now") };
                 now.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_going_pay", "Going pay"), TechText.Rate(goingPay)));
                 now.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_last_review", "Last review"),
-                    f.Rating > 0 ? f.Rating.ToString(Inv) + " / 5, " + TechText.Day(f.ReviewDay) : WorkBuilder.NotYet(w)));
+                    f.Rating > 0 ? f.Rating.ToString(Inv) + " / 5" : WorkBuilder.NotYet(w)));   // ReviewDay is the next review, not the last
                 now.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_hired_on", "Joined"), TechText.Day(f.Joined)));
                 r.Sections.Add(now);
                 var worn = new WorkSection { Part = WorkPart.Bars, Title = w.T("reallife_work_skills_word", "Skills and wear") };
@@ -1026,9 +1026,10 @@ namespace RealLifeOverhaul.Ui
                     answer.More.Add(Act(RefuseRise, 0, w.T("reallife_roles_button_refuse", "Refuse"), UiButtonKind.Secondary, UiIcon.Close));
                     now.Rows.Add(answer);
                 }
-                now.Rows.Add(new WorkFormRow { Field = WorkField.Label, Label = w.T("reallife_work_going_pay", "Going pay"), Value = TechText.Rate(p.Going) });
+                int goingPay = person.Game != null ? PaidWage.Cents(p.Going, Prices.Level, 0) : p.Going;   // at the city's prices, as the list names it
+                now.Rows.Add(new WorkFormRow { Field = WorkField.Label, Label = w.T("reallife_work_going_pay", "Going pay"), Value = TechText.Rate(goingPay) });
                 now.Rows.Add(new WorkFormRow { Field = WorkField.Label, Label = w.T("reallife_work_last_review", "Last review"),
-                    Value = p.Rating > 0 ? p.Rating.ToString(Inv) + " / 5, " + TechText.Day(p.ReviewDay) : WorkBuilder.NotYet(w) });
+                    Value = p.Rating > 0 ? p.Rating.ToString(Inv) + " / 5" : WorkBuilder.NotYet(w) });
                 form.Right.Add(now);
             }
             else if (view.PageTab == 1)

@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.GameUi
         private readonly int[][] _kinds = new int[TableSpec.MaxFilters][];
         private readonly int[][] _counts = new int[TableSpec.MaxFilters][];
         private bool[] _pinned = new bool[0], _left = new bool[0];
+        private ulong[] _flags = new ulong[0];   // the filter panel's switches each row answers to
         private int[] _order = new int[0], _scratch = new int[0];
         private readonly double[] _totals = new double[TableSpec.MaxColumns];
         private int _shown, _pinnedShown;
@@ -74,10 +75,12 @@ namespace RealLifeOverhaul.GameUi
             }
             _pinned = Room(_pinned, _rows);
             _left = Room(_left, _rows);
+            _flags = Room(_flags, _rows);
             for (int r = 0; r < _rows; r++)
             {
                 _pinned[r] = false;
                 _left[r] = false;
+                _flags[r] = 0UL;
             }
             _order = Room(_order, _rows);
             _scratch = Room(_scratch, _rows);
@@ -92,9 +95,15 @@ namespace RealLifeOverhaul.GameUi
             for (int r = 0; r < rows.Count; r++)
             {
                 TableRow row = rows[r];
+                Flags(r, row.Flags);
                 if (ordered && (row.Info || row.Pinned))
                 {
                     Pin(r);
+                    if (spec.PinsFollowFilters && !row.Info)
+                    {
+                        Kind(r, 0, row.Kind);
+                        Kind(r, 1, row.Kind2);
+                    }
                     continue;
                 }
                 for (int c = 0; c < spec.Count; c++)
@@ -195,7 +204,16 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        /// <summary>A row that always shows first, whatever the order and the filter.</summary>
+        /// <summary>The filter panel's switches a row answers to (TableRow.Flags).</summary>
+        public void Flags(int row, ulong flags)
+        {
+            if (row >= 0 && row < _rows)
+            {
+                _flags[row] = flags;
+            }
+        }
+
+        /// <summary>A row that always shows first, whatever the order and the filter (unless the spec's PinsFollowFilters).</summary>
         public void Pin(int row)
         {
             if (row >= 0 && row < _rows)
@@ -233,6 +251,20 @@ namespace RealLifeOverhaul.GameUi
             return held;
         }
 
+        // A row the chosen kinds and the filter panel let through.
+        private bool Passes(TableSpec spec, int r)
+        {
+            for (int g = 0; g < spec.FilterCount; g++)
+            {
+                int chosen = spec.Filters[g].Chosen;
+                if (chosen >= 0 && _kinds[g][r] != chosen)
+                {
+                    return false;
+                }
+            }
+            return spec.Panel == null || spec.Panel.Passes(_flags[r]);
+        }
+
         /// <summary>Works out the rows shown, their order and totals; a chosen kind left with no rows goes back to "all".</summary>
         public void Apply()
         {
@@ -250,7 +282,7 @@ namespace RealLifeOverhaul.GameUi
                 int[] of = _kinds[g];
                 for (int r = 0; r < _rows; r++)
                 {
-                    if (!_pinned[r] && of[r] >= 0 && of[r] < kinds)
+                    if ((!_pinned[r] || spec.PinsFollowFilters) && of[r] >= 0 && of[r] < kinds)
                     {
                         counts[of[r]]++;
                     }
@@ -273,7 +305,7 @@ namespace RealLifeOverhaul.GameUi
             int n = 0;
             for (int r = 0; r < _rows; r++)
             {
-                if (_pinned[r])
+                if (_pinned[r] && (!spec.PinsFollowFilters || Passes(spec, r)))
                 {
                     _order[n++] = r;
                 }
@@ -281,17 +313,7 @@ namespace RealLifeOverhaul.GameUi
             _pinnedShown = n;
             for (int r = 0; r < _rows; r++)
             {
-                if (_pinned[r])
-                {
-                    continue;
-                }
-                bool passes = true;
-                for (int g = 0; g < spec.FilterCount && passes; g++)
-                {
-                    int chosen = spec.Filters[g].Chosen;
-                    passes = chosen < 0 || _kinds[g][r] == chosen;
-                }
-                if (passes)
+                if (!_pinned[r] && Passes(spec, r))
                 {
                     _order[n++] = r;
                 }

@@ -65,7 +65,7 @@ Members of staff (Staff) and policies (Cover) can be ticked: by the game's own t
 - The matches of a night are told once: each adds its extra cost a month to `RivalMatches` (a 40 hour week over the days of the save's month), and the first hour of the day says "N kept, about X a month more". The Company's hourly pass and
   the professionals' hourly pass both flush it, so one notice comes whichever runs.
 - The game's own rival offers (the messages with Accept and Decline) are answered too, hourly, through the game's own Accept call (`RivalMatches.MatchGameOffers`), within the same limit and only for the player's own staff; above it they keep their buttons.
-- The switch is also on the Team page of Open Roles. Checks: `--options4`.
+- The switch is also on the Team tab's Switches page of Open Roles. Checks: `--options4`.
 
 ## What the game already had, and what was therefore built
 

@@ -260,13 +260,12 @@ internal static partial class Program
         Check(planned.Contains("plan.Add(PaidNow(person), leaving || rested ? 0 : PaidAfter(person, bp), rested, leaving);") && planned.Contains("!TalentRules.CanRise(p, day)")
               && !planned.Contains("Raise(person") && !planned.Contains("Changed()"),
             "raise for all: the plan is read the same way and changes nothing");
-        string old = ModSource(@"Tech\People\RolesApp.Team.cs");
-        Check(old.Contains("_raiseIds.Add(p.Id);") && old.Contains("byState.Chosen < 0 || row.Kind2 == byState.Chosen") && old.Contains("business == null || person.Business == business")
-              && old.Contains("InfoBox.Button(box.ButtonRow(), InfoBox.Positive, \"reallife_roles_button_raise_all\", () => ConfirmRaiseAll(plan, bp));")
-              && MemberText(old, "private void ConfirmRaiseAll(").Contains("\"reallife_roles_confirm_raise_body\".Localize(new { count, percent, total, extra })")
-              && MemberText(old, "private void ConfirmRaiseAll(").Contains("_director.GiveRaises(ids, bp)") && old.Contains("box.Switch(\"reallife_co_opt_match_rivals\", Settings.EconomyCompanyMatchRivals,")
-              && old.Contains("Settings.SetMatchRivals(on);") && ModSource(@"Tech\People\RolesApp.cs").Contains("_table.Filtered = () =>"),
-            "raise for all, old interface: the Team page has the share, the plan with the monthly cost, a question with the same figures before it is given, and the switch");
+        string old = ModSource(@"Tech\People\RolesApp.Team.cs"), marks = ModSource(@"Tech\People\RolesApp.Marks.cs");
+        Check(marks.Contains("_director.PlanRaises(_markedIds, bp)") && marks.Contains("\"reallife_roles_bulk_reach_month\"") && MemberText(marks, "private void AskBulk(").Contains("GameConfirm.Show(")
+              && MemberText(marks, "private void RunBulk(").Contains("_director.GiveRaises(ids, BulkRaiseRules.Bp(_raiseAt))")
+              && old.Contains("box.Switch(\"reallife_co_opt_match_rivals\", Settings.EconomyCompanyMatchRivals,") && old.Contains("Settings.SetMatchRivals(on);")
+              && ModSource(@"Tech\People\RolesApp.cs").Contains("_table.Filtered = () =>"),
+            "raise for many, old interface: the ticked ones' card has the share, what it adds a month and a question naming them before it is given; the switch is on the team's switches page");
         string kit = ModSource(@"Ui\Work\RolesLive.People.cs"), kitMain = ModSource(@"Ui\Work\RolesLive.cs"), screens = ModSource(@"Ui\UiScreens.Work.cs");
         Check(kit.Contains("RaiseAll(d, view, t, w);") || kit.Contains("AddRaiseAll(d, view, t, w);"), "raise for all, kit: the Team page adds its raise");
         Check(kit.Contains("case RaiseAll: return AskRaiseAll(d, view);") && kit.Contains("case MatchRivals: Settings.SetMatchRivals(!Settings.EconomyCompanyMatchRivals); return true;")
@@ -469,7 +468,7 @@ internal static partial class Program
               && en["reallife_roles_confirm_raise_body"].Contains("{extra}") && en["reallife_roles_confirm_raise_title"].Contains("{count}") && en["reallife_roles_confirm_raise_title"].Contains("{percent}"),
             "options four: the page and the question both say the new monthly cost before anything is given");
         Check(en != null && en["reallife_guide_family"].Contains("<b>Mom gets in touch by herself</b>") && en["reallife_guide_careers_study"].Contains("<b>Skills fade without practice</b>")
-              && en["reallife_guide_economy_company"].Contains("<b>Match rivals' offers automatically</b>") && en["reallife_guide_tech_people"].Contains("<b>Raise everyone shown</b>")
+              && en["reallife_guide_economy_company"].Contains("<b>Match rivals' offers automatically</b>") && en["reallife_guide_tech_people"].Contains("tick people")
               && en["reallife_guide_licences"].Contains("two of your save's years"),
             "options four: the Guide's family, study, company, professionals and licences pages say each");
         Check(en != null && en["reallife_family_mom_contact_opt"] == "Mom gets in touch by herself" && en["reallife_study_opt_skill_fade"] == "Skills fade without practice"

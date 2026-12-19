@@ -292,7 +292,7 @@ namespace RealLifeOverhaul.Tech
                     }
                     if (ok)
                     {
-                        File(HiringGame.Id(candidate), s.P, day, ad.Work, true);   // a hire's role is never dropped for want of room
+                        File(HiringGame.Id(candidate), s.P, day, ad.Work, true, s.Want);   // a hire's role is never dropped for want of room
                         HiringGame.Arrived(candidate, at, s.P.Name, day);
                         seating = SeatsNew(candidate, at);   // the hour's pass gives them a desk and shifts; the note below says so
                     }
@@ -340,6 +340,7 @@ namespace RealLifeOverhaul.Tech
             p.Wage = Math.Max(a.Offer, TalentCatalogue.RateLeast);
             p.Place = ad.Place;
             p.Work = ad.Work;
+            p.Wish = s.Want;   // what they named in the interview
             p.Joined = day;
             p.LevelDay = day;
             p.ReviewDay = TalentRules.FirstReview(day, Year);
@@ -363,7 +364,7 @@ namespace RealLifeOverhaul.Tech
         /// office's waiting candidates fill the table the oldest of them is let go to make room (<paramref name="hire"/>), and those candidates, hired
         /// later, are given a role as any employee of the game's is. A file for a candidate only waiting is not made over the bound.
         /// </summary>
-        private void File(string candidateId, Profile from, int day, int work, bool hire = false)
+        private void File(string candidateId, Profile from, int day, int work, bool hire = false, int wish = -1)
         {
             if (string.IsNullOrEmpty(candidateId) || _hiring.CandidateOf(candidateId) != null)
             {
@@ -380,6 +381,7 @@ namespace RealLifeOverhaul.Tech
             Profile p = Copy(from);
             p.Id = candidateId;
             p.Work = TalentCatalogue.Clamp(work, 0, 1);
+            p.Wish = wish;
             _hiring.Candidates.Add(new CandidateFile { Id = candidateId, P = p, Day = day });
         }
 

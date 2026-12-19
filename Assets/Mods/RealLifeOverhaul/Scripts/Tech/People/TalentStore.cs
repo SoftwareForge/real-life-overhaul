@@ -31,7 +31,7 @@ namespace RealLifeOverhaul.Tech
                     .Add(p.Joined).Add(p.LevelDay).Add(p.ReviewDay).Add(p.Rating).Add(p.LowRuns).Add(p.Work).Add(p.NonCompete).Add(p.NoticeEnd).Add(p.Leaving)
                     .Add(p.CourseSkill).Add(p.CourseEnd).Add(p.Exam).Add(p.RaiseAsk).Add(p.RecognisedDay).Add(p.PoachDay).Add(p.PoachBp).Add(p.PoachBy).Place(p.Place)
                     .Add(p.Options).Add(p.Record).Add(p.Name).Add(p.Wage).Add(p.Female).Add(p.Age).Add(p.Sick).Add(p.AskEnd)
-                    .Add(p.WorkDay).Add(p.WorkHours).Add(p.PrevDay).Add(p.PrevHours).Add(p.Pinned).Add(p.PromoteEnd);
+                    .Add(p.WorkDay).Add(p.WorkHours).Add(p.PrevDay).Add(p.PrevHours).Add(p.Pinned).Add(p.PromoteEnd).Add(p.Wish);
             }
             w.Part('m');
             for (int i = 0; i < f.Moves.Count && i < MoveRules.RecordsMost; i++)
@@ -126,7 +126,8 @@ namespace RealLifeOverhaul.Tech
                     PrevDay = x.Int(-1),
                     PrevHours = Math.Max(0, x.Int()),
                     Pinned = x.Bool(),   // appended: a save from before it has nobody pinned
-                    PromoteEnd = x.Int()   // appended last: a save from before it has no clock, which starts the first day the promotion is seen open
+                    PromoteEnd = x.Int(),   // appended: a save from before it has no clock, which starts the first day the promotion is seen open
+                    Wish = x.Int(-1)   // appended last: a save from before it has no wish named
                 };
                 if (p.Id.Length > 0 && seen.Add(p.Id))
                 {

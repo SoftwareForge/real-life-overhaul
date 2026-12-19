@@ -1225,8 +1225,8 @@ internal static partial class Program
         Check(starts.Contains("seating = SeatsNew(candidate, at);") && starts.Contains("seating ? \"reallife_hire_note_started_seat\" : \"reallife_hire_note_started\"")
               && starts.Contains("HiringGame.Arrived(candidate, at, s.P.Name, day)"),
             "tech staff sources: a hire the mod's jobs board starts is noted as being seated, so its start note says a desk follows");
-        string file = MethodText(hiring, "private void File(string candidateId, Profile from, int day, int work, bool hire = false)");
-        Check(file.Contains("HiringCatalogue.CandidatesMost") && file.Contains("if (!hire)") && file.Contains("_hiring.Candidates.RemoveAt(0);") && !file.Contains(">= 64") && starts.Contains("ad.Work, true);"),
+        string file = MethodText(hiring, "private void File(string candidateId, Profile from, int day, int work, bool hire = false, int wish = -1)");
+        Check(file.Contains("HiringCatalogue.CandidatesMost") && file.Contains("if (!hire)") && file.Contains("_hiring.Candidates.RemoveAt(0);") && !file.Contains(">= 64") && starts.Contains("ad.Work, true, s.Want);"),
             "tech staff sources: the file that carries the role a hire was made for is always kept: where the office's waiting candidates fill the table, the oldest of them gives way");
 
         // the day: what is asked of the rest of the mod is asked once for a place and not for each professional, an approach's lookups only for those a rival could come for,

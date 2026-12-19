@@ -74,7 +74,7 @@ namespace RealLifeOverhaul.GameUi
         }
 
         // The copy's object at the original's place: the path below the original root, found below the copy's root.
-        private static Transform Same(Transform originalRoot, Transform original, GameObject copyRoot)
+        internal static Transform Same(Transform originalRoot, Transform original, GameObject copyRoot)
         {
             if (copyRoot == null || !original.IsChildOf(originalRoot) || original == originalRoot)
             {

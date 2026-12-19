@@ -238,7 +238,7 @@ namespace RealLifeOverhaul.Tech
             {
                 target += 80;
             }
-            target += d.Wanted ? 40 : -30;
+            target += d.Wanted ? TalentCatalogue.WantedMorale : -TalentCatalogue.UnwantedMorale;
             target += TalentCatalogue.Clamp(d.Comfort, 0, 100);
             if (p.Rating == 1)
             {
@@ -384,6 +384,11 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The arrangement a professional would like: on site, hybrid or from home (hybrid where the role cannot be done from home).</summary>
         public static Arrangement Wants(Profile p, int seed)
         {
+            if (p.Wish >= 0)
+            {
+                // named in the interview; From home comes to hybrid in a role that cannot be done from home (a later move), as the roll does
+                return p.Wish == (int)Arrangement.Remote && !p.Def.Remote ? Arrangement.Hybrid : (Arrangement)p.Wish;
+            }
             int roll = TechRandom.Mille(seed, TechRandom.Of(p.Id), 71);
             if (roll < 200)
             {
