@@ -505,7 +505,15 @@ namespace RealLifeOverhaul.Tech
 
         private void Do(System.Action act)
         {
-            UiClone.Safe(act);
+            _acting = true;
+            try
+            {
+                UiClone.Safe(act);
+            }
+            finally
+            {
+                _acting = false;
+            }
             Refresh();
         }
     }

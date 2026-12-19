@@ -23,7 +23,8 @@ namespace RealLifeOverhaul.Tech
         private DataTable _table;
         private int _tab, _wanted = -1, _page;
         private string _wantPick, _picked;
-        private bool _ready, _writing;
+        private bool _ready, _writing, _acting;   // _acting: a press runs; the director's word waits for the press's own refresh
+        private readonly PressClock _clock = new PressClock();
 
         public RolesApp(TechDirector director)
         {
@@ -105,7 +106,7 @@ namespace RealLifeOverhaul.Tech
 
         public void Changed()
         {
-            if (Showing && _ready && !_writing)
+            if (Showing && _ready && !_writing && !_acting)
             {
                 Refresh();
             }
@@ -130,6 +131,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             _writing = true;
+            _clock.Start();
             try
             {
                 for (int i = 0; i < _rows.Count; i++)
@@ -170,8 +172,15 @@ namespace RealLifeOverhaul.Tech
                         }
                     }
                 }
+                _clock.Lap(PressClock.Write);
                 box.Done();
+                _clock.Lap(PressClock.Card);
                 _table.Show(table, _rows, _picked);
+                _clock.Lap(PressClock.Table);
+                if (Meta.Dev.Verbose)
+                {
+                    TechDirector.Logger?.Info(_clock.Line("Open Roles", _rows.Count));
+                }
             }
             finally
             {

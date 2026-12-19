@@ -82,6 +82,7 @@ internal static partial class Program
         TableMarksChecks(scripts);  // rows ticked in the apps' tables, bulk actions on Staff and Cover (TableMarksChecks.cs)
         TableTickChecks(scripts);   // the game's tick boxes (TableTickChecks.cs)
         TeamLinesChecks(scripts);   // a line with its explanations under it in the white card (TeamLinesChecks.cs)
+        RolesTeamChecks(scripts);   // Open Roles › Team: the press clock, one refresh a press (RolesTeamChecks.cs)
         PickedCountChecks(scripts); // the count of people picked in My Employees (PickedCountChecks.cs)
         CityReadyRules(scripts);   // a feature away in another city, the city table, the DLC rule in the sources (CityChecks.cs)
 
