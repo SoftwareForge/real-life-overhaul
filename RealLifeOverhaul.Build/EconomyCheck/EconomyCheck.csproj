@@ -437,6 +437,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\GameUi\FilterPanelRules.cs" Link="Mod\FilterPanelRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\TeamStateRules.cs" Link="Mod\TeamStateRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\TeamBulkRules.cs" Link="Mod\TeamBulkRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\PromotionSteps.cs" Link="Mod\PromotionSteps.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\GameUi\TableRow.cs" Link="Mod\TableRow.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\GameUi\TableSpec.cs" Link="Mod\TableSpec.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\GameUi\TableWidths.cs" Link="Mod\TableWidths.cs" />

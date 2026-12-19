@@ -45357,5 +45357,19 @@
   "reallife_roles_bulk_confirm_body_cost": "It reaches {names}. It costs {cost}.",
   "reallife_roles_bulk_and": "and",
   "reallife_roles_bulk_more": "more",
-  "reallife_roles_bulk_done": "Done for {done}, {left} left out."
+  "reallife_roles_bulk_done": "Done for {done}, {left} left out.",
+  "reallife_roles_promo_rating": "Rating {have}, needs {need} (next review on day {day})",
+  "reallife_roles_promo_rating_met": "Rating {have} of {need}",
+  "reallife_roles_promo_rating_none": "No rating yet, needs {need} (first review on day {day})",
+  "reallife_roles_promo_days": "{have} of {need} days at {level}",
+  "reallife_roles_promo_skill": "Main skill {have}, needs {need}",
+  "reallife_roles_promo_top": "{level} is the highest level of this role, so there is no promotion.",
+  "reallife_roles_promo_leaving": "No promotion while they work their notice.",
+  "reallife_roles_promo_lapsed": "The last promotion lapsed unanswered. The next review on day {day} opens a new one.",
+  "reallife_roles_rise_line": "Paid {now} an hour, the going rate is {going}. A rise of {percent} makes it {after}.",
+  "reallife_roles_course_line": "{skill} {score}: a {days} day course adds {gain} points for {fee}",
+  "reallife_roles_work_effect": "Where they work only moves morale: {met} when it is what they want, {unmet} when not, a little each day.",
+  "reallife_roles_work_why_no_home": "People the game employs work in the building, so From home is not offered. It is for people on the mod's payroll: post a From-home ad to hire them.",
+  "reallife_roles_clause_effect": "A restraint clause adds {percent} to the pay, rivals approach {poach} less often, no rise or promotion for {days} days, and it stays in the contract.",
+  "reallife_roles_attention_title": "Needs you"
 }

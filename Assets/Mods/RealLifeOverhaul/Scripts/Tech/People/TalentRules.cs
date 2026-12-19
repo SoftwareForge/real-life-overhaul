@@ -238,7 +238,7 @@ namespace RealLifeOverhaul.Tech
             {
                 target += 80;
             }
-            target += d.Wanted ? 40 : -30;
+            target += d.Wanted ? TalentCatalogue.WantedMorale : -TalentCatalogue.UnwantedMorale;
             target += TalentCatalogue.Clamp(d.Comfort, 0, 100);
             if (p.Rating == 1)
             {

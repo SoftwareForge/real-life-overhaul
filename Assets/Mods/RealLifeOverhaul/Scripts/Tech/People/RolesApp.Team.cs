@@ -194,6 +194,7 @@ namespace RealLifeOverhaul.Tech
             Profile p = person.File;
             RoleDef r = p.Def;
             box.Title(person.Name);
+            WriteAttention(box, person, day, year);   // what needs the player, ticked off (Pages.cs)
             bool offer = TalentRules.OfferOpen(p, day);
             WriteWaits(box, person, day, offer);   // a rival's offer or a raise asked, with its buttons, in a card of its own (Overview.cs)
             box.Section("reallife_roles_file_sec_work");
@@ -244,7 +245,6 @@ namespace RealLifeOverhaul.Tech
         private void WriteCareer(InfoBox box, Person person, int day, int year)
         {
             Profile p = person.File;
-            RoleDef r = p.Def;
             string key = p.Id;
             box.Title(TechText.T("reallife_roles_career_title", "name", person.Name));
             int count = Roles(person);
@@ -269,25 +269,8 @@ namespace RealLifeOverhaul.Tech
             bool pinned = p.Pinned;
             InfoBox.Button(box.ButtonRow(), InfoBox.Additional, pinned ? "reallife_tech_pin_on" : "reallife_tech_pin_off", () => Do(() => _director.SetPinned(key, !pinned)));
             WriteManagerPage(box, person);   // naming them the firm's manager, or their duties and targets (Moves.cs)
-            bool promote = TalentRules.CanPromote(p, day, year, person.MainPoints);
-            box.Line(promote
-                ? TechText.Fill("reallife_roles_career_promote", "level", TechText.Level(p.Level + 1), "percent", TechText.Bp(TalentCatalogue.PromotePayBp))
-                : TechText.Fill("reallife_roles_career_no_promote", "rating", TalentCatalogue.PromoteRating.ToString(),
-                    "least", TechText.Percent(p.Level + 1 < TalentCatalogue.Levels ? TalentCatalogue.LevelSkillLeast[p.Level + 1] - 5 : 100)));
-            if (TalentRules.CanRise(p, day))
-            {
-                Transform rises = box.ButtonRow();
-                if (promote)
-                {
-                    InfoBox.Button(rises, InfoBox.Positive, "reallife_roles_button_promote", () => Do(() => _director.Promote(key)));
-                }
-                InfoBox.Button(rises, InfoBox.Additional, "reallife_roles_button_rise_3", () => Do(() => _director.GiveRise(key, 300)));
-                InfoBox.Button(rises, InfoBox.Additional, "reallife_roles_button_rise_8", () => Do(() => _director.GiveRise(key, 800)));
-            }
-            else
-            {
-                box.Note(TechText.T("reallife_wage_rested_line", "day", WageRules.NextDay(p.RecognisedDay).ToString()));
-            }
+            bool promote = WritePromotion(box, person, day, year);   // each need ticked (Pages.cs)
+            WriteRises(box, person, day, promote);
             if (p.OnCourse(day))
             {
                 box.Line(TechText.T(p.CourseSkill == 2 ? "reallife_roles_career_on_degree" : p.Exam >= 0 ? "reallife_roles_career_on_exam" : "reallife_roles_career_on_course",
@@ -295,10 +278,7 @@ namespace RealLifeOverhaul.Tech
             }
             else
             {
-                int share = TechBridges.CourseShare();   // less with the player's own academy
-                int feeA = (int)((long)Prices.At(TalentRules.CourseFee(p.A / 1000)) * share / 10000), feeB = (int)((long)Prices.At(TalentRules.CourseFee(p.B / 1000)) * share / 10000);
-                box.Line(TechText.Fill("reallife_roles_career_courses", "a", TechText.Skill(r.SkillA), "a_gain", TalentRules.CourseGain(p.A / 1000).ToString(), "a_fee", TechText.Money(feeA),
-                    "b", TechText.Skill(r.SkillB), "b_gain", TalentRules.CourseGain(p.B / 1000).ToString(), "b_fee", TechText.Money(feeB), "days", TalentCatalogue.CourseDays.ToString()));
+                WriteCourses(box, person);
                 bool degree = TechBridges.DegreeFee != null && TechBridges.DegreeFee() > 0;
                 if (degree)
                 {
@@ -384,14 +364,13 @@ namespace RealLifeOverhaul.Tech
             {
                 box.Line(TechText.Work(p.Work));
             }
-            box.Line(TechText.T(TalentRules.Content(p, _director.TalentSeed) ? "reallife_roles_contract_content" : "reallife_roles_contract_wants", "work",
-                TechText.Work((int)TalentRules.Wants(p, _director.TalentSeed))));
+            WriteArrangement(box, person);
             bool probation = TalentRules.OnProbation(p, day, year);
             long severance = TalentRules.Severance(p, day, year, p.GameWage * TalentCatalogue.WeekHours, LeaveKind.LaidOff);
             box.Line(TechText.Fill(probation ? "reallife_roles_contract_probation" : "reallife_roles_contract_terms", "notice", TalentRules.NoticeDays(p, day, year).ToString(),
                 "severance", TechText.Cents(severance), "years", TalentRules.ServiceYears(p, day, year).ToString(),
                 "until", (p.Joined + TalentCatalogue.Scaled(TalentCatalogue.ProbationDays, year)).ToString()));
-            box.Line(p.NonCompete ? TechText.T("reallife_roles_contract_clause_on") : TechText.T("reallife_roles_contract_clause_off", "percent", TechText.Bp(TalentCatalogue.NonCompeteBp)));
+            WriteClause(box, person);
             Transform buttons = box.ButtonRow();
             if (!p.NonCompete)
             {

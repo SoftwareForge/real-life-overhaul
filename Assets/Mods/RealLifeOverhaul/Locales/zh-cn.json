@@ -45357,5 +45357,19 @@
   "reallife_roles_bulk_confirm_body_cost": "涉及：{names}。花费{cost}。",
   "reallife_roles_bulk_and": "和",
   "reallife_roles_bulk_more": "其他人",
-  "reallife_roles_bulk_done": "已为{done}人完成，{left}人未包括。"
+  "reallife_roles_bulk_done": "已为{done}人完成，{left}人未包括。",
+  "reallife_roles_promo_rating": "评分{have}，需要{need}（下次评估在第{day}天）",
+  "reallife_roles_promo_rating_met": "评分{have}，需要{need}",
+  "reallife_roles_promo_rating_none": "尚无评分，需要{need}（首次评估在第{day}天）",
+  "reallife_roles_promo_days": "担任{level}{have}天，需要{need}天",
+  "reallife_roles_promo_skill": "主技能{have}，需要{need}",
+  "reallife_roles_promo_top": "{level}是该职位的最高职级，因此无法晋升。",
+  "reallife_roles_promo_leaving": "在通知期内无法晋升。",
+  "reallife_roles_promo_lapsed": "上次晋升因未答复而失效。第{day}天的下次评估会重新开放晋升。",
+  "reallife_roles_rise_line": "时薪{now}，市场薪资为{going}。加薪{percent}后为{after}。",
+  "reallife_roles_course_line": "{skill}{score}：{days}天的课程提高{gain}点，费用{fee}",
+  "reallife_roles_work_effect": "工作地点只影响士气：符合意愿时{met}，不符合时{unmet}，每天一点点。",
+  "reallife_roles_work_why_no_home": "游戏雇用的员工在楼内工作，因此不提供在家办公。在家办公适用于模组薪资名单上的人：发布在家办公的招聘广告来招聘他们。",
+  "reallife_roles_clause_effect": "竞业限制条款使薪资增加{percent}，竞争对手接触的次数减少{poach}，{days}天内不能加薪或晋升，且条款会一直保留在合同中。",
+  "reallife_roles_attention_title": "需要你处理"
 }

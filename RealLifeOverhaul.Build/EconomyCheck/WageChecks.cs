@@ -196,9 +196,9 @@ internal static partial class Program
             cleaning &= text.IndexOf("hourlyWage =", StringComparison.Ordinal) < 0 && text.IndexOf("SetWage(", StringComparison.Ordinal) < 0 && text.IndexOf("Rise(", StringComparison.Ordinal) < 0;
         }
         Check(cleaning, "wages: the cleaning service and its settings raise no wage");
-        string roles = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech", "People", "RolesApp.Team.cs"));
+        string roles = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech", "People", "RolesApp.Pages.cs"));   // the rises moved to the pages' file
         int gate = roles.IndexOf("TalentRules.CanRise(p, day)", StringComparison.Ordinal), button = roles.IndexOf("reallife_roles_button_rise_8", StringComparison.Ordinal);
-        Check(gate > 0 && button > gate && button - gate < 900, "wages: the Roles app offers the rise buttons only when a rise is due");
+        Check(gate > 0 && button > gate && button - gate < 1200, "wages: the Roles app offers the rise buttons only when a rise is due");
         string people = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech", "TechDirector.People.cs"));
         int start = people.IndexOf("private void StartPeople()", StringComparison.Ordinal), mend = people.IndexOf("MendWages();", StringComparison.Ordinal);
         Check(start > 0 && mend > start && mend - start < 1200 && people.Contains("Rested(person)") && people.Contains("WageRules.Rise(p.Wage"),

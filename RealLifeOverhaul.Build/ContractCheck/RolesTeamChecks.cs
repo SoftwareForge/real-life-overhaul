@@ -56,6 +56,36 @@ internal static partial class Program
         Check(!BulkSafe(marks.Replace("Do(() => RunBulk(", "(() => RunBulk(")), "the bulk rule rejects a bulk action that refreshes once a person");
         Check(FilterRefresh(app), "a filter click writes the card again only where it speaks of those shown (change roles) or of the ticked ones");
         Check(!FilterRefresh(app.Replace("(_page == PageMoves || (_table.Marked > 0 && _picked == null))", "true")), "the filter rule rejects a card written again on every filter click");
+        Section("Open Roles: each sub page says what its actions need, in " + scripts);
+        string pages = Read(scripts, "Tech/People/RolesApp.Pages.cs");
+        if (pages == null || team == null)
+        {
+            Check(false, "the sub pages' source is not where it was (Tech/People/RolesApp.Pages.cs, RolesApp.Team.cs)");
+            return;
+        }
+        Check(PagesSay(pages, team), "the career page ticks each need of a promotion, a rise names the wage now, the going rate and after, a course each skill's value, and the contract what work and the clause do");
+        Check(!PagesSay(pages.Replace("\"going\", TechText.Rate(going)", "\"going\", string.Empty"), team), "the pages rule rejects rises without the going rate");
+        Check(!PagesSay(pages.Replace("\"reallife_roles_work_why_no_home\"", "\"reallife_roles_work_effect\""), team), "the pages rule rejects From home missing without its reason");
+        Check(!PagesSay(pages, team.Replace("WriteAttention(box, person, day, year);", "")), "the pages rule rejects a file page without what needs the player");
+    }
+
+    private static bool PagesSay(string pages, string team)
+    {
+        string promo = Body(pages, "private bool WritePromotion(");
+        string rises = Body(pages, "private void WriteRises(");
+        string courses = Body(pages, "private void WriteCourses(");
+        string work = Body(pages, "private void WriteArrangement(");
+        string clause = Body(pages, "private void WriteClause(");
+        string seen = Body(pages, "private void WriteAttention(");
+        return promo != null && rises != null && courses != null && work != null && clause != null && seen != null
+               && promo.Contains("PromotionSteps.Of(") && Count(promo, "box.Check(") == 3
+               && rises.Contains("\"reallife_roles_rise_line\"") && rises.Contains("\"now\", TechText.Rate(paid)") && rises.Contains("\"going\", TechText.Rate(going)")
+               && rises.Contains("\"after\"") && courses.Contains("TechText.Score(p.A)") && courses.Contains("TechText.Score(p.B)") && courses.Contains("\"reallife_roles_course_line\"")
+               && work.Contains("\"reallife_roles_work_effect\"") && work.Contains("person.Game != null") && work.Contains("\"reallife_roles_work_why_no_home\"")
+               && clause.Contains("\"reallife_roles_clause_effect\"") && seen.Contains("TeamStateRules.Attention(") && seen.Contains("box.Check(")
+               && team.Contains("bool promote = WritePromotion(box, person, day, year);") && team.Contains("WriteRises(box, person, day, promote);")
+               && team.Contains("WriteCourses(box, person);") && team.Contains("WriteArrangement(box, person);") && team.Contains("WriteClause(box, person);")
+               && team.Contains("WriteAttention(box, person, day, year);");
     }
 
     private static bool BulkSafe(string marks)

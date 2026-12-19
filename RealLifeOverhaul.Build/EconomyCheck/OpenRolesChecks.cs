@@ -12,6 +12,7 @@ internal static partial class Program
         OpenRolesPanelModel(false);
         OpenRolesState();
         OpenRolesBulk();
+        OpenRolesPromotion();
     }
 
     // The state column: the most urgent first, in the owner's order, with a count of the rest that a cut never drops.
@@ -142,5 +143,42 @@ internal static partial class Program
         Check(TeamBulkRules.Names(new[] { "A", "B", "C" }, 2, "and", "more") == "A, B and 1 more" && TeamBulkRules.Names(new[] { "A", "B" }, 10, "and", "more") == "A and B"
               && TeamBulkRules.Names(new[] { "A" }, 10, "and", "more") == "A" && TeamBulkRules.Names(null, 10, "and", "more") == string.Empty,
             "roles bulk: a confirm names the people, the first ten and how many more");
+    }
+
+    // The Career page's promotion lines: each need with its figures, all met exactly when the rule opens a promotion.
+    private static void OpenRolesPromotion()
+    {
+        var rnd = new System.Random(11);
+        bool same = true;
+        int open = 0;
+        for (int i = 0; i < 200; i++)
+        {
+            int role = rnd.Next(TalentCatalogue.Roles.Length), year = rnd.Next(2) == 0 ? 365 : 120, day = 400 + rnd.Next(800);
+            Profile p = TalentRules.Make(7, i, TalentCatalogue.Roles[role].Id, rnd.Next(TalentCatalogue.Levels), 0);
+            p.Rating = 3 + rnd.Next(3);   // round each need's edge, so both answers come often
+            p.LevelDay = day - TalentCatalogue.Scaled(TalentCatalogue.PromoteDaysInLevel, year) + rnd.Next(-3, 4);
+            p.NoticeEnd = rnd.Next(8) == 0 ? day + 10 : 0;
+            p.PromoteEnd = rnd.Next(8) == 0 ? -1 : rnd.Next(3) == 0 ? day + 5 : 0;
+            int main = TalentCatalogue.LevelSkillLeast[System.Math.Min(p.Level + 1, TalentCatalogue.Levels - 1)] - 5 + rnd.Next(-2, 3);
+            bool can = TalentRules.CanPromote(p, day, year, main);
+            open += can ? 1 : 0;
+            same &= PromotionSteps.Of(p, day, year, main).All == can;
+        }
+        Check(same && open >= 20 && open <= 180, "roles promotion: the career page's needs are all met exactly when a promotion opens (200 made-up people at each need's edge, " + open + " open)");
+        Profile mid = null;
+        for (int r = 0; mid == null && r < TalentCatalogue.Roles.Length; r++)
+        {
+            mid = TalentCatalogue.Roles[r].MostLevel >= TalentCatalogue.Senior && TalentCatalogue.Roles[r].LeastLevel <= TalentCatalogue.Mid
+                ? TalentRules.Make(7, 1, TalentCatalogue.Roles[r].Id, TalentCatalogue.Mid, 0) : null;
+        }
+        mid.Rating = 3;
+        mid.LevelDay = 280;
+        mid.NoticeEnd = 0;
+        mid.PromoteEnd = 0;
+        mid.ReviewDay = 450;
+        PromotionSteps s = PromotionSteps.Of(mid, 400, 365, 48);
+        Check(!s.RatingMet && s.Rating == 3 && s.RatingNeeds == 4 && s.NextReview == 450 && s.Days == 120 && s.DaysNeed == 180 && !s.DaysMet && s.Skill == 48 && s.SkillNeeds == 50
+              && !s.SkillMet && s.LevelLeft && s.NotLeaving && s.WindowOpen && !s.All,
+            "roles promotion: a mid-level person with rating 3, 120 of 180 days and main skill 48 of 50 sees each figure");
     }
 }

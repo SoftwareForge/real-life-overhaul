@@ -45357,5 +45357,19 @@
   "reallife_roles_bulk_confirm_body_cost": "Alcança {names}. Custa {cost}.",
   "reallife_roles_bulk_and": "e",
   "reallife_roles_bulk_more": "outros",
-  "reallife_roles_bulk_done": "Feito para {done}, {left} ficaram de fora."
+  "reallife_roles_bulk_done": "Feito para {done}, {left} ficaram de fora.",
+  "reallife_roles_promo_rating": "Nota {have}, precisa de {need} (próxima avaliação no dia {day})",
+  "reallife_roles_promo_rating_met": "Nota {have} de {need}",
+  "reallife_roles_promo_rating_none": "Ainda sem nota, precisa de {need} (primeira avaliação no dia {day})",
+  "reallife_roles_promo_days": "{have} de {need} dias como {level}",
+  "reallife_roles_promo_skill": "Habilidade principal {have}, precisa de {need}",
+  "reallife_roles_promo_top": "{level} é o nível mais alto desta função, então não há promoção.",
+  "reallife_roles_promo_leaving": "Sem promoção enquanto cumpre o aviso prévio.",
+  "reallife_roles_promo_lapsed": "A última promoção expirou sem resposta. A próxima avaliação, no dia {day}, abre uma nova.",
+  "reallife_roles_rise_line": "Recebe {now} por hora, o valor de mercado é {going}. Um aumento de {percent} leva a {after}.",
+  "reallife_roles_course_line": "{skill} {score}: um curso de {days} dias soma {gain} pontos por {fee}",
+  "reallife_roles_work_effect": "O local de trabalho só mexe no moral: {met} quando é o que a pessoa quer, {unmet} quando não, um pouco a cada dia.",
+  "reallife_roles_work_why_no_home": "Quem o jogo emprega trabalha no prédio, então De casa não é oferecido. É para quem está na folha do mod: publique um anúncio de trabalho de casa para contratar.",
+  "reallife_roles_clause_effect": "Uma cláusula de não concorrência soma {percent} ao salário, rivais abordam {poach} menos vezes, sem aumento ou promoção por {days} dias, e ela fica no contrato.",
+  "reallife_roles_attention_title": "Precisa de você"
 }
