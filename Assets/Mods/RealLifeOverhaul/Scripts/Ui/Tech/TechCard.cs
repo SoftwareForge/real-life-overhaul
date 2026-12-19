@@ -36,6 +36,16 @@ namespace RealLifeOverhaul.Ui
             return this;
         }
 
+        /// <summary>A sentence that explains the one before it, indented under it.</summary>
+        public TechCard Note(string words, UiRole ink = UiRole.None)
+        {
+            if (!string.IsNullOrEmpty(words))
+            {
+                _lines.Add(UiFactLine.Note(words, ink));
+            }
+            return this;
+        }
+
         public TechCard Tick(string words, bool met)
         {
             _lines.Add(UiFactLine.Tick(words, met));

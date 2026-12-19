@@ -1810,3 +1810,13 @@ The game's My Employees ticks people for a mass action (its own tick boxes, Shif
 - Switched off by its guard or its contract part, the game's words are put back.
 
 Checks: ContractCheck `PickedCountChecks.cs` (the rules on made-up labels, forty ticks of a changing count; and the sources, each also on a broken copy). Inferred, to be seen in the game: the count's place in the drop-down, and that the label is the one shown before a mass action is chosen.
+
+## 49. A line with its explanations under it, and closer buttons (`GameUi.InfoBox.Group`, `LineGroupRules`, `ButtonRules`)
+
+The owner (19 Dec 2026): a Tech firm's team read as a wall of text, and the white card's rows of buttons stood too far apart.
+
+- **A line with its explanations (`InfoBox.LineWith`).** One text in the body's lettering: the line's label up to its colon in bold (`LineGroupRules.Lead`, the full-width colon too; a line with marks of its own before the colon, or a colon past 60 letters, is left as it is), then each explanation on a line of its own, indented (`<indent=1.6em>`, wrapped lines too), at 90% and in the note's colour, or in its own tone when it is a warning. One text, so the explanations stand close under their line and the next line keeps the card's gap.
+- **Which lines explain.** A `ViewLine` marked `Under` explains the line before it; `ViewSection.UnderAfter` counts them. The Tech firm page's team marks every need line (`SectorViews`: builders, testers, support and the curves), so each role stands with its explanations. The kit's firm page draws the same: the role in the main text and the explanations as `UiFactLine.Note`, an indented sentence in the smaller lettering (`TechCard.Note`).
+- **Rows of buttons.** A row's padding above and below its buttons is 8 (the game's row has 20): with the foot's spacing of 4, two rows stand 20 apart, as two lines of one row do. The buttons stay 80 high.
+
+Checks: ContractCheck `TeamLinesChecks.cs` (the rules on made-up lines, the card's and the firm page's sources, each on a broken copy) and `ButtonChecks.cs` (96 for a row of one line); EconomyCheck `TeamLinesChecks.cs` (every firm kind's team: need lines explain, roles do not, none left without its role; the kit's line and the kit page's source). Inferred, to be seen in the game: the indent and the note's colour on the card.

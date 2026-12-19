@@ -86,9 +86,30 @@ namespace RealLifeOverhaul.Tech
             box.Section(section.TitleKey);
             for (int i = 0; i < section.Lines.Count; i++)
             {
-                box.Line(Words(section.Lines[i]), Tone(section.Lines[i].Tone));
+                ViewLine line = section.Lines[i];
+                int under = section.UnderAfter(i);   // a role's explanations: drawn indented under it, in one text
+                if (under == 0)
+                {
+                    box.Line(Words(line), Tone(line.Tone));
+                    continue;
+                }
+                if (_underWords.Length < under)
+                {
+                    _underWords = new string[under];
+                    _underTones = new CellTone[under];
+                }
+                for (int k = 0; k < under; k++)
+                {
+                    _underWords[k] = Words(section.Lines[i + 1 + k]);
+                    _underTones[k] = Tone(section.Lines[i + 1 + k].Tone);
+                }
+                box.LineWith(Words(line), Tone(line.Tone), _underWords, _underTones, under);
+                i += under;
             }
         }
+
+        private string[] _underWords = new string[4];
+        private CellTone[] _underTones = new CellTone[4];
 
         // What a firm's page's button asks: the app's own (a new product, the contracts, close) or the director's.
         private void SectorAction(int act, string place, int arg)

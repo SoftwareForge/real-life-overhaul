@@ -247,7 +247,7 @@ namespace RealLifeOverhaul.Tech
             int builders = kind == (int)FirmKind.Design ? t.Designers : kind == (int)FirmKind.AiLab ? t.Builders + t.Ml : t.Builders;
             Line(sec, P + "team_builders_" + ((FirmKind)kind).ToString().ToLowerInvariant(), builders == 0 ? ViewTone.Bad : ViewTone.Plain, "count", fmt.Whole(builders),
                 "points", fmt.Whole(kind == (int)FirmKind.Design ? s.Crew.Design : s.Crew.Engineering));
-            Line(sec, P + "need_builders", ViewTone.Plain, "each", fmt.Whole(TeamNeedRules.BuilderEach(kind == (int)FirmKind.Design ? s.Crew.Design : s.Crew.Engineering, builders)));
+            Line(sec, P + "need_builders", ViewTone.Plain, "each", fmt.Whole(TeamNeedRules.BuilderEach(kind == (int)FirmKind.Design ? s.Crew.Design : s.Crew.Engineering, builders))).Under = true;
             if (makes)
             {
                 Line(sec, P + "team_testers", t.Testers == 0 && t.Builders >= 4 ? ViewTone.Warn : ViewTone.Plain, "count", fmt.Whole(t.Testers));
@@ -293,7 +293,7 @@ namespace RealLifeOverhaul.Tech
             string each = n.EachFigure > 0 ? plus + Pct(n.EachFigure, fmt) : fmt.Text(P + "need_tiny");
             Line(sec, n.Past ? P + "need_gain_past" : P + "need_gain", ViewTone.Plain, "who", fmt.Text(NeedWho[n.Role]), "top", plus + fmt.Mille(n.Top), "half_fig", plus + Pct(n.HalfFigure, fmt),
                 "half_count", fmt.Whole(n.HalfPeople), "full_fig", plus + Pct(n.FullFigure, fmt), "full_count", fmt.Whole(n.FullPeople), "more", fmt.Whole(n.More),
-                "count", fmt.Whole(n.Have), "each", each);
+                "count", fmt.Whole(n.Have), "each", each).Under = true;
         }
 
         // Support has a ceiling: the people its customers' tickets need.
@@ -301,15 +301,15 @@ namespace RealLifeOverhaul.Tech
         {
             if (n.Need == 0)
             {
-                Line(sec, P + "need_support_none", ViewTone.Plain);
+                Line(sec, P + "need_support_none", ViewTone.Plain).Under = true;
             }
             else if (n.More > 0)
             {
-                Line(sec, P + "need_support_more", ViewTone.Warn, "more", fmt.Whole(n.More), "need", fmt.Whole(n.Need));
+                Line(sec, P + "need_support_more", ViewTone.Warn, "more", fmt.Whole(n.More), "need", fmt.Whole(n.Need)).Under = true;
             }
             else
             {
-                Line(sec, P + "need_support_met", ViewTone.Plain, "need", fmt.Whole(n.Need), "spare", fmt.Whole(n.Spare));
+                Line(sec, P + "need_support_met", ViewTone.Plain, "need", fmt.Whole(n.Need), "spare", fmt.Whole(n.Spare)).Under = true;
             }
         }
 
@@ -323,15 +323,15 @@ namespace RealLifeOverhaul.Tech
             TesterNeed n = TeamNeedRules.Testers(s.Crew, s.Team, s.Focus);
             if (n.Points <= 0)
             {
-                Line(sec, P + "need_testers_none", ViewTone.Plain);
+                Line(sec, P + "need_testers_none", ViewTone.Plain).Under = true;
             }
             else if (n.More > 0)
             {
-                Line(sec, P + "need_testers_more", ViewTone.Plain, "made", fmt.Whole(n.Made), "fixed", fmt.Whole(n.Fixed), "people", fmt.Whole(n.People), "more", fmt.Whole(n.More));
+                Line(sec, P + "need_testers_more", ViewTone.Plain, "made", fmt.Whole(n.Made), "fixed", fmt.Whole(n.Fixed), "people", fmt.Whole(n.People), "more", fmt.Whole(n.More)).Under = true;
             }
             else
             {
-                Line(sec, P + "need_testers_met", ViewTone.Plain, "made", fmt.Whole(n.Made), "fixed", fmt.Whole(n.Fixed));
+                Line(sec, P + "need_testers_met", ViewTone.Plain, "made", fmt.Whole(n.Made), "fixed", fmt.Whole(n.Fixed)).Under = true;
             }
         }
 

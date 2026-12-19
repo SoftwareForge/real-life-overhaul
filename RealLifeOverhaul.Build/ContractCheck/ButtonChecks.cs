@@ -77,10 +77,10 @@ internal static partial class Program
         Check(wide.Lines == 2 && wide.Line[1] == 0 && wide.Line[2] == 0 && wide.Line[3] == 1 && wide.W[1] >= 300f - Near && wide.W[0] >= 160f - Near,
             "four buttons of different widths: those that fit stay on the first line, each with at least its own need, the widest wraps");
 
-        Check(ButtonRules.RowHeight(1) == 120f && ButtonRules.RowHeight(2) == 220f && ButtonRules.RowHeight(0) == 0f && ButtonRules.Block(3) == 280f,
-            "a row is the game's 120 high for one line, 100 more for each further line, nothing when it shows no button");
-        Check(ButtonRules.Top(120f, 1, 0) == 20f && ButtonRules.Top(220f, 2, 1) == 120f && ButtonRules.Top(80f, 1, 0) == 0f && ButtonRules.Top(40f, 1, 0) == 0f,
-            "a line stands 20 under the row's top as in the game's row, the next one 100 lower; a row of the buttons' own height (the top bar's) holds them at its top");
+        Check(ButtonRules.RowHeight(1) == 96f && ButtonRules.RowHeight(2) == 196f && ButtonRules.RowHeight(0) == 0f && ButtonRules.Block(3) == 280f,
+            "a row is 96 high for one line (8 above and below, two rows 20 apart in a column of 4), 100 more for each further line, nothing when it shows no button");
+        Check(ButtonRules.Top(96f, 1, 0) == 8f && ButtonRules.Top(196f, 2, 1) == 108f && ButtonRules.Top(80f, 1, 0) == 0f && ButtonRules.Top(40f, 1, 0) == 0f,
+            "a line stands 8 under the row's top, the next one 100 lower; a row of the buttons' own height (the top bar's) holds them at its top");
         Check(ButtonRules.Need(283f) == 363f && ButtonRules.Need(10f) == ButtonRules.Least && ButtonRules.Need(float.NaN) == ButtonRules.Least && ButtonRules.Need(-5f) == ButtonRules.Least,
             "a button needs its words and 80 beside them, never under 160, and no words when they cannot be measured");
     }

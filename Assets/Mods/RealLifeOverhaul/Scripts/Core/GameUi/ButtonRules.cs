@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.GameUi
     {
         public const float Gap = 20f;          // canvas pixels between two buttons and two lines: the game's row (MyEmployees' Buttons, spacing 20)
         public const float Height = 80f;       // canvas pixels: the game's action button (PositiveActionButton, 80 high)
-        public const float RowPadding = 20f;   // canvas pixels above and below the buttons: the game's row is 120 high for buttons of 80
+        public const float RowPadding = 8f;    // canvas pixels above and below the buttons (the game's row has 20): with the column's 4, two rows stand 20 apart
         public const float TextRoom = 80f;     // canvas pixels beside a button's words: the game's text stands 20 in from each side, and 20 of air a side
         public const float Least = 160f;       // canvas pixels: the narrowest button, so "OK" is no stub
 
@@ -56,7 +56,7 @@ namespace RealLifeOverhaul.GameUi
             return lines > 0 ? lines * Height + (lines - 1) * Gap : 0f;
         }
 
-        /// <summary>The height a row asks for: the game's 120 for one line, nothing for none.</summary>
+        /// <summary>The height a row asks for: 96 for one line, nothing for none.</summary>
         public static float RowHeight(int lines)
         {
             return lines > 0 ? Block(lines) + 2f * RowPadding : 0f;
