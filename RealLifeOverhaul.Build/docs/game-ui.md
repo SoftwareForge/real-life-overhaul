@@ -1006,7 +1006,9 @@ Proven: all of it, from the game's code. Not seen in a running game.
   screen to nobody and still take the clicks. The menu only switches its canvas off, so the window must close with it
   (`GlobalEvents.onFullMenuToggle`), or it counts as open (`TravelList.AnyOpen`) without hearing the cancel key
   (`Economy/Logistics/TripsPage`). The pricing strategy's list on the Pricing Managers page does the same through
-  `GameUi/MenuStand` (`Stand` before `Open`, `PutBack` from its closing, section 40).
+  `GameUi/MenuStand` (`Stand` before `Open`, `PutBack` from its closing, section 40). The hiring interview, a scene's
+  window, stands the same way through `MenuStand.Stand(list, move)` with `SceneList.MoveTo` as the move, so the scene kit
+  follows it there and back (`Tech/Hiring/InterviewMeeting`).
 - **One button of a kind to a row.** `InfoBox.Button(row, kind, ...)` shows the row's own button of that kind: two
   calls with the same kind on one row are one button with the second's word and click. A second action of a kind
   is a second `ButtonRow()`. Lines added after a row come under it.

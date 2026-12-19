@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Tech
     /// <summary>
     /// An interview in the game's own list window (<see cref="TravelList"/> through a <see cref="SceneDesk"/>; on the RLO
     /// interface the conversation, and the decision card at its end), the player standing still until it is over. Clicks do it all; the director checks once a second that the window is still there.
+    /// Compact as the pricing strategy's list, it stands on the full menu's canvas over Open Roles, and Open Roles is there after it: the Applicants tab, the same person picked.
     /// </summary>
     internal sealed class InterviewMeeting
     {
@@ -19,7 +20,13 @@ namespace RealLifeOverhaul.Tech
         private const float InputDelay = 0.4f;   // seconds before a click on a new page counts
         private const int Leave = 10, Close = 11;
         private const string ButtonAsk = "reallife_hire_meet_ask";
-        private const string ButtonDo = "reallife_hire_meet_do";
+        private const string ButtonEnd = "reallife_hire_meet_end";       // short words: the row says what it ends
+        private const string ButtonClose = "reallife_hire_meet_close";
+        private const float RowHeight = 76f;     // a question's row, its line beside its name
+        private const float InfoRoom = 120f;     // what was said, how they took it, and the progress under the headline
+        private const float NoteLine = 46f;      // a line of the summary
+        private const int NoteChars = 110;       // characters of the summary on one line
+        private const float Least = 520f, Margin = 60f;   // the window's least height, and its room from the canvas's edges
 
         private static readonly string[] TopicKeys =
         {
@@ -33,7 +40,8 @@ namespace RealLifeOverhaul.Tech
         };
 
         private readonly TechDirector _director;
-        private readonly SceneDesk _window = new SceneDesk("RealLifeOverhaul Interview", 1250f, 150f);
+        private readonly SceneDesk _window = new SceneDesk("RealLifeOverhaul Interview", 1250f, RowHeight) { OneLine = true, InfoHeight = InfoRoom };
+        private readonly MenuStand _stood = new MenuStand();
         private readonly Action<int> _onPick;
         private readonly Action _onClosed;
 
@@ -69,12 +77,7 @@ namespace RealLifeOverhaul.Tech
             _asked = 0;
             _over = false;
             _heard = TechText.T("reallife_hire_meet_opening", "name", s.P.Name);
-            Active = true;
-            UIs uis = InstanceBehavior<UIs>.Instance;
-            if (uis != null && uis.fullMenu != null && FullMenu.IsOpen)
-            {
-                uis.fullMenu.Toggle(false);
-            }
+            Active = true;   // the full menu stays open: the window stands over Open Roles (Open)
             if (!Show())
             {
                 Active = false;
@@ -105,16 +108,18 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 string detail = TechText.T(TopicDetailKeys[t]);
-                list.Add(t, TechText.T(TopicKeys[t]), detail, ButtonAsk, true, list.HeightFor(detail.Length, true));
+                list.Add(t, TechText.T(TopicKeys[t]), detail, ButtonAsk, true);
             }
             string leave = TechText.T("reallife_hire_meet_leave_detail");
-            list.Add(Leave, TechText.T("reallife_hire_meet_leave"), leave, ButtonDo, true, list.HeightFor(leave.Length, true));
+            list.Add(Leave, TechText.T("reallife_hire_meet_leave"), leave, ButtonEnd, true);
             Open(list);
             return true;
         }
 
         private void Open(SceneList list)
         {
+            list.Stand(_stood);
+            list.FitHeight(Least, Margin);   // on the canvas it stands on
             list.Open(_onPick, _onClosed);
             list.ScrollToTop();
             list.Locked = true;
@@ -197,8 +202,9 @@ namespace RealLifeOverhaul.Tech
                 "ask", (_a.Revealed & HiringRules.RevealAsk) != 0 ? TechText.Rate(_s.Ask) : TechText.T("reallife_hire_unknown"));
             list.Begin(Title, TechText.T("reallife_hire_meet_over"));
             list.Moment(TechText.T("reallife_hire_meet_over"), UiIcon.IdBadge, _s.P.Name);
-            list.AddNote(_s.P.Name, body, list.HeightFor((int)(body.Length * 1.3f), false));
-            list.Add(Close, TechText.T("reallife_hire_meet_close"), TechText.T("reallife_hire_meet_close_detail"), ButtonDo, true);
+            int lines = Math.Max(1, (_s.P.Name.Length + body.Length + NoteChars - 1) / NoteChars);
+            list.AddNote(_s.P.Name, body, NoteLine * lines - (lines > 1 ? 10f : 0f));
+            list.Add(Close, TechText.T("reallife_hire_meet_close"), TechText.T("reallife_hire_meet_close_detail"), ButtonClose, true);
             _over = true;
             Open(list);
             _director.Changed();
@@ -207,6 +213,7 @@ namespace RealLifeOverhaul.Tech
         // The player closed the window: the interview ends as they left it.
         private void Closed()
         {
+            _stood.PutBack();
             if (Active && !_leaving)
             {
                 Free(true);
@@ -216,9 +223,19 @@ namespace RealLifeOverhaul.Tech
         // Another of the game's windows took its place: cut short, not held.
         public void Watch()
         {
-            if (Active && !_window.OpenFor(this))
+            if (!Active)
+            {
+                return;
+            }
+            if (!_window.OpenFor(this))
             {
                 Free(false);
+                return;
+            }
+            // The game's menu closed by its cancel key over the locked window: the window back on the HUD's canvas, and the interview goes on.
+            if (_stood.OnMenu && !FullMenu.IsOpen)
+            {
+                _stood.PutBack();
             }
         }
 
@@ -265,6 +282,10 @@ namespace RealLifeOverhaul.Tech
             if (held)
             {
                 Notifications.Show(NotificationType.Info, "reallife_hire_note_interviewed", TechDirector.Data("name", _s != null ? _s.P.Name : "?"), 6f, null, null, false, false);
+                if (!FullMenu.IsOpen && _a != null)
+                {
+                    _director.OpenRoles(TechDirector.TabApplicants, RolesApp.ApplicantRow + _a.Id);   // the next step (an offer, another interview) is there
+                }
             }
         }
 
