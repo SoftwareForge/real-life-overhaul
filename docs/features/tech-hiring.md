@@ -84,6 +84,11 @@ A player's lawyers at a law firm lost satisfaction every day (16 Dec 2026). The 
 
 The hiring is the player's own: nothing is sent, and a rush is the player's own money at the player's own business (headquarters is found through `GoingPublic.Mine`). Nothing in it differs between machines: the price is a fixed share of a fee, with no roll.
 
+## The interview window
+
+- **Over Open Roles** (`InterviewMeeting`). The interview from an applicant's page no longer closes the full menu: its window stands on the menu's canvas (`MenuStand.Stand(list, move)`, moved by `SceneList.MoveTo` so the RLO interface's scene follows) and goes back to the HUD's when it closes. After the last step Open Roles is still there, on the Applicants tab with the same person picked, so the offer or the next interview is one click away. Where the menu is gone by then, `OpenRoles(TabApplicants, ApplicantRow + id)` opens it so. The game's cancel key over the locked window closes the full menu: the window is put back on the HUD within a second (`Watch`) and the interview goes on.
+- **Compact**, as the pricing strategy's list: rows of 76 with their line beside the question (`SceneDesk { OneLine, InfoHeight }`), room under the headline for what was said, how they took it and the progress, and the window as tall as its rows (`SceneList.FitHeight`, after it stands, before it opens). The buttons say **Ask**, **End** and **Close**; the close's line says it goes back to Open Roles.
+
 ## Cost
 
 Nothing per frame. A rush is a click: one pass over the player's ads (twelve job ads and the searches, a few dozen records at most) when the Search tab is drawn, and one payment.
@@ -92,7 +97,9 @@ Nothing per frame. A rush is a click: one pass over the player's ads (twelve job
 
 `EconomyCheck --search-rush` (`SearchRushChecks.cs`, also in the full run): the price and its edges; which searches can be rushed; that a rush only ever brings a search forward, to tomorrow, by the days it saved, and never twice; that a rushed senior and crew search deliver by the day's own rules; that no rival or startup holds a search; the sources (one place decides, paid before the day moves, the question on every page, the kit's list of a search's candidates); the option, the money's key, the test, the Guide's figure and the texts; and, in all eleven languages, the names the texts send the reader to: the Guide's page on hiring bolds Open Roles' Jobs, Applicants and Search tabs, the Hire technicians button and the Infra tab as the language's own texts of them (and no other name), and the option's tip, the test's notice and What's new's sentence name Open Roles and its Search tab as the screen does (StandardCheck's RLO-TXT-013 reads the Guide's bold names in English only).
 
+`InterviewWindowChecks.cs` (in the full run): the interview window's compact shape, its standing on the full menu through the scene kit's move and back, Open Roles after it on the Applicants tab with the person picked, the window given back to the HUD when the menu closes over it, and the short button words in every language, each with a broken copy that must be found.
+
 ## Not seen in the game
 
-Everything above is built and checked offline. Not seen in play: the line and button on a search's page, the question box, the band on the RLO interface and a search firm's candidates in its Applicants tab.
+Everything above is built and checked offline. Not seen in play: the line and button on a search's page, the question box, the band on the RLO interface and a search firm's candidates in its Applicants tab. Nor the interview window over Open Roles: its heights are worked out, not measured, and the scene's place on the menu's canvas on the RLO interface is inferred.
 - The firm's manager on duty also answers the game's own rival offers to the firm's professionals, by the ceiling of the sector's own offers (`TechDirector.GameOfferDesk`), and a professional who asked for a raise and has an offer open has the offer answered first. The week says how many were lost to an offer and why. The sector's own approach is 2 per mille a day (one in about 500 days for a senior of average mood), 50 seniors giving about 0.7 offers a week; it was 6, which gave 2.1.

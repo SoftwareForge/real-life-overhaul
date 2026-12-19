@@ -14,6 +14,7 @@ internal static partial class Program
         TechPitchCounted();
         TechUtilitiesGuarded();
         TechInterviewEnds();
+        TechInterviewWindow();   // InterviewWindowChecks.cs
         LawyerRate();   // LawyerRateChecks.cs
     }
 
