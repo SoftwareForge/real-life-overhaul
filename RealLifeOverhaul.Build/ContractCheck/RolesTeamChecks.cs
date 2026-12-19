@@ -28,6 +28,34 @@ internal static partial class Program
         Check(RolesOnce(app, team), "a press in Open Roles refreshes once: the director's word while the press acts waits for the press's own refresh");
         Check(!RolesOnce(app.Replace("!_acting", "true"), team), "the once rule rejects a press that refreshes twice");
         Check(!RolesOnce(app, team.Replace("_acting = false;", "")), "the once rule rejects a press that never lets the director refresh again");
+
+        Section("the selector: a pick written after the game's own pick, in " + scripts);
+        string drop = Read(scripts, "Core/GameUi/SelectorDrop.cs");
+        string late = Read(scripts, "Core/GameUi/SelectorDrop.Late.cs");
+        if (drop == null || late == null)
+        {
+            Check(false, "the selector's sources are not where they were (Core/GameUi/SelectorDrop.cs, SelectorDrop.Late.cs)");
+            return;
+        }
+        Check(PickLater(drop, late), "a pick from the game's list is told to the page once, after the game's SelectOption has returned (the page is not rebuilt inside it)");
+        Check(!PickLater(drop.Replace("Later(i);", "_changed?.Invoke(i);"), late), "the pick rule rejects a page rebuilt inside the game's pick");
+        Check(!PickLater(drop, late.Replace("_pending = -1;", "")), "the pick rule rejects a pick told every frame");
+        Check(!PickLater(drop, late.Replace("call = _pendingCall;", "call = _changed;")), "the pick rule rejects a pick told to a page written after it");
+    }
+
+    private static bool PickLater(string drop, string late)
+    {
+        string picked = Body(drop, "private void Picked(int i)");
+        string later = Body(late, "private void Later(int i)");
+        string frame = Body(late, "private IEnumerator Tell()");
+        if (picked == null || later == null || frame == null)
+        {
+            return false;
+        }
+        int cleared = frame.IndexOf("_pending = -1;", System.StringComparison.Ordinal);
+        int told = frame.IndexOf("call(", System.StringComparison.Ordinal);
+        return picked.Contains("Later(i);") && !picked.Contains("_changed?.Invoke(") && later.Contains("_pendingCall = _changed;")
+               && frame.Contains("call = _pendingCall;") && cleared >= 0 && cleared < told && frame.Contains("UiClone.Safe(") && frame.Contains("yield return null;") && later.Contains("StartCoroutine(");
     }
 
     private static bool RolesClocked(string app)
