@@ -130,7 +130,8 @@ namespace RealLifeOverhaul.Tech
             }
             PlanBulk(act, day, year, cert);
             string count = _bulk.Reached.ToString();
-            box.Line(act == TeamBulk.Wish || act == TeamBulk.LayOff ? TechText.T("reallife_roles_bulk_reach_free", "count", count)
+            box.Line(act == TeamBulk.Wish ? TechText.T("reallife_roles_bulk_reach_free", "count", count)
+                : act == TeamBulk.LayOff ? TechText.Fill("reallife_roles_bulk_reach_severance", "count", count, "cost", TechText.Cents(_bulk.Cost))
                 : act == TeamBulk.Promote || act == TeamBulk.Clause ? TechText.Fill("reallife_roles_bulk_reach_month", "count", count, "cost", TechText.Cents(_bulk.Cost))
                 : TechText.Fill("reallife_roles_bulk_reach", "count", count, "cost", TechText.Cents(_bulk.Cost)));
             string left = LeftWords(_bulk, null);
@@ -157,7 +158,7 @@ namespace RealLifeOverhaul.Tech
             {
                 Person person = _director.PersonOf(_markedIds[i]);
                 TeamBulkWhy why = person == null ? TeamBulkWhy.Gone : TeamBulkRules.Why(act, person.File, day, year, person.MainPoints, cert, seed);
-                long cost = why == TeamBulkWhy.None ? CostOf(act, person, cert, month) : 0;
+                long cost = why == TeamBulkWhy.None ? CostOf(act, person, cert, month, day, year) : 0;
                 _bulk.Add(why == TeamBulkWhy.None, why, cost, !_table.Shows(TeamRow + _markedIds[i]));
                 if (why == TeamBulkWhy.None)
                 {
@@ -167,8 +168,8 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // Cents: a course's or an exam's fee now; a promotion's or a clause's extra pay a month.
-        private static long CostOf(TeamBulk act, Person person, int cert, int month)
+        // Cents: a course's or an exam's fee now; a promotion's or a clause's extra pay a month; a lay-off's severance (paid when they go, as the Contract page says).
+        private static long CostOf(TeamBulk act, Person person, int cert, int month, int day, int year)
         {
             Profile p = person.File;
             switch (act)
@@ -183,6 +184,8 @@ namespace RealLifeOverhaul.Tech
                     PayOf(person, out int paid, out int going);
                     int bp = act == TeamBulk.Promote ? TalentCatalogue.PromotePayBp : TalentCatalogue.NonCompeteBp;
                     return RivalMatchRules.Monthly((long)paid * bp / 10000, month);
+                case TeamBulk.LayOff:
+                    return TalentRules.Severance(p, day, year, p.GameWage * TalentCatalogue.WeekHours, LeaveKind.LaidOff);
                 default:
                     return 0;
             }
@@ -195,6 +198,7 @@ namespace RealLifeOverhaul.Tech
             if (act == TeamBulk.Rise)
             {
                 PlanBulk(TeamBulk.Rise, day, GameCalendar.DaysPerYear, -1);
+                KeepRaised(arg);   // the card's plan also leaves out those at the cap
             }
             else
             {
@@ -212,9 +216,22 @@ namespace RealLifeOverhaul.Tech
             }
             string names = TeamBulkRules.Names(_bulkNames, NamesShown, TechText.T("reallife_roles_bulk_and"), TechText.T("reallife_roles_bulk_more"));
             string title = TechText.Fill("reallife_roles_bulk_confirm_title", "action", TechText.T(SectionKey(act)), "count", ids.Count.ToString());
-            string body = act == TeamBulk.LayOff ? TechText.T("reallife_roles_bulk_confirm_body", "names", names)
-                : TechText.Fill("reallife_roles_bulk_confirm_body_cost", "names", names, "cost", TechText.Cents(cost));
-            GameConfirm.Show(title, body, () => UiClone.Safe(() => Do(() => RunBulk(act, ids, arg))), null, null, null, true, false);
+            string body = TechText.Fill("reallife_roles_bulk_confirm_body_cost", "names", names, "cost", TechText.Cents(cost));
+            GameConfirm.Show(title, body, () => UiClone.Safe(() => Do(() => RunBulk(act, ids, arg))), null, null, null, true, act == TeamBulk.LayOff);
+        }
+
+        // Only those a rise of bp would raise: the rest stand at the cap of WageRules, as the card's plan leaves them out.
+        private void KeepRaised(int bp)
+        {
+            for (int i = _bulkIds.Count - 1; i >= 0; i--)
+            {
+                Person person = _director.PersonOf(_bulkIds[i]);
+                if (person == null || !TechDirector.RaiseReaches(person, bp))
+                {
+                    _bulkIds.RemoveAt(i);
+                    _bulkNames.RemoveAt(i);
+                }
+            }
         }
 
         // The director's one-person action for each; one refused (no money left, the rule) is counted with those left out, and once the money is
@@ -232,13 +249,7 @@ namespace RealLifeOverhaul.Tech
             }
             else
             {
-                bool broke = false;
-                for (int i = 0; i < ids.Count; i++)
-                {
-                    bool ok = !broke && RunOne(act, ids[i], arg);
-                    broke |= !ok && (act == TeamBulk.CourseA || act == TeamBulk.CourseB || act == TeamBulk.Exam);
-                    done.Add(ok, ok ? TeamBulkWhy.None : TeamBulkWhy.Refused, 0, false);
-                }
+                TeamBulkRules.Run(ids, TeamBulkRules.Money(act), id => RunOne(act, id, arg), done);
             }
             _marksNote = TechText.Fill("reallife_roles_bulk_done", "done", done.Reached.ToString(), "left", (_markedIds.Count - done.Reached).ToString());
         }

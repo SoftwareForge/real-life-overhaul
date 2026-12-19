@@ -386,7 +386,8 @@ namespace RealLifeOverhaul.Tech
         {
             if (p.Wish >= 0)
             {
-                return (Arrangement)p.Wish;   // named in the interview
+                // named in the interview; From home comes to hybrid in a role that cannot be done from home (a later move), as the roll does
+                return p.Wish == (int)Arrangement.Remote && !p.Def.Remote ? Arrangement.Hybrid : (Arrangement)p.Wish;
             }
             int roll = TechRandom.Mille(seed, TechRandom.Of(p.Id), 71);
             if (roll < 200)

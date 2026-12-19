@@ -33,6 +33,7 @@ namespace RealLifeOverhaul.GameUi
         private readonly List<Toggle> _toggles = new List<Toggle>(16);
         private readonly List<TMP_Text> _labels = new List<TMP_Text>(16);
         private readonly List<int> _groupOf = new List<int>(16), _indexOf = new List<int>(16);
+        private static bool _missing, _described;   // the game's panel was not as expected (said once, not looked for again); its hierarchy logged
 
         /// <summary>
         /// The copy's panel, taken from <paramref name="rootCopy"/> (a sleeping copy of <paramref name="myEmployees"/> with its
@@ -40,6 +41,10 @@ namespace RealLifeOverhaul.GameUi
         /// </summary>
         internal static TableFilterPanel Take(GameObject myEmployees, GameObject rootCopy)
         {
+            if (_missing)
+            {
+                return null;   // said already; every app shell is built from the same game frame
+            }
             try
             {
                 var app = myEmployees != null ? myEmployees.GetComponent<MyEmployees>() : null;
@@ -62,6 +67,7 @@ namespace RealLifeOverhaul.GameUi
                 if (prefab == null || content == null || label == null || right == null || panel == null || button == null || group == null || badge == null
                     || !group.IsChildOf(panel))
                 {
+                    _missing = true;
                     UiClone.Fallback("the game's employee filter panel is not built as expected (panel " + (panel != null) + ", funnel " + (button != null) + ", group "
                                      + (group != null) + ", switch " + (prefab != null) + "), so the tables keep their drop-downs");
                     return null;
@@ -78,12 +84,14 @@ namespace RealLifeOverhaul.GameUi
                 };
                 if (made._labelPath == null || made._contentPath == null || !made.TakeSwitch(prefab))
                 {
+                    _missing = true;
                     UiClone.Fallback("the game's filter categories or switches are not built as expected, so the tables keep their drop-downs");
                     return null;
                 }
                 made.Trim(root, controller, rootCopy);
-                if (Meta.Dev.Verbose)
+                if (Meta.Dev.Verbose && !_described)
                 {
+                    _described = true;
                     AppShell.Logger?.Info("Game UI: the employee filter panel taken: " + Describe(panel, 2) + "; funnel " + Describe(button, 0));
                 }
                 if (!button.IsChildOf(panel))
@@ -101,6 +109,7 @@ namespace RealLifeOverhaul.GameUi
             catch (Exception e)
             {
                 AppShell.Logger?.Error(e);
+                _missing = true;
                 UiClone.Fallback("the game's employee filter panel could not be taken, so the tables keep their drop-downs");
                 return null;
             }

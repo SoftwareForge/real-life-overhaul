@@ -54,6 +54,9 @@ internal static partial class Program
         Check(!BulkSafe(marks.Replace("GameConfirm.Show(", "Skip(")), "the bulk rule rejects a lay-off or a payment without its question");
         Check(!BulkSafe(marks.Replace("TeamBulkRules.Names(", "string.Join(\", \", ")), "the bulk rule rejects a question that does not name them as the rules do");
         Check(!BulkSafe(marks.Replace("Do(() => RunBulk(", "(() => RunBulk(")), "the bulk rule rejects a bulk action that refreshes once a person");
+        Check(!BulkSafe(marks.Replace("TalentRules.Severance(", "Severance0(")), "the bulk rule rejects a lay-off that does not name the severance");
+        Check(!BulkSafe(marks.Replace("true, act == TeamBulk.LayOff)", "true, false)")), "the bulk rule rejects a lay-off question not marked as one");
+        Check(!BulkSafe(marks.Replace("TechDirector.RaiseReaches(", "Reaches0(")), "the bulk rule rejects a rise question naming people the rise does not reach");
         Check(FilterRefresh(app), "a filter click writes the card again only where it speaks of those shown (change roles) or of the ticked ones");
         Check(!FilterRefresh(app.Replace("(_page == PageMoves || (_table.Marked > 0 && _picked == null))", "true")), "the filter rule rejects a card written again on every filter click");
         Section("Open Roles: each sub page says what its actions need, in " + scripts);
@@ -67,6 +70,10 @@ internal static partial class Program
         Check(!PagesSay(pages.Replace("\"going\", TechText.Rate(going)", "\"going\", string.Empty"), team), "the pages rule rejects rises without the going rate");
         Check(!PagesSay(pages.Replace("\"reallife_roles_work_why_no_home\"", "\"reallife_roles_work_effect\""), team), "the pages rule rejects From home missing without its reason");
         Check(!PagesSay(pages, team.Replace("WriteAttention(box, person, day, year);", "")), "the pages rule rejects a file page without what needs the player");
+        string rows = Read(scripts, "Tech/People/RolesApp.TeamRows.cs") ?? string.Empty;
+        const string fallback = "_shell != null && _shell.FilterPanel != null ? RolesColumns.Team : RolesColumns.TeamWithoutPanel";
+        Check(rows.Contains(fallback), "without the game's panel the Team table keeps its old drop-down of states");
+        Check(!rows.Replace(fallback, "RolesColumns.Team").Contains(fallback), "the fallback rule rejects a Team table that always asks for the panel");
     }
 
     private static bool PagesSay(string pages, string team)
@@ -94,7 +101,9 @@ internal static partial class Program
         string run = Body(marks, "private void RunBulk(");
         string plan = Body(marks, "private void PlanBulk(");
         string one = Body(marks, "private bool RunOne(");
-        return ask != null && run != null && plan != null && one != null && plan.Contains("_director.PersonOf(") && plan.Contains("TeamBulkWhy.Gone")
+        string cost = Body(marks, "private static long CostOf(");
+        return ask != null && run != null && plan != null && one != null && cost != null && cost.Contains("TalentRules.Severance(") && ask.Contains("true, act == TeamBulk.LayOff)")
+               && !ask.Contains("\"reallife_roles_bulk_confirm_body\"") && marks.Contains("TechDirector.RaiseReaches(") && run.Contains("TeamBulkRules.Run(") && plan.Contains("_director.PersonOf(") && plan.Contains("TeamBulkWhy.Gone")
                && ask.Contains("GameConfirm.Show(") && ask.Contains("TeamBulkRules.Names(") && ask.Contains("Do(() => RunBulk(")
                && one.Contains("_director.LetGo(") && run.Contains("TeamBulkWhy.Refused") && run.Contains("RunOne(") && Count(marks, "_director.LetGo(") == 1;
     }

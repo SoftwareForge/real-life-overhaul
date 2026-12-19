@@ -132,15 +132,17 @@ internal static partial class Program
             hybrid &= TeamBulkRules.Target(wantsHome, seed) != (int)Arrangement.Remote;
         }
         Check(hybrid, "roles bulk: one the game employs is never set to work from home; their wish comes to hybrid");
-        var plan = new TeamBulkPlan();
-        plan.Add(true, TeamBulkWhy.None, 100, false);
-        plan.Add(true, TeamBulkWhy.None, 100, true);
-        plan.Add(true, TeamBulkWhy.None, 100, false);
-        plan.Add(false, TeamBulkWhy.Rested, 0, false);
-        plan.Add(true, TeamBulkWhy.None, 100, false);
-        plan.Refuse(100);
-        Check(plan.Reached == 3 && plan.Hidden == 1 && plan.Left == 2 && plan.Cost == 300 && plan.Reason(TeamBulkWhy.Rested) == 1 && plan.Reason(TeamBulkWhy.Refused) == 1,
-            "roles bulk: one refused when it ran (no money left) is counted with those left out, its cost taken off");
+        // the run itself: a payment refused (no money left) ends the asking for the rest, a rule's refusal does not
+        var asked = new List<string>();
+        var money = new TeamBulkPlan();
+        TeamBulkRules.Run(new[] { "a", "b", "c", "d", "e", "f" }, true, id => { asked.Add(id); return asked.Count < 3; }, money);
+        int moneyAsked = asked.Count;
+        asked.Clear();
+        var rule = new TeamBulkPlan();
+        TeamBulkRules.Run(new[] { "a", "b", "c", "d", "e", "f" }, false, id => { asked.Add(id); return id != "c"; }, rule);
+        Check(money.Reached == 2 && money.Reason(TeamBulkWhy.Refused) == 4 && moneyAsked == 3 && rule.Reached == 5 && rule.Reason(TeamBulkWhy.Refused) == 1 && asked.Count == 6
+              && TeamBulkRules.Money(TeamBulk.CourseA) && TeamBulkRules.Money(TeamBulk.Exam) && !TeamBulkRules.Money(TeamBulk.Promote) && !TeamBulkRules.Money(TeamBulk.LayOff),
+            "roles bulk: once a course or an exam is refused for money the rest are counted refused without asking; a rule's refusal leaves the rest asked");
         Check(TeamBulkRules.Names(new[] { "A", "B", "C" }, 2, "and", "more") == "A, B and 1 more" && TeamBulkRules.Names(new[] { "A", "B" }, 10, "and", "more") == "A and B"
               && TeamBulkRules.Names(new[] { "A" }, 10, "and", "more") == "A" && TeamBulkRules.Names(null, 10, "and", "more") == string.Empty,
             "roles bulk: a confirm names the people, the first ten and how many more");
@@ -198,6 +200,13 @@ internal static partial class Program
             kept &= TalentRules.Wants(p, seed) == Arrangement.Remote;
         }
         Check(kept && rolled, "roles wish: a named wish is what they want whatever the seed; without one the old roll stands");
+        Profile moved = null;
+        for (int r = 0; moved == null && r < TalentCatalogue.Roles.Length; r++)
+        {
+            moved = !TalentCatalogue.Roles[r].Remote ? TalentRules.Make(7, 1, TalentCatalogue.Roles[r].Id, 1, 0) : null;
+        }
+        moved.Wish = (int)Arrangement.Remote;
+        Check(TalentRules.Wants(moved, 7) == Arrangement.Hybrid, "roles wish: one who named From home and now holds a role that cannot be done from home wants hybrid");
         var f = new TalentFile();
         f.People.Add(new Profile { Id = "pro:5", Role = TalentCatalogue.ItSupport, PromoteEnd = 431, Wish = (int)Arrangement.Hybrid });
         string text = TalentStore.Write(f);

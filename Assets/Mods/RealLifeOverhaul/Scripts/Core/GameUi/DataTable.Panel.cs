@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.GameUi
                 _flagsOf.Clear();
                 for (int r = 0; r < _source.Count; r++)
                 {
-                    if (!_source[r].Info)
+                    if (!_source[r].Info && KindsPass(spec, _source[r]))   // the drop-downs first: a switch counts the rows it would leave
                     {
                         _flagsOf.Add(_source[r].Flags);
                     }
@@ -31,6 +31,20 @@ namespace RealLifeOverhaul.GameUi
             {
                 panel.Hide();
             }
+        }
+
+        // A row the drop-down filters let through (the first two filters read a row's Kind and Kind2).
+        private static bool KindsPass(TableSpec spec, TableRow row)
+        {
+            for (int g = 0; g < spec.FilterCount && g < 2; g++)
+            {
+                int chosen = spec.Filters[g].Chosen;
+                if (chosen >= 0 && (g == 0 ? row.Kind : row.Kind2) != chosen)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /// <summary>A switch of the panel changed: the rows filtered again in place, as a kind picked in a drop-down is.</summary>

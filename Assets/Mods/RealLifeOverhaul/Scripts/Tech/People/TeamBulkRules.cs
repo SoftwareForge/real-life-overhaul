@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -31,19 +32,6 @@ namespace RealLifeOverhaul.Tech
             Left++;
             int at = why > TeamBulkWhy.None && why < TeamBulkWhy.Count ? (int)why : (int)TeamBulkWhy.Refused;
             _why[at]++;
-        }
-
-        /// <summary>One already counted as reached was refused when it ran (no money left, the rule).</summary>
-        public void Refuse(long cost)
-        {
-            if (Reached <= 0)
-            {
-                return;
-            }
-            Reached--;
-            Cost -= cost;
-            Left++;
-            _why[(int)TeamBulkWhy.Refused]++;
         }
 
         public void Clear()
@@ -97,6 +85,27 @@ namespace RealLifeOverhaul.Tech
         {
             var want = TalentRules.Wants(p, seed);
             return want == Arrangement.Remote && !p.Payroll ? (int)Arrangement.Hybrid : (int)want;
+        }
+
+        /// <summary>True for an action paid from the money there is (a course, an exam): one refused means the rest would be refused too.</summary>
+        public static bool Money(TeamBulk act)
+        {
+            return act == TeamBulk.CourseA || act == TeamBulk.CourseB || act == TeamBulk.Exam;
+        }
+
+        /// <summary>
+        /// The one-person action for each of <paramref name="ids"/>, counted into <paramref name="done"/>: a refusal is counted refused,
+        /// and once a paid one is refused (<paramref name="money"/>) the rest are counted refused without being asked.
+        /// </summary>
+        public static void Run(IList<string> ids, bool money, Func<string, bool> one, TeamBulkPlan done)
+        {
+            bool broke = false;
+            for (int i = 0; ids != null && i < ids.Count; i++)
+            {
+                bool ok = !broke && one(ids[i]);
+                broke |= !ok && money;
+                done.Add(ok, ok ? TeamBulkWhy.None : TeamBulkWhy.Refused, 0, false);
+            }
         }
 
         /// <summary>"Ana, Ben and 3 more": the first <paramref name="most"/> names, then how many besides.</summary>

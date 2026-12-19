@@ -45371,5 +45371,6 @@
   "reallife_roles_work_effect": "O local de trabalho só mexe no moral: {met} quando é o que a pessoa quer, {unmet} quando não, um pouco a cada dia.",
   "reallife_roles_work_why_no_home": "Quem o jogo emprega trabalha no prédio, então De casa não é oferecido. É para quem está na folha do mod: publique um anúncio de trabalho de casa para contratar.",
   "reallife_roles_clause_effect": "Uma cláusula de não concorrência soma {percent} ao salário, rivais abordam {poach} menos vezes, sem aumento ou promoção por {days} dias, e ela fica no contrato.",
-  "reallife_roles_attention_title": "Precisa de você"
+  "reallife_roles_attention_title": "Precisa de você",
+  "reallife_roles_bulk_reach_severance": "Alcança {count}, indenização de {cost} no total quando saírem."
 }

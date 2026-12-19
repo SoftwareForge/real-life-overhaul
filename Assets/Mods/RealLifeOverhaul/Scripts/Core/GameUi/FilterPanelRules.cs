@@ -68,10 +68,17 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        public bool Passes(ulong flags)
+        public bool Passes(ulong flags) => PassesBut(flags, -1);
+
+        /// <summary>True if a row passes every group but <paramref name="skip"/>: what a switch of that group counts against.</summary>
+        public bool PassesBut(ulong flags, int skip)
         {
             for (int g = 0; g < _on.Count; g++)
             {
+                if (g == skip)
+                {
+                    continue;
+                }
                 bool[] on = _on[g];
                 ulong[] of = _flags[g];
                 bool any = false, passes = false;
@@ -105,7 +112,7 @@ namespace RealLifeOverhaul.GameUi
     /// <summary>The numbers a filter panel writes by its switches.</summary>
     public static class FilterPanelRules
     {
-        /// <summary>How many rows carry a switch's flag, whatever else is on: the number written by the switch.</summary>
+        /// <summary>How many of the rows carry a switch's flag and pass the other groups: the rows it would leave, the number written by the switch.</summary>
         public static int Count(FilterPanelSpec spec, IList<ulong> rows, int group, int i)
         {
             ulong flag = spec != null ? spec.SwitchFlag(group, i) : 0UL;
@@ -116,7 +123,7 @@ namespace RealLifeOverhaul.GameUi
             int n = 0;
             for (int r = 0; r < rows.Count; r++)
             {
-                n += (rows[r] & flag) != 0UL ? 1 : 0;
+                n += (rows[r] & flag) != 0UL && spec.PassesBut(rows[r], group) ? 1 : 0;
             }
             return n;
         }

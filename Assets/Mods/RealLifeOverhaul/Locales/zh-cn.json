@@ -45371,5 +45371,6 @@
   "reallife_roles_work_effect": "工作地点只影响士气：符合意愿时{met}，不符合时{unmet}，每天一点点。",
   "reallife_roles_work_why_no_home": "游戏雇用的员工在楼内工作，因此不提供在家办公。在家办公适用于模组薪资名单上的人：发布在家办公的招聘广告来招聘他们。",
   "reallife_roles_clause_effect": "竞业限制条款使薪资增加{percent}，竞争对手接触的次数减少{poach}，{days}天内不能加薪或晋升，且条款会一直保留在合同中。",
-  "reallife_roles_attention_title": "需要你处理"
+  "reallife_roles_attention_title": "需要你处理",
+  "reallife_roles_bulk_reach_severance": "涉及{count}人，离职时共需支付遣散费{cost}。"
 }

@@ -29,6 +29,12 @@ internal static partial class Program
         ulong[] rows = { 1UL, 3UL, 4UL };
         Check(FilterPanelRules.Count(spec, rows, 0, 0) == 2 && FilterPanelRules.Count(spec, rows, 1, 0) == 1 && FilterPanelRules.Count(spec, rows, 0, 1) == 1
               && FilterPanelRules.Count(spec, null, 0, 0) == 0, "panel: each switch counts the rows that carry it");
+        spec.Set(1, 0, true);
+        bool others = FilterPanelRules.Count(spec, rows, 0, 0) == 0 && FilterPanelRules.Count(spec, rows, 1, 0) == 1;
+        spec.Set(0, 1, true);
+        others &= FilterPanelRules.Count(spec, rows, 1, 0) == 0 && FilterPanelRules.Count(spec, new[] { 6UL, 4UL }, 1, 0) == 1;
+        spec.Clear();
+        Check(others, "panel: a switch counts the rows it would leave, with the other groups' switches as they are");
 
         Section("the filter panel: the sources, in " + scripts);
         string shell = Read(scripts, "Core/GameUi/AppShell.cs");
@@ -47,9 +53,13 @@ internal static partial class Program
         Check(PanelSafe(take), "the panel's copy loses the game's switch script, and a panel built otherwise is said once and leaves the drop-downs");
         Check(!PanelSafe(take.Replace("UiClone.Fallback(", "Skip(")), "the panel rule rejects a panel that fails silently");
         Check(!PanelSafe(take.Replace("BaseFilterToggle", "Toggle")), "the panel rule rejects switches that keep the game's script");
+        Check(!PanelSafe(take.Replace("if (_missing)", "if (false)")), "the panel rule rejects a missing panel looked for and said again by every app");
         Check(PanelShown(table, shows), "a table shows the panel only when it has one, and hides it otherwise");
         Check(!PanelShown(table, shows.Replace("spec.Panel != null", "true")), "the showing rule rejects a panel shown on every table");
         Check(!PanelShown(table.Replace("ShowPanel(", "Panel("), shows), "the showing rule rejects a table that never shows its panel");
+        Check(!PanelShown(table.Replace("UiClone.Safe(() => ShowPanel(", "(() => ShowPanel("), shows), "the showing rule rejects a panel fault that stops the table");
+        Check(!PanelShown(table, shows.Replace("if (!_source[r].Info && KindsPass(spec, _source[r]))", "if (!_source[r].Info)")),
+            "the showing rule rejects switch counts that ignore the drop-downs");
     }
 
     private static bool PanelTaken(string shell)
@@ -67,13 +77,15 @@ internal static partial class Program
     private static bool PanelSafe(string take)
     {
         string body = Body(take, "internal static TableFilterPanel Take(GameObject myEmployees, GameObject rootCopy)");
-        return body != null && body.Contains("UiClone.Fallback(") && take.Contains("BaseFilterToggle") && take.Contains("DestroyImmediate(") && take.Contains("SetIsOnWithoutNotify(");
+        return body != null && body.Contains("UiClone.Fallback(") && body.Contains("if (_missing)") && Count(body, "_missing = true;") == Count(body, "UiClone.Fallback(")
+               && take.Contains("BaseFilterToggle") && take.Contains("DestroyImmediate(") && take.Contains("SetIsOnWithoutNotify(");
     }
 
     private static bool PanelShown(string table, string shows)
     {
         string shown = Body(table, "private void Shown(string selectedId, bool same)");
         string panel = Body(shows, "private void ShowPanel(TableSpec spec)");
-        return shown != null && panel != null && shown.Contains("ShowPanel(") && panel.Contains("spec.Panel != null") && panel.Contains(".Hide()");
+        return shown != null && panel != null && shown.Contains("UiClone.Safe(() => ShowPanel(") && panel.Contains("spec.Panel != null") && panel.Contains(".Hide()")
+               && panel.Contains("if (!_source[r].Info && KindsPass(spec, _source[r]))") && shows.Contains(".Chosen;");
     }
 }

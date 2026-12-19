@@ -45371,5 +45371,6 @@
   "reallife_roles_work_effect": "Where they work only moves morale: {met} when it is what they want, {unmet} when not, a little each day.",
   "reallife_roles_work_why_no_home": "People the game employs work in the building, so From home is not offered. It is for people on the mod's payroll: post a From-home ad to hire them.",
   "reallife_roles_clause_effect": "A restraint clause adds {percent} to the pay, rivals approach {poach} less often, no rise or promotion for {days} days, and it stays in the contract.",
-  "reallife_roles_attention_title": "Needs you"
+  "reallife_roles_attention_title": "Needs you",
+  "reallife_roles_bulk_reach_severance": "Reaches {count}, severance of {cost} in all when they go."
 }
