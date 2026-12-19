@@ -384,6 +384,10 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The arrangement a professional would like: on site, hybrid or from home (hybrid where the role cannot be done from home).</summary>
         public static Arrangement Wants(Profile p, int seed)
         {
+            if (p.Wish >= 0)
+            {
+                return (Arrangement)p.Wish;   // named in the interview
+            }
             int roll = TechRandom.Mille(seed, TechRandom.Of(p.Id), 71);
             if (roll < 200)
             {

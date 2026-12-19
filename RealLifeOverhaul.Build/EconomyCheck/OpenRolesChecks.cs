@@ -13,6 +13,7 @@ internal static partial class Program
         OpenRolesState();
         OpenRolesBulk();
         OpenRolesPromotion();
+        OpenRolesWish();
     }
 
     // The state column: the most urgent first, in the owner's order, with a count of the rest that a cut never drops.
@@ -180,5 +181,51 @@ internal static partial class Program
         Check(!s.RatingMet && s.Rating == 3 && s.RatingNeeds == 4 && s.NextReview == 450 && s.Days == 120 && s.DaysNeed == 180 && !s.DaysMet && s.Skill == 48 && s.SkillNeeds == 50
               && !s.SkillMet && s.LevelLeft && s.NotLeaving && s.WindowOpen && !s.All,
             "roles promotion: a mid-level person with rating 3, 120 of 180 days and main skill 48 of 50 sees each figure");
+    }
+
+    // The arrangement a hire named in the interview is kept on their file, through a save and an older save without it.
+    private static void OpenRolesWish()
+    {
+        bool kept = true, rolled = true;
+        for (int seed = 0; seed < 60; seed++)
+        {
+            Profile p = TalentRules.Make(seed, 1, 0, 1, 0);
+            p.Id = "pro:" + seed;
+            int roll = TechRandom.Mille(seed, TechRandom.Of(p.Id), 71);
+            Arrangement today = roll < 200 ? Arrangement.OnSite : roll < 750 || !p.Def.Remote ? Arrangement.Hybrid : Arrangement.Remote;
+            rolled &= TalentRules.Wants(p, seed) == today;
+            p.Wish = (int)Arrangement.Remote;
+            kept &= TalentRules.Wants(p, seed) == Arrangement.Remote;
+        }
+        Check(kept && rolled, "roles wish: a named wish is what they want whatever the seed; without one the old roll stands");
+        var f = new TalentFile();
+        f.People.Add(new Profile { Id = "pro:5", Role = TalentCatalogue.ItSupport, PromoteEnd = 431, Wish = (int)Arrangement.Hybrid });
+        string text = TalentStore.Write(f);
+        TalentFile back = TalentStore.Read(text, out _);
+        int part = text.IndexOf("~p:", System.StringComparison.Ordinal), end = text.IndexOf('~', part + 1);
+        string record = text.Substring(part, (end < 0 ? text.Length : end) - part);
+        string old = text.Substring(0, part) + record.Substring(0, record.LastIndexOf('|')) + (end < 0 ? string.Empty : text.Substring(end));
+        TalentFile before = TalentStore.Read(old, out _);
+        Check(back.People.Count == 1 && back.People[0].Wish == (int)Arrangement.Hybrid && before.People.Count == 1 && before.People[0].Wish == -1 && before.People[0].PromoteEnd == 431,
+            "roles wish: the wish survives a save, and a save from before it reads as no wish with the rest unchanged");
+        var h = new HiringFile();
+        var c = new CandidateFile { Id = "e1", Day = 3 };
+        c.P.Role = TalentCatalogue.ItSupport;
+        c.P.Wish = (int)Arrangement.OnSite;
+        h.Candidates.Add(c);
+        HiringFile hb = HiringStore.Read(HiringStore.Write(h), out _);
+        Check(hb.Candidates.Count == 1 && hb.Candidates[0].P.Wish == (int)Arrangement.OnSite, "roles wish: the file made ahead for one the game hires keeps the wish through a save");
+        string hiring = ModSource(@"Tech\TechDirector.Hiring.cs"), kit = ModSource(@"Ui\Work\RolesLive.People.cs");
+        Check(WishKept(hiring, kit), "roles wish: both hires copy the wish they named, and the kit names the last review without the next one's day and the going pay at the city's prices");
+        Check(!WishKept(hiring.Replace("p.Wish = s.Want;", string.Empty), kit), "roles wish: the rule rejects a payroll hire that forgets the wish");
+        Check(!WishKept(hiring.Replace("ad.Work, true, s.Want)", "ad.Work, true)"), kit), "roles wish: the rule rejects a game hire that forgets the wish");
+        Check(!WishKept(hiring, kit + "\" / 5, \" + TechText.Day(p.ReviewDay)"), "roles wish: the rule rejects the next review's day shown as the last one's");
+    }
+
+    private static bool WishKept(string hiring, string kit)
+    {
+        return MethodText(hiring, "private bool StartPayroll(").Contains("p.Wish = s.Want;") && hiring.Contains("File(HiringGame.Id(candidate), s.P, day, ad.Work, true, s.Want);")
+               && MethodText(hiring, "private void File(").Contains("p.Wish = wish;") && !kit.Contains("TechText.Day(p.ReviewDay)") && !kit.Contains("TechText.Day(f.ReviewDay)")
+               && !kit.Contains("Value = TechText.Rate(p.Going)") && Occurrences(kit, "PaidWage.Cents(") >= 2;
     }
 }
