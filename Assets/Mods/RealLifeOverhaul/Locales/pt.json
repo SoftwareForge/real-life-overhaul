@@ -13917,7 +13917,6 @@
   "reallife_hire_meet_progress": "Pergunta {number} de {of}",
   "reallife_hire_meet_opening": "{name} se senta do outro lado da mesa.",
   "reallife_hire_meet_ask": "Perguntar",
-  "reallife_hire_meet_end": "Encerrar",
   "reallife_hire_topic_technical": "Um problema técnico",
   "reallife_hire_topic_technical_detail": "Mostra o quanto a pessoa é boa de verdade.",
   "reallife_hire_topic_project": "O último projeto",
@@ -45372,5 +45371,6 @@
   "reallife_roles_work_why_no_home": "Quem o jogo emprega trabalha no prédio, então De casa não é oferecido. É para quem está na folha do mod: publique um anúncio de trabalho de casa para contratar.",
   "reallife_roles_clause_effect": "Uma cláusula de não concorrência soma {percent} ao salário, rivais abordam {poach} menos vezes, sem aumento ou promoção por {days} dias, e ela fica no contrato.",
   "reallife_roles_attention_title": "Precisa de você",
-  "reallife_roles_bulk_reach_severance": "Alcança {count}, indenização de {cost} no total quando saírem."
+  "reallife_roles_bulk_reach_severance": "Alcança {count}, indenização de {cost} no total quando saírem.",
+  "reallife_hire_meet_end": "Encerrar"
 }

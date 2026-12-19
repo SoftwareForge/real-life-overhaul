@@ -13917,7 +13917,6 @@
   "reallife_hire_meet_progress": "第{number}个问题，共{of}个",
   "reallife_hire_meet_opening": "{name}在桌子对面坐下。",
   "reallife_hire_meet_ask": "提问",
-  "reallife_hire_meet_end": "结束",
   "reallife_hire_topic_technical": "一个技术问题",
   "reallife_hire_topic_technical_detail": "显示他们的真实水平。",
   "reallife_hire_topic_project": "他们的上一个项目",
@@ -45372,5 +45371,6 @@
   "reallife_roles_work_why_no_home": "游戏雇用的员工在楼内工作，因此不提供在家办公。在家办公适用于模组薪资名单上的人：发布在家办公的招聘广告来招聘他们。",
   "reallife_roles_clause_effect": "竞业限制条款使薪资增加{percent}，竞争对手接触的次数减少{poach}，{days}天内不能加薪或晋升，且条款会一直保留在合同中。",
   "reallife_roles_attention_title": "需要你处理",
-  "reallife_roles_bulk_reach_severance": "涉及{count}人，离职时共需支付遣散费{cost}。"
+  "reallife_roles_bulk_reach_severance": "涉及{count}人，离职时共需支付遣散费{cost}。",
+  "reallife_hire_meet_end": "结束"
 }

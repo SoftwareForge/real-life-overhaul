@@ -13917,7 +13917,6 @@
   "reallife_hire_meet_progress": "Question {number} of {of}",
   "reallife_hire_meet_opening": "{name} sits down across the desk.",
   "reallife_hire_meet_ask": "Ask",
-  "reallife_hire_meet_end": "End",
   "reallife_hire_topic_technical": "A technical problem",
   "reallife_hire_topic_technical_detail": "Shows how good they really are.",
   "reallife_hire_topic_project": "Their last project",
@@ -45372,5 +45371,6 @@
   "reallife_roles_work_why_no_home": "People the game employs work in the building, so From home is not offered. It is for people on the mod's payroll: post a From-home ad to hire them.",
   "reallife_roles_clause_effect": "A restraint clause adds {percent} to the pay, rivals approach {poach} less often, no rise or promotion for {days} days, and it stays in the contract.",
   "reallife_roles_attention_title": "Needs you",
-  "reallife_roles_bulk_reach_severance": "Reaches {count}, severance of {cost} in all when they go."
+  "reallife_roles_bulk_reach_severance": "Reaches {count}, severance of {cost} in all when they go.",
+  "reallife_hire_meet_end": "End"
 }
