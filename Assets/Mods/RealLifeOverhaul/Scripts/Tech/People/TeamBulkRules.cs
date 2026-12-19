@@ -5,7 +5,7 @@ using System.Text;
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>What Open Roles › Team can do to every ticked professional at once (RolesApp.Marks).</summary>
-    public enum TeamBulk { Rise, CourseA, CourseB, Wish, Promote, Exam, Clause, LayOff }
+    public enum TeamBulk { Rise, CourseA, CourseB, Wish, Promote, Exam, Clause, LayOff, Going }
 
     /// <summary>Why a ticked professional is left out of a bulk action; None: it reaches them.</summary>
     public enum TeamBulkWhy { None, Rested, Leaving, OnCourse, NoPromotion, NoExam, HasClause, AlreadyWished, Gone, Refused, Count }

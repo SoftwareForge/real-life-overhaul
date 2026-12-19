@@ -27,6 +27,24 @@ namespace RealLifeOverhaul.Tech
             return WageRules.Rise(p.Wage, bp, TalentGame.GameRate(p.Def.GameSkill, p.Main / 1000));
         }
 
+        /// <summary>The wage a raise works on, hundredths an hour: the game's own (before the city's prices), or the mod's.</summary>
+        private static int WageNow(Person person) => person.Game != null ? TalentGame.WageCents(person.Game) : person.File.Wage;
+
+        /// <summary>The going rate for a person's role and skill an hour, hundredths, read as their pay is (at the city's prices for the game's people).</summary>
+        private static int GoingNow(Person person) => person.Game != null ? PaidWage.Cents(person.File.Going, Prices.Level, 0) : person.File.Going;
+
+        /// <summary>True if raising this person to the going rate would raise their pay (under it, not leaving, not at the cap): whom that question names.</summary>
+        internal static bool GoingReaches(Person person)
+        {
+            Profile p = person.File;
+            if (p.NoticeEnd > 0 || PaidNow(person) >= GoingNow(person))
+            {
+                return false;
+            }
+            int bp = BulkRaiseRules.ToGoingBp(WageNow(person), p.Going);
+            return bp > 0 && PaidAfter(person, bp) > PaidNow(person);
+        }
+
         /// <summary>True if a rise of <paramref name="bp"/> would raise this person's pay (not at the cap): whom the bulk rise's question names.</summary>
         internal static bool RaiseReaches(Person person, int bp) => PaidAfter(person, bp) > PaidNow(person);
 
@@ -96,6 +114,50 @@ namespace RealLifeOverhaul.Tech
                 Changed();
             }
             return done;
+        }
+
+        /// <summary>
+        /// Each of these people paid under the going rate raised to it (to the cap at most), past the 14 days since their last raise;
+        /// it counts as a raise, so the next one waits as after any. With <paramref name="give"/> false only the plan is read.
+        /// </summary>
+        internal BulkRaiseRules.Plan ToGoing(IList<string> ids, bool give)
+        {
+            var plan = new BulkRaiseRules.Plan();
+            if (Save == null)
+            {
+                return plan;
+            }
+            int day = Save.Day;
+            for (int i = 0; ids != null && i < ids.Count; i++)
+            {
+                Person person = PersonOf(ids[i]);
+                if (person == null)
+                {
+                    continue;
+                }
+                Profile p = person.File;
+                bool leaving = p.NoticeEnd > 0;
+                int before = PaidNow(person);
+                int bp = leaving || before >= GoingNow(person) ? 0 : BulkRaiseRules.ToGoingBp(WageNow(person), p.Going);
+                int after = bp > 0 ? PaidAfter(person, bp) : before;
+                plan.Add(before, after, false, leaving);
+                if (!give || leaving || after <= before)
+                {
+                    continue;
+                }
+                Raise(person, bp, day);
+                TalentRules.Raised(p, day, bp);
+            }
+            if (give && plan.Raised > 0)
+            {
+                int month = GameCalendar.MonthDays;
+                Tell(NotificationType.Success, "reallife_roles_raised_going", Data("count", plan.Raised.ToString(), "total", TechText.Cents(plan.TotalMonthly(month)),
+                    "extra", TechText.Cents(plan.ExtraMonthly(month))), TabTeam, null);
+                Logger?.Info("Tech: " + plan.Raised + " professional(s) raised to the going rate from the team page, " + plan.Left + " left out (" + plan.Leaving + " on notice, "
+                             + plan.Capped + " at it or at the top of the pay scale): " + plan.ExtraMonthly(month) + " cents a month more.");
+                Changed();
+            }
+            return plan;
         }
 
         /// <summary>

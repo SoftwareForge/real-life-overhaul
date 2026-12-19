@@ -73,6 +73,7 @@ namespace RealLifeOverhaul.Tech
                 box.Line(_marksNote, CellTone.Green);
             }
             WriteBulkRise(box);
+            WriteBulkGoing(box);
             WriteBulk(box, TeamBulk.CourseA, day, year);
             WriteBulk(box, TeamBulk.CourseB, day, year);
             WriteBulk(box, TeamBulk.Wish, day, year);
@@ -112,6 +113,27 @@ namespace RealLifeOverhaul.Tech
             if (plan.Any)
             {
                 InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_roles_bulk_do", () => AskBulk(TeamBulk.Rise, bp, _director.PlanRaises(_markedIds, bp).ExtraMonthly(month)));
+            }
+        }
+
+        // Up to the going rate: each one paid under it raised to it at once, though they rose lately; it counts as a raise.
+        private void WriteBulkGoing(InfoBox box)
+        {
+            int month = GameCalendar.MonthDays;
+            BulkRaiseRules.Plan plan = _director.ToGoing(_markedIds, false);
+            box.Section("reallife_roles_bulk_sec_going");
+            box.Line(TechText.Fill("reallife_roles_bulk_reach_month", "count", plan.Raised.ToString(), "cost", TechText.Cents(plan.ExtraMonthly(month))));
+            var parts = new List<string>(2);
+            Reason(parts, "reallife_roles_bulk_why_leaving", plan.Leaving);
+            Reason(parts, "reallife_roles_bulk_why_at_going", _markedIds.Count - plan.Shown + plan.Capped);
+            if (parts.Count > 0)
+            {
+                box.Note(TechText.T("reallife_roles_bulk_left", "list", string.Join(", ", parts)));
+            }
+            box.Note(TechText.T("reallife_roles_bulk_going_note"));
+            if (plan.Any)
+            {
+                InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_roles_bulk_do", () => AskBulk(TeamBulk.Going, 0, _director.ToGoing(_markedIds, false).ExtraMonthly(month)));
             }
         }
 
@@ -200,6 +222,11 @@ namespace RealLifeOverhaul.Tech
                 PlanBulk(TeamBulk.Rise, day, GameCalendar.DaysPerYear, -1);
                 KeepRaised(arg);   // the card's plan also leaves out those at the cap
             }
+            else if (act == TeamBulk.Going)
+            {
+                PlanBulk(TeamBulk.Going, day, GameCalendar.DaysPerYear, -1);
+                KeepBelowGoing();
+            }
             else
             {
                 PlanBulk(act, day, GameCalendar.DaysPerYear, arg);
@@ -234,14 +261,28 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        // Only those raising to the going rate would raise: under it, and not at the cap.
+        private void KeepBelowGoing()
+        {
+            for (int i = _bulkIds.Count - 1; i >= 0; i--)
+            {
+                Person person = _director.PersonOf(_bulkIds[i]);
+                if (person == null || !TechDirector.GoingReaches(person))
+                {
+                    _bulkIds.RemoveAt(i);
+                    _bulkNames.RemoveAt(i);
+                }
+            }
+        }
+
         // The director's one-person action for each; one refused (no money left, the rule) is counted with those left out, and once the money is
         // short the rest are not asked (each would say so again).
         private void RunBulk(TeamBulk act, List<string> ids, int arg)
         {
             var done = new TeamBulkPlan();
-            if (act == TeamBulk.Rise)
+            if (act == TeamBulk.Rise || act == TeamBulk.Going)
             {
-                BulkRaiseRules.Plan raised = _director.GiveRaises(ids, BulkRaiseRules.Bp(_raiseAt));
+                BulkRaiseRules.Plan raised = act == TeamBulk.Going ? _director.ToGoing(ids, true) : _director.GiveRaises(ids, BulkRaiseRules.Bp(_raiseAt));
                 for (int i = 0; i < ids.Count; i++)
                 {
                     done.Add(i < raised.Raised, i < raised.Raised ? TeamBulkWhy.None : TeamBulkWhy.Refused, 0, false);
@@ -317,6 +358,7 @@ namespace RealLifeOverhaul.Tech
             switch (act)
             {
                 case TeamBulk.Rise: return "reallife_roles_bulk_sec_rise";
+                case TeamBulk.Going: return "reallife_roles_bulk_sec_going";
                 case TeamBulk.CourseA: return "reallife_roles_bulk_sec_course_a";
                 case TeamBulk.CourseB: return "reallife_roles_bulk_sec_course_b";
                 case TeamBulk.Wish: return "reallife_roles_bulk_sec_wish";

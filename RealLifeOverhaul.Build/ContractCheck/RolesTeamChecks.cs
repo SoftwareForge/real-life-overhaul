@@ -57,6 +57,12 @@ internal static partial class Program
         Check(!BulkSafe(marks.Replace("TalentRules.Severance(", "Severance0(")), "the bulk rule rejects a lay-off that does not name the severance");
         Check(!BulkSafe(marks.Replace("true, act == TeamBulk.LayOff)", "true, false)")), "the bulk rule rejects a lay-off question not marked as one");
         Check(!BulkSafe(marks.Replace("TechDirector.RaiseReaches(", "Reaches0(")), "the bulk rule rejects a rise question naming people the rise does not reach");
+        string raises = Read(scripts, "Tech/TechDirector.Raises.cs") ?? string.Empty;
+        Check(GoingSafe(marks, raises), "up to the going rate: ticked people under it are raised to it past the wait, those leaving left out, asked first with their names");
+        Check(!GoingSafe(marks, raises.Replace("bool leaving = p.NoticeEnd > 0;\n                int before = PaidNow(person);\n                int bp = leaving", "bool leaving = false;\n                int before = PaidNow(person);\n                int bp = leaving")),
+            "the going rule rejects raising one on notice");
+        Check(!GoingSafe(marks, raises.Replace("PaidWage.Cents(person.File.Going, Prices.Level, 0)", "person.File.Going")), "the going rule rejects the going rate at the game's prices");
+        Check(!GoingSafe(marks.Replace("KeepBelowGoing();", string.Empty), raises), "the going rule rejects a question naming people it does not reach");
         Check(FilterRefresh(app), "a filter click writes the card again only where it speaks of those shown (change roles) or of the ticked ones");
         Check(!FilterRefresh(app.Replace("(_page == PageMoves || (_table.Marked > 0 && _picked == null))", "true")), "the filter rule rejects a card written again on every filter click");
         Section("Open Roles: each sub page says what its actions need, in " + scripts);
@@ -93,6 +99,15 @@ internal static partial class Program
                && team.Contains("bool promote = WritePromotion(box, person, day, year);") && team.Contains("WriteRises(box, person, day, promote);")
                && team.Contains("WriteCourses(box, person);") && team.Contains("WriteArrangement(box, person);") && team.Contains("WriteClause(box, person);")
                && team.Contains("WriteAttention(box, person, day, year);");
+    }
+
+    private static bool GoingSafe(string marks, string raises)
+    {
+        string plan = Body(raises, "internal BulkRaiseRules.Plan ToGoing(");
+        string run = Body(marks, "private void RunBulk(");
+        return plan != null && run != null && plan.Contains("BulkRaiseRules.ToGoingBp(") && plan.Contains("GoingNow(person)") && !plan.Contains("TalentRules.CanRise(")
+               && plan.Contains("bool leaving = p.NoticeEnd > 0;") && plan.Contains("TalentRules.Raised(p, day, bp);") && raises.Contains("PaidWage.Cents(person.File.Going, Prices.Level, 0)")
+               && marks.Contains("WriteBulkGoing(box);") && marks.Contains("KeepBelowGoing();") && marks.Contains("TechDirector.GoingReaches(") && run.Contains("_director.ToGoing(ids, true)");
     }
 
     private static bool BulkSafe(string marks)

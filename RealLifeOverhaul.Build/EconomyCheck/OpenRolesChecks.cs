@@ -14,6 +14,7 @@ internal static partial class Program
         OpenRolesBulk();
         OpenRolesPromotion();
         OpenRolesWish();
+        OpenRolesGoing();
     }
 
     // The state column: the most urgent first, in the owner's order, with a count of the rest that a cut never drops.
@@ -229,6 +230,21 @@ internal static partial class Program
         Check(!WishKept(hiring.Replace("p.Wish = s.Want;", string.Empty), kit), "roles wish: the rule rejects a payroll hire that forgets the wish");
         Check(!WishKept(hiring.Replace("ad.Work, true, s.Want)", "ad.Work, true)"), kit), "roles wish: the rule rejects a game hire that forgets the wish");
         Check(!WishKept(hiring, kit + "\" / 5, \" + TechText.Day(p.ReviewDay)"), "roles wish: the rule rejects the next review's day shown as the last one's");
+    }
+
+    // Up to the going rate: the least raise that reaches it, none for one already there.
+    private static void OpenRolesGoing()
+    {
+        var rnd = new System.Random(5);
+        bool least = true;
+        for (int i = 0; i < 500; i++)
+        {
+            int paid = 500 + rnd.Next(9000), going = 500 + rnd.Next(9000);
+            int bp = BulkRaiseRules.ToGoingBp(paid, going);
+            least &= going <= paid ? bp == 0 : (long)paid * (10000 + bp) / 10000 >= going && (long)paid * (10000 + bp - 1) / 10000 < going;
+        }
+        Check(least && BulkRaiseRules.ToGoingBp(1000, 1100) == 1000 && BulkRaiseRules.ToGoingBp(1000, 1000) == 0 && BulkRaiseRules.ToGoingBp(0, 1000) == 0,
+            "roles going: the raise to the going rate is the least that reaches it, and none for one paid it or more");
     }
 
     private static bool WishKept(string hiring, string kit)
