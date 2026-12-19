@@ -41,6 +41,48 @@ internal static partial class Program
         Check(!PickLater(drop.Replace("Later(i);", "_changed?.Invoke(i);"), late), "the pick rule rejects a page rebuilt inside the game's pick");
         Check(!PickLater(drop, late.Replace("_pending = -1;", "")), "the pick rule rejects a pick told every frame");
         Check(!PickLater(drop, late.Replace("call = _pendingCall;", "call = _changed;")), "the pick rule rejects a pick told to a page written after it");
+
+        Section("Open Roles: ticks and bulk actions, in " + scripts);
+        string marks = Read(scripts, "Tech/People/RolesApp.Marks.cs");
+        if (marks == null)
+        {
+            Check(false, "the bulk actions' source is not where it was (Tech/People/RolesApp.Marks.cs)");
+            return;
+        }
+        Check(BulkSafe(marks), "a bulk action counts a ticked person no longer on the team as left out, asks first with the names when it costs money or lays off, and runs as one press");
+        Check(!BulkSafe(marks.Replace("TeamBulkWhy.Gone", "TeamBulkWhy.None")), "the bulk rule rejects a person who left counted as reached");
+        Check(!BulkSafe(marks.Replace("GameConfirm.Show(", "Skip(")), "the bulk rule rejects a lay-off or a payment without its question");
+        Check(!BulkSafe(marks.Replace("TeamBulkRules.Names(", "string.Join(\", \", ")), "the bulk rule rejects a question that does not name them as the rules do");
+        Check(!BulkSafe(marks.Replace("Do(() => RunBulk(", "(() => RunBulk(")), "the bulk rule rejects a bulk action that refreshes once a person");
+        Check(FilterRefresh(app), "a filter click writes the card again only where it speaks of those shown (change roles) or of the ticked ones");
+        Check(!FilterRefresh(app.Replace("(_page == PageMoves || (_table.Marked > 0 && _picked == null))", "true")), "the filter rule rejects a card written again on every filter click");
+    }
+
+    private static bool BulkSafe(string marks)
+    {
+        string ask = Body(marks, "private void AskBulk(");
+        string run = Body(marks, "private void RunBulk(");
+        string plan = Body(marks, "private void PlanBulk(");
+        string one = Body(marks, "private bool RunOne(");
+        return ask != null && run != null && plan != null && one != null && plan.Contains("_director.PersonOf(") && plan.Contains("TeamBulkWhy.Gone")
+               && ask.Contains("GameConfirm.Show(") && ask.Contains("TeamBulkRules.Names(") && ask.Contains("Do(() => RunBulk(")
+               && one.Contains("_director.LetGo(") && run.Contains("TeamBulkWhy.Refused") && run.Contains("RunOne(") && Count(marks, "_director.LetGo(") == 1;
+    }
+
+    private static bool FilterRefresh(string app)
+    {
+        string build = Body(app, "public GameObject Build(FullMenu menu, Transform dormant)");
+        return build != null && build.Contains("(_page == PageMoves || (_table.Marked > 0 && _picked == null))") && build.Contains("MarksOn();");
+    }
+
+    private static int Count(string text, string what)
+    {
+        int n = 0;
+        for (int at = text.IndexOf(what, System.StringComparison.Ordinal); at >= 0; at = text.IndexOf(what, at + what.Length, System.StringComparison.Ordinal))
+        {
+            n++;
+        }
+        return n;
     }
 
     private static bool PickLater(string drop, string late)

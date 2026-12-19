@@ -81,6 +81,11 @@ namespace RealLifeOverhaul.Tech
                 return team;
             }
             _picked = null;
+            if (MarkedPeople() > 0)
+            {
+                WriteTeamMarks(box, day, year);   // what can be done to all the ticked ones at once (Marks.cs)
+                return team;
+            }
             if (WriteTeamPage(box))
             {
                 return team;   // pay, roles changed together or the managers, each a page of its own (Overview.cs)
@@ -90,36 +95,10 @@ namespace RealLifeOverhaul.Tech
             return team;
         }
 
-        // A raise of a chosen share for everyone the table shows, with what it comes to a month before it is asked for, and the switch that matches rivals' offers by itself.
-        private void WriteRaiseAll(InfoBox box)
+        // The team's switches: match rivals' offers by itself, and a manager assigns roles at each firm. The raise for many is on the ticks (Marks.cs).
+        private void WriteSwitches(InfoBox box)
         {
-            int month = GameCalendar.MonthDays, bp = BulkRaiseRules.Bp(_raiseAt);
-            string percent = TechText.Bp(bp);
-            BulkRaiseRules.Plan plan = _director.PlanRaises(_raiseIds, bp);
-            box.Section("reallife_roles_sec_raise");
-            ScopeNote(box);
-            if (box.HasSelector)
-            {
-                box.Selector(BulkRaiseRules.Percents.Length, BulkRaiseRules.At(_raiseAt), i => TechText.Bp(BulkRaiseRules.Bp(i)), i =>
-                {
-                    _raiseAt = i;
-                    Refresh();
-                });
-            }
-            if (plan.Any)
-            {
-                box.Line(TechText.Fill("reallife_roles_raise_plan", "count", plan.Raised.ToString(), "percent", percent,
-                    "total", TechText.Cents(plan.TotalMonthly(month)), "extra", TechText.Cents(plan.ExtraMonthly(month))));
-                if (plan.Left > 0)
-                {
-                    box.Note(TechText.Fill("reallife_roles_raise_left", "count", plan.Left.ToString()));
-                }
-                InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_roles_button_raise_all", () => ConfirmRaiseAll(plan, bp));
-            }
-            else
-            {
-                box.Note(TechText.T(_raiseIds.Count == 0 ? "reallife_roles_raise_nobody" : "reallife_roles_raise_none"));
-            }
+            box.Section("reallife_roles_sec_switches");
             if (box.HasSwitch)
             {
                 box.Switch("reallife_co_opt_match_rivals", Settings.EconomyCompanyMatchRivals, on =>
@@ -152,19 +131,6 @@ namespace RealLifeOverhaul.Tech
             string count = _raiseIds.Count.ToString(), total = _director.People.Count.ToString();
             box.Note(_scopeBusiness != null ? TechText.Fill("reallife_roles_scope_business", "count", count, "business", _scopeBusiness, "total", total)
                 : TechText.Fill("reallife_roles_scope_shown", "count", count, "total", total));
-        }
-
-        // The question the raise for everyone asks first: who, what share and the new monthly cost, as the page said it. The people are read again when it is answered.
-        private void ConfirmRaiseAll(BulkRaiseRules.Plan plan, int bp)
-        {
-            int month = GameCalendar.MonthDays;
-            var ids = new List<string>(_raiseIds);
-            string count = plan.Raised.ToString(), percent = TechText.Bp(bp), total = TechText.Cents(plan.TotalMonthly(month)), extra = TechText.Cents(plan.ExtraMonthly(month));
-            string business = _scopeBusiness;
-            string title = business != null ? "reallife_roles_confirm_raise_title_in" : "reallife_roles_confirm_raise_title";
-            GameConfirm.Show(title.Localize(new { count, percent, business = business ?? string.Empty }),
-                "reallife_roles_confirm_raise_body".Localize(new { count, percent, total, extra }),
-                () => UiClone.Safe(() => Do(() => _director.GiveRaises(ids, bp))), null, null, null, true, false);
         }
 
         private static int KindOf(TableFilter filter, string name)

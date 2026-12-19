@@ -44,11 +44,12 @@ namespace RealLifeOverhaul.Tech
             _table.SelectionLost = ClosePick;
             _table.Filtered = () =>
             {
-                if (_tab == TechDirector.TabTeam && _ready)
+                if (_tab == TechDirector.TabTeam && _ready && (_page == PageMoves || (_table.Marked > 0 && _picked == null)))
                 {
-                    Refresh();   // the table has filtered its rows itself; the box says what a raise for everyone shown comes to, and who waits is pinned only if shown
+                    Refresh();   // the table has filtered its rows itself; only change roles (those shown) and the ticked ones' card (how many hidden) say what it shows
                 }
             };
+            MarksOn();   // ticks and bulk actions on the Team tab (RolesApp.Marks.cs)
             _table.onRowSelected.AddListener(row => UiClone.Safe(() => RowClicked(row)));
             for (int i = 0; i < TabKeys.Length; i++)
             {

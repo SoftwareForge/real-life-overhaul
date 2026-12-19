@@ -12,7 +12,7 @@ internal static partial class Program
         "reallife_roles_missing_find", "reallife_roles_missing_client", "reallife_roles_missing_product", "reallife_roles_missing_support", "reallife_roles_missing_customers",
         "reallife_roles_missing_testers", "reallife_roles_missing_sellers", "reallife_roles_missing_work", "reallife_roles_missing_none", "reallife_roles_ad_reason_client",
         "reallife_roles_ad_reason_product", "reallife_roles_ad_reason", "reallife_roles_ad_reason_firm", "reallife_roles_wait_offers", "reallife_roles_wait_raises", "reallife_roles_wait_seats",
-        "reallife_roles_wait_applicants", "reallife_roles_waiting_none", "reallife_roles_sec_missing", "reallife_roles_sec_waiting", "reallife_roles_sec_team", "reallife_roles_button_pay",
+        "reallife_roles_wait_applicants", "reallife_roles_waiting_none", "reallife_roles_sec_missing", "reallife_roles_sec_waiting", "reallife_roles_sec_team", "reallife_roles_button_switches",
         "reallife_roles_button_roles", "reallife_roles_button_managers", "reallife_roles_state_offer_day", "reallife_roles_state_asks_day", "reallife_roles_state_burnout",
         "reallife_roles_file_sec_waits", "reallife_roles_file_sec_work", "reallife_roles_file_sec_skills", "reallife_roles_file_sec_pay"
     };
@@ -27,12 +27,12 @@ internal static partial class Program
         string todo = ModSource(@"Tech\TechDirector.Todo.cs"), todoDo = ModSource(@"Tech\TechDirector.TodoDo.cs");
         string write = MethodText(team, "private TableSpec WriteTeam("), file = MethodText(team, "private void WriteFile("), pages = MethodText(over, "private bool WriteTeamPage(");
         string overview = MethodText(over, "private void WriteOverview(");
-        Check(team.Contains("private void WriteRaiseAll(InfoBox box)") && moves.Contains("private void WriteMoveRoles(InfoBox box)") && moves.Contains("private void WriteManagers(InfoBox box)")
-              && InOrder(pages, "case PagePay:", "WriteRaiseAll(box);", "case PageMoves:", "WriteMoveRoles(box);", "case PageManagers:", "WriteManagers(box);")
-              && pages.Contains("\"reallife_roles_button_back\", () => Page(0))") && Occurrences(team + moves + over, "WriteRaiseAll(box);") == 1
+        Check(team.Contains("private void WriteSwitches(InfoBox box)") && moves.Contains("private void WriteMoveRoles(InfoBox box)") && moves.Contains("private void WriteManagers(InfoBox box)")
+              && InOrder(pages, "case PagePay:", "WriteSwitches(box);", "case PageMoves:", "WriteMoveRoles(box);", "case PageManagers:", "WriteManagers(box);")
+              && pages.Contains("\"reallife_roles_button_back\", () => Page(0))") && Occurrences(team + moves + over, "WriteSwitches(box);") == 1
               && Occurrences(team + moves + over, "WriteMoveRoles(box);") == 1 && Occurrences(team + moves + over, "WriteManagers(box);") == 1,
             "roles sources: pay, change roles and managers are pages of their own, today's code, with a way back");
-        Check(InOrder(overview, "\"reallife_roles_button_pay\", () => Page(PagePay)", "\"reallife_roles_button_roles\", () => Page(PageMoves)",
+        Check(InOrder(overview, "\"reallife_roles_button_switches\", () => Page(PagePay)", "\"reallife_roles_button_roles\", () => Page(PageMoves)",
                   "\"reallife_roles_button_managers\", () => Page(PageManagers)")
               && overview.Contains("_director.ManagersOn"),
             "roles sources: the three buttons below the team, managers only where they run");

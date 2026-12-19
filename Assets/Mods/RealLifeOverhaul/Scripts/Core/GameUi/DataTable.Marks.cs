@@ -30,6 +30,19 @@ namespace RealLifeOverhaul.GameUi
 
         public bool IsMarked(string id) => id != null && _marks.Contains(id);
 
+        /// <summary>True if the row of that id is shown now, under the filters (a ticked row may be hidden).</summary>
+        public bool Shows(string id)
+        {
+            for (int i = 0; id != null && i < _shown.Count; i++)
+            {
+                if (_shown[i].Id == id)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>A row of this table that may be ticked: one that means something, which the app allows.</summary>
         public bool CanMark(TableRow row)
         {
