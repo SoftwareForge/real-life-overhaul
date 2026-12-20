@@ -166,7 +166,7 @@ Checks: EconomyCheck `--tech-todo` (`TechTodo*Checks.cs`): every kind of task at
 
 ## Lost and declined contracts hidden (20 Dec 2026)
 
-The Contracts table's filter starts on **All but lost and declined**: those rows are left out, still saved and dropped a month after as before. Done and failed contracts stay, since money may still be owed. **All contracts** or **Finished** shows them again for the session. Same table kit as the Applicants table (`tech-hiring.md`, "Closed applications hidden"). Not yet seen in the game.
+The Contracts table's filter starts on **All but lost and declined**: those rows are left out, still saved and dropped a month after as before. Done and failed contracts stay, since money may still be owed. **All contracts** or **Finished** shows them again for the session. Same table kit as the Applicants table (`tech-hiring.md`, "Closed applications hidden"). Seen in the game on 20 Dec 2026.
 
 ## Limits
 

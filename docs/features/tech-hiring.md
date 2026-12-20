@@ -93,7 +93,7 @@ The owner asked for a team list that says what needs them, filters like My Emplo
 
 ## Closed applications hidden (20 Dec 2026)
 
-The owner found declined and lost entries clutter the tables without telling anything, and they stay for 30 days. The Applicants table's stage filter now starts on **Every stage but closed**: declined, turned down, took another job and lapsed applications are left out, still saved and cleared as before. **Every stage** or **Closed** shows them again for the session; each new session starts hidden. The drop-down also shows where only closed rows would make a second kind. The table kit's part (`TableSpec.HidesClosed`, `TableRow.Closed`, `TableModel.Closed.cs`) serves any table: Tech › Contracts uses it too (`tech-firms.md`). Checks: EconomyCheck `--hide-closed` (also in the full run), ContractCheck `HideClosedChecks.cs`. Not yet seen in the game.
+The owner found declined and lost entries clutter the tables without telling anything, and they stay for 30 days. The Applicants table's stage filter now starts on **Every stage but closed**: declined, turned down, took another job and lapsed applications are left out, still saved and cleared as before. **Every stage** or **Closed** shows them again for the session; each new session starts hidden. The drop-down also shows where only closed rows would make a second kind. The table kit's part (`TableSpec.HidesClosed`, `TableRow.Closed`, `TableModel.Closed.cs`) serves any table: Tech › Contracts uses it too (`tech-firms.md`). Checks: EconomyCheck `--hide-closed` (also in the full run), ContractCheck `HideClosedChecks.cs`. Seen in the game on 20 Dec 2026.
 
 ## A lawyer's going rate
 
