@@ -101,7 +101,7 @@ namespace RealLifeOverhaul.Tech
             box.Row("reallife_roles_sum_leaving", leaving.ToString());
             box.Note(TechText.T("reallife_roles_team_about"));
             // one a row: the box's foot sets them two to a line
-            InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_roles_button_pay", () => Page(PagePay));
+            InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_roles_button_switches", () => Page(PagePay));
             InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_roles_button_roles", () => Page(PageMoves));
             if (_director.ManagersOn)
             {
@@ -119,7 +119,7 @@ namespace RealLifeOverhaul.Tech
             box.Title(TechText.T("reallife_roles_team_title"));
             switch (_page)
             {
-                case PagePay: WriteRaiseAll(box); break;
+                case PagePay: WriteSwitches(box); break;   // the raise for many is on the ticks (Marks.cs)
                 case PageMoves: WriteMoveRoles(box); break;   // Moves.cs
                 case PageManagers: WriteManagers(box); break;
             }

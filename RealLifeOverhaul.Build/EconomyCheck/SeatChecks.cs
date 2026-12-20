@@ -107,7 +107,7 @@ internal static partial class Program
         string game = ModSource(@"Tech\Firms\SeatGame.cs");
         string people = ModSource(@"Tech\TechDirector.People.cs");
         string director = ModSource(@"Tech\TechDirector.cs");
-        string team = ModSource(@"Tech\People\RolesApp.Team.cs");
+        string team = ModSource(@"Tech\People\RolesApp.Team.cs") + ModSource(@"Tech\People\RolesApp.TeamRows.cs");   // the state words moved to the rows' file
         string hiring = ModSource(@"Tech\People\RolesApp.Hiring.cs");
         string table = ModSource(@"Staffing\StaffTable.Roles.cs");
         Check(types.Contains("t.employeePrimarySkills = SeatRules.PrimaryOf(kind);") && !types.Contains("Skills[kind]") && !types.Contains("TalentCatalogue.CustomerService"),

@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Tech
             foreach (CandidateFile c in f.Candidates)
             {
                 Profile p = c.P;
-                w.Record().Add(c.Id).Add(c.Day).Add(p.Role).Add(p.Level).Add(p.A).Add(p.B).Add(p.YearsDays).Add(p.School).Add(p.Certs).Add(p.Record);
+                w.Record().Add(c.Id).Add(c.Day).Add(p.Role).Add(p.Level).Add(p.A).Add(p.B).Add(p.YearsDays).Add(p.School).Add(p.Certs).Add(p.Record).Add(p.Wish);
             }
             return w.ToString();
         }
@@ -176,6 +176,7 @@ namespace RealLifeOverhaul.Tech
                 c.P.School = x.Int();
                 c.P.Certs = x.Int();
                 c.P.Record = x.Bool();
+                c.P.Wish = x.Int(-1);   // appended last
                 if (f.Candidates.Count < HiringCatalogue.CandidatesMost)
                 {
                     f.Candidates.Add(c);

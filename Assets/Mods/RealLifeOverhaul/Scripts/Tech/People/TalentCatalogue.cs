@@ -272,6 +272,8 @@ namespace RealLifeOverhaul.Tech
         public const int SeveranceWeeksPerYear = 1;          // weeks' pay a year of service
         public const int SeveranceLeastWeeks = 2;
         public const int LayoffsNews = 3;          // lay-offs in one day that make the paper
+        public const int WantedMorale = 40;        // morale target, thousandths, for working where they want
+        public const int UnwantedMorale = 30;      // taken off the morale target for working where they do not
         public const int NonCompeteBp = 300;       // what a restraint clause costs in pay, basis points
         public const int NonCompetePoach = 500;    // thousandths of the rivals' chance of an approach with one
 

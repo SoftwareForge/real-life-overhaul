@@ -76,6 +76,7 @@ namespace RealLifeOverhaul.GameUi
                 Transform filter = root.transform.Find("Layout 30-70/Right/MassActionDropdown");
                 // So does the white box's selector: the box's choices are the game's working drop-down (InfoBox.Selector.cs).
                 Transform selector = InfoBox.SelectorIn(root.transform.Find("Layout 30-70/Left/WhiteBox"));
+                shell.TakePanel(source, root);   // MyEmployees' filter panel, read while its scripts are on (AppShell.Panel.cs)
                 UiClone.StripGameScripts(root, script => Array.IndexOf(Harmless, script.GetType().Name) >= 0 || (filter != null && script.transform.IsChildOf(filter))
                                                          || InfoBox.Keeps(script, selector));
 
@@ -136,7 +137,7 @@ namespace RealLifeOverhaul.GameUi
                     topButtons.name = "TopButtons";
                     shell.TopButtons = topButtons;
                 }
-                UiClone.KeepOnly(right, "TableTabs", "EmployeesList", "TopButtons");
+                UiClone.KeepOnly(right, "TableTabs", "EmployeesList", "TopButtons", TableFilterPanel.PanelName, TableFilterPanel.ButtonName);
                 UiClone.KeepOnly(left, "WhiteBox");
                 left.gameObject.SetActive(true);
                 whiteBox.gameObject.SetActive(true);

@@ -150,6 +150,7 @@ namespace RealLifeOverhaul.GameUi
             Fill();
             PruneMarks();   // ticks of rows gone or no longer allowed (DataTable.Marks)
             ShowTickBoxes();   // DataTable.Ticks.cs
+            UiClone.Safe(() => ShowPanel(_view.Model.Spec));   // the filter panel for a table that has one (DataTable.Panel.cs); a fault there leaves the table
             Widths();
             SelectRow(null, selectedId);   // remembers who is selected; the row colours itself when the scroller makes it
             int jump = _jump ? Place(selectedId) : -1;
@@ -370,6 +371,10 @@ namespace RealLifeOverhaul.GameUi
             }
             Fill();
             ShowTickBoxes();
+            if (filter)
+            {
+                UiClone.Safe(() => ShowPanel(_view.Model.Spec));   // the switches' counts follow the filters
+            }
             Widths();   // the totals line may have changed with the filter
             int keep = _view.Model.Keep(selected);
             if (keep == selected)
