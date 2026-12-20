@@ -1,14 +1,15 @@
 namespace RealLifeOverhaul.GameUi
 {
     /// <summary>
-    /// Which app stands on which page of the phone's apps, and where the More apps button stands: eight tiles a page on
+    /// Which app stands on which page of the phone's apps, and where the More apps button stands: fifteen tiles a page on
     /// the HUD phone, on the full menu's row as many as fit from the title's widest name to the money's box (worked out
     /// again only when the bar's width or where that name ends changes), the button on every page's last tile so it never
     /// moves. Game-free; checked offline (ContractCheck PagerChecks).
     /// </summary>
     public static class PagerRules
     {
-        public const int PhoneTiles = 8;     // two wide, and exactly four rows fit above the phone's lower edge (cells of 250 by 225 in a box 868 high)
+        public const int PhoneTiles = PhoneGridRules.Columns * PhoneGridRules.Rows;   // three wide and five high, the grid scaled to fit its box (PhoneGridRules)
+        public const int PhoneTilesBuilt = 8;   // the game's two by four (cells of 250 by 225 in a box 868 high): where another mod sizes the phone by its buttons; the kit's app row
         public const int GameRowApps = 7;    // the full menu's row when the game's own apps cannot be counted: the game's seven (Build 3682)
         public const int LeastTiles = 2;     // one app and the button: the fewest a page can have
 

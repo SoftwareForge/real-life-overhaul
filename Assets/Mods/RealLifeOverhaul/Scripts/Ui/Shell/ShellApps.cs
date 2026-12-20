@@ -21,7 +21,7 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static class ShellApps
     {
-        private const int RowMost = PagerRules.PhoneTiles;   // the phone's first home page: the app row's length
+        private const int RowMost = PagerRules.PhoneTilesBuilt;   // the app row's length: the first eight of the phone's home, as the status bar has room for
         private static readonly AppName[] GameOrder = (AppName[])Enum.GetValues(typeof(AppName));
         private static readonly string[] FirstOnHome = { "RealLifePlanner", "RealLifeFlare" };   // the old dock: first on the phone's home
         private static readonly List<Transform> Buttons = new List<Transform>(64);

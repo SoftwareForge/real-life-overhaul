@@ -60,11 +60,11 @@ internal static partial class Program
     {
         PhoneItems items = UiSamples.PhoneApps((key, english) => english, true);
         var apps = new List<UiShellApp>();
-        int version = UiShellApps.FromPhone(items, apps, PagerRules.PhoneTiles);
+        int version = UiShellApps.FromPhone(items, apps, PagerRules.PhoneTilesBuilt);
         var home = new int[64];
         int n = items.Home(home);
         var want = new List<string>();
-        for (int e = 0; e < n && want.Count < PagerRules.PhoneTiles; e++)
+        for (int e = 0; e < n && want.Count < PagerRules.PhoneTilesBuilt; e++)
         {
             if (home[e] >= 0)
             {
@@ -72,7 +72,7 @@ internal static partial class Program
             }
         }
         List<string> row = apps.Where(a => a.InRow).Select(a => a.Id).ToList();
-        Check(row.SequenceEqual(want) && row.Count == PagerRules.PhoneTiles && row[0] == "RealLifePlanner" && row[1] == "RealLifeFlare",
+        Check(row.SequenceEqual(want) && row.Count == PagerRules.PhoneTilesBuilt && row[0] == "RealLifePlanner" && row[1] == "RealLifeFlare",
             "phone and frame: the app row is the phone's home screen's first apps in its own order (" + string.Join(", ", row) + ")");
         bool once = apps.Count == items.Count && apps.Select(a => a.Id).Distinct().Count() == items.Count;
         bool looks = true, folders = true;
@@ -87,7 +87,7 @@ internal static partial class Program
             "phone and frame: All apps holds every app of the phone once, with the phone's glyph and colour, in the folder the phone keeps it in, other mods' with their own pictures");
         items.Begin();
         items.End(true);
-        Check(UiShellApps.FromPhone(items, new List<UiShellApp>(), PagerRules.PhoneTiles) != version, "phone and frame: the frame's list moves with the phone's model");
+        Check(UiShellApps.FromPhone(items, new List<UiShellApp>(), PagerRules.PhoneTilesBuilt) != version, "phone and frame: the frame's list moves with the phone's model");
     }
 
     // ---------------------------------------------------------------- the looks

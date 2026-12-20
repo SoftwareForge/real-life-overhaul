@@ -72,6 +72,7 @@ internal static partial class Program
         ButtonChecks(scripts, Path.Combine(root, @"Assets\Mods\RealLifeOverhaul\Locales"));
         PagerChecks(scripts, Path.Combine(root, @"Assets\Mods\RealLifeOverhaul\Locales"));
         PhoneLayoutChecks(scripts, Path.Combine(root, @"Assets\Mods\RealLifeOverhaul\Locales"));   // the phone's folders, dock and moves (PhoneLayoutChecks.cs)
+        PhoneGridChecks(scripts);   // the HUD phone's grid of five rows by three (PhoneGridChecks.cs)
         BoxClockChecks(scripts);   // the box's self-check times its own work, not the app's between its calls (BoxClockChecks.cs)
         SelectorChecks(scripts);   // the box's selector is the game's drop-down, its arrows the mod's (SelectorChecks.cs)
         CellTipChecks(scripts);   // a table cell's full text as a tooltip when it is cut (CellTipChecks.cs)

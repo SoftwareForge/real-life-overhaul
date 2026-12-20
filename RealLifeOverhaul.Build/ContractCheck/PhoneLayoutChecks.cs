@@ -254,10 +254,10 @@ internal static partial class Program
     // last tile in every view, the empty tiles of a short page between its items and the button.
     private static void PhoneTiles()
     {
-        Check(PhoneLayoutRules.ItemTiles(false, 8, false) == 8 && PhoneLayoutRules.MoreTile(false, 8) == 7,
-            "the HUD phone's home screen: eight tiles, the More apps button on the eighth");
-        Check(PhoneLayoutRules.ItemTiles(false, 8, true) == 7 && PhoneLayoutRules.MoreTile(false, 8) == 7,
-            "a folder's page on the HUD phone: the Back tile, seven tiles after it, the More apps button on the eighth, as on the home screen");
+        Check(PhoneLayoutRules.ItemTiles(false, PagerRules.PhoneTiles, false) == 15 && PhoneLayoutRules.MoreTile(false, PagerRules.PhoneTiles) == 14,
+            "the HUD phone's home screen: fifteen tiles (three wide, five high), the More apps button on the fifteenth");
+        Check(PhoneLayoutRules.ItemTiles(false, PagerRules.PhoneTiles, true) == 14 && PhoneLayoutRules.MoreTile(false, PagerRules.PhoneTiles) == 14,
+            "a folder's page on the HUD phone: the Back tile, fourteen tiles after it, the More apps button on the fifteenth, as on the home screen");
         Check(PhoneLayoutRules.ItemTiles(true, 6, false) == 6 && PhoneLayoutRules.ItemTiles(true, 6, true) == 5 && PhoneLayoutRules.MoreTile(true, 6) == 5,
             "the full menu's row of six: every tile on the home screen, the Back tile and five on a folder's page, the button on the sixth in both");
         Check(!PhoneLayoutRules.FoldersFit(true, 2) && PhoneLayoutRules.FoldersFit(true, 3) && PhoneLayoutRules.FoldersFit(false, 2),
