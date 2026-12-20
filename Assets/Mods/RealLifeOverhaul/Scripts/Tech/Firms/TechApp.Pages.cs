@@ -760,6 +760,7 @@ namespace RealLifeOverhaul.Tech
                 WorkPage.Cells(row, world, list, world.At(w.Place), w, work, firm != null ? firm.File.Name : "-");
                 Cents(row, 7, Level(w.Stage == (int)WorkStage.Bid ? w.Bid : w.Value));
                 row.Kind = waiting ? TechColumns.Waiting : w.Stage == (int)WorkStage.Active ? TechColumns.UnderWay : TechColumns.Finished;
+                row.Closed = w.Stage == (int)WorkStage.Lost || w.Stage == (int)WorkStage.Declined;
                 picked = id == w.Id.ToString() ? w : picked;
             }
             Deployment deal = DeployRows(Picked(_picked, UseRow), day);   // the products at work for clients follow the contracts in the table

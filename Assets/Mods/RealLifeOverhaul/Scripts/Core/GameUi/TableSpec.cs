@@ -39,8 +39,14 @@ namespace RealLifeOverhaul.GameUi
         public string AllKey;
         public string[] KindKeys;
         public readonly List<string> Names = new List<string>(16);
-        public int Chosen = -1;             // -1: all
+        public int Chosen = -1;             // -1: all; AllOpen: all but closed rows (TableRow.Closed)
         public string ChosenName;
+        public string OpenKey;              // where set, "all but closed" is offered first and chosen on opening (TableSpec.HidesClosed)
+
+        public const int AllOpen = -2;
+        public bool Hides => OpenKey != null;
+        /// <summary>The choice on opening, and where a chosen kind left without rows goes back to.</summary>
+        public int Default => Hides ? AllOpen : -1;
 
         public bool OwnNames => KindKeys == null;
         public int Kinds => KindKeys != null ? KindKeys.Length : Names.Count;
@@ -106,6 +112,17 @@ namespace RealLifeOverhaul.GameUi
         public TableSpec Filter(string allKey)
         {
             return Filter(allKey, null);
+        }
+
+        /// <summary>The filter added last offers "all but closed" first (its words: openKey) and starts on it.</summary>
+        public TableSpec HidesClosed(string openKey)
+        {
+            if (FilterCount > 0)
+            {
+                Filters[FilterCount - 1].OpenKey = openKey;
+                Filters[FilterCount - 1].Chosen = TableFilter.AllOpen;
+            }
+            return this;
         }
 
         public TableSpec Order(int column, bool ascending)

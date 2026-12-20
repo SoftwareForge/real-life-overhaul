@@ -45376,5 +45376,7 @@
   "reallife_roles_bulk_sec_going": "调至行情价",
   "reallife_roles_bulk_why_at_going": "{count}人已达行情价或薪资上限",
   "reallife_roles_bulk_going_note": "把每个低于行情价的人调到行情价，即使最近刚加过薪。这算一次加薪：下一次要等14天。",
-  "reallife_roles_raised_going": "{count}人已调至行情价。合计每月花费{total}，比之前多{extra}。"
+  "reallife_roles_raised_going": "{count}人已调至行情价。合计每月花费{total}，比之前多{extra}。",
+  "reallife_hire_all_open": "除已关闭外的所有阶段",
+  "reallife_tech_all_open": "除未中标和已拒绝外的全部合同"
 }

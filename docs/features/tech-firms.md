@@ -164,6 +164,10 @@ Contract, product and firm have one form: title, chip and subtitle, **Where it s
 
 Checks: EconomyCheck `--tech-todo` (`TechTodo*Checks.cs`): every kind of task at its border day, grouping and order, managers present, sick and absent, the forecast against the real day's rules run forward for several contracts in one pool and over a weekend, a late contract asking for a sensible number, hires and open ads changing a shortage, a save without the new fields, a firm with nobody, the pages against the list and the tables, the notices, Open Roles, the Planner source and the texts in three languages. In the game, with Developer diagnostics on, look for `Tech to do check`.
 
+## Lost and declined contracts hidden (20 Dec 2026)
+
+The Contracts table's filter starts on **All but lost and declined**: those rows are left out, still saved and dropped a month after as before. Done and failed contracts stay, since money may still be owed. **All contracts** or **Finished** shows them again for the session. Same table kit as the Applicants table (`tech-hiring.md`, "Closed applications hidden"). Not yet seen in the game.
+
 ## Limits
 
 Products being built or on sale are limited for each firm, not across the firms: 16 at a firm with Living population's Tech firms rebuilt on, 12 without it (`SectorCatalogue.ProductsPerFirm`, `FirmsCatalogue.ProductsPerFirm`, read only by `FirmsRules.Room`). There is no limit across the player's firms. `ProductsMost` (512, or 384 without the rebuild: 32 firms of the per-firm limit) is the bound the lists and the save are sized for, which the player never meets; `ProductsStored` adds the 12 withdrawn products kept, and the studio's `GamesStored` follows it, so a game the firms hold is never dropped from the save. The save reads back up to `ProductsRead` (four times `ProductsStored`) records of the products, the studio's games and the sector's product records alike, so a player with more than 32 firms keeps every product in every list. The game studio holds a firm to the same limit as the pages (`FirmsRules.PerFirm`, 16 with the rebuilt Tech firms on and 12 without), and the Guide states the one in play.

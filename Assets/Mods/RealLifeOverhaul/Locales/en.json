@@ -45376,5 +45376,7 @@
   "reallife_roles_bulk_sec_going": "Up to the going rate",
   "reallife_roles_bulk_why_at_going": "{count} at the going rate or the top of the pay scale",
   "reallife_roles_bulk_going_note": "Raises each one under the going rate to it, even if they rose lately. It counts as a rise: the next one waits 14 days.",
-  "reallife_roles_raised_going": "{count} people raised to the going rate. Together they cost {total} a month, {extra} more than before."
+  "reallife_roles_raised_going": "{count} people raised to the going rate. Together they cost {total} a month, {extra} more than before.",
+  "reallife_hire_all_open": "Every stage but closed",
+  "reallife_tech_all_open": "All but lost and declined"
 }

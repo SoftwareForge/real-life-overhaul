@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.GameUi
     /// The order, filter and totals of one table over row numbers, so any app's row class can use it: a stable merge sort,
     /// arrays made once so ordering again allocates nothing. A source's words are read only when an order needs them.
     /// </summary>
-    public sealed class TableModel
+    public sealed partial class TableModel
     {
         private const int Small = 12;       // runs this short are ordered by insertion before they are merged
 
@@ -82,6 +82,7 @@ namespace RealLifeOverhaul.GameUi
                 _left[r] = false;
                 _flags[r] = 0UL;
             }
+            ClearClosed();
             _order = Room(_order, _rows);
             _scratch = Room(_scratch, _rows);
             _shown = _pinnedShown = 0;
@@ -96,6 +97,10 @@ namespace RealLifeOverhaul.GameUi
             {
                 TableRow row = rows[r];
                 Flags(r, row.Flags);
+                if (row.Closed)
+                {
+                    Close(r);
+                }
                 if (ordered && (row.Info || row.Pinned))
                 {
                     Pin(r);
@@ -256,8 +261,7 @@ namespace RealLifeOverhaul.GameUi
         {
             for (int g = 0; g < spec.FilterCount; g++)
             {
-                int chosen = spec.Filters[g].Chosen;
-                if (chosen >= 0 && _kinds[g][r] != chosen)
+                if (LeftOut(spec.Filters[g], g, r))
                 {
                     return false;
                 }
@@ -269,6 +273,7 @@ namespace RealLifeOverhaul.GameUi
         public void Apply()
         {
             TableSpec spec = _spec;
+            CountClosed(spec);
             for (int g = 0; g < spec.FilterCount; g++)
             {
                 TableFilter filter = spec.Filters[g];
@@ -292,12 +297,13 @@ namespace RealLifeOverhaul.GameUi
                     filter.Chosen = filter.Names.IndexOf(filter.ChosenName);
                     if (filter.Chosen < 0)
                     {
+                        filter.Chosen = filter.Default;
                         filter.ChosenName = null;
                     }
                 }
-                if (filter.Chosen >= kinds || (filter.Chosen >= 0 && counts[filter.Chosen] == 0) || KindsHeld(g) < 2)
+                if (filter.Chosen >= kinds || (filter.Chosen >= 0 && (counts[filter.Chosen] == 0 || KindsHeld(g) < 2)) || (filter.Chosen == TableFilter.AllOpen && !filter.Hides))
                 {
-                    filter.Chosen = -1;
+                    filter.Chosen = filter.Default;   // all but closed where it hides, else all
                     filter.ChosenName = null;
                 }
             }
@@ -371,7 +377,7 @@ namespace RealLifeOverhaul.GameUi
                 return;
             }
             TableFilter f = _spec.Filters[filter];
-            f.Chosen = kind >= 0 && kind < f.Kinds ? kind : -1;
+            f.Chosen = kind >= 0 && kind < f.Kinds ? kind : kind == TableFilter.AllOpen && f.Hides ? TableFilter.AllOpen : -1;
             f.ChosenName = f.OwnNames && f.Chosen >= 0 ? f.Names[f.Chosen] : null;
             Apply();
         }

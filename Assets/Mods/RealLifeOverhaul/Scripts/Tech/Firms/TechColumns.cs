@@ -52,6 +52,7 @@ namespace RealLifeOverhaul.Tech
             .Column("reallife_tech_col_needs", 260f, TableSort.Text)
             .Column("reallife_tech_col_value", 210f, TableSort.Money, sums: true, right: true)
             .Filter("reallife_tech_all_contracts", WorkKinds)
+            .HidesClosed("reallife_tech_all_open")   // lost and declined hidden on opening; done and failed stay
             .Empty("reallife_tech_empty_contracts");
 
         // row kinds: a startup and the player

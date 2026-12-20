@@ -207,6 +207,7 @@ namespace RealLifeOverhaul.Tech
                 row.Kind = a.Stage == (int)ApplyStage.New ? RolesColumns.StageNew : a.Stage <= (int)ApplyStage.Interviewed ? RolesColumns.StageScreened
                     : a.Stage <= (int)ApplyStage.Countered ? RolesColumns.StageOffer : a.Stage <= (int)ApplyStage.Started ? RolesColumns.StageHired : RolesColumns.StageGone;
                 row.Kind2 = KindOf(jobs, job);
+                row.Closed = row.Kind == RolesColumns.StageGone;
                 live += a.Live ? 1 : 0;
                 picked = id == a.Id.ToString() ? a : picked;
             }

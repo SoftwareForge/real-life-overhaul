@@ -45376,5 +45376,7 @@
   "reallife_roles_bulk_sec_going": "Até o valor de mercado",
   "reallife_roles_bulk_why_at_going": "{count} já no valor de mercado ou no teto salarial",
   "reallife_roles_bulk_going_note": "Leva cada um abaixo do valor de mercado até ele, mesmo quem teve aumento há pouco. Conta como aumento: o próximo espera 14 dias.",
-  "reallife_roles_raised_going": "{count} pessoas levadas ao valor de mercado. Juntas custam {total} por mês, {extra} a mais do que antes."
+  "reallife_roles_raised_going": "{count} pessoas levadas ao valor de mercado. Juntas custam {total} por mês, {extra} a mais do que antes.",
+  "reallife_hire_all_open": "Todas, exceto encerrados",
+  "reallife_tech_all_open": "Todos, exceto perdidos e recusados"
 }

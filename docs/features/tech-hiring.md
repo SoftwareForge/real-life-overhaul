@@ -91,6 +91,10 @@ The owner asked for a team list that says what needs them, filters like My Emplo
 - **Two faults of the RLO interface fixed.** "Last review" shows the rating only (the stored day is the next review), and the file tab's going pay is at the city's prices for one of the game's, as the list shows it.
 - **Checks.** EconomyCheck `--open-roles` (states, filter model, bulk rules, promotion steps against the rule over 200 made-up people at each need's edge, the wish and its save round trips); ContractCheck `RolesTeamChecks.cs` (the clock, the bulk actions' safety, the filter refresh, the sub pages, each on a broken copy).
 
+## Closed applications hidden (20 Dec 2026)
+
+The owner found declined and lost entries clutter the tables without telling anything, and they stay for 30 days. The Applicants table's stage filter now starts on **Every stage but closed**: declined, turned down, took another job and lapsed applications are left out, still saved and cleared as before. **Every stage** or **Closed** shows them again for the session; each new session starts hidden. The drop-down also shows where only closed rows would make a second kind. The table kit's part (`TableSpec.HidesClosed`, `TableRow.Closed`, `TableModel.Closed.cs`) serves any table: Tech › Contracts uses it too (`tech-firms.md`). Checks: EconomyCheck `--hide-closed` (also in the full run), ContractCheck `HideClosedChecks.cs`. Not yet seen in the game.
+
 ## A lawyer's going rate
 
 A player's lawyers at a law firm lost satisfaction every day (16 Dec 2026). The going rate of a role with a game skill of its own is the game's wage for that skill times the role's pay (`TalentRules.Going`), and the lawyer's pay was 1.3, on top of a wage that is already a lawyer's. So every lawyer hired at the game's wage counted as over a fifth underpaid: morale headed for about 350 and pulled the game's satisfaction down by up to 4 points a day. The lawyer's pay is now 1.0, so the going rate is the game's lawyer wage, with the shortage and certificates on it as before. The other roles keep their pay. `EconomyCheck --tech-staff` (`LawyerRateChecks.cs`) holds it.

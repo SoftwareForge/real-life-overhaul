@@ -54,6 +54,7 @@ namespace RealLifeOverhaul.GameUi
         public bool NoTotal;        // ordered and filtered like any other row, but in no total
         public int Index;           // what it stands for in its tab's list
         public ulong Flags;         // the switches of the table's filter panel it answers to (FilterPanelSpec)
+        public bool Closed;         // done with: hidden while a filter is on "all but closed" (TableFilter.OpenKey)
 
         private ITableSource _source;   // the table it is written from when shown; null for a row an app wrote itself
         private int _sourceRow;
@@ -124,7 +125,7 @@ namespace RealLifeOverhaul.GameUi
                 }
             }
             Kind = Kind2 = -1;
-            Info = Pick = Pinned = NoTotal = false;
+            Info = Pick = Pinned = NoTotal = Closed = false;
             Index = 0;
         }
 

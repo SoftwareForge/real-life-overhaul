@@ -84,7 +84,7 @@ namespace RealLifeOverhaul.GameUi
             _shell.ShowSort(column >= 0 && column < spec.Count && spec.Columns[column].Sort != TableSort.None ? column : -1, spec.OrderAscending);
             for (int g = 0; g < TableSpec.MaxFilters; g++)
             {
-                bool wanted = g < spec.FilterCount && CanFilter && Model.KindsHeld(g) >= 2;
+                bool wanted = g < spec.FilterCount && CanFilter && (Model.KindsHeld(g) >= 2 || (spec.Filters[g].Hides && Model.Closed > 0));
                 if (!wanted && _drops[g] == null)
                 {
                     continue;
@@ -123,9 +123,15 @@ namespace RealLifeOverhaul.GameUi
             List<int> kinds = _optionKinds[g];
             options.Clear();
             kinds.Clear();
+            int chosen = 0;
+            if (filter.Hides)
+            {
+                options.Add(filter.OpenKey.GetLocalization());   // all but closed, first and chosen on opening
+                kinds.Add(TableFilter.AllOpen);
+                chosen = filter.Chosen == TableFilter.AllOpen ? 0 : 1;
+            }
             options.Add(filter.AllKey.GetLocalization());
             kinds.Add(-1);
-            int chosen = 0;
             for (int k = 0; k < filter.Kinds; k++)
             {
                 if (Model.KindCount(g, k) == 0)
@@ -226,7 +232,8 @@ namespace RealLifeOverhaul.GameUi
             }
             if (Meta.Dev.Verbose)
             {
-                AppShell.Logger?.Info("Table (" + spec.Id + "): filter " + (filter + 1) + " set to " + (kind < 0 ? "all" : "kind " + kind) + ", " + (Model.Count - Model.Pinned) + " of "
+                string set = kind == TableFilter.AllOpen ? "all but closed" : kind < 0 ? "all" : "kind " + kind;
+                AppShell.Logger?.Info("Table (" + spec.Id + "): filter " + (filter + 1) + " set to " + set + ", " + (Model.Count - Model.Pinned) + " of "
                     + (Model.Rows - Model.Pinned) + " row(s) shown; " + Ms(started) + " ms.");
             }
         }

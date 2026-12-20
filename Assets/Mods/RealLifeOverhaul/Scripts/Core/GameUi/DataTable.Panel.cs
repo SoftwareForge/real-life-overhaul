@@ -39,7 +39,7 @@ namespace RealLifeOverhaul.GameUi
             for (int g = 0; g < spec.FilterCount && g < 2; g++)
             {
                 int chosen = spec.Filters[g].Chosen;
-                if (chosen >= 0 && (g == 0 ? row.Kind : row.Kind2) != chosen)
+                if (chosen == TableFilter.AllOpen ? row.Closed : chosen >= 0 && (g == 0 ? row.Kind : row.Kind2) != chosen)
                 {
                     return false;
                 }

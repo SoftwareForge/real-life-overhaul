@@ -83,6 +83,7 @@ namespace RealLifeOverhaul.Tech
             .Column("reallife_hire_col_keen", 150f, TableSort.Number)
             .Column("reallife_roles_col_state", 260f, TableSort.Text, right: true)
             .Filter("reallife_hire_all_stages", StageKinds)
+            .HidesClosed("reallife_hire_all_open")   // declined, turned down, took another job and lapsed hidden on opening
             .Filter("reallife_hire_all_jobs")
             .Empty("reallife_hire_empty_applicants");
 

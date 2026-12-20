@@ -434,6 +434,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Fame\FameJoin.cs" Link="Mod\FameJoin.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Fame\FameCity.cs" Link="Mod\FameCity.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\GameUi\TableModel.cs" Link="Mod\TableModel.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\GameUi\TableModel.Closed.cs" Link="Mod\TableModel.Closed.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\GameUi\FilterPanelRules.cs" Link="Mod\FilterPanelRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\TeamStateRules.cs" Link="Mod\TeamStateRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\TeamBulkRules.cs" Link="Mod\TeamBulkRules.cs" />
