@@ -120,8 +120,8 @@ namespace RealLifeOverhaul.GameUi
         public int Count => _apps.Count;
         public bool SteppedAside => _aside;
 
-        // The HUD phone's eight; the full menu's as many as fit (the game's own row until measured).
-        private int Tiles => _strip ? (_tiles > 0 ? _tiles : PagerRules.StripTiles(_gameApps)) : PagerRules.PhoneTiles;
+        // The HUD phone's fifteen (the game's eight once another mod grew the phone); the full menu's as many as fit (the game's own row until measured).
+        private int Tiles => _strip ? (_tiles > 0 ? _tiles : PagerRules.StripTiles(_gameApps)) : _classic ? PagerRules.PhoneTilesBuilt : PagerRules.PhoneTiles;
 
         // The tiles of a page that hold the view's items: all but a folder's Back tile.
         private int ItemTiles => _foldered ? PhoneLayoutRules.ItemTiles(_strip, Tiles, _open >= 0) : Tiles;
@@ -399,6 +399,7 @@ namespace RealLifeOverhaul.GameUi
                     }
                     else
                     {
+                        FitGrid();
                         Pages = PagerRules.Pages(_items.Count, ItemTiles);
                     }
                     _page = Mathf.Clamp(_page, 0, Pages - 1);
@@ -455,6 +456,7 @@ namespace RealLifeOverhaul.GameUi
             }
             ShowAll();
             RestoreRow();
+            RestoreGrid();
             DropTiles();
             DropRoom();
             DropFolders();

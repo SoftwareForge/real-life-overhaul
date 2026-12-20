@@ -103,8 +103,7 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>The tiles of a page for the view's items: all but the Back tile on a folder's page.</summary>
         public static int ItemTiles(bool strip, int tiles, bool folderOpen)
         {
-            int all = strip ? tiles : PagerRules.PhoneTiles;
-            int held = all - (folderOpen ? 1 : 0);
+            int held = tiles - (folderOpen ? 1 : 0);
             return held < PagerRules.LeastTiles ? PagerRules.LeastTiles : held;
         }
 
@@ -114,7 +113,7 @@ namespace RealLifeOverhaul.GameUi
         /// </summary>
         public static int MoreTile(bool strip, int tiles)
         {
-            return (strip ? (tiles < PagerRules.LeastTiles ? PagerRules.LeastTiles : tiles) : PagerRules.PhoneTiles) - 1;
+            return (tiles < PagerRules.LeastTiles ? PagerRules.LeastTiles : tiles) - 1;
         }
 
         /// <summary>

@@ -101,8 +101,8 @@ internal static partial class Program
             "other mods: the fake mod's two apps are among the phone's, the first with its picture, the second with the kit's mark");
         var rowWithout = new List<UiShellApp>();
         var rowWith = new List<UiShellApp>();
-        UiShellApps.FromPhone(without, rowWithout, PagerRules.PhoneTiles);
-        UiShellApps.FromPhone(with, rowWith, PagerRules.PhoneTiles);
+        UiShellApps.FromPhone(without, rowWithout, PagerRules.PhoneTilesBuilt);
+        UiShellApps.FromPhone(with, rowWith, PagerRules.PhoneTilesBuilt);
         bool sameRow = rowWithout.Where(a => a.InRow).Select(a => a.Id).SequenceEqual(rowWith.Where(a => a.InRow).Select(a => a.Id));
         UiShellApp notes = rowWith.First(a => a.Id == FakeOtherMod.AppWithPicture), toolsApp = rowWith.First(a => a.Id == FakeOtherMod.AppWithoutPicture);
         Check(sameRow && rowWith.Count == with.Count && notes.Kind == UiShellKind.Other && toolsApp.Kind == UiShellKind.Other && notes.Folder == UiShellApps.Other && toolsApp.Folder == UiShellApps.Other
@@ -162,12 +162,12 @@ internal static partial class Program
         PhoneItems grid = UiSamples.WithFake(en), all = UiSamples.WithFakeExtras(en);
         var rowGrid = new List<UiShellApp>();
         var rowAll = new List<UiShellApp>();
-        UiShellApps.FromPhone(grid, rowGrid, PagerRules.PhoneTiles);
-        UiShellApps.FromPhone(all, rowAll, PagerRules.PhoneTiles);
+        UiShellApps.FromPhone(grid, rowGrid, PagerRules.PhoneTilesBuilt);
+        UiShellApps.FromPhone(all, rowAll, PagerRules.PhoneTilesBuilt);
         List<string> first = rowGrid.Where(a => a.InRow).Select(a => a.Id).ToList(), now = rowAll.Where(a => a.InRow).Select(a => a.Id).ToList();
-        Check(first.Count == PagerRules.PhoneTiles && now.Count == PagerRules.PhoneTiles + ForeignApps.RowMost && now.Take(PagerRules.PhoneTiles).SequenceEqual(first)
-              && now[PagerRules.PhoneTiles] == FakeOtherMod.RowApps[0] && now[PagerRules.PhoneTiles + 1] == FakeOtherMod.RowApps[1],
-            "other mods' places: the kit's row is the phone's first page, then the first two apps a mod put on the full menu's own row (" + string.Join(", ", now.Skip(PagerRules.PhoneTiles)) + ")");
+        Check(first.Count == PagerRules.PhoneTilesBuilt && now.Count == PagerRules.PhoneTilesBuilt + ForeignApps.RowMost && now.Take(PagerRules.PhoneTilesBuilt).SequenceEqual(first)
+              && now[PagerRules.PhoneTilesBuilt] == FakeOtherMod.RowApps[0] && now[PagerRules.PhoneTilesBuilt + 1] == FakeOtherMod.RowApps[1],
+            "other mods' places: the kit's row is the phone's first page, then the first two apps a mod put on the full menu's own row (" + string.Join(", ", now.Skip(PagerRules.PhoneTilesBuilt)) + ")");
         UiShellApp desk = rowAll.FirstOrDefault(a => a.Id == FakeOtherMod.RowApps[0]), yard = rowAll.FirstOrDefault(a => a.Id == FakeOtherMod.RowApps[2]);
         UiShellApp pin = rowAll.FirstOrDefault(a => a.Id == FakeOtherMod.Hung), notes = rowAll.FirstOrDefault(a => a.Id == FakeOtherMod.AppWithPicture);
         Check(rowAll.Count == all.Count && rowAll.Select(a => a.Id).Distinct().Count() == all.Count && desk.Kind == UiShellKind.Other && desk.Folder == UiShellApps.Other

@@ -221,11 +221,11 @@ internal static partial class Program
             }
         }
         Check(free, "no child the layout places is ever given the button's tile, on the row or the phone, for any number of them");
-        int[] phone = Sizes(9, PagerRules.PhoneTiles);
-        Check(PagerRules.Pages(8, PagerRules.PhoneTiles) == 1 && phone.SequenceEqual(new[] { 7, 2 }) && PagerRules.PerPage(8, 8) == 8,
-            "the HUD phone: the game's eight fill one page; nine are seven and two, the button on the eighth tile (" + string.Join(", ", phone) + ")");
-        Check(Sizes(31, 8).SequenceEqual(new[] { 7, 7, 7, 7, 3 }) && Sizes(14, 7).SequenceEqual(new[] { 6, 6, 2 }) && Sizes(13, 7).SequenceEqual(new[] { 6, 6, 1 }),
-            "31 on the phone are 7, 7, 7, 7 and 3; 14 on the row 6, 6 and 2; 13 are 6, 6 and 1");
+        int[] phone = Sizes(16, PagerRules.PhoneTiles);
+        Check(PagerRules.Pages(8, PagerRules.PhoneTiles) == 1 && PagerRules.Pages(15, PagerRules.PhoneTiles) == 1 && phone.SequenceEqual(new[] { 14, 2 }) && PagerRules.PerPage(8, 8) == 8,
+            "the HUD phone: the game's eight and up to fifteen fill one page; sixteen are fourteen and two, the button on the fifteenth tile (" + string.Join(", ", phone) + ")");
+        Check(Sizes(31, PagerRules.PhoneTiles).SequenceEqual(new[] { 14, 14, 3 }) && Sizes(14, 7).SequenceEqual(new[] { 6, 6, 2 }) && Sizes(13, 7).SequenceEqual(new[] { 6, 6, 1 }),
+            "31 on the phone are 14, 14 and 3; 14 on the row 6, 6 and 2; 13 are 6, 6 and 1");
 
         // Every count from none to 200 on pages of 2 to 16 tiles (the row has no cap): as few pages as hold them, all full but the last, in order.
         int cases = 0, faults = 0;

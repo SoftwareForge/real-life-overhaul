@@ -125,6 +125,7 @@ namespace RealLifeOverhaul.GameUi
             _aside = true;
             ShowAll();
             RestoreRow();
+            RestoreGrid();
             DropTiles();
             DropRoom();
             DropFolders();

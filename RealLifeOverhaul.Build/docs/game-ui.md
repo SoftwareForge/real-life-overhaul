@@ -17,7 +17,7 @@ the decompiled code or the scene data; "inferred" means it follows from them but
 | Class | `SmartphoneUI` (`UIs.Instance.smartphoneUI`) | `UI.Smartphone.FullMenu` (`UIs.Instance.fullMenu`) |
 | Scene path | `Canvases/Smartphone` | `Canvases/FullMenu/Canvas` |
 | Canvas | overlay, order 2, scaler 3840x2160, match height | overlay, order 3, same scaler |
-| App buttons | `.../Phone/AppButtons` (GridLayoutGroup, cell 250x225, box 558x868: two columns, four rows) | `Topbar/AppButtons` (HorizontalLayoutGroup, spacing 20, buttons 220x245) |
+| App buttons | `.../Phone/AppButtons` (GridLayoutGroup, cell 250x225, box 558x868: two columns, four rows; the mod pages it three by five, scaled, `PhoneGridPager.Grid`) | `Topbar/AppButtons` (HorizontalLayoutGroup, spacing 20, buttons 220x245) |
 | Button template | `AppButtonTemplate`: Button, ButtonEffects, `SmartphoneAppButton`; children `Title` (TMP 28 + TextLocalizationComponent), `Icon` (160x160), `Badge` (inactive; `UI.Elements.Badge`) | `AppButtonTemplate`: `FullMenuAppButton`, Button, ButtonEffects; children `Title` (TMP 26.5), `Logo` (160x160), `SelectedIcon` (12x12 sprite `circle`, inactive) |
 | Built in | `SmartphoneUI.Awake`: one `template.CreateElement()` per `SmartphoneApps.appList` entry, kept in the public `appButtons` dictionary by `AppName` | `FullMenu.Start`: the same for apps with `showInFullMenu`, kept in private `_appButtons` |
 

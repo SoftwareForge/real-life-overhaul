@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.GameUi
                     unmarked += !on && !PagedOff(child) ? 1 : 0;
                 }
             }
-            int tiles = _strip ? Tiles : PagerRules.PhoneTiles;
+            int tiles = Tiles;
             int wanted = PagerRules.Pages(_items.Count, ItemTiles);
             string said = buttons + " app buttons in the grid, " + shown + " showing (a page holds " + tiles + ")";
             if (_aside)

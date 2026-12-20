@@ -45,7 +45,7 @@ internal static partial class UiSamples
     public static List<UiShellApp> ShellApps(UiWords t, bool others)
     {
         var into = new List<UiShellApp>(64);
-        UiShellApps.FromPhone(PhoneApps(t, others), into, PagerRules.PhoneTiles);   // the apps' titles are their buttons' words: data, as on the phone
+        UiShellApps.FromPhone(PhoneApps(t, others), into, PagerRules.PhoneTilesBuilt);   // the apps' titles are their buttons' words: data, as on the phone
         Page(into, UiShellApps.ShellPeople, t("reallife_ui_page_population", "The city's people"));
         Page(into, UiShellApps.ShellFirm, t("reallife_ui_page_studio", "Your firm"));
         return into;

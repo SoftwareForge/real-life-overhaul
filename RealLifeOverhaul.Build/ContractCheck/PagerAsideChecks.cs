@@ -60,8 +60,9 @@ internal static partial class Program
 
         // The grid as the player had it: the game's 8, this mod's 28, Hotelier and Restaurateur's 1, paged 7 and the More apps
         // button a page (the button stands beside the grid). At every step of every page turn, hiding before showing, the
-        // other mod counts at most a page of buttons showing and adds no row to the phone.
-        const int apps = 37, tiles = PagerRules.PhoneTiles;
+        // other mod counts at most a page of buttons showing and adds no row to the phone. Five rows of three would have it
+        // grow the phone, so once it has the pager goes back to the game's two by four for the session (PhoneGridChecks).
+        const int apps = 37, tiles = PagerRules.PhoneTilesBuilt;
         int pages = PagerRules.Pages(apps, tiles), most = 0, page = 0;
         var shown = new bool[apps];
         for (int i = 0; i < apps; i++)
