@@ -61,6 +61,12 @@ internal static partial class Program
         Check(SwitchPlain(take), "a switch with no filter script on it (the game's plain BlueToggleWithLabel) gives its own toggle and words");
         Check(!SwitchPlain(take.Replace("toggle = made.GetComponentInChildren<Toggle>(true);", string.Empty)), "the switch rule rejects a plain switch whose toggle is not looked for");
         Check(!SwitchPlain(take.Replace("words = made.GetComponentInChildren<TMP_Text>(true);", string.Empty)), "the switch rule rejects a plain switch whose words are not looked for");
+        Check(PanelReach(take, shows), "the panel is as wide as the game's under the drop-downs, closes by its own button and when an app opens, and its funnel stands left of the drop-downs");
+        Check(!PanelReach(take.Replace("UiClone.Rewire(close, made.Close);", string.Empty), shows), "the reach rule rejects a panel whose close button does nothing");
+        Check(!PanelReach(take.Replace("if (_opened != PhoneApp.OpenCount)", "if (false)"), shows), "the reach rule rejects a panel still open when the app is opened again");
+        Check(!PanelReach(take.Replace("rect.sizeDelta = new Vector2(_width, -Top);", string.Empty), shows), "the reach rule rejects a panel left at the size the copy gave it");
+        Check(!PanelReach(take, shows.Replace("panel.Show(spec.Panel, _flagsOf, Refilter, spec.FilterCount);", "panel.Show(spec.Panel, _flagsOf, Refilter, 0);")),
+            "the reach rule rejects a funnel placed over the drop-downs");
         Check(PanelShown(table, shows), "a table shows the panel only when it has one, and hides it otherwise");
         Check(!PanelShown(table, shows.Replace("spec.Panel != null", "true")), "the showing rule rejects a panel shown on every table");
         Check(!PanelShown(table.Replace("ShowPanel(", "Panel("), shows), "the showing rule rejects a table that never shows its panel");
@@ -79,6 +85,15 @@ internal static partial class Program
         int taken = make.IndexOf("shell.TakePanel(source, root);", System.StringComparison.Ordinal);
         int stripped = make.IndexOf("UiClone.StripGameScripts(root,", System.StringComparison.Ordinal);
         return taken >= 0 && stripped > taken && make.Contains("UiClone.KeepOnly(right, \"TableTabs\", \"EmployeesList\", \"TopButtons\", TableFilterPanel.PanelName, TableFilterPanel.ButtonName);");
+    }
+
+    private static bool PanelReach(string take, string shows)
+    {
+        string opened = Body(take, "public void Show(FilterPanelSpec spec, IList<ulong> rows, Action changed, int drops)"), fit = Body(take, "private void Fit()"), place = Body(take, "private void PlaceButton(int drops)");
+        return opened != null && fit != null && place != null && take.Contains("Transform close = panel.Find(\"Headline/CloseButton\");")
+               && take.Contains("UiClone.Rewire(close, made.Close);") && opened.Contains("if (_opened != PhoneApp.OpenCount)") && opened.Contains("_panel.SetActive(false);")
+               && take.Contains("made._width = WidthOf(livePanel);") && fit.Contains("rect.sizeDelta = new Vector2(_width, -Top);") && place.Contains("FilterDrop.LeftOf(drops")
+               && shows.Contains("panel.Show(spec.Panel, _flagsOf, Refilter, spec.FilterCount);");
     }
 
     private static bool SwitchPlain(string take)

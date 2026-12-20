@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.GameUi
                         _flagsOf.Add(_source[r].Flags);
                     }
                 }
-                panel.Show(spec.Panel, _flagsOf, Refilter);
+                panel.Show(spec.Panel, _flagsOf, Refilter, spec.FilterCount);
             }
             else
             {

@@ -17,9 +17,10 @@ namespace RealLifeOverhaul.GameUi
     /// copy of one of the game's categories, a switch a copy of the game's switch without its script. Anything built otherwise
     /// is said once and the tables keep their drop-downs.
     /// </summary>
-    public sealed class TableFilterPanel
+    public sealed partial class TableFilterPanel
     {
         public const string PanelName = "RloFilterPanel", ButtonName = "RloFilterButton";   // never a name of the game's: KeepOnly keeps only ours
+        private const float Top = 230f, GameWidth = 720f;   // the panel starts under the drop-downs' row, so the funnel stays in reach
 
         private GameObject _panel;
         private GameObject _button;
@@ -27,6 +28,8 @@ namespace RealLifeOverhaul.GameUi
         private Transform _groupTemplate, _groupParent, _switchTemplate;
         private string _labelPath, _contentPath, _togglePath, _switchLabelPath;   // inside a group and inside a switch
         private FilterPanelSpec _builtFor, _spec;
+        private float _width;
+        private int _opened = -1;   // PhoneApp.OpenCount when last shown
         private IList<ulong> _rows;
         private Action _changed;
         private readonly List<GameObject> _groups = new List<GameObject>(4);
@@ -108,6 +111,13 @@ namespace RealLifeOverhaul.GameUi
                 }
                 panel.SetParent(right, true);
                 panel.name = PanelName;
+                made._width = WidthOf(livePanel);
+                made.Fit();
+                Transform close = panel.Find("Headline/CloseButton");
+                if (close != null)
+                {
+                    UiClone.Rewire(close, made.Close);   // its own listener went with the game's panel script
+                }
                 panel.gameObject.SetActive(false);
                 button.gameObject.SetActive(false);
                 UiClone.Rewire(button, () => made.Flip());
@@ -123,8 +133,14 @@ namespace RealLifeOverhaul.GameUi
         }
 
         /// <summary>Shows the funnel with the switches of <paramref name="spec"/>, each with the number of rows that carry it.</summary>
-        public void Show(FilterPanelSpec spec, IList<ulong> rows, Action changed)
+        public void Show(FilterPanelSpec spec, IList<ulong> rows, Action changed, int drops)
         {
+            PlaceButton(drops);
+            if (_opened != PhoneApp.OpenCount)
+            {
+                _opened = PhoneApp.OpenCount;
+                _panel.SetActive(false);   // an app opened since (this one again included): the panel starts shut, as the game's does
+            }
             _spec = spec;
             _rows = rows;
             _changed = changed;
@@ -146,6 +162,46 @@ namespace RealLifeOverhaul.GameUi
             {
                 _panel.SetActive(false);
             }
+        }
+
+        private void Close()
+        {
+            _panel.SetActive(false);
+        }
+
+        // At the frame's right edge, as wide as the game's, from under the drop-downs to the bottom.
+        private void Fit()
+        {
+            var rect = _panel.transform as RectTransform;
+            if (rect == null)
+            {
+                return;
+            }
+            rect.anchorMin = new Vector2(1f, 0f);
+            rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.sizeDelta = new Vector2(_width, -Top);
+            rect.anchoredPosition = new Vector2(FilterDrop.Right, -Top);
+        }
+
+        // The funnel in the drop-downs' row, left of every drop-down the table can have: never on the table's tick box.
+        private void PlaceButton(int drops)
+        {
+            var rect = _button.transform as RectTransform;
+            if (rect == null)
+            {
+                return;
+            }
+            Vector2 size = rect.rect.size;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = FilterDrop.LeftOf(drops, size.y);
+        }
+
+        private static float WidthOf(GameObject live)
+        {
+            var rect = live != null ? live.transform as RectTransform : null;
+            float width = rect != null ? rect.rect.width : 0f;
+            return width > 1f ? width : GameWidth;
         }
 
         private void Flip()
@@ -315,119 +371,6 @@ namespace RealLifeOverhaul.GameUi
             {
                 t.gameObject.SetActive(false);
             }
-        }
-
-        // The first object from here up that is a button: the funnel the badge sits on.
-        // The scripts on a prefab and under it, each with the type it derives from: what a switch not taken is made of.
-        private static string Scripts(GameObject prefab)
-        {
-            var text = new StringBuilder();
-            foreach (MonoBehaviour m in prefab.GetComponentsInChildren<MonoBehaviour>(true))
-            {
-                if (m != null && text.Length < 400)
-                {
-                    text.Append(text.Length > 0 ? ", " : string.Empty).Append(m.name).Append(':').Append(m.GetType().Name);
-                    text.Append(m.GetType().BaseType != null ? "<" + m.GetType().BaseType.Name : string.Empty);
-                }
-            }
-            return text.Length > 0 ? text.ToString() : "no scripts";
-        }
-
-        private static Transform ButtonAbove(Transform from)
-        {
-            for (Transform t = from; t != null; t = t.parent)
-            {
-                if (t.GetComponent<Button>() != null)
-                {
-                    return t;
-                }
-            }
-            return null;
-        }
-
-        private static Transform Copy(Transform root, Component live, GameObject rootCopy) => live != null ? Copy(root, live.gameObject, rootCopy) : null;
-
-        private static Transform Copy(Transform root, GameObject live, GameObject rootCopy) => live != null && root != null ? TableTickBox.Same(root, live.transform, rootCopy) : null;
-
-        private static string PathIn(Transform root, Transform t)
-        {
-            if (t == root)
-            {
-                return string.Empty;
-            }
-            if (t == null || !t.IsChildOf(root))
-            {
-                return null;
-            }
-            string path = t.name;
-            for (Transform p = t.parent; p != null && p != root; p = p.parent)
-            {
-                path = p.name + "/" + path;
-            }
-            return path;
-        }
-
-        private static bool Derives(Type type, string name)
-        {
-            for (Type t = type; t != null; t = t.BaseType)
-            {
-                if (t.Name == name)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        // A field of the game's, public or not, on the type or a base type.
-        private static T Field<T>(object owner, string name) where T : class
-        {
-            for (Type t = owner != null ? owner.GetType() : null; t != null; t = t.BaseType)
-            {
-                FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-                if (f != null)
-                {
-                    return f.GetValue(owner) as T;
-                }
-            }
-            return null;
-        }
-
-        // Names and scripts two levels down, for the verbose log.
-        private static string Describe(Transform t, int depth)
-        {
-            var sb = new StringBuilder();
-            Describe(t, depth, sb);
-            return sb.ToString();
-        }
-
-        private static void Describe(Transform t, int depth, StringBuilder sb)
-        {
-            sb.Append(t.name).Append('[');
-            foreach (Component c in t.GetComponents<Component>())
-            {
-                if (c != null && !(c is Transform))
-                {
-                    sb.Append(c.GetType().Name).Append(',');
-                }
-            }
-            var rect = t as RectTransform;
-            if (rect != null)
-            {
-                sb.Append(' ').Append(rect.anchoredPosition.ToString()).Append(' ').Append(rect.rect.size.ToString());
-            }
-            sb.Append(']');
-            if (depth <= 0 || t.childCount == 0)
-            {
-                return;
-            }
-            sb.Append(" {");
-            for (int i = 0; i < t.childCount; i++)
-            {
-                sb.Append(i > 0 ? "; " : string.Empty);
-                Describe(t.GetChild(i), depth - 1, sb);
-            }
-            sb.Append('}');
         }
     }
 }
