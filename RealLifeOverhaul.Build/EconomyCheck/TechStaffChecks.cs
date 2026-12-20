@@ -433,15 +433,16 @@ internal static partial class Program
             "tech staff, seat rule: where every week planned to keep a demand breaks it once placed at a desk, the hire is still seated, breaking it (" + unmet + "), and is not told that every desk is taken");
 
         // what the hour's pass seats, the one question the start note, the hire form and the pass itself ask: a hire under a skill the tech firm hires under
-        // (a lawyer, an HR manager, an account manager at the game's web development agency, and anyone at a firm that is no tech firm, are left to the player)
+        // (a lawyer, an HR manager, customer service at the game's graphic designer, and anyone at a firm that is no tech firm, are left to the player;
+        // customer service at the game's web development agency is seated since 20 Dec 2026, WebAgencySupportChecks.cs)
         int software = (int)FirmKind.Software, games = (int)FirmKind.Games, web = (int)FirmKind.WebAgency, design = (int)FirmKind.Design;
         Check(SeatRules.Seats(software, TalentCatalogue.Programmer) && SeatRules.Seats(software, TalentCatalogue.CustomerService) && SeatRules.Seats(games, TalentCatalogue.GraphicDesigner)
               && SeatRules.Seats(web, TalentCatalogue.Programmer) && SeatRules.Seats(design, TalentCatalogue.GraphicDesigner),
             "tech staff, seat rule: a programmer, a designer or a support hire is seated at a tech firm that hires under the skill");
-        Check(!SeatRules.Seats(software, TalentCatalogue.Lawyer) && !SeatRules.Seats(software, TalentCatalogue.HrManager) && !SeatRules.Seats(web, TalentCatalogue.CustomerService)
+        Check(!SeatRules.Seats(software, TalentCatalogue.Lawyer) && !SeatRules.Seats(software, TalentCatalogue.HrManager)
               && !SeatRules.Seats(design, TalentCatalogue.CustomerService) && !SeatRules.Seats(web, TalentCatalogue.GraphicDesigner) && !SeatRules.Seats(-1, TalentCatalogue.Programmer)
               && !SeatRules.Seats(software, null) && !SeatRules.Seats(software, string.Empty),
-            "tech staff, seat rule: a lawyer or an HR manager at a software studio, an account manager at the web agency or the design studio, and anyone at a law firm, headquarters or bank are not seated");
+            "tech staff, seat rule: a lawyer or an HR manager at a software studio, customer service at the design studio, a designer at the web agency, and anyone at a law firm, headquarters or bank are not seated");
         bool every = true;
         for (int kind = 0; kind < (int)FirmKind.Count; kind++)
         {

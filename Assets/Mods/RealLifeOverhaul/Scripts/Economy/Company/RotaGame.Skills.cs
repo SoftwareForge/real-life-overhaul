@@ -26,6 +26,12 @@ namespace RealLifeOverhaul.Economy
             BusinessType type = BusinessTypeHelper.GetData(reg);
             BuildingTypeData data = BuildingTypeHelper.GetData(reg);
             primary = type != null ? type.employeePrimarySkills : null;
+            if (GameFirm(reg))
+            {
+                // The game's web agency or graphic designer run by the tech sector: the skills the sector seats there (customer service at the agency).
+                string[] seated = Tech.SeatRules.DeskOf(Tech.FirmsGame.KindOf(reg.businessTypeName));
+                primary = seated.Length > 0 ? seated : primary;
+            }
             building = data != null ? data.requiredBuildingSkills : null;
             office = type != null && type.simulator is OfficeBusinessSimulator;
         }
