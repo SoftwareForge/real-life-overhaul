@@ -58,6 +58,9 @@ internal static partial class Program
             "the panel and its funnel are named as no part of the game's is, so a panel not taken leaves no dead funnel of the game's behind");
         Check(take.Contains("label \" + (made._labelPath != null)") && take.Contains("switch \" + (made._togglePath != null)") && take.Contains("Scripts(prefab)"),
             "a panel not taken says which part was not found and what the game's switch holds");
+        Check(SwitchPlain(take), "a switch with no filter script on it (the game's plain BlueToggleWithLabel) gives its own toggle and words");
+        Check(!SwitchPlain(take.Replace("toggle = made.GetComponentInChildren<Toggle>(true);", string.Empty)), "the switch rule rejects a plain switch whose toggle is not looked for");
+        Check(!SwitchPlain(take.Replace("words = made.GetComponentInChildren<TMP_Text>(true);", string.Empty)), "the switch rule rejects a plain switch whose words are not looked for");
         Check(PanelShown(table, shows), "a table shows the panel only when it has one, and hides it otherwise");
         Check(!PanelShown(table, shows.Replace("spec.Panel != null", "true")), "the showing rule rejects a panel shown on every table");
         Check(!PanelShown(table.Replace("ShowPanel(", "Panel("), shows), "the showing rule rejects a table that never shows its panel");
@@ -76,6 +79,12 @@ internal static partial class Program
         int taken = make.IndexOf("shell.TakePanel(source, root);", System.StringComparison.Ordinal);
         int stripped = make.IndexOf("UiClone.StripGameScripts(root,", System.StringComparison.Ordinal);
         return taken >= 0 && stripped > taken && make.Contains("UiClone.KeepOnly(right, \"TableTabs\", \"EmployeesList\", \"TopButtons\", TableFilterPanel.PanelName, TableFilterPanel.ButtonName);");
+    }
+
+    private static bool SwitchPlain(string take)
+    {
+        string body = Body(take, "private bool TakeSwitch(GameObject prefab)");
+        return body != null && body.Contains("toggle = made.GetComponentInChildren<Toggle>(true);") && body.Contains("words = made.GetComponentInChildren<TMP_Text>(true);");
     }
 
     private static bool PanelSafe(string take)

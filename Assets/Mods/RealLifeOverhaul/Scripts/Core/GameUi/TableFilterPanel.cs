@@ -173,7 +173,15 @@ namespace RealLifeOverhaul.GameUi
                 }
             }
             var toggle = script != null ? Field<Toggle>(script, "toggle") : null;
-            var words = script != null ? Field<Component>(script, "label") : null;
+            Component words = script != null ? Field<Component>(script, "label") : null;
+            if (toggle == null)
+            {
+                toggle = made.GetComponentInChildren<Toggle>(true);   // the game's plain switch (BlueToggleWithLabel): the filter script is added at run time
+            }
+            if (words == null)
+            {
+                words = made.GetComponentInChildren<TMP_Text>(true);
+            }
             _togglePath = toggle != null ? PathIn(made.transform, toggle.transform) : null;
             _switchLabelPath = words != null ? PathIn(made.transform, words.transform) : null;
             if (script != null)
