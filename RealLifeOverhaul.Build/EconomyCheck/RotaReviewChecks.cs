@@ -13,6 +13,7 @@ internal static partial class Program
         RotaReviewUndo();
         RotaReviewSmall();
         RotaHireModelChecks();   // RotaHireModelChecks.cs
+        RotaHolesChecks();       // RotaHolesChecks.cs
         RotaReviewFloorMeasure();
     }
 

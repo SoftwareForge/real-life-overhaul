@@ -61,6 +61,7 @@ namespace RealLifeOverhaul.Economy
             _hires = 0;
             _without = -1;
             SettleBegin();
+            RunnerBegin();
             into.SwapCount = into.SwapTried = 0;
             ClearGone();
             into.LetCount = into.LetTried = 0;
@@ -312,6 +313,7 @@ namespace RealLifeOverhaul.Economy
             r.FillLeft.AddRange(_a.Left);
             CopyRung(r.Rungs[0], _best);
             _best.Source = 0;
+            RunnerSee(_a, 1);
             if (Better(_a, _best))
             {
                 CopyRung(_a, _best);
@@ -340,6 +342,7 @@ namespace RealLifeOverhaul.Economy
 
         private void Consider(int source)
         {
+            RunnerSee(_cand, source);
             if (Better(_cand, _best))
             {
                 CopyRung(_cand, _best);
@@ -371,6 +374,7 @@ namespace RealLifeOverhaul.Economy
             }
             RotaLadderResult r = _into;
             RotaRung rung = r.Rungs[1];
+            RunnerBack();   // RotaLadder.Runner.cs
             CopyRung(_best, rung);
             rung.Kind = RotaRungKind.Best;
             rung.Hires = 0;

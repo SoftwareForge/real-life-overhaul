@@ -74,6 +74,9 @@ namespace RealLifeOverhaul.GameUi
             view.offsetMax += new Vector2(0f, (want - viewTop) / scale);
         }
 
+        // An entry's height as Dress gives it; a long list makes its objects only over the frames after Open.
+        private float Tall(Row row) => row.Height > 0f ? row.Height : _template != null ? ((RectTransform)_template.transform).sizeDelta.y : 0f;
+
         /// <summary>
         /// The window as tall as its entries need, at least <paramref name="least"/> and at most its canvas less
         /// <paramref name="margin"/> at top and bottom; after the filling and after <see cref="MoveTo"/>.
@@ -89,7 +92,7 @@ namespace RealLifeOverhaul.GameUi
             float need = 0f;
             for (int i = 0; i < _used; i++)
             {
-                need += ((RectTransform)_rows[i].Object.transform).sizeDelta.y;
+                need += Tall(_rows[i]);
             }
             var layout = content.GetComponent<VerticalLayoutGroup>();
             if (layout != null)

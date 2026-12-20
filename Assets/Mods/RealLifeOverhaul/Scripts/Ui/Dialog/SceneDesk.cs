@@ -29,6 +29,20 @@ namespace RealLifeOverhaul.Ui
 
         public bool IsOpen => _desk.IsOpen;
 
+        /// <summary>Entries with their smaller line beside the name (<see cref="DeskList.OneLine"/>); set before the first Take.</summary>
+        public bool OneLine
+        {
+            get => _desk.OneLine;
+            set => _desk.OneLine = value;
+        }
+
+        /// <summary>The room under the headline (<see cref="DeskList.InfoHeight"/>); set before the first Take.</summary>
+        public float InfoHeight
+        {
+            get => _desk.InfoHeight;
+            set => _desk.InfoHeight = value;
+        }
+
         /// <summary>The window is open with this owner's scene in it.</summary>
         public bool OpenFor(object owner) => _desk.OpenFor(owner);
 
@@ -234,6 +248,12 @@ namespace RealLifeOverhaul.Ui
         public void Close() => List.Close();
 
         public void ScrollToTop() => List.ScrollToTop();
+
+        /// <summary>The window as tall as its entries (<see cref="TravelList.FitHeight"/>): after the filling and the standing, before Open.</summary>
+        public void FitHeight(float least, float margin) => List.FitHeight(least, margin);
+
+        /// <summary>Before Open: on the full menu's canvas while the menu is open, moved as <see cref="MoveTo"/> moves it so the kit follows.</summary>
+        public void Stand(MenuStand stand) => stand.Stand(List, MoveTo);
 
         /// <summary>Stands the window on another canvas (the game's black cover), or back on the HUD's with null; the kit follows it.</summary>
         public void MoveTo(Transform canvas)

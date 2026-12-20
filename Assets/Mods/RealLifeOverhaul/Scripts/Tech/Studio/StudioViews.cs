@@ -25,6 +25,7 @@ namespace RealLifeOverhaul.Tech
         public string Key;
         public string[] Pairs;
         public ViewTone Tone;
+        public bool Under;               // explains the line before it: drawn indented under it
     }
 
     /// <summary>A button of a screen: its text's key, what it asks the director to do, whether it can be pressed now and why not.</summary>
@@ -56,6 +57,33 @@ namespace RealLifeOverhaul.Tech
         public string TitleKey;
         public readonly List<ViewLine> Lines = new List<ViewLine>(6);
         public readonly List<ViewChoice> Choices = new List<ViewChoice>(4);
+
+        /// <summary>Whether any line explains another: then every other line is a heading of its own (a role), with explanations or not.</summary>
+        public bool Grouped
+        {
+            get
+            {
+                for (int i = 0; i < Lines.Count; i++)
+                {
+                    if (Lines[i] != null && Lines[i].Under)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
+        /// <summary>How many explanations (<see cref="ViewLine.Under"/>) follow line <paramref name="index"/> right after it.</summary>
+        public int UnderAfter(int index)
+        {
+            int n = 0;
+            for (int i = index + 1; index >= 0 && i < Lines.Count && Lines[i] != null && Lines[i].Under; i++)
+            {
+                n++;
+            }
+            return n;
+        }
     }
 
     /// <summary>

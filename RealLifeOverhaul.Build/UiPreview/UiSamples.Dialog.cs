@@ -979,7 +979,7 @@ internal static partial class UiSamples
                         Detail = Fill(t("reallife_hire_meet_summary", "{name} is {interest} keen. Skill {skill}, asks {ask}. You can make an offer from the Applicants tab."),
                             "name", name, "interest", "fairly", "skill", "71%", "ask", "$19.50 an hour")
                     });
-                    Answer(p, 10, t("reallife_hire_meet_close", "Close"), t("reallife_hire_meet_close_detail", "Back to the city."));
+                    Answer(p, 10, t("reallife_hire_meet_close", "Close"), t("reallife_hire_meet_close_detail", "Back to Open Roles."));
                 }
                 p.Locked = true;
                 break;

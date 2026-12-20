@@ -16,6 +16,12 @@ namespace RealLifeOverhaul.GameUi
         // row higher, in the band the game leaves empty.
         private static readonly Vector2 First = new Vector2(-127.5f, -134f);
 
+        /// <summary>The right edge of the drop-downs' row, from the frame's right.</summary>
+        internal static float Right => First.x;
+
+        /// <summary>Where a button <paramref name="height"/> high stands left of <paramref name="drops"/> drop-downs (pivot top right), level with them.</summary>
+        internal static Vector2 LeftOf(int drops, float height) => new Vector2(First.x - Math.Max(0, drops) * (Width + Gap), First.y - (Height - height) / 2f);
+
         private readonly global::UI.Elements.Dropdown _dropdown;
         private readonly List<string> _given = new List<string>(16);
         private Action<int> _picked;

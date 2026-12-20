@@ -11,18 +11,44 @@ namespace RealLifeOverhaul.Tech
 
         public static readonly TableSpec Off = new TableSpec("Open Roles", "Off").Column("reallife_roles_col_name", 600f, TableSort.None, flexible: true);
 
-        /// <summary>Team: 0 name, 1 role, 2 level, 3 main skill, 4 business, 5 morale, 6 state. Specialisms and burnout are on the person's page.</summary>
-        public static readonly TableSpec Team = new TableSpec("Open Roles", "Team")
-            .Column("reallife_roles_col_name", 300f, TableSort.Text, flexible: true)
-            .Column("reallife_roles_col_role", 330f, TableSort.Text)
-            .Column("reallife_roles_col_level", 170f, TableSort.Number)
-            .Column("reallife_roles_col_skill", 150f, TableSort.Number)
-            .Column("reallife_roles_col_business", 300f, TableSort.Text)
-            .Column("reallife_roles_col_morale", 150f, TableSort.Number)
-            .Column("reallife_roles_col_state", 400f, TableSort.Text, right: true)
+        /// <summary>
+        /// Team: 0 name, 1 role and level, 2 main skill, 3 first skill, 4 second skill, 5 pay against the going rate, 6 morale, 7 state.
+        /// The business is the filter; the game's filter panel holds what needs attention, what may be given and where they work.
+        /// </summary>
+        public static readonly TableSpec Team = TeamColumns("Team")
+            .Filter("reallife_tab_all_businesses")
+            .Empty("reallife_roles_empty_team");
+
+        /// <summary>The same where the frame has no filter panel: the old drop-down of states as the second filter.</summary>
+        public static readonly TableSpec TeamWithoutPanel = TeamColumns("Team, no panel")
             .Filter("reallife_tab_all_businesses")
             .Filter("reallife_roles_all_states", StateKinds)
             .Empty("reallife_roles_empty_team");
+
+        static RolesColumns()
+        {
+            Team.Panel = new FilterPanelSpec()
+                .Group("reallife_roles_panel_attention", ("reallife_roles_sw_wish", (ulong)TeamFlag.Wish), ("reallife_roles_sw_underpaid", (ulong)TeamFlag.Underpaid),
+                    ("reallife_roles_sw_promote", (ulong)TeamFlag.Promote), ("reallife_roles_sw_asks", (ulong)TeamFlag.Asks), ("reallife_roles_sw_offer", (ulong)TeamFlag.Offer),
+                    ("reallife_roles_sw_leaving", (ulong)TeamFlag.Leaving), ("reallife_roles_sw_worn", (ulong)TeamFlag.Worn),
+                    ("reallife_roles_sw_seat", (ulong)(TeamFlag.NoDesk | TeamFlag.NoShift)))
+                .Group("reallife_roles_panel_can", ("reallife_roles_sw_course", (ulong)TeamFlag.CanCourse), ("reallife_roles_sw_exam", (ulong)TeamFlag.CanExam),
+                    ("reallife_roles_sw_rise", (ulong)TeamFlag.CanRise))
+                .Group("reallife_roles_panel_works", ("reallife_talent_work_onsite", (ulong)TeamFlag.OnSite), ("reallife_talent_work_hybrid", (ulong)TeamFlag.Hybrid),
+                    ("reallife_talent_work_remote", (ulong)TeamFlag.Remote));
+            Team.PinsFollowFilters = true;
+            TeamWithoutPanel.PinsFollowFilters = true;
+        }
+
+        private static TableSpec TeamColumns(string tab) => new TableSpec("Open Roles", tab)
+            .Column("reallife_roles_col_name", 300f, TableSort.Text, flexible: true)
+            .Column("reallife_roles_col_role_level", 360f, TableSort.Number)
+            .Column("reallife_roles_col_main", 120f, TableSort.Number)
+            .Column("reallife_roles_col_skill_a", 120f, TableSort.Number)
+            .Column("reallife_roles_col_skill_b", 120f, TableSort.Number)
+            .Column("reallife_roles_col_pay_going", 130f, TableSort.Number)
+            .Column("reallife_roles_col_morale", 120f, TableSort.Number)
+            .Column("reallife_roles_col_state", 380f, TableSort.Text, right: true);
 
         // row kinds: the jobs board
         public const int AdOpen = 0, AdClosed = 1;

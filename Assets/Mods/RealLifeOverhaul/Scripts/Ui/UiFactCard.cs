@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Ui
         public UiRole Ink;
         public int Fill;
         public bool On, Met, CanLess, CanMore, Disabled;
+        public bool Under;   // a sentence that explains the one before: indented and smaller
         public int Command, Command2, Arg;
 
         /// <summary>Words the old apps wrote with the game's rich-text marks (bold, colour) as plain words: the kit sets its own emphasis.</summary>
@@ -58,6 +59,8 @@ namespace RealLifeOverhaul.Ui
         };
 
         public static UiFactLine Say(string words, UiRole ink = UiRole.None) => new UiFactLine { Kind = UiFactKind.Sentence, Value = Plain(words), Ink = ink };
+
+        public static UiFactLine Note(string words, UiRole ink = UiRole.None) => new UiFactLine { Kind = UiFactKind.Sentence, Value = Plain(words), Ink = ink, Under = true };
 
         public static UiFactLine Tick(string words, bool met) => new UiFactLine { Kind = UiFactKind.Check, Value = Plain(words), Met = met };
 
@@ -102,6 +105,7 @@ namespace RealLifeOverhaul.Ui
     {
         private const float StepLabel = 0.36f;   // of a card's width, a step's name
         private const int SentenceLines = 8;
+        private const float UnderIndent = UiTokens.S6;   // an explanation under a sentence
 
         /// <summary>Lines of a drawn card that did not fit its height and were left out, counted since the last <see cref="ResetLeftOut"/> (the screens check reads it).</summary>
         public static int LeftOut { get; private set; }
@@ -359,8 +363,8 @@ namespace RealLifeOverhaul.Ui
                 case UiFactKind.Sentence:
                 case UiFactKind.Check:
                 {
-                    float room = w - (l.Kind == UiFactKind.Check ? UiTokens.Icon + UiTokens.S2 : 0f);
-                    return UiDraw.Snap(UiTextRules.WrappedHeight(l.Value ?? string.Empty, UiStyle.Body, room, SentenceLines)) + UiTokens.S2;
+                    float room = w - (l.Kind == UiFactKind.Check ? UiTokens.Icon + UiTokens.S2 : 0f) - (l.Under ? UnderIndent : 0f);
+                    return UiDraw.Snap(UiTextRules.WrappedHeight(l.Value ?? string.Empty, l.Under ? UiStyle.Small : UiStyle.Body, room, SentenceLines)) + UiTokens.S2;
                 }
                 case UiFactKind.Link:
                     return UiTokens.Control;
@@ -390,8 +394,12 @@ namespace RealLifeOverhaul.Ui
                     UiDraw.InfoRow(s, at, x, y, w, l.Label, l.Value, false, -1, 0, l.Ink == UiRole.None ? UiRole.Text : l.Ink);
                     break;
                 case UiFactKind.Sentence:
-                    UiDraw.Text(s, at, x, y + UiTokens.S1, w, UiStyle.Body, l.Ink == UiRole.None ? UiRole.Text2 : l.Ink, l.Value, UiFlags.Wrap | UiFlags.Label, SentenceLines);
+                {
+                    float indent = l.Under ? UnderIndent : 0f;
+                    UiDraw.Text(s, at, x + indent, y + UiTokens.S1, w - indent, l.Under ? UiStyle.Small : UiStyle.Body, l.Ink == UiRole.None ? UiRole.Text2 : l.Ink, l.Value,
+                        UiFlags.Wrap | UiFlags.Label, SentenceLines);
                     break;
+                }
                 case UiFactKind.Check:
                     UiDraw.Icon(s, at, x, y + UiTokens.S1, UiTokens.Icon, l.Met ? UiIcon.Check : UiIcon.Warning, UiRole.None, UiFlags.None, true);
                     UiDraw.Text(s, at, x + UiTokens.Icon + UiTokens.S2, y + UiTokens.S1, w - UiTokens.Icon - UiTokens.S2, UiStyle.Body, UiRole.Text2,

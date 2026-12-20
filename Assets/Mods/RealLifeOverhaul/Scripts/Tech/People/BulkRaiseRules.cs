@@ -18,6 +18,9 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The raise of a share in basis points.</summary>
         public static int Bp(int index) => Percents[At(index)] * 100;
 
+        /// <summary>The least raise in basis points that brings a wage of <paramref name="paid"/> to <paramref name="going"/>, as WageRules.Rise counts it; 0 for one there already.</summary>
+        public static int ToGoingBp(int paid, int going) => paid <= 0 || going <= paid ? 0 : (int)Math.Min(int.MaxValue, ((long)(going - paid) * 10000 + paid - 1) / paid);
+
         /// <summary>The sum of a raise for all. Hourly figures are hundredths an hour; the month is the save's calendar month (<see cref="RivalMatchRules.Monthly"/>).</summary>
         public struct Plan
         {

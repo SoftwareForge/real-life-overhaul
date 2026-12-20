@@ -127,8 +127,9 @@ internal static partial class Program
         Check(shownBody.Contains("FirmChosen(") && shownBody.Contains("p.Business"), "roles team: the people a raise or a move reaches are those under the business chip and the search");
         Check(people.Contains("reallife_work_raise_shown") && people.Contains("reallife_roles_confirm_raise_title_in") && moves.Contains("reallife_roles_confirm_move_title_in") && moves.Contains("reallife_roles_move_lbl_scope"),
             "roles team: with a filter on, the kit's raise button, the questions and the move's preview say how many and which business");
-        Check(team.Contains("ScopeNote(box)") && old.Contains("ScopeNote(box)") && team.Contains("reallife_roles_confirm_raise_title_in") && old.Contains("reallife_roles_confirm_move_title_in")
-              && cols.Contains(".Filter(\"reallife_tab_all_businesses\")"), "roles team: the old interface keeps its business filter and says what a raise or a move reaches under it");
+        Check(team.Contains("private void ScopeNote(InfoBox box)") && old.Contains("ScopeNote(box)") && old.Contains("reallife_roles_confirm_move_title_in")
+              && cols.Contains(".Filter(\"reallife_tab_all_businesses\")"),
+            "roles team: the old interface keeps its business filter and says what a move reaches under it (the raise for many is on the ticks, which name everyone reached)");
         Check(table.Contains("ChipWidth(") && table.Contains("beside"), "roles team: the tool row wraps its chips and buttons instead of running past the window");
         Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
         bool texts = en != null;

@@ -76,6 +76,7 @@ namespace RealLifeOverhaul.GameUi
                 Transform filter = root.transform.Find("Layout 30-70/Right/MassActionDropdown");
                 // So does the white box's selector: the box's choices are the game's working drop-down (InfoBox.Selector.cs).
                 Transform selector = InfoBox.SelectorIn(root.transform.Find("Layout 30-70/Left/WhiteBox"));
+                shell.TakePanel(source, root);   // MyEmployees' filter panel, read while its scripts are on (AppShell.Panel.cs)
                 UiClone.StripGameScripts(root, script => Array.IndexOf(Harmless, script.GetType().Name) >= 0 || (filter != null && script.transform.IsChildOf(filter))
                                                          || InfoBox.Keeps(script, selector));
 
@@ -96,6 +97,7 @@ namespace RealLifeOverhaul.GameUi
                     UnityEngine.Object.DestroyImmediate(root);
                     return null;
                 }
+                shell.TickAll = TableTickBox.TakeAllBox(source, root, headers);   // before the copy is trimmed (AppShell.Ticks.cs)
                 shell.Scroller = list.GetComponentInChildren<EnhancedScroller>(true);
                 // The card's body scrolls as the table does: its own scroll's step, movement and bar (the table's ScrollRect, copied).
                 ScrollRect style = shell.Scroller != null ? shell.Scroller.GetComponent<ScrollRect>() : null;
@@ -135,7 +137,7 @@ namespace RealLifeOverhaul.GameUi
                     topButtons.name = "TopButtons";
                     shell.TopButtons = topButtons;
                 }
-                UiClone.KeepOnly(right, "TableTabs", "EmployeesList", "TopButtons");
+                UiClone.KeepOnly(right, "TableTabs", "EmployeesList", "TopButtons", TableFilterPanel.PanelName, TableFilterPanel.ButtonName);
                 UiClone.KeepOnly(left, "WhiteBox");
                 left.gameObject.SetActive(true);
                 whiteBox.gameObject.SetActive(true);
@@ -186,8 +188,10 @@ namespace RealLifeOverhaul.GameUi
                 shell.Scroller.padding = new RectOffset(0, 30, 0, 0);
 
                 shell.RowPrefab = UiClone.Asleep(rowSource, dormant, name + " Row");
+                TableTickBox.TakeRowBox(rowSource, shell.RowPrefab);
                 shell.ReadRowColours();
                 UiClone.StripGameScripts(shell.RowPrefab, script => Array.IndexOf(Harmless, script.GetType().Name) >= 0);
+                TableTickBox.KeepRowSize(shell.RowPrefab);
                 return shell;
             }
             catch (Exception e)
